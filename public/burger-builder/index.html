@@ -34,8 +34,8 @@
 .preview-angle input{width:85px;padding:0;accent-color:var(--accent)}
 .burger-button[data-orbit]{touch-action:none;cursor:grab}
 .burger-button[data-orbit]:active{cursor:grabbing}
-#burger [data-toast-face]{transition:fill 240ms ease-in-out}
-@media(prefers-reduced-motion:reduce){#burger [data-toast-face]{transition:none}}
+#burger .toast-ramp stop{transition:stop-color 380ms ease-in-out}
+@media(prefers-reduced-motion:reduce){#burger .toast-ramp stop{transition:none}}
 </style>
 <script>
 "use strict";
@@ -361,15 +361,39 @@ const blockStyles={
 };
 
 const toastPalettes={
-  "No toast":["#ffe4ae","#edbb7e","#c4844f"],
-  "Light toast":["#ffd18a","#e7a45e","#bb7040"],
-  "Regular toast":["#f8bd65","#de934a","#ad5b31"],
-  "Extra toast":["#d8974f","#b86a33","#854621"]
+  "No toast":[["#fff2d0","#f1cc95"],["#f7d7a8","#d29c66"],["#e6bb89","#ab754d"]],
+  "Light toast":[["#ffe5a7","#e9a952"],["#f9c67b","#cd8747"],["#ecb16c","#9e5d36"]],
+  "Regular toast":[["#ffca6a","#b96328"],["#e9a24a","#9e4d22"],["#ca783b","#793c21"]],
+  "Extra toast":[["#dc9345","#70351d"],["#ba6a2c","#602b17"],["#a45227","#482117"]]
 };
-function updateToast(node){
+function updateToast(svg){
+  let ramps=svg.querySelector(":scope > .toast-ramp");
+  if(!ramps){
+    const make=tag=>document.createElementNS(svg.namespaceURI,tag);
+    ramps=make("defs");
+    ramps.setAttribute("class","toast-ramp");
+    for(let tone=0;tone<3;tone++){
+      const gradient=make("linearGradient");
+      gradient.id=svg.id+"-toast-"+tone;
+      gradient.setAttribute("x2","30%");
+      gradient.setAttribute("y2","100%");
+      for(const offset of ["0%","100%"]){
+        const stop=make("stop");
+        stop.setAttribute("offset",offset);
+        gradient.append(stop);
+      }
+      ramps.append(gradient);
+    }
+    svg.prepend(ramps);
+  }
   const palette=toastPalettes[s.toast];
-  node.querySelectorAll("[data-toast-face]").forEach(face=>{
-    face.style.fill=palette[Number(face.dataset.toastFace)];
+  Array.from(ramps.children).forEach((gradient,tone)=>{
+    palette[tone].forEach((color,index)=>{
+      gradient.children[index].style.stopColor=color;
+    });
+  });
+  svg.querySelectorAll("[data-toast-face]").forEach(face=>{
+    face.style.fill="url(#"+svg.id+"-toast-"+face.dataset.toastFace+")";
   });
 }
 
@@ -445,7 +469,6 @@ function paintBlockLayer(node){
       polygon([[u-5,v-2],[u+3,v-3],[u+6,v+2],[u-2,v+3]].map(point=>project(point,0)),"#fff0b6");
     }
   }
-  if(kind==="bun")updateToast(node);
 }
 
 let previousModel="",previousProjection="",viewBoxFrame=0,targetViewBox;
@@ -481,7 +504,7 @@ function layer(key,height,paint,appearance=""){
 }
 function bun(top){
   const bread=(d,tone,stroke)=>{
-    path(d,toastPalettes[s.toast][tone],stroke).dataset.toastFace=String(tone);
+    path(d,toastPalettes[s.toast][tone][0],stroke).dataset.toastFace=String(tone);
   };
   if(top){
     bread("M48 49 Q50 6 105 0 Q180 -13 255 0 Q310 6 312 49 Q180 65 48 49Z",0,"#ad743d");
@@ -564,7 +587,6 @@ for(const {key,y:target,height,paint,appearance} of desired){
     group=svg;
     node.dataset.appearance=styleKey;
   }
-  if(key.startsWith("Regular bun"))updateToast(node);
   node.dataset.y=String(target);
   node.style.transform=stackPose(target);
   paintOrder.push(node);
@@ -596,6 +618,7 @@ for(const [index,node] of previous.entries()){
   exit.onfinish=()=>node.remove();
 }
 for(const node of paintOrder)svg.append(node);
+updateToast(svg);
 const above=previewMode==="3d"?166:124;
 const below=previewMode==="3d"?96:25;
 const nextViewBox=[-18,y-above,396,Math.max(100,-y+above+below)];
@@ -644,6 +667,6 @@ bindText($("disclaimer"),()=>tr("Independent fan-made tool. Not affiliated with 
 for(const [id,key,en,zh,ja] of [["copy","copy","Copy","複製英文","コピー"],["add","plus","Add","加入清單","追加"],["share","share","Share","分享配方","共有"],["reset","refresh","Reset","重置","リセット"],["copyAll","copy","Copy all","複製全部","全件コピー"],["clear","trash","Clear","清空清單","全削除"],["closeOrder","x","Close","關閉","閉じる"]])bindWithIcon($(id),key,()=>tr(en,zh,ja));
 setupPreviewControls();
 applyLanguage();
-function showOrder(){const dialog=$("orderDialog");$("bigBurger").style.setProperty("--stack-scale",String(stackScale()));$("bigBurger").setAttribute("viewBox",targetViewBox.join(" "));$("bigBurger").replaceChildren(...Array.from($("burger").children).filter(node=>!node.dataset.exiting).map(node=>node.cloneNode(true)));$("bigName").textContent=(s.qty>1?s.qty+" × ":"")+name();$("bigRatio").textContent=$("ratio").textContent;renderMods("bigMods");$("bigTicket").textContent=sides().join("\n");$("bigQueue").textContent=cart.length?"ADDITIONAL SAVED ORDERS (if needed)\n"+cart.map((v,i)=>(i+1)+". "+v).join("\n"):"";dialog.showModal();if(dialog.requestFullscreen)dialog.requestFullscreen().catch(()=>{});}
+function showOrder(){const dialog=$("orderDialog");$("bigBurger").style.setProperty("--stack-scale",String(stackScale()));$("bigBurger").setAttribute("viewBox",targetViewBox.join(" "));$("bigBurger").replaceChildren(...Array.from($("burger").children).filter(node=>node.dataset.layer&&!node.dataset.exiting).map(node=>node.cloneNode(true)));updateToast($("bigBurger"));$("bigName").textContent=(s.qty>1?s.qty+" × ":"")+name();$("bigRatio").textContent=$("ratio").textContent;renderMods("bigMods");$("bigTicket").textContent=sides().join("\n");$("bigQueue").textContent=cart.length?"ADDITIONAL SAVED ORDERS (if needed)\n"+cart.map((v,i)=>(i+1)+". "+v).join("\n"):"";dialog.showModal();if(dialog.requestFullscreen)dialog.requestFullscreen().catch(()=>{});}
 $("expand").onclick=showOrder;$("closeOrder").onclick=()=>{$("orderDialog").close()};$("orderDialog").addEventListener("close",()=>{if(document.fullscreenElement===$("orderDialog"))document.exitFullscreen().catch(()=>{});});
 </script></body></html>
