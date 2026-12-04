@@ -16,8 +16,6 @@
 .preview-modes{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:10px}
 .preview-modes button{min-height:36px;min-width:44px;border-color:transparent;font-size:12px;padding:4px 9px}
 .preview-modes button[aria-pressed=true]{background:var(--accent);color:var(--bg);font-weight:700}
-.preview-angle{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
-.preview-angle[hidden]{display:none}
 [hidden]{display:none!important}
 .food-strip{border:0;margin:10px 0;padding:0;min-inline-size:0}
 .food-strip legend{padding:0;margin-bottom:5px}
@@ -31,7 +29,6 @@
 .food-tile:is([aria-pressed=true],:hover,:focus-visible) .steam{animation:frySteam var(--fry-rate) ease-out infinite}
 @keyframes frySteam{0%{opacity:.1;transform:translateY(3px)}55%{opacity:.9}100%{opacity:0;transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.food-tile .steam{animation:none!important}}
-.preview-angle input{width:85px;padding:0;accent-color:var(--accent)}
 .burger-button[data-orbit]{touch-action:none;cursor:grab}
 .burger-button[data-orbit]:active{cursor:grabbing}
 #burger .toast-ramp stop{transition:stop-color 380ms ease-in-out}
@@ -105,6 +102,23 @@ function module(parent,title){const e=el("section");e.className="module";const h
 function select(parent,k,title){const l=el("label");bindText(l,()=>field(title));const e=el("select");e.id=k;e.hidden=true;e.setAttribute("aria-hidden","true");e.tabIndex=-1;const group=el("div");group.className="select-group";group.setAttribute("role","group");group.setAttribute("aria-label",title);for(const v of choices[k]){const o=el("option",v);o.value=v;e.append(o);const b=el("button");b.type="button";b.className="option-btn";b.dataset.optionKey=k;b.dataset.optionValue=v;b.append(optionIcon(k,v),optionCaption(v,k));b.onclick=()=>{s[k]=v;changed()};group.append(b)}const fieldGroup=el("div");fieldGroup.dataset.optionGroup=k;fieldGroup.append(l,e,group);parent.append(fieldGroup)}
 function checks(parent,k){for(const v of choices[k]){const l=el("label"),e=el("input");e.type="checkbox";e.dataset.key=k;e.value=v;e.addEventListener("change",()=>{s[k]=choices[k].filter(x=>x===v?e.checked:s[k].includes(x));changed()});l.className="choice";l.append(e,optionIcon(k,v),optionCaption(v,k));parent.append(l)}}
 const sideRenders=[];
+let menuReady=false;
+const menuAnimations=new WeakMap();
+function revealOption(node){
+  if(!menuReady||node.closest("[hidden]")||!node.animate||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  menuAnimations.get(node)?.cancel();
+  const animation=node.animate([
+    {opacity:.2,transform:"translateY(-8px) scale(.985)"},
+    {opacity:1,transform:"translateY(0) scale(1)"}
+  ],{duration:245,easing:"cubic-bezier(.2,.8,.25,1)"});
+  menuAnimations.set(node,animation);
+}
+function showOption(node,show){
+  if(node.hidden===!show)return;
+  node.hidden=!show;
+  if(show)revealOption(node);
+  else menuAnimations.get(node)?.cancel();
+}
 function foodStrip(parent,title,show=()=>true){
   const fieldset=el("fieldset"),tiles=el("div");
   fieldset.className="food-strip";
@@ -112,7 +126,7 @@ function foodStrip(parent,title,show=()=>true){
   tiles.className="food-tiles";
   const legend=el("legend");
   bindText(legend,()=>tr(...title));
-  sideRenders.push(()=>{fieldset.hidden=!show();});
+  sideRenders.push(()=>showOption(fieldset,show()));
   fieldset.append(legend,tiles);
   parent.append(fieldset);
   return tiles;
@@ -161,10 +175,9 @@ function setupFries(parent){
   summary.className="muted";
   summary.setAttribute("role","status");
   function updateSummary(){
-    summary.hidden=!hasFries();
     const name=friesName(s.frytoppings);
     summary.textContent=name==="Animal Style fries"?tr("Animal Style fries","Animal Style 薯條","アニマルスタイルポテト"):"";
-    if(!summary.textContent)summary.hidden=true;
+    showOption(summary,hasFries()&&Boolean(summary.textContent));
   }
   localized.push(updateSummary);
   sideRenders.push(updateSummary);
@@ -175,7 +188,7 @@ function setupFries(parent){
     foodTile(cooking,[level,...translations[index]],fryGraphic(index),()=>s.frycook===level,()=>{s.frycook=level});
   });
   const extras=el("div");
-  sideRenders.push(()=>{extras.hidden=!hasFries()});
+  sideRenders.push(()=>showOption(extras,hasFries()));
   checks(extras,"fryextra");
   parent.append(extras);
 }
@@ -212,8 +225,8 @@ function setupDrinks(parent){
   summary.className="muted";
   summary.setAttribute("role","status");
   function updateSummary(){
-    summary.hidden=!isShake();
     summary.textContent=isShake()?(lang==="en"?s.drink:optionTranslations[s.drink][lang==="ja"?1:0]):"";
+    showOption(summary,isShake());
   }
   localized.push(updateSummary);
   sideRenders.push(updateSummary);
@@ -264,41 +277,46 @@ const stackScale=()=>previewMode==="3d"?Math.max(.025,Math.cos(pitchRadians())):
 try{if(localStorage.getItem("milifix-burger-preview")==="3d")previewMode="3d"}catch{}
 
 function setupPreviewControls(){
-  const controls=el("div"),modes=el("div"),angleLabel=el("label"),angleText=el("span"),angle=el("input");
+  const controls=el("div"),modes=el("div");
   controls.className="preview-controls";
   modes.className="preview-modes";
   modes.setAttribute("role","group");
-  angleLabel.className="preview-angle";
-  angle.type="range";
-  angle.min="-90";
-  angle.max="90";
-  angle.value=String(previewAngle);
   localized.push(()=>modes.setAttribute("aria-label",tr("Preview mode","預覽模式","プレビュー表示")));
-  bindText(angleText,()=>tr("Angle","角度","角度"));
-  angle.oninput=()=>rotate(Number(angle.value));
   const preview=$("expand");
-  let drag=null,ignoreClick=false,frame=0;
-  function rotate(degrees,pitch=previewPitch){
-    previewAngle=clamp(degrees,-90,90);
-    previewPitch=clamp(pitch,0,90);
-    angle.value=String(Math.round(previewAngle));
+  let drag=null,ignoreClick=false,frame=0,pending=null;
+  const canRotate=()=>previewMode==="3d"&&$("settingsPanel").hidden&&!$("orderDialog").open;
+  function rotate(degrees,pitch){
+    pending={degrees,pitch};
     if(!frame)frame=requestAnimationFrame(()=>{
       frame=0;
-      if(previewMode==="3d"){
-        const burger=$("burger");
-        burger.style.setProperty("--stack-scale",String(stackScale()));
-        burger.querySelectorAll(":scope > [data-layer]").forEach(paintBlockLayer);
-      }
+      const next=pending;
+      pending=null;
+      if(!next||!canRotate())return;
+      previewAngle=clamp(next.degrees,-90,90);
+      previewPitch=clamp(next.pitch,0,90);
+      const burger=$("burger");
+      burger.style.setProperty("--stack-scale",String(stackScale()));
+      burger.querySelectorAll(":scope > [data-layer]").forEach(paintBlockLayer);
     });
   }
+  preview.addEventListener("pointerleave",event=>{
+    if(event.pointerType==="mouse")pending=null;
+  });
+  preview.addEventListener("keydown",event=>{
+    if(!canRotate()||!event.key.startsWith("Arrow"))return;
+    event.preventDefault();
+    const step=8;
+    rotate((pending?.degrees??previewAngle)+(event.key==="ArrowRight"?step:event.key==="ArrowLeft"?-step:0),
+      (pending?.pitch??previewPitch)+(event.key==="ArrowUp"?step:event.key==="ArrowDown"?-step:0));
+  });
   preview.addEventListener("pointerdown",event=>{
     ignoreClick=false;
-    if(previewMode!=="3d"||event.pointerType==="mouse")return;
+    if(!canRotate()||event.pointerType==="mouse")return;
     drag={id:event.pointerId,x:event.clientX,y:event.clientY,angle:previewAngle,pitch:previewPitch,width:preview.clientWidth,height:preview.clientHeight};
     preview.setPointerCapture(event.pointerId);
   });
   preview.addEventListener("pointermove",event=>{
-    if(previewMode!=="3d")return;
+    if(!canRotate())return;
     if(event.pointerType==="mouse"){
       const bounds=preview.getBoundingClientRect();
       rotate(180*(event.clientX-bounds.left)/bounds.width-90,90*(1-(event.clientY-bounds.top)/bounds.height));
@@ -317,13 +335,13 @@ function setupPreviewControls(){
     event.stopImmediatePropagation();
     ignoreClick=false;
   },true);
-  angleLabel.append(angleText,angle);
   const buttons=["2d","3d"].map(mode=>{
     const button=el("button",mode.toUpperCase());
     button.type="button";
     button.dataset.previewMode=mode;
     button.onclick=()=>{
       if(mode===previewMode)return;
+      pending=null;
       previewMode=mode;
       try{localStorage.setItem("milifix-burger-preview",mode)}catch{}
       sync();
@@ -336,11 +354,12 @@ function setupPreviewControls(){
     for(const button of buttons){
       button.setAttribute("aria-pressed",String(button.dataset.previewMode===previewMode));
     }
-    angleLabel.hidden=previewMode!=="3d";
+    if(previewMode==="3d")preview.setAttribute("aria-keyshortcuts","ArrowLeft ArrowRight ArrowUp ArrowDown");
+    else preview.removeAttribute("aria-keyshortcuts");
     preview.toggleAttribute("data-orbit",previewMode==="3d");
   }
   sync();
-  controls.append(modes,angleLabel);
+  controls.append(modes);
   $("expand").before(controls);
 }
 
@@ -641,7 +660,7 @@ function ticket(){return [s.qty+" × "+name(),...mods().map(v=>"  • "+v),...si
 function mods(){const a=[];if(s.bun==="Regular bun"&&s.toast!=="Regular toast")a.push(s.toast);if(s.meat&&s.cook!=="Regular")a.push(s.cook);if(s.meat&&s.salt!=="Regular salt")a.push(s.salt);if(s.cheese&&s.cold)a.push("Cold cheese");if(!s.onions.length)a.push("No onion");else a.push(...s.onions);for(const v of defaults.veg)if(!s.veg.includes(v))a.push("No "+v.toLowerCase());for(const v of s.veg)if(!defaults.veg.includes(v))a.push(v);if(s.spread!==defaults.spread)a.push(s.spread==="None"?"No spread":s.spread+" spread");for(const key of ["ketchup","mustard"]){if(s[key]==="Regular")a.push("Add "+key);else if(s[key]!=="None")a.push(s[key]+" "+key)}a.push(...s.extra);return a}
 function renderMods(id){$(id).replaceChildren(...mods().map(v=>el("span",v)))}
 function animateCount(e,value){const old=e.dataset.value;if(old===String(value))return;e.dataset.value=String(value);const next=el("span",String(value));e.replaceChildren(next);if(old===undefined||matchMedia("(prefers-reduced-motion: reduce)").matches||!next.animate)return;const prev=el("span",old);prev.setAttribute("aria-hidden","true");e.prepend(prev);const d=Number(value)>Number(old)?1:-1;const opts={duration:stackDuration,easing:"cubic-bezier(.22,.68,.22,1)",fill:"both"};prev.animate([{transform:"translateY(0)",opacity:1},{transform:"translateY("+(-d*100)+"%)",opacity:0}],opts).onfinish=()=>prev.remove();next.animate([{transform:"translateY("+(d*100)+"%)",opacity:0},{transform:"translateY(0)",opacity:1}],opts).onfinish=()=>{next.getAnimations().forEach(x=>x.cancel())}}
-function render(){renderSauces();sideRenders.forEach(update=>update());for(const k of Object.keys(s)){const e=$(k);if(e){if(k==="cold")e.checked=s[k];else if(e.tagName==="OUTPUT")animateCount(e,s[k]);else e.value=s[k]}}document.querySelectorAll("input[data-key]").forEach(e=>e.checked=s[e.dataset.key].includes(e.value));document.querySelectorAll("[data-count-key]").forEach(b=>{const v=s[b.dataset.countKey];b.disabled=b.dataset.countMin!==undefined?v<=Number(b.dataset.countMin):v>=Number(b.dataset.countMax)});$("toast").disabled=s.bun!=="Regular bun";$("cook").disabled=!s.meat;$("salt").disabled=!s.meat;$("cold").disabled=!s.cheese;$("size").disabled=s.drink==="No drink";document.querySelectorAll('[data-key="fryextra"]').forEach(e=>e.disabled=s.fries==="No fries");document.querySelectorAll("[data-option-key]").forEach(b=>{const k=b.dataset.optionKey;b.setAttribute("aria-pressed",String(s[k]===b.dataset.optionValue));b.disabled=$(k).disabled});document.querySelectorAll("[data-option-group]").forEach(group=>{group.hidden=$(group.dataset.optionGroup).disabled});$("cold").closest("label").hidden=$("cold").disabled;$("cook").closest(".module").hidden=$("cook").disabled;const n=$("name"),next=name();if(n.textContent!==next){n.textContent=next;n.classList.remove("name-change");void n.offsetWidth;n.classList.add("name-change")}$("ratio").textContent=s.meat+" PATTIES / "+s.cheese+" CHEESE";renderMods("mods");$("ticket").value=ticket();$("warning").textContent=(["Whole grilled onion wrap","Tomato wrap"].includes(s.bun)||s.cold||s.cook==="Well done meat"||s.drink==="Root Beer Float"||s.size==="Extra large")?tr("Ask staff about special requests.","特殊客製化請向店員確認。","特別注文は店員にご確認ください。"):"";draw();save();renderCart()}
+function render(){renderSauces();sideRenders.forEach(update=>update());for(const k of Object.keys(s)){const e=$(k);if(e){if(k==="cold")e.checked=s[k];else if(e.tagName==="OUTPUT")animateCount(e,s[k]);else e.value=s[k]}}document.querySelectorAll("input[data-key]").forEach(e=>e.checked=s[e.dataset.key].includes(e.value));document.querySelectorAll("[data-count-key]").forEach(b=>{const v=s[b.dataset.countKey],wasDisabled=b.disabled;b.disabled=b.dataset.countMin!==undefined?v<=Number(b.dataset.countMin):v>=Number(b.dataset.countMax);if(wasDisabled&&!b.disabled)revealOption(b)});$("toast").disabled=s.bun!=="Regular bun";$("cook").disabled=!s.meat;$("salt").disabled=!s.meat;$("cold").disabled=!s.cheese;$("size").disabled=s.drink==="No drink";document.querySelectorAll('[data-key="fryextra"]').forEach(e=>e.disabled=s.fries==="No fries");document.querySelectorAll("[data-option-key]").forEach(b=>{const k=b.dataset.optionKey;b.setAttribute("aria-pressed",String(s[k]===b.dataset.optionValue));b.disabled=$(k).disabled});document.querySelectorAll("[data-option-group]").forEach(group=>{showOption(group,!$(group.dataset.optionGroup).disabled)});showOption($("cold").closest("label"),!$("cold").disabled);showOption($("cook").closest(".module"),!$("cook").disabled);const n=$("name"),next=name();if(n.textContent!==next){n.textContent=next;n.classList.remove("name-change");void n.offsetWidth;n.classList.add("name-change")}$("ratio").textContent=s.meat+" PATTIES / "+s.cheese+" CHEESE";renderMods("mods");$("ticket").value=ticket();$("warning").textContent=(["Whole grilled onion wrap","Tomato wrap"].includes(s.bun)||s.cold||s.cook==="Well done meat"||s.drink==="Root Beer Float"||s.size==="Extra large")?tr("Ask staff about special requests.","特殊客製化請向店員確認。","特別注文は店員にご確認ください。"):"";draw();save();renderCart()}
 function changed(){render()}
 function renderCart(){const q=$("queue");q.replaceChildren();cart.forEach((v,i)=>{const li=el("li",v+" "),b=el("button",tr("Remove","移除","削除"));b.onclick=()=>{cart.splice(i,1);render()};li.append(b);q.append(li)})}
 async function copy(v){try{await navigator.clipboard.writeText(v);$("status").textContent=tr("Copied","已複製","コピーしました")}catch{$("status").textContent=tr("Select text manually.","請手動選取文字。","手動でコピーしてください。");$("ticket").focus();$("ticket").select()}}
@@ -652,7 +671,7 @@ bindText($("settingsTitle"),()=>tr("Settings","設定","設定"));
 bindText($("languageTitle"),()=>tr("Language","語言","言語"));
 bindText($("themeTitle"),()=>tr("Appearance","外觀","外観"));
 localized.push(()=>{$("settingsToggle").setAttribute("aria-label",tr("Settings","設定","設定"));$("language").setAttribute("aria-label",tr("Language","語言","言語"));$("theme").setAttribute("aria-label",tr("Appearance","外觀","外観"))});
-function setSettings(open,restore=false){$("settingsPanel").hidden=!open;$("settingsToggle").setAttribute("aria-expanded",String(open));if(restore)$("settingsToggle").focus()}
+function setSettings(open,restore=false){showOption($("settingsPanel"),open);$("settingsToggle").setAttribute("aria-expanded",String(open));if(restore)$("settingsToggle").focus()}
 $("settingsToggle").onclick=()=>setSettings($("settingsPanel").hidden);
 document.addEventListener("click",e=>{if(!$("settingsPanel").hidden&&!$("settingsWrap").contains(e.target))setSettings(false)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("settingsPanel").hidden){e.preventDefault();setSettings(false,true)}});
@@ -667,6 +686,7 @@ bindText($("disclaimer"),()=>tr("Independent fan-made tool. Not affiliated with 
 for(const [id,key,en,zh,ja] of [["copy","copy","Copy","複製英文","コピー"],["add","plus","Add","加入清單","追加"],["share","share","Share","分享配方","共有"],["reset","refresh","Reset","重置","リセット"],["copyAll","copy","Copy all","複製全部","全件コピー"],["clear","trash","Clear","清空清單","全削除"],["closeOrder","x","Close","關閉","閉じる"]])bindWithIcon($(id),key,()=>tr(en,zh,ja));
 setupPreviewControls();
 applyLanguage();
+menuReady=true;
 function showOrder(){const dialog=$("orderDialog");$("bigBurger").style.setProperty("--stack-scale",String(stackScale()));$("bigBurger").setAttribute("viewBox",targetViewBox.join(" "));$("bigBurger").replaceChildren(...Array.from($("burger").children).filter(node=>node.dataset.layer&&!node.dataset.exiting).map(node=>node.cloneNode(true)));updateToast($("bigBurger"));$("bigName").textContent=(s.qty>1?s.qty+" × ":"")+name();$("bigRatio").textContent=$("ratio").textContent;renderMods("bigMods");$("bigTicket").textContent=sides().join("\n");$("bigQueue").textContent=cart.length?"ADDITIONAL SAVED ORDERS (if needed)\n"+cart.map((v,i)=>(i+1)+". "+v).join("\n"):"";dialog.showModal();if(dialog.requestFullscreen)dialog.requestFullscreen().catch(()=>{});}
 $("expand").onclick=showOrder;$("closeOrder").onclick=()=>{$("orderDialog").close()};$("orderDialog").addEventListener("close",()=>{if(document.fullscreenElement===$("orderDialog"))document.exitFullscreen().catch(()=>{});});
 </script></body></html>
