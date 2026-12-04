@@ -19,6 +19,10 @@
 .preview-angle{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
 .preview-angle[hidden]{display:none}
 .preview-angle input{width:85px;padding:0;accent-color:var(--accent)}
+.burger-button[data-orbit]{touch-action:pan-y;cursor:grab}
+.burger-button[data-orbit]:active{cursor:grabbing}
+#burger [data-toast-face]{transition:fill 240ms ease-in-out}
+@media(prefers-reduced-motion:reduce){#burger [data-toast-face]{transition:none}}
 </style>
 <script>
 "use strict";
@@ -114,7 +118,7 @@ m=module("extras","FRIES / 薯條 / ポテト");select(m,"fries","品項 / Item 
 function baseName(){if(s.meat===0)return s.cheese?"Grilled Cheese":"Veggie Burger";if(s.meat===2&&s.cheese===2)return "Double-Double";if(s.meat===1&&s.cheese===0)return "Hamburger";if(s.meat===1&&s.cheese===1)return "Cheeseburger";if(s.meat===2&&!s.cheese)return "Double Meat";return s.meat+" × "+s.cheese}
 function bareDutchman(){return s.meat===2&&s.cheese===2&&!s.onions.length&&!s.veg.length&&s.spread==="None"&&s.ketchup==="None"&&s.mustard==="None"}
 function name(){const n=baseName();switch(s.bun){case "Protein Style":return "Protein Style "+n;case "Tomato wrap":return "Tomato Wrapped "+n;case "Whole grilled onion wrap":return bareDutchman()?"Onion Wrapped Flying Dutchman":"Whole Grilled Onion Wrapped "+n;case "No bun":return bareDutchman()?"Flying Dutchman":"No Bun "+n;default:return n}}
-let previewMode="2d",previewAngle=28;
+let previewMode="2d",previewAngle=28,previewTilt=.32;
 try{if(localStorage.getItem("milifix-burger-preview")==="3d")previewMode="3d"}catch{}
 
 function setupPreviewControls(){
@@ -124,12 +128,50 @@ function setupPreviewControls(){
   modes.setAttribute("role","group");
   angleLabel.className="preview-angle";
   angle.type="range";
-  angle.min="-40";
-  angle.max="40";
+  angle.min="0";
+  angle.max="360";
   angle.value=String(previewAngle);
   localized.push(()=>modes.setAttribute("aria-label",tr("Preview mode","預覽模式","プレビュー表示")));
   bindText(angleText,()=>tr("Angle","角度","角度"));
-  angle.oninput=()=>{previewAngle=Number(angle.value);draw()};
+  angle.oninput=()=>rotate(Number(angle.value));
+  const preview=$("expand");
+  let drag=null,ignoreClick=false,frame=0;
+  function rotate(degrees,tilt=previewTilt){
+    previewAngle=(degrees%360+360)%360;
+    previewTilt=tilt;
+    angle.value=String(degrees===360?360:Math.round(previewAngle));
+    if(!frame)frame=requestAnimationFrame(()=>{
+      frame=0;
+      if(previewMode==="3d"){
+        $("burger").querySelectorAll(":scope > [data-layer]").forEach(paintBlockLayer);
+      }
+    });
+  }
+  preview.addEventListener("pointerdown",event=>{
+    ignoreClick=false;
+    if(previewMode!=="3d"||event.pointerType==="mouse")return;
+    drag={id:event.pointerId,x:event.clientX,angle:previewAngle,width:preview.clientWidth};
+    preview.setPointerCapture(event.pointerId);
+  });
+  preview.addEventListener("pointermove",event=>{
+    if(previewMode!=="3d")return;
+    if(event.pointerType==="mouse"){
+      const bounds=preview.getBoundingClientRect();
+      rotate(360*(event.clientX-bounds.left)/bounds.width,.25+.14*(event.clientY-bounds.top)/bounds.height);
+    }else if(drag?.id===event.pointerId){
+      const distance=event.clientX-drag.x;
+      if(Math.abs(distance)>8)ignoreClick=true;
+      if(ignoreClick)rotate(drag.angle+distance*360/drag.width);
+    }
+  });
+  function endDrag(event){if(drag?.id===event.pointerId)drag=null}
+  preview.addEventListener("pointerup",endDrag);
+  preview.addEventListener("pointercancel",endDrag);
+  preview.addEventListener("click",event=>{
+    if(!ignoreClick||event.detail===0)return;
+    event.stopImmediatePropagation();
+    ignoreClick=false;
+  },true);
   angleLabel.append(angleText,angle);
   const buttons=["2d","3d"].map(mode=>{
     const button=el("button",mode.toUpperCase());
@@ -150,6 +192,7 @@ function setupPreviewControls(){
       button.setAttribute("aria-pressed",String(button.dataset.previewMode===previewMode));
     }
     angleLabel.hidden=previewMode!=="3d";
+    preview.toggleAttribute("data-orbit",previewMode==="3d");
   }
   sync();
   controls.append(modes,angleLabel);
@@ -157,28 +200,40 @@ function setupPreviewControls(){
 }
 
 const blockStyles={
-  bun:["#f8bd65","#de934a","#ad5b31",224,152],
-  toast:["#e0a15a","#be733a","#8e492a",224,152],
-  pale:["#ffe0a1","#edb876","#bc7745",224,152],
-  patty:["#956046","#734530","#502e25",216,144],
-  cheese:["#ffe16a","#f3b638","#c98620",236,156],
-  cold:["#fff19b","#ffd45b","#cf952c",236,156],
-  lettuce:["#a2da61","#67ad47","#3d7c3c",238,158],
-  tomato:["#ff8667","#e45745","#a93831",224,145],
-  onion:["#fff1e7","#e1b8ce","#ac7a9e",210,138],
-  grilled:["#eabc76","#ba804b","#855439",210,138],
-  pickle:["#a4bd5a","#779b42","#4b6f35",200,132],
-  chilies:["#f4d867","#d3a63b","#976b28",194,124],
-  spread:["#ffbb91","#df8c68","#a65b48",202,132],
-  ketchup:["#f67860","#d34837","#932e29",200,130],
-  mustard:["#f8d363","#d4a32e","#967321",198,128]
+  bun:["#f8bd65","#de934a","#ad5b31",194],
+  patty:["#956046","#734530","#502e25",186],
+  cheese:["#ffe16a","#f3b638","#c98620",204],
+  cold:["#fff19b","#ffd45b","#cf952c",204],
+  lettuce:["#a2da61","#67ad47","#3d7c3c",206],
+  tomato:["#ff8667","#e45745","#a93831",194],
+  onion:["#fff1e7","#e1b8ce","#ac7a9e",182],
+  grilled:["#eabc76","#ba804b","#855439",182],
+  pickle:["#a4bd5a","#779b42","#4b6f35",172],
+  chilies:["#f4d867","#d3a63b","#976b28",168],
+  spread:["#ffbb91","#df8c68","#a65b48",174],
+  ketchup:["#f67860","#d34837","#932e29",172],
+  mustard:["#f8d363","#d4a32e","#967321",170]
 };
 
-// Project the top and visible sides of each cuboid through the same camera angle.
-function paintBlock(shape,key,height){
-  const name=key.toLowerCase();
+const toastPalettes={
+  "No toast":["#ffe4ae","#edbb7e","#c4844f"],
+  "Light toast":["#ffd18a","#e7a45e","#bb7040"],
+  "Regular toast":["#f8bd65","#de934a","#ad5b31"],
+  "Extra toast":["#d8974f","#b86a33","#854621"]
+};
+function updateToast(node){
+  const palette=toastPalettes[s.toast];
+  node.querySelectorAll("[data-toast-face]").forEach(face=>{
+    face.style.fill=palette[Number(face.dataset.toastFace)];
+  });
+}
+
+// Project square footprints and choose visible faces in all four quadrants.
+function paintBlockLayer(node){
+  const name=node.dataset.layer.toLowerCase();
+  const height=Number(node.dataset.height);
   let kind=name;
-  if(name.startsWith("regular bun"))kind={"Extra toast":"toast","No toast":"pale"}[s.toast]||"bun";
+  if(name.startsWith("regular bun"))kind="bun";
   else if(name.includes("protein")||name.includes("lettuce"))kind="lettuce";
   else if(name.includes("tomato"))kind="tomato";
   else if(name.includes("onion"))kind=name.includes("grilled")?"grilled":"onion";
@@ -187,33 +242,69 @@ function paintBlock(shape,key,height){
   else if(name.startsWith("patty"))kind="patty";
   else if(name.startsWith("cheese"))kind=s.cold?"cold":"cheese";
 
-  const [top,front,side,width,depth]=blockStyles[kind];
+  const [top,front,side,width]=blockStyles[kind];
   const theta=previewAngle*Math.PI/180;
   const cos=Math.cos(theta),sin=Math.sin(theta);
-  const project=([x,z],y)=>[180+x*cos+z*sin,y+(z*cos-x*sin)*.32].join(",");
-  const polygon=(points,fill)=>shape("polygon",{points:points.join(" "),fill,"stroke-linejoin":"round"});
-  const h=Math.max(4,height-2);
-  const x=width/2,z=depth/2;
-  const corners=[[-x,-z],[x,-z],[x,z],[-x,z]];
-  const face=(a,b,color)=>polygon([project(a,0),project(b,0),project(b,h),project(a,h)],color);
-  if(previewAngle!==0){
-    const edge=previewAngle>0?-x:x;
-    face([edge,-z],[edge,z],side);
+  const distance=([x,z])=>z*cos-x*sin;
+  const project=([x,z],y)=>[180+x*cos+z*sin,y+distance([x,z])*previewTilt].join(",");
+  let index=0;
+  function polygon(points,fill,toastFace){
+    let face=node.children[index++];
+    if(!face){
+      face=document.createElementNS(node.namespaceURI,"polygon");
+      node.append(face);
+    }
+    face.setAttribute("points",points.join(" "));
+    face.setAttribute("fill",fill);
+    if(toastFace!==undefined)face.dataset.toastFace=String(toastFace);
+    return face;
   }
-  face(corners[3],corners[2],front);
-  polygon(corners.map(point=>project(point,0)),top);
+  function square(x,z,size){
+    const r=size/2;
+    return [[x-r,z-r],[x+r,z-r],[x+r,z+r],[x-r,z+r]];
+  }
+  function box(x,z,size,y,h){
+    const corners=square(x,z,size);
+    const face=(a,b,color,tone)=>polygon([project(a,y),project(b,y),project(b,y+h),project(a,y+h)],color,kind==="bun"?tone:undefined);
+    const edge=sin>=0?[corners[0],corners[3]]:[corners[1],corners[2]];
+    const frontEdge=cos>=0?[corners[3],corners[2]]:[corners[0],corners[1]];
+    face(...edge,side,2);
+    face(...frontEdge,front,1);
+    polygon(corners.map(point=>project(point,y)),top,kind==="bun"?0:undefined);
+  }
+  if(name.startsWith("chopped")&&name.includes("onion")){
+    const pieces=[];
+    for(let row=0;row<5;row++){
+      for(let col=0;col<5;col++){
+        if((row*3+col*5)%11===2)continue;
+        pieces.push([(col-2)*34+(row%2)*5,(row-2)*34,26+(row+col)%4*2]);
+      }
+    }
+    pieces.sort((a,b)=>distance(a)-distance(b));
+    for(const [x,z,size] of pieces)box(x,z,size,2,Math.max(4,height-5));
+  }else{
+    box(0,0,width,0,Math.max(4,height-2));
+    if(kind==="onion"||kind==="grilled"){
+      for(const size of [150,116,82,46]){
+        const ring=polygon(square(0,0,size).map(point=>project(point,0)),"none");
+        ring.setAttribute("stroke",front);
+        ring.setAttribute("stroke-width","2.5");
+      }
+    }
+  }
   if(name==="regular bun-top"){
     const seeds=[[-76,-35],[-32,-45],[17,-33],[65,-42],[-58,4],[-10,11],[41,-2],[81,15],[-67,39],[-21,39],[27,44],[63,43]];
     for(const [u,v] of seeds){
       polygon([[u-5,v-2],[u+3,v-3],[u+6,v+2],[u-2,v+3]].map(point=>project(point,0)),"#fff0b6");
     }
   }
+  if(kind==="bun")updateToast(node);
 }
 
 let previousModel="",previousProjection="",viewBoxFrame=0,targetViewBox;
 const stackDuration=310;
-const stackLift=52;
-const slideDistance=32;
+const stackLift=104;
+const slideDistance=72;
 const stackPose=(y,x=0)=>"translate("+x+"px, "+y+"px)";
 function renderedPose(node){
   const style=getComputedStyle(node);
@@ -223,7 +314,7 @@ function renderedPose(node){
 function setViewBox(svg,target,animate){cancelAnimationFrame(viewBoxFrame);const from=(svg.getAttribute("viewBox")||target.join(" ")).split(/\s+/).map(Number);if(!animate||from.some(Number.isNaN)){svg.setAttribute("viewBox",target.join(" "));return}const started=performance.now(),duration=stackDuration;function tick(now){const p=Math.min(1,(now-started)/duration),e=1-Math.pow(1-p,3);svg.setAttribute("viewBox",target.map((v,i)=>from[i]+(v-from[i])*e).join(" "));if(p<1)viewBoxFrame=requestAnimationFrame(tick)}viewBoxFrame=requestAnimationFrame(tick)}
 function draw(){const svg=$("burger"),ns="http://www.w3.org/2000/svg";
 const model=JSON.stringify([s.bun,s.toast,s.meat,s.cheese,s.cold,s.onions,s.veg,s.spread,s.ketchup,s.mustard,s.extra]);
-const projection=previewMode==="3d"?"3d:"+previewAngle:"2d";
+const projection=previewMode;
 if(model===previousModel&&projection===previousProjection)return;
 const canAnimate=previousModel!==""&&projection===previousProjection&&svg.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
 previousModel=model;
@@ -240,10 +331,36 @@ function layer(key,height,paint,appearance=""){
   desired.push({key,y,height,paint,appearance});
   y-=2;
 }
-function bun(top){const color=s.toast==="Extra toast"?"#c38942":s.toast==="No toast"?"#e8c48a":"#dfa659";if(top){path("M48 49 Q50 6 105 0 Q180 -13 255 0 Q310 6 312 49 Q180 65 48 49Z",color,"#ad743d");path("M52 45 Q180 58 308 45 L308 51 Q180 66 52 51Z","#b7793a","#a36d33");for(let i=0;i<16;i++){const x=78+(i*31)%202,yy=12+(i*13)%22;ellipse(x,yy,3.4,1.2,"#f9db9d")}}else{path("M48 0 Q180 -5 312 0 L309 16 Q300 25 180 25 Q60 25 51 16Z",color,"#ad743d");path("M53 3 Q180 11 307 3","none","#f2c98b",2)}}
+function bun(top){
+  const bread=(d,tone,stroke)=>{
+    path(d,toastPalettes[s.toast][tone],stroke).dataset.toastFace=String(tone);
+  };
+  if(top){
+    bread("M48 49 Q50 6 105 0 Q180 -13 255 0 Q310 6 312 49 Q180 65 48 49Z",0,"#ad743d");
+    bread("M52 45 Q180 58 308 45 L308 51 Q180 66 52 51Z",1,"#a36d33");
+    for(let i=0;i<16;i++)ellipse(78+(i*31)%202,12+(i*13)%22,3.4,1.2,"#f9db9d");
+  }else{
+    bread("M48 0 Q180 -5 312 0 L309 16 Q300 25 180 25 Q60 25 51 16Z",1,"#ad743d");
+    path("M53 3 Q180 11 307 3","none","#f2c98b",2);
+  }
+}
 function lettuce(top=false){const height=top?29:16;path("M43 10 Q53 -4 67 6 Q82 -8 101 3 Q119 -4 138 7 Q151 -8 170 3 Q187 -7 205 5 Q225 -7 244 4 Q262 -4 277 7 Q296 -3 318 10 L310 "+height+" Q295 "+(height+6)+" 277 "+height+" Q256 "+(height+9)+" 235 "+height+" Q215 "+(height+6)+" 193 "+height+" Q174 "+(height+8)+" 153 "+height+" Q135 "+(height+5)+" 114 "+height+" Q96 "+(height+7)+" 78 "+height+" Q57 "+(height+5)+" 43 "+height+"Z","#80aa4c","#507f35");for(let i=0;i<6;i++)path("M"+(65+i*45)+" 6q8 10 -2 "+(height-5),"none","#b0cc72",1.5)}
 function tomato(){ellipse(180,12,132,15,"#ac3428","#8d2a20");ellipse(180,8,132,13,"#e15a44","#a93628");ellipse(180,8,116,9,"#e87656");for(const x of [93,133,180,227,267]){ellipse(x,7,10,3,"#f5aa77");ellipse(x+4,9,2,1,"#f9d798")}}
-function onion(v){const grilled=v.includes("grilled"),chopped=v.toLowerCase().includes("chopped"),fill=grilled?"#bd8b50":"#f0e2df",stroke=grilled?"#83592e":"#b79bab";if(chopped){for(let i=0;i<23;i++){const x=49+(i*37)%252,yy=(i*7)%12;shape("rect",{x,y:yy,width:12+(i%3)*3,height:7,rx:1.5,fill,stroke,transform:"rotate("+((i%5-2)*13)+" "+(x+6)+" "+(yy+3)+")"})}}else{ellipse(180,8,131,10,fill,stroke);for(const r of [105,78,50,24])ellipse(180,8,r,r*.067,"none",stroke)}}
+function onion(value){
+  const grilled=value.includes("grilled");
+  const fill=grilled?"#d5a060":"#f4dedc",stroke=grilled?"#8b5a36":"#ae83a4";
+  if(value.startsWith("Chopped")){
+    for(let i=0;i<23;i++){
+      const size=7+i%3*2;
+      shape("rect",{x:49+(i*37)%252,y:1+(i*7)%10,width:size,height:size,rx:1,fill,stroke});
+    }
+  }else{
+    shape("rect",{x:52,y:1,width:256,height:15,rx:2,fill,stroke});
+    for(const width of [216,166,106,50]){
+      shape("rect",{x:180-width/2,y:4,width,height:9,rx:1,fill:"none",stroke});
+    }
+  }
+}
 function patty(){path("M48 4 Q55 -1 67 1 L91 0 113 3 137 0 161 2 183 0 208 3 233 0 255 3 278 0 Q307 -1 312 7 L309 22 Q303 29 283 27 L260 29 238 26 211 29 188 27 164 29 140 26 115 29 92 26 69 28 Q48 26 48 17Z","#70432e","#492c22");for(let i=0;i<26;i++){const x=58+(i*37)%242,yy=6+(i*11)%16;ellipse(x,yy,2.4,1.2,i%2?"#a47751":"#4b2c21")}}
 function cheese(){path("M43 0 L317 0 305 8 280 7 258 15 226 7 191 12 159 6 124 14 95 7 65 11 43 6Z",s.cold?"#f8d961":"#f1bd35","#d79a24")}
 function sauce(kind,level){const colors={spread:["#e5a27d","#b97a58"],ketchup:["#b84332","#8e2f27"],mustard:["#d8b23c","#9d7d27"]},color=colors[kind];const ribbon=path("M52 5 Q72 -1 92 4 T132 4 T172 4 T212 4 T252 4 T308 4 L306 9 Q288 13 271 8 T235 9 T197 8 T160 10 T122 8 T86 10 T52 9Z",color[0],color[1]);
@@ -251,8 +368,7 @@ function sauce(kind,level){const colors={spread:["#e5a27d","#b97a58"],ketchup:["
 }
 function pickles(){for(let i=0;i<6;i++){ellipse(70+i*44,7,24,7,"#728b3a","#465b2c");ellipse(70+i*44,6,17,4,"#a4b56b");ellipse(70+i*44,6,2,1,"#e0d6a0")}}
 function chilies(){for(let i=0;i<14;i++)path("M"+(49+i*19)+" "+(i%3)+"l12 2 -3 6 -11 -2Z","#d8bf43","#a08e31")}
-function wrapper(top){const key=s.bun+(top?"-top":"-bottom");if(s.bun==="Regular bun")layer(key,top?58:26,()=>bun(top),s.toast);if(s.bun==="Protein Style")layer(key,32,()=>lettuce(true));if(s.bun==="Tomato wrap")layer(key,22,tomato);if(s.bun==="Whole grilled onion wrap")layer(key,20,()=>onion("Whole grilled onion"))}
-if(!svg.firstElementChild)ellipse(180,9,137,7,"#777").setAttribute("opacity",".16");
+function wrapper(top){const key=s.bun+(top?"-top":"-bottom");if(s.bun==="Regular bun")layer(key,top?58:26,()=>bun(top));if(s.bun==="Protein Style")layer(key,32,()=>lettuce(true));if(s.bun==="Tomato wrap")layer(key,22,tomato);if(s.bun==="Whole grilled onion wrap")layer(key,20,()=>onion("Whole grilled onion"))}
 wrapper(false);
 for(const key of Object.keys(sauceNames)){
   const level=s[key];
@@ -289,16 +405,18 @@ for(const {key,y:target,height,paint,appearance} of desired){
   const start=cached&&animate?renderedPose(node):{x:slideDistance,y:openTarget,opacity:0};
   if(animate||!canAnimate)node.getAnimations().forEach(animation=>animation.cancel());
   node.dataset.layer=key;
+  node.dataset.height=String(height);
   delete node.dataset.exiting;
-  const styleKey=projection+":"+appearance;
+  const styleKey=projection+":"+height+":"+appearance;
   if(node.dataset.appearance!==styleKey){
     node.replaceChildren();
     group=node;
-    if(previewMode==="3d")paintBlock(shape,key,height);
+    if(previewMode==="3d")paintBlockLayer(node);
     else paint();
     group=svg;
     node.dataset.appearance=styleKey;
   }
+  if(key.startsWith("Regular bun"))updateToast(node);
   node.dataset.y=String(target);
   node.style.transform=stackPose(target);
   paintOrder.push(node);
@@ -330,9 +448,9 @@ for(const [index,node] of previous.entries()){
   exit.onfinish=()=>node.remove();
 }
 for(const node of paintOrder)svg.append(node);
-const above=previewMode==="3d"?102:68;
-const below=previewMode==="3d"?54:25;
-const nextViewBox=[-4,y-above,368,Math.max(100,-y+above+below)];
+const above=previewMode==="3d"?166:124;
+const below=previewMode==="3d"?64:25;
+const nextViewBox=[-18,y-above,396,Math.max(100,-y+above+below)];
 if(animate||!canAnimate||targetViewBox?.[1]!==nextViewBox[1]){
   setViewBox(svg,nextViewBox,animate);
 }
