@@ -274,8 +274,6 @@ let previewMode="2d",previewAngle=28,previewPitch=36;
 // Near-overhead views hide the thickness of every ingredient.
 const maxPreviewPitch=50;
 const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
-const pitchRadians=()=>previewPitch*Math.PI/180;
-const stackScale=()=>previewMode==="3d"?Math.cos(pitchRadians()):1;
 try{if(localStorage.getItem("milifix-burger-preview")==="3d")previewMode="3d"}catch{}
 
 function setupPreviewControls(){
@@ -296,9 +294,7 @@ function setupPreviewControls(){
       if(!next||!canRotate())return;
       previewAngle=clamp(next.degrees,-90,90);
       previewPitch=clamp(next.pitch,0,maxPreviewPitch);
-      const burger=$("burger");
-      burger.style.setProperty("--stack-scale",String(stackScale()));
-      burger.querySelectorAll(":scope > [data-layer]").forEach(paintBlockLayer);
+      paintPreviewCamera();
     });
   }
   preview.addEventListener("pointerleave",event=>{
@@ -418,10 +414,49 @@ function updateToast(svg){
   });
 }
 
-// Project square footprints and choose visible faces in all four quadrants.
-function paintBlockLayer(node){
+const cameraDistance=1100;
+const cameraHeadroom=190;
+function burgerCamera(viewBox){
+  const yaw=previewAngle*Math.PI/180;
+  const pitch=previewPitch*Math.PI/180;
+  const cosYaw=Math.cos(yaw),sinYaw=Math.sin(yaw);
+  const cosPitch=Math.cos(pitch),sinPitch=Math.sin(pitch);
+  const centerY=(viewBox[1]+cameraHeadroom)/2;
+  const eye={
+    x:-cameraDistance*cosPitch*sinYaw,
+    y:centerY-cameraDistance*sinPitch,
+    z:cameraDistance*cosPitch*cosYaw
+  };
+  const depth=([x,z])=>z*cosYaw-x*sinYaw;
+  function toCamera(x,y,z){
+    const vertical=y-centerY;
+    const forward=depth([x,z]);
+    return {
+      x:x*cosYaw+z*sinYaw,
+      y:vertical*cosPitch+forward*sinPitch,
+      z:forward*cosPitch-vertical*sinPitch
+    };
+  }
+  function project(x,y,z){
+    const point=toCamera(x,y,z);
+    const perspective=cameraDistance/(cameraDistance-point.z);
+    return [180+point.x*perspective,centerY+point.y*perspective];
+  }
+  return {eye,depth,toCamera,project};
+}
+
+// Layer poses are animated in model coordinates. Only the projected faces are drawn.
+function paintBlockLayer(node,camera,pose){
   const name=node.dataset.layer.toLowerCase();
   const height=Number(node.dataset.height);
+  let faces=node.firstElementChild;
+  if(!faces){
+    faces=document.createElementNS(node.namespaceURI,"g");
+    node.append(faces);
+  }
+  faces.setAttribute("transform","translate("+(-pose.x)+" "+(-pose.y)+")");
+  const offsetX=pose.x;
+  const worldY=pose.y;
   let kind=name;
   if(name.startsWith("regular bun"))kind="bun";
   else if(name.includes("protein")||name.includes("lettuce"))kind="lettuce";
@@ -433,22 +468,28 @@ function paintBlockLayer(node){
   else if(name.startsWith("cheese"))kind=s.cold?"cold":"cheese";
 
   const [top,front,side,width]=blockStyles[kind];
-  const theta=previewAngle*Math.PI/180;
-  const cos=Math.cos(theta),sin=Math.sin(theta);
-  const rise=Math.sin(pitchRadians())*.65;
-  const scale=stackScale();
-  const distance=([x,z])=>z*cos-x*sin;
-  const project=([x,z],y)=>[180+x*cos+z*sin,y*scale+distance([x,z])*rise].join(",");
+  const project=([x,z],y)=>{
+    const point=camera.project(x,worldY+y,z);
+    return [point[0]+offsetX,point[1]].join(",");
+  };
   let index=0;
   function polygon(points,fill,toastFace){
-    let face=node.children[index++];
+    let face=faces.children[index++];
     if(!face){
       face=document.createElementNS(node.namespaceURI,"polygon");
-      node.append(face);
+      faces.append(face);
     }
     face.setAttribute("points",points.join(" "));
     face.setAttribute("fill",fill);
-    if(toastFace!==undefined)face.dataset.toastFace=String(toastFace);
+    face.removeAttribute("stroke");
+    face.removeAttribute("stroke-width");
+    if(toastFace!==undefined){
+      face.dataset.toastFace=String(toastFace);
+      face.style.fill="url(#"+node.ownerSVGElement.id+"-toast-"+toastFace+")";
+    }else if(face.hasAttribute("data-toast-face")){
+      face.removeAttribute("data-toast-face");
+      face.style.removeProperty("fill");
+    }
     return face;
   }
   function square(x,z,size){
@@ -458,11 +499,12 @@ function paintBlockLayer(node){
   function box(x,z,size,y,h){
     const corners=square(x,z,size);
     const face=(a,b,color,tone)=>polygon([project(a,y),project(b,y),project(b,y+h),project(a,y+h)],color,kind==="bun"?tone:undefined);
-    const edge=sin>=0?[corners[0],corners[3]]:[corners[1],corners[2]];
-    const frontEdge=cos>=0?[corners[3],corners[2]]:[corners[0],corners[1]];
-    face(...edge,side,2);
-    face(...frontEdge,front,1);
-    polygon(corners.map(point=>project(point,y)),top,kind==="bun"?0:undefined);
+    if(camera.eye.x<corners[0][0])face(corners[0],corners[3],side,2);
+    if(camera.eye.x>corners[1][0])face(corners[1],corners[2],side,2);
+    if(camera.eye.z>corners[3][1])face(corners[3],corners[2],front,1);
+    if(camera.eye.z<corners[0][1])face(corners[0],corners[1],front,1);
+    if(camera.eye.y>worldY+y+h)polygon(corners.map(point=>project(point,y+h)),side,kind==="bun"?2:undefined);
+    if(camera.eye.y<worldY+y)polygon(corners.map(point=>project(point,y)),top,kind==="bun"?0:undefined);
   }
   if(name.startsWith("chopped")&&name.includes("onion")){
     const pieces=[];
@@ -472,11 +514,11 @@ function paintBlockLayer(node){
         pieces.push([(col-2)*34+(row%2)*5,(row-2)*34,26+(row+col)%4*2]);
       }
     }
-    pieces.sort((a,b)=>distance(a)-distance(b));
+    pieces.sort((a,b)=>camera.depth(a)-camera.depth(b));
     for(const [x,z,size] of pieces)box(x,z,size,2,Math.max(4,height-5));
   }else{
     box(0,0,width,0,Math.max(4,height-2));
-    if(kind==="onion"||kind==="grilled"){
+    if((kind==="onion"||kind==="grilled")&&camera.eye.y<worldY){
       for(const size of [150,116,82,46]){
         const ring=polygon(square(0,0,size).map(point=>project(point,0)),"none");
         ring.setAttribute("stroke",front);
@@ -484,23 +526,41 @@ function paintBlockLayer(node){
       }
     }
   }
-  if(name==="regular bun-top"){
+  if(name==="regular bun-top"&&camera.eye.y<worldY){
     const seeds=[[-76,-35],[-32,-45],[17,-33],[65,-42],[-58,4],[-10,11],[41,-2],[81,15],[-67,39],[-21,39],[27,44],[63,43]];
     for(const [u,v] of seeds){
       polygon([[u-5,v-2],[u+3,v-3],[u+6,v+2],[u-2,v+3]].map(point=>project(point,0)),"#fff0b6");
     }
   }
+  while(faces.children.length>index)faces.lastElementChild.remove();
 }
 
-let previousModel="",previousProjection="",viewBoxFrame=0,targetViewBox;
+let previousModel="",previousProjection="",viewBoxFrame=0,cameraFrame=0,targetViewBox;
 const stackDuration=310;
 const stackLift=104;
 const slideDistance=72;
-const stackPose=(y,x=0)=>"translate("+x+"px, calc("+y+"px * var(--stack-scale, 1)))";
+const stackPose=(y,x=0)=>"translate("+x+"px, "+y+"px)";
 function renderedPose(node){
   const style=getComputedStyle(node);
   const matrix=new DOMMatrixReadOnly(style.transform==="none"?undefined:style.transform);
-  return {x:matrix.m41,y:matrix.m42/stackScale(),opacity:Number(style.opacity)};
+  return {x:matrix.m41,y:matrix.m42,opacity:Number(style.opacity)};
+}
+function paintCamera(svg,viewBox,readPose){
+  const layers=Array.from(svg.querySelectorAll(":scope > [data-layer]"));
+  const poses=layers.map(readPose);
+  const camera=burgerCamera(viewBox);
+  layers.forEach((node,index)=>paintBlockLayer(node,camera,poses[index]));
+  return layers;
+}
+function paintPreviewCamera(){
+  cancelAnimationFrame(cameraFrame);
+  if(previewMode!=="3d")return;
+  const svg=$("burger");
+  const viewBox=svg.getAttribute("viewBox").split(/\s+/).map(Number);
+  const layers=paintCamera(svg,viewBox,renderedPose);
+  if(layers.some(node=>node.getAnimations().some(animation=>animation.pending||animation.playState==="running"))){
+    cameraFrame=requestAnimationFrame(paintPreviewCamera);
+  }
 }
 function setViewBox(svg,target,animate){cancelAnimationFrame(viewBoxFrame);const from=(svg.getAttribute("viewBox")||target.join(" ")).split(/\s+/).map(Number);if(!animate||from.some(Number.isNaN)){svg.setAttribute("viewBox",target.join(" "));return}const started=performance.now(),duration=stackDuration;function tick(now){const p=Math.min(1,(now-started)/duration),e=1-Math.pow(1-p,3);svg.setAttribute("viewBox",target.map((v,i)=>from[i]+(v-from[i])*e).join(" "));if(p<1)viewBoxFrame=requestAnimationFrame(tick)}viewBoxFrame=requestAnimationFrame(tick)}
 function draw(){const svg=$("burger"),ns="http://www.w3.org/2000/svg";
@@ -510,7 +570,6 @@ if(model===previousModel&&projection===previousProjection)return;
 const canAnimate=previousModel!==""&&projection===previousProjection&&svg.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
 previousModel=model;
 previousProjection=projection;
-svg.style.setProperty("--stack-scale",String(stackScale()));
 const previous=Array.from(svg.querySelectorAll(":scope > [data-layer]"));
 const existing=new Map(previous.map(node=>[node.dataset.layer,node]));
 let group=svg;
@@ -603,8 +662,7 @@ for(const {key,y:target,height,paint,appearance} of desired){
   if(node.dataset.appearance!==styleKey){
     node.replaceChildren();
     group=node;
-    if(previewMode==="3d")paintBlockLayer(node);
-    else paint();
+    if(previewMode==="2d")paint();
     group=svg;
     node.dataset.appearance=styleKey;
   }
@@ -640,13 +698,14 @@ for(const [index,node] of previous.entries()){
 }
 for(const node of paintOrder)svg.append(node);
 updateToast(svg);
-const above=previewMode==="3d"?166:124;
-const below=previewMode==="3d"?96:25;
+const above=previewMode==="3d"?cameraHeadroom:124;
+const below=previewMode==="3d"?110:25;
 const nextViewBox=[-18,y-above,396,Math.max(100,-y+above+below)];
 if(animate||!canAnimate||targetViewBox?.[1]!==nextViewBox[1]){
   setViewBox(svg,nextViewBox,animate);
 }
 targetViewBox=nextViewBox;
+paintPreviewCamera();
 }
 function sides(){
   const items=[];
@@ -689,6 +748,6 @@ for(const [id,key,en,zh,ja] of [["copy","copy","Copy","複製英文","コピー"
 setupPreviewControls();
 applyLanguage();
 menuReady=true;
-function showOrder(){const dialog=$("orderDialog");$("bigBurger").style.setProperty("--stack-scale",String(stackScale()));$("bigBurger").setAttribute("viewBox",targetViewBox.join(" "));$("bigBurger").replaceChildren(...Array.from($("burger").children).filter(node=>node.dataset.layer&&!node.dataset.exiting).map(node=>node.cloneNode(true)));updateToast($("bigBurger"));$("bigName").textContent=(s.qty>1?s.qty+" × ":"")+name();$("bigRatio").textContent=$("ratio").textContent;renderMods("bigMods");$("bigTicket").textContent=sides().join("\n");$("bigQueue").textContent=cart.length?"ADDITIONAL SAVED ORDERS (if needed)\n"+cart.map((v,i)=>(i+1)+". "+v).join("\n"):"";dialog.showModal();if(dialog.requestFullscreen)dialog.requestFullscreen().catch(()=>{});}
+function showOrder(){const dialog=$("orderDialog");$("bigBurger").setAttribute("viewBox",targetViewBox.join(" "));$("bigBurger").replaceChildren(...Array.from($("burger").children).filter(node=>node.dataset.layer&&!node.dataset.exiting).map(node=>node.cloneNode(true)));if(previewMode==="3d")paintCamera($("bigBurger"),targetViewBox,node=>({x:0,y:Number(node.dataset.y)}));updateToast($("bigBurger"));$("bigName").textContent=(s.qty>1?s.qty+" × ":"")+name();$("bigRatio").textContent=$("ratio").textContent;renderMods("bigMods");$("bigTicket").textContent=sides().join("\n");$("bigQueue").textContent=cart.length?"ADDITIONAL SAVED ORDERS (if needed)\n"+cart.map((v,i)=>(i+1)+". "+v).join("\n"):"";dialog.showModal();if(dialog.requestFullscreen)dialog.requestFullscreen().catch(()=>{});}
 $("expand").onclick=showOrder;$("closeOrder").onclick=()=>{$("orderDialog").close()};$("orderDialog").addEventListener("close",()=>{if(document.fullscreenElement===$("orderDialog"))document.exitFullscreen().catch(()=>{});});
 </script></body></html>
