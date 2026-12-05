@@ -271,9 +271,11 @@ function baseName(){if(s.meat===0)return s.cheese?"Grilled Cheese":"Veggie Burge
 function bareDutchman(){return s.meat===2&&s.cheese===2&&!s.onions.length&&!s.veg.length&&s.spread==="None"&&s.ketchup==="None"&&s.mustard==="None"}
 function name(){const n=baseName();switch(s.bun){case "Protein Style":return "Protein Style "+n;case "Tomato wrap":return "Tomato Wrapped "+n;case "Whole grilled onion wrap":return bareDutchman()?"Onion Wrapped Flying Dutchman":"Whole Grilled Onion Wrapped "+n;case "No bun":return bareDutchman()?"Flying Dutchman":"No Bun "+n;default:return n}}
 let previewMode="2d",previewAngle=28,previewPitch=36;
+// Near-overhead views hide the thickness of every ingredient.
+const maxPreviewPitch=50;
 const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
 const pitchRadians=()=>previewPitch*Math.PI/180;
-const stackScale=()=>previewMode==="3d"?Math.max(.025,Math.cos(pitchRadians())):1;
+const stackScale=()=>previewMode==="3d"?Math.cos(pitchRadians()):1;
 try{if(localStorage.getItem("milifix-burger-preview")==="3d")previewMode="3d"}catch{}
 
 function setupPreviewControls(){
@@ -293,7 +295,7 @@ function setupPreviewControls(){
       pending=null;
       if(!next||!canRotate())return;
       previewAngle=clamp(next.degrees,-90,90);
-      previewPitch=clamp(next.pitch,0,90);
+      previewPitch=clamp(next.pitch,0,maxPreviewPitch);
       const burger=$("burger");
       burger.style.setProperty("--stack-scale",String(stackScale()));
       burger.querySelectorAll(":scope > [data-layer]").forEach(paintBlockLayer);
@@ -319,12 +321,12 @@ function setupPreviewControls(){
     if(!canRotate())return;
     if(event.pointerType==="mouse"){
       const bounds=preview.getBoundingClientRect();
-      rotate(180*(event.clientX-bounds.left)/bounds.width-90,90*(1-(event.clientY-bounds.top)/bounds.height));
+      rotate(180*(event.clientX-bounds.left)/bounds.width-90,maxPreviewPitch*(1-(event.clientY-bounds.top)/bounds.height));
     }else if(drag?.id===event.pointerId){
       const distance=event.clientX-drag.x;
       const rise=drag.y-event.clientY;
       if(Math.hypot(distance,rise)>8)ignoreClick=true;
-      if(ignoreClick)rotate(drag.angle+distance*180/drag.width,drag.pitch+rise*90/drag.height);
+      if(ignoreClick)rotate(drag.angle+distance*180/drag.width,drag.pitch+rise*maxPreviewPitch/drag.height);
     }
   });
   function endDrag(event){if(drag?.id===event.pointerId)drag=null}
