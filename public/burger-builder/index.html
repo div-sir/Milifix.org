@@ -18,7 +18,7 @@
   </div>
   <p id="status" role="status" class="muted"></p>
 </section>
-<nav class="pos-quick" id="quickActions"><button type="button" class="primary" id="quickAdd"></button><a id="quickOrder" href="#orderCounter"></a></nav><footer><span id="intro"></span><br><span id="disclaimer"></span><br><a href="https://github.com/tabler/tabler-icons">Tabler Icons (MIT)</a> · <a href="#iconLicense">License</a><br><a href="https://www.in-n-out.com/menu/not-so-secret-menu">Official Not So Secret Menu</a><details id="iconLicense"><summary>Third-party license</summary><pre style="white-space:pre-wrap">MIT License\n\nCopyright (c) 2020-2026 Paweł Kuna\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</pre></details></footer></main><dialog id="orderDialog" aria-labelledby="bigName"><div class="dialog-top"><span class="tag">ORDER / FOR STAFF</span><button id="closeOrder" type="button">Close / 關閉 / 閉じる</button></div><svg id="bigBurger" viewBox="0 -80 360 470" aria-hidden="true"></svg><h2 id="bigName"></h2><p id="bigRatio"></p><div id="bigMods" class="mods"></div><p id="bigTicket"></p><div id="bigQueue"></div><button id="copyReview" type="button" hidden></button><p id="reviewStatus" role="status"></p></dialog>
+<div class="pos-quick" id="quickActions"><button type="button" class="primary" id="quickAdd"></button></div><footer><span id="intro"></span><br><span id="disclaimer"></span><br><a href="https://github.com/tabler/tabler-icons">Tabler Icons (MIT)</a> · <a href="#iconLicense">License</a><br><a href="https://www.in-n-out.com/menu/not-so-secret-menu">Official Not So Secret Menu</a><details id="iconLicense"><summary>Third-party license</summary><pre style="white-space:pre-wrap">MIT License\n\nCopyright (c) 2020-2026 Paweł Kuna\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</pre></details></footer></main><dialog id="orderDialog" aria-labelledby="bigName"><div class="dialog-top"><span class="tag">ORDER / FOR STAFF</span><button id="closeOrder" type="button">Close / 關閉 / 閉じる</button></div><svg id="bigBurger" viewBox="0 -80 360 470" aria-hidden="true"></svg><h2 id="bigName"></h2><p id="bigRatio"></p><div id="bigMods" class="mods"></div><p id="bigTicket"></p><div id="bigQueue"></div><button id="copyReview" type="button" hidden></button><p id="reviewStatus" role="status"></p></dialog>
 <style>
 .sauce-row{border:0;padding:0;margin:0 0 10px;min-inline-size:0}
 .sauce-row legend{font-weight:600;padding:0;margin-bottom:4px}
@@ -57,8 +57,9 @@
 .preview-actions button{min-height:42px;font-size:12px}
 .stage .ui-icon svg{height:100%;max-height:none}
 .preview-order-actions{display:flex;justify-content:center;gap:6px;margin:8px 0 0}
-.preview-order-actions button,.preview-order-actions a{min-height:42px;font-size:12px}
-.preview-order-actions a{display:grid;place-items:center;padding:8px;border:1px solid var(--line);border-radius:6px;text-decoration:none;background:var(--panel)}
+.preview-order-actions button{min-height:42px;font-size:12px}
+#animalStylePreset{display:flex;align-items:center;gap:7px;width:100%;min-height:44px;margin-bottom:8px;text-align:left}
+#animalStylePreset[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:700}
 .pos{margin:24px 0;scroll-margin-top:12px}
 .pos-header{margin-bottom:10px}
 .pos-header h2{margin:0;line-height:1.2}
@@ -97,9 +98,8 @@
   .rail .select-group{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   .rail .module{padding:11px}
   .rail .module h2{font-size:13px}
-  .pos-quick{position:fixed;z-index:5;inset:auto 0 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg);box-shadow:0 -4px 18px #0002}
-  .pos-quick a{display:grid;place-items:center;text-align:center;text-decoration:none;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:5px}
-  .pos-quick button,.pos-quick a,.pos-panel .actions button,.pos-line-actions button,.pos-line-step button{min-height:44px}
+  .pos-quick{position:fixed;z-index:5;inset:auto 0 0;display:grid;grid-template-columns:minmax(0,1fr);padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg);box-shadow:0 -4px 18px #0002}
+  .pos-quick button,.pos-panel .actions button,.pos-line-actions button,.pos-line-step button{min-height:44px}
   .pos-line-head{display:grid;grid-template-columns:minmax(0,1fr) auto}
 }
 .food-strip{border:0;margin:10px 0;padding:0;min-inline-size:0}
@@ -443,7 +443,7 @@ function step(parent,k,title,max,min=0){const label=el("label");bindText(label,(
 let m=module("left","01 / BASE · 基底 · バンズ");select(m,"bun","外層 / Bun / バンズ");select(m,"toast","麵包烘烤 / Toast / 焼き加減");
 m=module("left","02 / BEEF · 牛肉 · パティ");step(m,"meat","牛肉片 / Patties / パティ",4);
 m=module("left","03 / AMERICAN CHEESE · 美式起司 · アメリカンチーズ");step(m,"cheese","美式起司片 / Cheese / アメリカンチーズの枚数",4);let l=el("label"),c=el("input");c.type="checkbox";c.id="cold";c.onchange=()=>{s.cold=c.checked;changed()};l.className="choice";l.append(c,icon("cheese"),optionCaption("Cold cheese *"));m.append(l);
-m=module("left","04 / GRILL · 煎烤 · 焼き方");select(m,"cook","煎烤方式 / Cooking / 焼き方");select(m,"salt","鹽量 / Salt / 塩加減");
+m=module("left","04 / GRILL · 煎烤 · 焼き方");setupAnimalStyle(m);select(m,"cook","煎烤方式 / Cooking / 焼き方");select(m,"salt","鹽量 / Salt / 塩加減");
 m=module("right","05 / ONION · 洋蔥 · 玉ねぎ");checks(m,"onions");m=module("right","06 / GREENS · 蔬菜 · 野菜");checks(m,"veg");setupVegSides(m);m=module("right","07 / SAUCE · 醬料 · ソース");sauceRow(m,"spread","特製醬","特製ソース");sauceRow(m,"ketchup","番茄醬","ケチャップ");sauceRow(m,"mustard","芥末醬","マスタード");m=module("right","08 / EXTRAS · 額外 · 追加");checks(m,"extra");
 m=module("extras","FRIES / 薯條 / ポテト");setupFries(m);
 m=module("extras","DRINKS / 飲料 / ドリンク");setupDrinks(m);
@@ -463,6 +463,35 @@ const wrapServesVegetablesOnSide=(state=s)=>onionWrapped(state)||state.bun==="To
 const sideVegetableKey=(state=s)=>state.bun==="Tomato wrap"?"tomatoVegSide":"vegSide";
 const servedOnSide=(value,state=s)=>wrapServesVegetablesOnSide(state)&&state[sideVegetableKey(state)].includes(value);
 const animalStyle=(state=s)=>state.meat>0&&state.cook==="Mustard fried"&&state.spread==="Extra"&&state.onions.includes("Chopped grilled onion")&&state.veg.includes("Pickles");
+function setupAnimalStyle(parent){
+  const button=el("button");
+  const snapshots=new WeakMap();
+  button.id="animalStylePreset";
+  button.type="button";
+  bindWithIcon(button,"flame",()=>tr("Animal Style","Animal Style／動物風味","アニマルスタイル"));
+  sideRenders.push(()=>button.setAttribute("aria-pressed",String(animalStyle())));
+  function setIngredient(key,value,include){
+    s[key]=choices[key].filter(item=>item===value?include:s[key].includes(item));
+  }
+  button.onclick=()=>{
+    if(animalStyle()){
+      const before=snapshots.get(s)??{cook:defaults.cook,spread:defaults.spread,grilled:false,pickles:false};
+      s.cook=before.cook;
+      s.spread=before.spread;
+      setIngredient("onions","Chopped grilled onion",before.grilled);
+      setIngredient("veg","Pickles",before.pickles);
+      snapshots.delete(s);
+    }else{
+      snapshots.set(s,{cook:s.cook,spread:s.spread,grilled:s.onions.includes("Chopped grilled onion"),pickles:s.veg.includes("Pickles")});
+      s.cook="Mustard fried";
+      s.spread="Extra";
+      setIngredient("onions","Chopped grilled onion",true);
+      setIngredient("veg","Pickles",true);
+    }
+    changed();
+  };
+  parent.append(button);
+}
 const effectiveOnions=(state=s)=>animalStyle(state)&&!state.rawOnionExplicit?state.onions.filter(value=>value!=="Raw whole onion"):state.onions;
 function burgerBaseName(state=s){const s=state;const n=baseName(state);switch(s.bun){case "Protein Style":return "Protein Style "+n;case "Tomato wrap":return "Tomato Wrapped "+n;case "Whole grilled onion wrap":return flyingWrap(state)?"Onion Wrapped Flying Dutchman":"Whole Grilled Onion Wrapped "+n;case "No bun":return bareDutchman(state)?"Flying Dutchman":"No Bun "+n;default:return n}}
 function name(state=s){
@@ -906,7 +935,7 @@ function sides(state=s){
   if(s.drink!=="No drink")items.push(s.drinkQty+" × "+s.size+" "+s.drink);
   return items;
 }
-function ticket(state=s){return [state.qty+" × "+name(state),...mods(state).map(v=>"  • "+ingredientName(v)),...sides(state)].join("\n")}
+function ticket(state=s){return [state.qty+" × "+name(state),...staffMods(state).map(v=>"  • "+ingredientName(v)),...sides(state)].join("\n")}
 function mods(state=s){
   const s=state;
   const animal=animalStyle(state),onions=effectiveOnions(state);
@@ -951,10 +980,19 @@ function defaultDutchmanSides(state=s){
   if(!flyingWrap(state)&&!bareDutchman(state))return [];
   return defaults.veg.filter(value=>state.veg.includes(value)&&servedOnSide(value,state)).map(value=>value+" on the side");
 }
+function staffMods(state=s){
+  const notes=mods(state);
+  if(!wrapServesVegetablesOnSide(state))return notes;
+  const vegetableNotes=new Set(defaults.veg.flatMap(value=>[value+" on the side","No "+value.toLowerCase()]));
+  return notes.filter(value=>!vegetableNotes.has(value)).concat(
+    defaults.veg.filter(value=>state.veg.includes(value)&&!servedOnSide(value,state)).map(value=>value+" in the burger")
+  );
+}
 function renderMods(id){
   const language=id==="bigMods"?"en":lang;
   const hidden=new Set(defaultDutchmanSides());
-  $(id).replaceChildren(...mods().filter(value=>!hidden.has(value)).map(value=>{
+  const notes=id==="bigMods"?staffMods():mods().filter(value=>!hidden.has(value));
+  $(id).replaceChildren(...notes.map(value=>{
     const tag=el("span",modifierLabel(value,language));
     const tone=[
       [/^No |^Light spread$/i,"red"],[/^Add |^Extra |^(Light (ketchup|mustard)|Pickles|Chopped chilies)$/i,"green"],
@@ -1124,7 +1162,6 @@ function renderOrder(){
   renderMods("draftMods");
   $("draftSides").textContent=localizedSides(s).join("\n");
   $("orderCount").textContent=tr(count+" "+(count===1?"burger":"burgers"),count+" 個漢堡","バーガー "+count+" 個");
-  for(const id of ["quickOrder","previewOrder"])$(id).textContent=tr("Order","點餐清單","注文リスト")+" · "+count;
   for(const id of ["add","quickAdd","previewAdd"]){
     $(id).replaceChildren(icon(editing?"check":"plus"),document.createTextNode(" "+(editing?tr("Save changes","儲存修改","変更を保存"):tr("Add burger","加入漢堡","バーガーを追加"))));
   }
@@ -1166,14 +1203,12 @@ function resetSelections(){
   render();
 }
 const resetCustom=el("button"),cancelEditPreview=el("button"),resetAll=el("button");
-const previewOrderActions=el("div"),previewAdd=el("button"),previewOrder=el("a");
+const previewOrderActions=el("div"),previewAdd=el("button");
 previewOrderActions.className="preview-order-actions";
 previewAdd.id="previewAdd";
 previewAdd.type="button";
 previewAdd.className="primary";
-previewOrder.id="previewOrder";
-previewOrder.href="#orderCounter";
-previewOrderActions.append(previewAdd,previewOrder);
+previewOrderActions.append(previewAdd);
 $("previewActions").after(previewOrderActions);
 for(const [button,id] of [[resetCustom,"resetCustom"],[cancelEditPreview,"cancelEditPreview"],[resetAll,"reset"]]){
   button.id=id;
@@ -1299,7 +1334,7 @@ function showOrder(review=false){
     $("bigName").textContent=(s.qty>1?s.qty+" × ":"")+name();
     $("bigRatio").textContent=ratioText("en");
     renderMods("bigMods");
-    $("bigTicket").textContent=[...defaultDutchmanSides(),...sides()].join("\n");
+    $("bigTicket").textContent=sides().join("\n");
   }
   dialog.showModal();
   if(dialog.requestFullscreen)dialog.requestFullscreen().catch(()=>{});
