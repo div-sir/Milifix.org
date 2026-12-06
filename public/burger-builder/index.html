@@ -2,7 +2,23 @@
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Burger Builder | Milifix</title><style>
 :root{color-scheme:light dark;--bg:#f5f2e9;--panel:#fffdf7;--ink:#252923;--muted:#646a60;--line:#c7c9bc;--accent:#a83b2b} @media(prefers-color-scheme:dark){:root{--bg:#171b1e;--panel:#22282c;--ink:#e8e9df;--muted:#abb3b3;--line:#4a5457;--accent:#ffae88}}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}main{max-width:1200px;margin:auto;padding:24px}a{color:inherit}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:clamp(30px,5vw,60px);letter-spacing:-.055em;margin:8px 0}small,.muted{color:var(--muted)}.tag{font:12px monospace;letter-spacing:.14em}button,select,input,textarea{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px;max-width:100%}button{cursor:pointer}button:hover{border-color:var(--accent)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.primary{background:var(--accent);color:var(--bg);font-weight:bold;border-color:var(--accent)}.workspace{display:grid;grid-template-columns:minmax(190px,1fr) minmax(260px,1.6fr) minmax(190px,1fr);gap:18px;align-items:center;margin:22px 0}.rail{display:grid;gap:12px}.module{position:relative;background:var(--panel);border:1px solid var(--line);padding:12px;border-radius:8px;min-width:0}.left .module:after,.right .module:before{content:"";position:absolute;top:50%;width:19px;border-top:1px solid var(--line)}.left .module:after{right:-19px}.right .module:before{left:-19px}.module h2{font:600 13px monospace;margin:0 0 8px;color:var(--accent)}.module select{width:100%}.module label{display:block;margin:4px 0}.module input[type=checkbox]{accent-color:var(--accent)}.step{display:flex;align-items:center;justify-content:space-between;gap:10px}.step output{font-size:24px;font-variant-numeric:tabular-nums}.step button{width:38px}.stage{text-align:center;min-width:0;position:relative;background:radial-gradient(ellipse at center, color-mix(in srgb,var(--line) 20%,transparent),transparent 70%);padding:12px 0}.stage svg{width:100%;max-height:430px;display:block}.stage h2{margin:0;font-size:clamp(20px,3vw,32px)}.extras{display:grid;grid-template-columns:1fr 1fr;gap:14px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}textarea{width:100%;min-height:90px;resize:vertical}li{margin:10px 0}footer{margin-top:24px;font-size:12px;color:var(--muted)}@media(max-width:760px){main{padding:14px}.workspace{grid-template-columns:1fr 1fr;gap:10px;align-items:start}.stage{grid-column:1/-1;grid-row:1;position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}.stage svg{height:220px}.left .module:after,.right .module:before{display:none}.rail{gap:10px}.extras{grid-template-columns:1fr}}@media(max-width:350px){.workspace{grid-template-columns:1fr}.stage{grid-column:1}}
 .burger-button{display:block;width:100%;padding:0;border:0;background:transparent}.burger-button:hover{background:transparent}.mods{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0}.mods span{padding:4px 9px;border:1px solid var(--line);border-radius:4px;font:600 13px system-ui}.show-order{font-size:12px;color:var(--muted);background:transparent}dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:clamp(16px,4vw,40px);border:0;background:var(--bg);color:var(--ink);text-align:center;overflow:auto}dialog::backdrop{background:var(--bg)}.dialog-top{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;background:var(--bg);z-index:1}#bigBurger{display:block;width:min(100%,480px);height:min(38vh,360px);margin:auto}#bigName{font-size:clamp(30px,6vw,64px);margin:0}#bigRatio{font-size:clamp(18px,3vw,28px);font-weight:bold}#bigTicket,#bigQueue{font-size:clamp(18px,3vw,28px);max-width:850px;margin:20px auto;white-space:pre-wrap;text-align:left}#bigMods span{font-size:clamp(15px,2.5vw,22px)}@media(max-width:760px){.stage{position:relative;top:auto}.stage svg{height:200px}}.ui-icon{width:19px;height:19px;flex:none;vertical-align:middle;display:inline-block}.module h2{display:flex;align-items:center;gap:7px}.module label.choice{display:flex;align-items:center;gap:7px;min-height:40px;overflow-wrap:anywhere}.choice input{flex:none;margin:0}.choice .ui-icon{width:21px;height:21px}.language-control{display:flex;align-items:center;gap:6px}.show-order{display:flex;align-items:center;justify-content:center;gap:6px;border:0;padding:4px;background:none;margin:auto;font-size:12px}.name-change{animation:name-in .28s cubic-bezier(.2,.8,.2,1)}@keyframes name-in{from{opacity:.15;transform:translateY(8px) scale(.94);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}@media(prefers-reduced-motion:reduce){.name-change{animation:none}}.select-group{display:grid;gap:4px;margin-bottom:8px}.option-btn{text-align:left;display:flex;align-items:center;gap:6px;min-height:42px;padding:6px;font-size:13px;overflow-wrap:anywhere}.option-btn[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.option-btn:disabled{opacity:.45;cursor:default}.option-btn span{min-width:0}.option-btn .ui-icon{width:17px;height:17px}#bigTicket{white-space:pre-line;text-align:center;font-weight:600}#bigQueue{overflow-wrap:anywhere}#ticket{min-height:110px}#bigMods{margin-bottom:4px}@media(max-width:760px){.workspace{grid-template-columns:repeat(2,minmax(0,1fr))}.module{padding:9px}.step{gap:4px}.step button{width:32px;padding:6px}.stage svg{height:210px}.stage{position:relative}.module h2{font-size:11px}.option-btn{font-size:12px}.option-btn .ui-icon{width:16px;height:16px}.module label.choice{font-size:12px}.choice .ui-icon{width:16px;height:16px}}@media(max-width:350px){.workspace{grid-template-columns:minmax(0,1fr)}} html[data-theme="light"]{color-scheme:light;--bg:#f5f2e9;--panel:#fffdf7;--ink:#252923;--muted:#646a60;--line:#c7c9bc;--accent:#a83b2b}html[data-theme="dark"]{color-scheme:dark;--bg:#171b1e;--panel:#22282c;--ink:#e8e9df;--muted:#abb3b3;--line:#4a5457;--accent:#ffae88}body,button,select,input,textarea,.module h2,.tag,.mods span{font-family:"Noto Sans","Noto Sans CJK TC","Noto Sans CJK JP","Noto Sans TC","Noto Sans JP","PingFang TC","Hiragino Sans","Microsoft JhengHei","Yu Gothic",Arial,sans-serif}.workspace{align-items:start}.stage{position:sticky;top:20px;align-self:start}.stage svg{height:auto;max-height:430px}.step output{position:relative;display:grid;place-items:center;overflow:hidden;height:38px;min-width:32px;font-variant-numeric:tabular-nums}.step output span{grid-area:1/1;display:block}.step button:disabled{opacity:.35;cursor:default}.ingredient-layer{transform-box:fill-box;transform-origin:center}.ingredient-enter{animation:ingredient-in .32s cubic-bezier(.2,.8,.2,1) backwards}@keyframes ingredient-in{from{opacity:0;transform:translateY(-14px) scale(.96)}to{opacity:1;transform:none}}.stage h2{overflow-wrap:anywhere}.burger-button svg{overflow:visible}.show-order{border:0;background:none;box-shadow:none}.option-btn[aria-pressed=true]:disabled{box-shadow:none;border-color:var(--line)}footer{font-size:11px}#intro{font-weight:500}.option-btn span{overflow-wrap:anywhere}@media(min-width:761px){.select-group{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace{grid-template-columns:minmax(220px,1fr) minmax(250px,1.3fr) minmax(220px,1fr)}}@media(max-width:760px){.stage{position:relative;top:auto}.stage svg{height:240px}.workspace{grid-template-columns:repeat(2,minmax(0,1fr))}header{gap:8px}.language-control select{font-size:16px;padding:6px}.option-btn{min-height:44px}.step button{min-height:44px;width:40px}.module label.choice{min-height:44px}}@media(max-width:350px){.workspace{grid-template-columns:minmax(0,1fr)}}@media(prefers-reduced-motion:reduce){.ingredient-enter,.name-change{animation:none!important}}.page-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:12px}.page-header h1{min-width:0;margin:8px 0;font-size:clamp(25px,5vw,60px);overflow-wrap:anywhere}.settings-wrap{position:relative;flex:none;z-index:20}.settings-wrap #settingsToggle{width:44px;height:44px;display:grid;place-items:center;padding:0;background:transparent;border:0;color:var(--ink)}#settingsToggle:hover,#settingsToggle[aria-expanded=true]{background:var(--panel)}#settingsToggle .ui-icon{width:24px;height:24px}.settings-panel{position:absolute;right:0;top:calc(100% + 8px);width:min(280px,calc(100vw - 28px));background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 12px 32px #0003;text-align:left}.settings-panel[hidden]{display:none!important}.settings-panel h2{font-size:16px;margin:0 0 14px}.settings-panel .language-control{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:7px;margin:12px 0 0}.settings-panel .language-control select{grid-column:1/-1;width:100%;min-height:44px;font-size:16px}.settings-panel .language-control .ui-icon{grid-column:1}.settings-panel .language-control span:not(.ui-icon){grid-column:2;font-size:13px;color:var(--muted)}@media(max-width:760px){.page-header h1{font-size:clamp(25px,6vw,40px)}.page-header{gap:8px}}.select-group{grid-template-columns:minmax(0,1fr)!important}.option-btn{min-height:44px;padding:8px 10px;gap:9px}.option-caption{display:flex;flex-direction:column;align-items:flex-start;line-height:1.35;min-width:0;gap:3px}.option-caption small{font-size:11px;font-weight:400;color:var(--muted);overflow-wrap:anywhere}.option-caption small[hidden]{display:none}.module label.choice{min-height:44px;gap:8px}.show-order{color:var(--muted);opacity:.68;font-size:11px;font-weight:400;gap:5px;line-height:1.5;margin-top:8px}.show-order .ui-icon{width:13px;height:13px}.step output{height:42px;min-width:42px;line-height:42px;isolation:isolate;mask-image:linear-gradient(transparent 0%,#000 18%,#000 82%,transparent 100%)}.step output span{will-change:transform,opacity}.step button{transition:background .16s,transform .18s,opacity .18s}.step button:active:not(:disabled){transform:scale(.92)}@media(max-width:760px){.option-btn{padding:7px 6px;gap:5px}.option-caption small{font-size:10px}.option-caption{gap:2px}.step output{min-width:28px}.step button{width:34px}}@media(prefers-reduced-motion:reduce){.step button{transition:none}}</style></head><body><main><header class="page-header"><h1>BURGER BUILDER</h1><div class="settings-wrap" id="settingsWrap"><button type="button" id="settingsToggle" aria-label="Settings" aria-expanded="false" aria-controls="settingsPanel"></button><section id="settingsPanel" class="settings-panel" aria-labelledby="settingsTitle" hidden><h2 id="settingsTitle"></h2><label class="language-control" id="languageControl"><span id="languageTitle"></span><select id="language" aria-label="Language"><option value="system">System</option><option value="en">English</option><option value="zh">繁體中文</option><option value="ja">日本語</option></select></label><label class="language-control" id="themeControl"><span id="themeTitle"></span><select id="theme" aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></section></div></header>
-<div class="workspace"><div class="rail left" id="left"></div><section class="stage" aria-label="Burger preview"><button id="expand" type="button" aria-label="Show full-screen order" class="burger-button"><svg id="burger" viewBox="0 -80 360 470" role="img" aria-label="漢堡配料示意圖"></svg></button><h2 id="name"></h2><small id="ratio"></small><div id="mods" class="mods"></div><p id="showOrder" class="show-order"></p></section><div class="rail right" id="right"></div></div><div class="extras" id="extras"></div><section class="module" style="margin-top:16px"><h2 id="ticketTitle"></h2><label for="ticket" id="ticketLabel"></label><textarea id="ticket" readonly></textarea><div class="actions"><button id="copy" class="primary">Copy / 複製英文 / コピー</button><button id="add">Add / 加入清單 / 追加</button><button id="share">Share / 分享配方 / 共有</button><button id="reset">Reset / 重置 / リセット</button></div><p id="status" role="status" class="muted"></p><p id="warning" class="muted"></p><h3 id="queueTitle"></h3><ol id="queue"></ol><div class="actions"><button id="copyAll">Copy all / 複製全部 / 全件コピー</button><button id="clear">Clear / 清空清單 / 全削除</button></div></section><footer><span id="intro"></span><br><span id="disclaimer"></span><br><a href="https://github.com/tabler/tabler-icons">Tabler Icons (MIT)</a> · <a href="#iconLicense">License</a><br><a href="https://www.in-n-out.com/menu/not-so-secret-menu">Official Not So Secret Menu</a><details id="iconLicense"><summary>Third-party license</summary><pre style="white-space:pre-wrap">MIT License\n\nCopyright (c) 2020-2026 Paweł Kuna\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</pre></details></footer></main><dialog id="orderDialog" aria-labelledby="bigName"><div class="dialog-top"><span class="tag">ORDER / FOR STAFF</span><button id="closeOrder" type="button">Close / 關閉 / 閉じる</button></div><svg id="bigBurger" viewBox="0 -80 360 470" aria-hidden="true"></svg><h2 id="bigName"></h2><p id="bigRatio"></p><div id="bigMods" class="mods"></div><p id="bigTicket"></p><div id="bigQueue"></div></dialog>
+<div class="workspace" id="builder"><div class="rail left" id="left"></div><section class="stage" aria-label="Burger preview"><button id="expand" type="button" aria-label="Show full-screen order" class="burger-button"><svg id="burger" viewBox="0 -80 360 470" role="img" aria-label="漢堡配料示意圖"></svg></button><h2 id="name"></h2><small id="ratio"></small><div id="mods" class="mods"></div><div class="preview-actions" id="previewActions"></div><p id="showOrder" class="show-order"></p></section><div class="rail right" id="right"></div></div><div class="extras" id="extras"></div><section class="pos" id="orderCounter" aria-labelledby="ticketTitle">
+  <header class="pos-header"><h2 id="ticketTitle"></h2><span id="orderCount"></span></header>
+  <div class="pos-grid">
+    <section class="pos-panel" aria-labelledby="draftHeading">
+      <h3 id="draftHeading"></h3><p id="draftName"></p><div class="mods" id="draftMods"></div><p id="draftSides"></p>
+      <div id="qtySlot"></div><p id="warning" class="muted"></p>
+      <div class="actions"><button type="button" class="primary" id="add"></button><button type="button" id="cancelEdit" hidden></button></div>
+    </section>
+    <section class="pos-panel" aria-labelledby="queueTitle">
+      <h3 id="queueTitle"></h3><p id="emptyOrder" class="muted"></p><ol id="queue"></ol>
+      <div class="actions"><button type="button" class="primary" id="reviewOrder"></button><button type="button" id="copyAll"></button><button type="button" id="clear"></button></div>
+      <details id="ticketDetails" hidden><summary id="ticketLabel"></summary><textarea id="ticket" aria-labelledby="ticketLabel" readonly></textarea></details>
+    </section>
+  </div>
+  <p id="status" role="status" class="muted"></p>
+</section>
+<nav class="pos-quick" id="quickActions"><button type="button" class="primary" id="quickAdd"></button><a id="quickOrder" href="#orderCounter"></a></nav><footer><span id="intro"></span><br><span id="disclaimer"></span><br><a href="https://github.com/tabler/tabler-icons">Tabler Icons (MIT)</a> · <a href="#iconLicense">License</a><br><a href="https://www.in-n-out.com/menu/not-so-secret-menu">Official Not So Secret Menu</a><details id="iconLicense"><summary>Third-party license</summary><pre style="white-space:pre-wrap">MIT License\n\nCopyright (c) 2020-2026 Paweł Kuna\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</pre></details></footer></main><dialog id="orderDialog" aria-labelledby="bigName"><div class="dialog-top"><span class="tag">ORDER / FOR STAFF</span><button id="closeOrder" type="button">Close / 關閉 / 閉じる</button></div><svg id="bigBurger" viewBox="0 -80 360 470" aria-hidden="true"></svg><h2 id="bigName"></h2><p id="bigRatio"></p><div id="bigMods" class="mods"></div><p id="bigTicket"></p><div id="bigQueue"></div><button id="copyReview" type="button" hidden></button><p id="reviewStatus" role="status"></p></dialog>
 <style>
 .sauce-row{border:0;padding:0;margin:0 0 10px;min-inline-size:0}
 .sauce-row legend{font-weight:600;padding:0;margin-bottom:4px}
@@ -36,11 +52,56 @@
 .sauce-growth{transform-box:fill-box;transform-origin:center}
 @media(prefers-reduced-motion:reduce){.segment-thumb,.segment-track .steam{transition:none;animation:none!important}}
 .burger-button{overflow:hidden;overflow:clip}
-.preview-controls{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 10px;margin-bottom:4px}
-.preview-modes{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:10px}
-.preview-modes button{min-height:36px;min-width:44px;border-color:transparent;font-size:12px;padding:4px 9px}
-.preview-modes button[aria-pressed=true]{background:var(--accent);color:var(--bg);font-weight:700}
 [hidden]{display:none!important}
+.preview-actions{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.preview-actions button{min-height:42px;font-size:12px}
+.stage .ui-icon svg{height:100%;max-height:none}
+.preview-order-actions{display:flex;justify-content:center;gap:6px;margin:8px 0 0}
+.preview-order-actions button,.preview-order-actions a{min-height:42px;font-size:12px}
+.preview-order-actions a{display:grid;place-items:center;padding:8px;border:1px solid var(--line);border-radius:6px;text-decoration:none;background:var(--panel)}
+.pos{margin:24px 0;scroll-margin-top:12px}
+.pos-header{margin-bottom:10px}
+.pos-header h2{margin:0;line-height:1.2}
+#orderCount{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.pos-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:12px;align-items:start}
+.pos-panel{min-width:0;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.pos-panel h3{margin:0 0 8px;font-size:15px}
+#draftName{font-size:19px;font-weight:750;margin:4px 0}
+#draftMods{justify-content:flex-start}
+#draftSides{white-space:pre-line;color:var(--muted);margin:8px 0}
+#draftSides:empty{display:none}
+#qtySlot .step{max-width:165px}
+#queue{list-style:none;padding:0;margin:0}
+#queue li{margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:8px;display:grid;gap:8px}
+.pos-line-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pos-line-title{min-width:0;overflow-wrap:anywhere}
+.pos-line-detail{margin:0;font-size:12px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.pos-line-actions,.pos-line-step{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.pos-line-actions button,.pos-line-step button{font-size:12px;min-height:38px}
+.pos-line-step [data-line-action=plus]{color:light-dark(#23643c,#91d6a4)}
+.pos-line-step [data-line-action=minus]{color:light-dark(#a22b34,#ffa9aa)}
+.pos-line-step output{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}
+.pos-panel button:disabled{opacity:.5;cursor:default}
+#ticketDetails summary{cursor:pointer;color:var(--muted);font-size:13px}
+#ticketDetails textarea{margin-top:6px;min-height:130px}
+#bigQueue{white-space:pre-wrap;text-align:left}
+#reviewStatus:empty{display:none}
+.pos-quick{display:none}
+@media(max-width:760px){
+  main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  .workspace,.pos-grid{grid-template-columns:minmax(0,1fr)}
+  .pos-grid>section:last-child{grid-row:1}
+  .stage{grid-column:auto;margin-bottom:4px}
+  .stage #burger{height:clamp(185px,34svh,265px)}
+  .preview-order-actions{display:none}
+  .rail .select-group{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .rail .module{padding:11px}
+  .rail .module h2{font-size:13px}
+  .pos-quick{position:fixed;z-index:5;inset:auto 0 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg);box-shadow:0 -4px 18px #0002}
+  .pos-quick a{display:grid;place-items:center;text-align:center;text-decoration:none;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:5px}
+  .pos-quick button,.pos-quick a,.pos-panel .actions button,.pos-line-actions button,.pos-line-step button{min-height:44px}
+  .pos-line-head{display:grid;grid-template-columns:minmax(0,1fr) auto}
+}
 .food-strip{border:0;margin:10px 0;padding:0;min-inline-size:0}
 .food-strip legend{padding:0;margin-bottom:5px}
 .food-tiles{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px}
@@ -81,8 +142,22 @@ function migrateRecipe(x){if(!x||typeof x!=="object")return x;const v={...x};if(
   return v;
 }
 function validate(x){x=migrateRecipe(x);const v=fresh();if(!x||typeof x!=="object")return v;for(const k of Object.keys(v)){if(choices[k]){if(Array.isArray(v[k])){if(Array.isArray(x[k]))v[k]=choices[k].filter(y=>x[k].includes(y));}else if(choices[k].includes(x[k]))v[k]=x[k];else if(k==="drink"&&["Coke","Diet Coke","7-Up","Dr Pepper","Root Beer","Lemonade","Pink Lemonade","Iced Tea","Lemon-Up","Arnold Palmer"].includes(x[k]))v[k]="Drink Cup";}else if(k==="cold")v[k]=x[k]===true;else if(Number.isInteger(x[k])&&x[k]>=(["qty","drinkQty"].includes(k)?1:0)&&x[k]<=(["qty","drinkQty"].includes(k)?10:4))v[k]=x[k];}return v}
-try{const saved=JSON.parse(localStorage.getItem("milifix-burger-v2")||localStorage.getItem("milifix-burger-v1")||"null");if(saved){s=validate(saved.state);if(Array.isArray(saved.cart))cart=saved.cart.slice(0,30).filter(x=>typeof x==="string").map(x=>x.slice(0,2000));}const share=new URLSearchParams(location.search).get("recipe");if(share)s=validate(JSON.parse(share));}catch{}
-const save=()=>{try{localStorage.setItem("milifix-burger-v2",JSON.stringify({state:s,cart}))}catch{}};
+function loadCartItem(item){
+  if(typeof item==="string"&&item.trim())return {legacy:item.slice(0,2000)};
+  if(typeof item?.legacy==="string"&&item.legacy.trim())return {legacy:item.legacy.slice(0,2000)};
+  if(item?.recipe&&typeof item.recipe==="object")return {recipe:validate(item.recipe)};
+  return null;
+}
+try{
+  const saved=JSON.parse(localStorage.getItem("milifix-burger-v2")||localStorage.getItem("milifix-burger-v1")||"null");
+  if(saved){
+    s=validate(saved.state);
+    if(Array.isArray(saved.cart))cart=saved.cart.slice(0,30).map(loadCartItem).filter(Boolean);
+  }
+  const recipe=new URLSearchParams(location.search).get("recipe");
+  if(recipe)s=validate(JSON.parse(recipe));
+}catch{}
+const save=()=>{try{localStorage.setItem("milifix-burger-v2",JSON.stringify({state:editingEntry?beforeEdit:s,cart}))}catch{}};
 const label=v=>v;
 const paths={
 burger:'<path d="M4 15h16a4 4 0 0 1 -4 4h-8a4 4 0 0 1 -4 -4"/><path d="M12 4c3.783 0 6.953 2.133 7.786 5h-15.572c.833 -2.867 4.003 -5 7.786 -5"/><path d="M5 12h14"/>',
@@ -379,56 +454,52 @@ m.append(drinkAmount);
 sideRenders.push(()=>showOption(drinkAmount,s.drink!=="No drink"));
 step(drinkAmount,"drinkQty","飲料數量 / Drink quantity / ドリンクの個数",10,1);
 const orderQuantity=el("div");
-$("ticketLabel").before(orderQuantity);
+$("qtySlot").append(orderQuantity);
 step(orderQuantity,"qty","漢堡數量 / Burger quantity / バーガーの個数",10,1);
-function baseName(){if(s.meat===0)return s.cheese?"Grilled Cheese":"Veggie Burger";if(s.meat===2&&s.cheese===2)return "Double-Double";if(s.meat===1&&s.cheese===0)return "Hamburger";if(s.meat===1&&s.cheese===1)return "Cheeseburger";if(s.meat===2&&!s.cheese)return "Double Meat";return s.meat+" × "+s.cheese}
-function bareDutchman(){return s.meat===2&&s.cheese===2&&!s.onions.length&&!s.veg.length&&s.spread==="None"&&s.ketchup==="None"&&s.mustard==="None"}
-const onionWrapped=()=>s.bun==="Whole grilled onion wrap";
-const flyingWrap=()=>onionWrapped()&&s.meat>0&&s.cheese>0;
+function baseName(state=s){const s=state;if(s.meat===0)return s.cheese?"Grilled Cheese":"Veggie Burger";if(s.meat===2&&s.cheese===2)return "Double-Double";if(s.meat===1&&s.cheese===0)return "Hamburger";if(s.meat===1&&s.cheese===1)return "Cheeseburger";if(s.meat===2&&!s.cheese)return "Double Meat";return s.meat+" × "+s.cheese}
+function bareDutchman(state=s){const s=state;return s.meat===2&&s.cheese===2&&!s.onions.length&&!s.veg.length&&s.spread==="None"&&s.ketchup==="None"&&s.mustard==="None"}
+const onionWrapped=(state=s)=>state.bun==="Whole grilled onion wrap";
+const flyingWrap=(state=s)=>onionWrapped(state)&&state.meat>0&&state.cheese>0;
 const hasVegetable=value=>s.veg.includes(value)||s.extra.includes("Extra "+value.toLowerCase());
-const wrapServesVegetablesOnSide=()=>onionWrapped()||s.bun==="Tomato wrap";
-const sideVegetableKey=()=>s.bun==="Tomato wrap"?"tomatoVegSide":"vegSide";
-const servedOnSide=value=>wrapServesVegetablesOnSide()&&s[sideVegetableKey()].includes(value);
-function name(){const n=baseName();switch(s.bun){case "Protein Style":return "Protein Style "+n;case "Tomato wrap":return "Tomato Wrapped "+n;case "Whole grilled onion wrap":return flyingWrap()?"Onion Wrapped Flying Dutchman":"Whole Grilled Onion Wrapped "+n;case "No bun":return bareDutchman()?"Flying Dutchman":"No Bun "+n;default:return n}}
-function previewName(){
-  if(lang==="en")return name();
+const wrapServesVegetablesOnSide=(state=s)=>onionWrapped(state)||state.bun==="Tomato wrap";
+const sideVegetableKey=(state=s)=>state.bun==="Tomato wrap"?"tomatoVegSide":"vegSide";
+const servedOnSide=(value,state=s)=>wrapServesVegetablesOnSide(state)&&state[sideVegetableKey(state)].includes(value);
+function name(state=s){const s=state;const n=baseName(state);switch(s.bun){case "Protein Style":return "Protein Style "+n;case "Tomato wrap":return "Tomato Wrapped "+n;case "Whole grilled onion wrap":return flyingWrap(state)?"Onion Wrapped Flying Dutchman":"Whole Grilled Onion Wrapped "+n;case "No bun":return bareDutchman(state)?"Flying Dutchman":"No Bun "+n;default:return n}}
+function previewName(state=s){
+  const s=state;
+  if(lang==="en")return name(state);
   const translated={
     "Grilled Cheese":["烤起司堡","グリルドチーズ"],"Veggie Burger":["蔬菜堡","野菜バーガー"],
     "Double-Double":["雙層雙起司（Double-Double）","ダブルダブル"],Hamburger:["漢堡","ハンバーガー"],
     Cheeseburger:["起司堡","チーズバーガー"],"Double Meat":["雙層肉堡","ダブルミート"]
   };
-  const base=translated[baseName()]?.[lang==="ja"?1:0]??baseName();
+  const base=translated[baseName(state)]?.[lang==="ja"?1:0]??baseName(state);
   switch(s.bun){
     case "Protein Style":return tr("", "生菜包"+base,"レタス包み"+base);
     case "Tomato wrap":return tr("", "番茄包"+base,"トマト包み"+base);
     case "Whole grilled onion wrap":
-      return flyingWrap()?tr("","烤洋蔥包 Flying Dutchman","焼き玉ねぎ包みフライング・ダッチマン")
+      return flyingWrap(state)?tr("","烤洋蔥包 Flying Dutchman","焼き玉ねぎ包みフライング・ダッチマン")
         :tr("","整片烤洋蔥包"+base,"丸切り焼き玉ねぎ包み"+base);
     case "No bun":
-      return bareDutchman()?tr("","Flying Dutchman（飛翔荷蘭人）","フライング・ダッチマン")
+      return bareDutchman(state)?tr("","Flying Dutchman（飛翔荷蘭人）","フライング・ダッチマン")
         :tr("","無麵包"+base,"バンズなし"+base);
     default:return base;
   }
 }
-function ratioText(language){
+function ratioText(language,state=s){
+  const s=state;
   if(language==="zh")return `${s.meat} 片牛肉 ／ ${s.cheese} 片美式起司`;
   if(language==="ja")return `パティ ${s.meat} 枚 ／ アメリカンチーズ ${s.cheese} 枚`;
   return `${s.meat} ${s.meat===1?"patty":"patties"} / ${s.cheese} American cheese ${s.cheese===1?"slice":"slices"}`;
 }
-let previewMode="2d",previewAngle=28,previewPitch=36;
+let previewAngle=28,previewPitch=36;
 const maxPreviewPitch=60;
 const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
-try{if(localStorage.getItem("milifix-burger-preview")==="3d")previewMode="3d"}catch{}
 
 function setupPreviewControls(){
-  const controls=el("div"),modes=el("div");
-  controls.className="preview-controls";
-  modes.className="preview-modes";
-  modes.setAttribute("role","group");
-  localized.push(()=>modes.setAttribute("aria-label",tr("Preview mode","預覽模式","プレビュー表示")));
   const preview=$("expand");
   let drag=null,ignoreClick=false,frame=0,pending=null;
-  const canRotate=()=>previewMode==="3d"&&$("settingsPanel").hidden&&!$("orderDialog").open;
+  const canRotate=()=>$("settingsPanel").hidden&&!$("orderDialog").open;
   function rotate(degrees,pitch){
     pending={degrees,pitch};
     if(!frame)frame=requestAnimationFrame(()=>{
@@ -477,32 +548,8 @@ function setupPreviewControls(){
     event.stopImmediatePropagation();
     ignoreClick=false;
   },true);
-  const buttons=["2d","3d"].map(mode=>{
-    const button=el("button",mode.toUpperCase());
-    button.type="button";
-    button.dataset.previewMode=mode;
-    button.onclick=()=>{
-      if(mode===previewMode)return;
-      pending=null;
-      previewMode=mode;
-      try{localStorage.setItem("milifix-burger-preview",mode)}catch{}
-      sync();
-      draw();
-    };
-    modes.append(button);
-    return button;
-  });
-  function sync(){
-    for(const button of buttons){
-      button.setAttribute("aria-pressed",String(button.dataset.previewMode===previewMode));
-    }
-    if(previewMode==="3d")preview.setAttribute("aria-keyshortcuts","ArrowLeft ArrowRight ArrowUp ArrowDown");
-    else preview.removeAttribute("aria-keyshortcuts");
-    preview.toggleAttribute("data-orbit",previewMode==="3d");
-  }
-  sync();
-  controls.append(modes);
-  $("expand").before(controls);
+  preview.setAttribute("aria-keyshortcuts","ArrowLeft ArrowRight ArrowUp ArrowDown");
+  preview.setAttribute("data-orbit","");
 }
 
 const blockStyles={
@@ -681,7 +728,7 @@ function paintBlockLayer(node,camera,pose){
   while(faces.children.length>index)faces.lastElementChild.remove();
 }
 
-let previousModel="",previousProjection="",viewBoxFrame=0,cameraFrame=0,targetViewBox;
+let previousModel="",viewBoxFrame=0,cameraFrame=0,targetViewBox;
 const stackDuration=310;
 const stackLift=104;
 const slideDistance=72;
@@ -717,7 +764,6 @@ function paintCamera(svg,viewBox,readPose){
 }
 function paintPreviewCamera(){
   cancelAnimationFrame(cameraFrame);
-  if(previewMode!=="3d")return;
   const svg=$("burger");
   const viewBox=svg.getAttribute("viewBox").split(/\s+/).map(Number);
   const layers=paintCamera(svg,viewBox,renderedPose);
@@ -728,82 +774,39 @@ function paintPreviewCamera(){
 function setViewBox(svg,target,animate){cancelAnimationFrame(viewBoxFrame);const from=(svg.getAttribute("viewBox")||target.join(" ")).split(/\s+/).map(Number);if(!animate||from.some(Number.isNaN)){svg.setAttribute("viewBox",target.join(" "));return}const started=performance.now(),duration=stackDuration;function tick(now){const p=Math.min(1,(now-started)/duration),e=1-Math.pow(1-p,3);svg.setAttribute("viewBox",target.map((v,i)=>from[i]+(v-from[i])*e).join(" "));if(p<1)viewBoxFrame=requestAnimationFrame(tick)}viewBoxFrame=requestAnimationFrame(tick)}
 function draw(){const svg=$("burger"),ns="http://www.w3.org/2000/svg";
 const model=JSON.stringify([s.bun,s.toast,s.meat,s.cheese,s.cold,s.onions,s.veg,s.vegSide,s.tomatoVegSide,s.spread,s.ketchup,s.mustard,s.extra]);
-const projection=previewMode;
-if(model===previousModel&&projection===previousProjection)return;
-const canAnimate=previousModel!==""&&projection===previousProjection&&svg.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
+if(model===previousModel)return;
+const canAnimate=previousModel!==""&&svg.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
 previousModel=model;
-previousProjection=projection;
 const previous=Array.from(svg.querySelectorAll(":scope > [data-layer]")).sort((a,b)=>Number(a.dataset.order)-Number(b.dataset.order));
 const existing=new Map(previous.map(node=>[node.dataset.layer,node]));
-let group=svg;
-function shape(tag,attrs){const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,String(v)));group.append(e);return e}
-function path(d,fill,stroke,w=1.2){return shape("path",{d,fill,stroke,"stroke-width":w,"stroke-linejoin":"round","stroke-linecap":"round"})}
-function ellipse(cx,cy,rx,ry,fill,stroke="none"){return shape("ellipse",{cx,cy,rx,ry,fill,stroke,"stroke-width":1.1})}
 let y=0;const desired=[];
-function layer(key,height,paint,appearance=""){
+function layer(key,height,appearance=""){
   y-=height;
-  desired.push({key,y,height,paint,appearance});
+  desired.push({key,y,height,appearance});
   y-=.35;
 }
-function bun(top){
-  const bread=(d,tone,stroke)=>{
-    path(d,toastPalettes[s.toast][tone][0],stroke).dataset.toastFace=String(tone);
-  };
-  if(top){
-    bread("M48 49 Q50 6 105 0 Q180 -13 255 0 Q310 6 312 49 Q180 65 48 49Z",0,"#ad743d");
-    bread("M52 45 Q180 58 308 45 L308 51 Q180 66 52 51Z",1,"#a36d33");
-    for(let i=0;i<16;i++)ellipse(78+(i*31)%202,12+(i*13)%22,3.4,1.2,"#f9db9d");
-  }else{
-    bread("M48 0 Q180 -5 312 0 L309 16 Q300 25 180 25 Q60 25 51 16Z",1,"#ad743d");
-    path("M53 3 Q180 11 307 3","none","#f2c98b",2);
-  }
+function wrapper(top){
+  const key=s.bun+(top?"-top":"-bottom");
+  const height={"Regular bun":top?58:26,"Protein Style":32,"Tomato wrap":22,"Whole grilled onion wrap":20}[s.bun];
+  if(height)layer(key,height);
 }
-function lettuce(top=false){const height=top?29:16;path("M43 10 Q53 -4 67 6 Q82 -8 101 3 Q119 -4 138 7 Q151 -8 170 3 Q187 -7 205 5 Q225 -7 244 4 Q262 -4 277 7 Q296 -3 318 10 L310 "+height+" Q295 "+(height+6)+" 277 "+height+" Q256 "+(height+9)+" 235 "+height+" Q215 "+(height+6)+" 193 "+height+" Q174 "+(height+8)+" 153 "+height+" Q135 "+(height+5)+" 114 "+height+" Q96 "+(height+7)+" 78 "+height+" Q57 "+(height+5)+" 43 "+height+"Z","#80aa4c","#507f35");for(let i=0;i<6;i++)path("M"+(65+i*45)+" 6q8 10 -2 "+(height-5),"none","#b0cc72",1.5)}
-function tomato(){ellipse(180,12,132,15,"#ac3428","#8d2a20");ellipse(180,8,132,13,"#e15a44","#a93628");ellipse(180,8,116,9,"#e87656");for(const x of [93,133,180,227,267]){ellipse(x,7,10,3,"#f5aa77");ellipse(x+4,9,2,1,"#f9d798")}}
-function onion(value){
-  const grilled=value.includes("grilled");
-  const fill=grilled?"#d5a060":"#f4dedc",stroke=grilled?"#8b5a36":"#ae83a4";
-  if(value.startsWith("Chopped")){
-    for(let i=0;i<23;i++){
-      const size=7+i%3*2;
-      shape("rect",{x:49+(i*37)%252,y:1+(i*7)%10,width:size,height:size,rx:1,fill,stroke});
-    }
-  }else{
-    shape("rect",{x:52,y:1,width:256,height:15,rx:2,fill,stroke});
-    for(const width of [216,166,106,50]){
-      shape("rect",{x:180-width/2,y:4,width,height:9,rx:1,fill:"none",stroke});
-    }
-  }
-}
-function patty(){path("M48 4 Q55 -1 67 1 L91 0 113 3 137 0 161 2 183 0 208 3 233 0 255 3 278 0 Q307 -1 312 7 L309 22 Q303 29 283 27 L260 29 238 26 211 29 188 27 164 29 140 26 115 29 92 26 69 28 Q48 26 48 17Z","#70432e","#492c22");for(let i=0;i<26;i++){const x=58+(i*37)%242,yy=6+(i*11)%16;ellipse(x,yy,2.4,1.2,i%2?"#a47751":"#4b2c21")}}
-function cheese(){
-  const color=s.cold?"#ffe483":"#ffbd48";
-  path("M43 0 H317 L311 3 278 3 254 7 225 3 182 3 151 6 113 3 69 4 43 3Z",color,"#c78624",.85);
-  path("M49 1 H309","none","#ffe99a",.75);
-}
-function sauce(kind,level){const colors={spread:["#e5a27d","#b97a58"],ketchup:["#b84332","#8e2f27"],mustard:["#d8b23c","#9d7d27"]},color=colors[kind];const ribbon=path("M52 5 Q72 -1 92 4 T132 4 T172 4 T212 4 T252 4 T308 4 L306 9 Q288 13 271 8 T235 9 T197 8 T160 10 T122 8 T86 10 T52 9Z",color[0],color[1]);
-  ribbon.setAttribute("transform","scale(1 "+{Light:.65,Regular:1,Extra:1.35}[level]+")");
-}
-function pickles(){for(let i=0;i<6;i++){ellipse(70+i*44,7,24,7,"#728b3a","#465b2c");ellipse(70+i*44,6,17,4,"#a4b56b");ellipse(70+i*44,6,2,1,"#e0d6a0")}}
-function chilies(){for(let i=0;i<14;i++)path("M"+(49+i*19)+" "+(i%3)+"l12 2 -3 6 -11 -2Z","#d8bf43","#a08e31")}
-function wrapper(top){const key=s.bun+(top?"-top":"-bottom");if(s.bun==="Regular bun")layer(key,top?58:26,()=>bun(top));if(s.bun==="Protein Style")layer(key,32,()=>lettuce(true));if(s.bun==="Tomato wrap")layer(key,22,tomato);if(s.bun==="Whole grilled onion wrap")layer(key,20,()=>onion("Whole grilled onion"))}
 wrapper(false);
 for(const key of Object.keys(sauceNames)){
   const level=s[key];
-  if(level!=="None")layer(key,{Light:6,Regular:10,Extra:14}[level],()=>sauce(key,level),level);
+  if(level!=="None")layer(key,{Light:6,Regular:10,Extra:14}[level],level);
 }
 for(let i=0;i<Math.max(s.meat,s.cheese);i++){
-  if(i<s.meat)layer("patty-"+i,29,patty);
-  if(i<s.cheese)layer("cheese-"+i,7,cheese,s.cold);
+  if(i<s.meat)layer("patty-"+i,29);
+  if(i<s.cheese)layer("cheese-"+i,7,s.cold);
 }
-for(const v of choices.onions)if(s.onions.includes(v))layer(v,16,()=>onion(v));
-if(s.veg.includes("Pickles"))layer("Pickles",14,pickles);
-if(s.extra.includes("Extra pickles"))layer("Extra pickles",14,pickles);
-if(s.veg.includes("Tomato")&&!servedOnSide("Tomato"))layer("Tomato",22,tomato);
-if(s.extra.includes("Extra tomato")&&!servedOnSide("Tomato"))layer("Extra tomato",22,tomato);
-if(s.veg.includes("Lettuce")&&!servedOnSide("Lettuce"))layer("Lettuce",19,()=>lettuce());
-if(s.extra.includes("Extra lettuce")&&!servedOnSide("Lettuce"))layer("Extra lettuce",19,()=>lettuce());
-if(s.veg.includes("Chopped chilies"))layer("Chopped chilies",10,chilies);
+for(const value of choices.onions)if(s.onions.includes(value))layer(value,16);
+if(s.veg.includes("Pickles"))layer("Pickles",14);
+if(s.extra.includes("Extra pickles"))layer("Extra pickles",14);
+if(s.veg.includes("Tomato")&&!servedOnSide("Tomato"))layer("Tomato",22);
+if(s.extra.includes("Extra tomato")&&!servedOnSide("Tomato"))layer("Extra tomato",22);
+if(s.veg.includes("Lettuce")&&!servedOnSide("Lettuce"))layer("Lettuce",19);
+if(s.extra.includes("Extra lettuce")&&!servedOnSide("Lettuce"))layer("Extra lettuce",19);
+if(s.veg.includes("Chopped chilies"))layer("Chopped chilies",10);
 wrapper(true);
 const keys=new Set(desired.map(layer=>layer.key));
 const animate=canAnimate&&(
@@ -815,7 +818,7 @@ const newHeight=Math.max(100,-y);
 const openY=(offset,height)=>offset-Math.min(1,-offset/height)*stackLift;
 const motion={duration:stackDuration,fill:"both"};
 const paintOrder=[];
-for(const {key,y:target,height,paint,appearance} of desired){
+for(const {key,y:target,height,appearance} of desired){
   const cached=existing.get(key);
   const node=cached??document.createElementNS(ns,"g");
   const sauce=isSauce(key),slide=sauce?0:slideDistance;
@@ -828,20 +831,14 @@ for(const {key,y:target,height,paint,appearance} of desired){
   node.dataset.layer=key;
   node.dataset.height=String(height);
   delete node.dataset.exiting;
-  const styleKey=projection+":"+height+":"+appearance;
+  const styleKey=height+":"+appearance;
   if(node.dataset.appearance!==styleKey){
     node.replaceChildren();
-    group=node;
     if(sauce){
-      if(previewMode==="3d"){
-        const faces=document.createElementNS(ns,"g");
-        node.append(faces);
-        group=faces;
-      }
-      group=sauceGrowth(group);
+      const faces=document.createElementNS(ns,"g");
+      node.append(faces);
+      sauceGrowth(faces);
     }
-    if(previewMode==="2d")paint();
-    group=svg;
     node.dataset.appearance=styleKey;
   }
   node.dataset.y=String(target);
@@ -882,8 +879,7 @@ for(const [index,node] of previous.entries()){
 }
 paintOrder.forEach((node,index)=>{node.dataset.order=String(index);svg.append(node)});
 updateToast(svg);
-const above=previewMode==="3d"?cameraHeadroom:124;
-const below=previewMode==="3d"?110:25;
+const above=cameraHeadroom,below=110;
 const nextViewBox=[-18,y-above,396,Math.max(100,-y+above+below)];
 if(animate||!canAnimate||targetViewBox?.[1]!==nextViewBox[1]){
   setViewBox(svg,nextViewBox,animate);
@@ -891,7 +887,8 @@ if(animate||!canAnimate||targetViewBox?.[1]!==nextViewBox[1]){
 targetViewBox=nextViewBox;
 paintPreviewCamera();
 }
-function sides(){
+function sides(state=s){
+  const s=state;
   const items=[];
   if(s.fries!=="No fries"){
     const name=friesName(s.frytoppings);
@@ -902,19 +899,20 @@ function sides(){
   if(s.drink!=="No drink")items.push(s.drinkQty+" × "+s.size+" "+s.drink);
   return items;
 }
-function ticket(){return [s.qty+" × "+name(),...mods().map(v=>"  • "+ingredientName(v)),...sides()].join("\n")}
-function mods(){
+function ticket(state=s){return [state.qty+" × "+name(state),...mods(state).map(v=>"  • "+ingredientName(v)),...sides(state)].join("\n")}
+function mods(state=s){
+  const s=state;
   const notes=[];
-  if(flyingWrap()&&(s.meat!==2||s.cheese!==2))notes.push(ratioText("en"));
+  if(flyingWrap(state)&&(s.meat!==2||s.cheese!==2))notes.push(ratioText("en",state));
   if(s.bun==="Regular bun"&&s.toast!=="Regular toast")notes.push(s.toast);
   if(s.meat&&s.cook!=="Regular")notes.push(s.cook);
   if(s.meat&&s.salt!=="Regular salt")notes.push(s.salt);
   if(s.cheese&&s.cold)notes.push("Cold cheese");
   if(s.onions.length)notes.push(...s.onions);
-  else if(!onionWrapped())notes.push("No onion");
+  else if(!onionWrapped(state))notes.push("No onion");
   for(const value of defaults.veg){
     if(!s.veg.includes(value))notes.push("No "+value.toLowerCase());
-    else if(servedOnSide(value))notes.push(value+" on the side");
+    else if(servedOnSide(value,state))notes.push(value+" on the side");
   }
   notes.push(...s.veg.filter(value=>!defaults.veg.includes(value)));
   if(s.spread!==defaults.spread)notes.push(s.spread==="None"?"No spread":s.spread+" spread");
@@ -924,7 +922,7 @@ function mods(){
   }
   return notes.concat(s.extra.map(value=>{
     const vegetable={"Extra lettuce":"Lettuce","Extra tomato":"Tomato"}[value];
-    return vegetable&&servedOnSide(vegetable)?value+" on the side":value;
+    return vegetable&&servedOnSide(vegetable,state)?value+" on the side":value;
   }));
 }
 const modifierTranslations={
@@ -935,9 +933,9 @@ const modifierTranslations={
   "Add ketchup":["加番茄醬","ケチャップ追加"],"Light ketchup":["少量番茄醬","ケチャップ少なめ"],"Extra ketchup":["加量番茄醬","ケチャップ多め"],
   "Add mustard":["加芥末醬","マスタード追加"],"Light mustard":["少量芥末醬","マスタード少なめ"],"Extra mustard":["加量芥末醬","マスタード多め"]
 };
-function modifierLabel(value,language){
+function modifierLabel(value,language,state=s){
   if(language==="en")return ingredientName(value);
-  if(value===ratioText("en"))return ratioText(language);
+  if(value===ratioText("en",state))return ratioText(language,state);
   const translated=modifierTranslations[value]||optionTranslations[value];
   return translated?.[language==="ja"?1:0]??ingredientName(value);
 }
@@ -991,16 +989,157 @@ function renderCalories(){
     :tr("Custom portions are estimates","客製份量為估算","カスタム分量は推定値");
 }
 function animateCount(e,value){const old=e.dataset.value;if(old===String(value))return;e.dataset.value=String(value);const next=el("span",String(value));e.replaceChildren(next);if(old===undefined||matchMedia("(prefers-reduced-motion: reduce)").matches||!next.animate)return;const prev=el("span",old);prev.setAttribute("aria-hidden","true");e.prepend(prev);const d=Number(value)>Number(old)?1:-1;const opts={duration:stackDuration,easing:"cubic-bezier(.22,.68,.22,1)",fill:"both"};prev.animate([{transform:"translateY(0)",opacity:1},{transform:"translateY("+(-d*100)+"%)",opacity:0}],opts).onfinish=()=>prev.remove();next.animate([{transform:"translateY("+(d*100)+"%)",opacity:0},{transform:"translateY(0)",opacity:1}],opts).onfinish=()=>{next.getAnimations().forEach(x=>x.cancel())}}
-function render(){sideRenders.forEach(update=>update());for(const k of Object.keys(s)){const e=$(k);if(e){if(k==="cold")e.checked=s[k];else if(e.tagName==="OUTPUT")animateCount(e,s[k]);else e.value=s[k]}}document.querySelectorAll("input[data-key]").forEach(e=>e.checked=s[e.dataset.key].includes(e.value));document.querySelectorAll("[data-count-key]").forEach(b=>{const v=s[b.dataset.countKey],wasDisabled=b.disabled;b.disabled=b.dataset.countMin!==undefined?v<=Number(b.dataset.countMin):v>=Number(b.dataset.countMax);if(wasDisabled&&!b.disabled)revealOption(b)});$("toast").disabled=s.bun!=="Regular bun";$("cook").disabled=!s.meat;$("salt").disabled=!s.meat;$("cold").disabled=!s.cheese;$("size").disabled=s.drink==="No drink";document.querySelectorAll('[data-key="fryextra"]').forEach(e=>e.disabled=s.fries==="No fries");document.querySelectorAll("[data-option-key]").forEach(b=>{const k=b.dataset.optionKey;b.setAttribute("aria-pressed",String(s[k]===b.dataset.optionValue));b.disabled=$(k).disabled});document.querySelectorAll("[data-option-group]").forEach(group=>{showOption(group,!$(group.dataset.optionGroup).disabled)});showOption($("cold").closest("label"),!$("cold").disabled);showOption($("cook").closest(".module"),!$("cook").disabled);const n=$("name"),next=previewName();if(n.textContent!==next){n.textContent=next;n.classList.remove("name-change");void n.offsetWidth;n.classList.add("name-change")}$("ratio").textContent=ratioText(lang);renderMods("mods");renderCalories();$("ticket").value=ticket();$("warning").textContent=(["Whole grilled onion wrap","Tomato wrap"].includes(s.bun)||s.cold||s.cook==="Well done meat"||s.drink==="Root Beer Float"||s.size==="Extra large")?tr("Ask staff about special requests.","特殊客製化請向店員確認。","特別注文は店員にご確認ください。"):"";draw();save();renderCart()}
+function render(){sideRenders.forEach(update=>update());for(const k of Object.keys(s)){const e=$(k);if(e){if(k==="cold")e.checked=s[k];else if(e.tagName==="OUTPUT")animateCount(e,s[k]);else e.value=s[k]}}document.querySelectorAll("input[data-key]").forEach(e=>e.checked=s[e.dataset.key].includes(e.value));document.querySelectorAll("[data-count-key]").forEach(b=>{const v=s[b.dataset.countKey],wasDisabled=b.disabled;b.disabled=b.dataset.countMin!==undefined?v<=Number(b.dataset.countMin):v>=Number(b.dataset.countMax);if(wasDisabled&&!b.disabled)revealOption(b)});$("toast").disabled=s.bun!=="Regular bun";$("cook").disabled=!s.meat;$("salt").disabled=!s.meat;$("cold").disabled=!s.cheese;$("size").disabled=s.drink==="No drink";document.querySelectorAll('[data-key="fryextra"]').forEach(e=>e.disabled=s.fries==="No fries");document.querySelectorAll("[data-option-key]").forEach(b=>{const k=b.dataset.optionKey;b.setAttribute("aria-pressed",String(s[k]===b.dataset.optionValue));b.disabled=$(k).disabled});document.querySelectorAll("[data-option-group]").forEach(group=>{showOption(group,!$(group.dataset.optionGroup).disabled)});showOption($("cold").closest("label"),!$("cold").disabled);showOption($("cook").closest(".module"),!$("cook").disabled);const n=$("name"),next=previewName();if(n.textContent!==next){n.textContent=next;n.classList.remove("name-change");void n.offsetWidth;n.classList.add("name-change")}$("ratio").textContent=ratioText(lang);renderMods("mods");renderCalories();$("warning").textContent=(["Whole grilled onion wrap","Tomato wrap"].includes(s.bun)||s.cold||s.cook==="Well done meat"||s.drink==="Root Beer Float"||s.size==="Extra large")?tr("Ask staff about special requests.","特殊客製化請向店員確認。","特別注文は店員にご確認ください。"):"";draw();save();renderOrder()}
 function changed(){render()}
-function renderCart(){const q=$("queue");q.replaceChildren();cart.forEach((v,i)=>{const li=el("li",v+" "),b=el("button",tr("Remove","移除","削除"));b.onclick=()=>{cart.splice(i,1);render()};li.append(b);q.append(li)})}
+let editingEntry=null,beforeEdit=null,cartSignature="";
+function cartItemText(entry){
+  return entry.recipe?ticket(entry.recipe):entry.legacy;
+}
+function orderText(){
+  return cart.map(cartItemText).join("\n\n");
+}
+function cartQuantity(entry){
+  return entry.recipe?.qty??(Number(entry.legacy.match(/^\s*(\d+)\s*[×x]\s*/i)?.[1])||1);
+}
+function cartLineButton(text,index,action,handler){
+  const button=el("button",text);
+  button.type="button";
+  button.dataset.lineIndex=index;
+  button.dataset.lineAction=action;
+  button.onclick=handler;
+  return button;
+}
+function editLine(entry){
+  if(!entry.recipe)return;
+  if(!editingEntry)beforeEdit=s;
+  editingEntry=entry;
+  s=validate(entry.recipe);
+  clearRecipeParam();
+  render();
+  $("builder").scrollIntoView({block:"start"});
+  $("expand").focus({preventScroll:true});
+}
+function finishEdit(){
+  if(!editingEntry)return;
+  s=beforeEdit;
+  editingEntry=null;
+  beforeEdit=null;
+}
+function renderCart(){
+  const signature=JSON.stringify([lang,cart.indexOf(editingEntry),cart]);
+  if(signature===cartSignature)return;
+  cartSignature=signature;
+  const caughtFocus=document.activeElement?.dataset;
+  const queue=$("queue");
+  queue.replaceChildren();
+  cart.forEach((entry,index)=>{
+    const item=el("li"),heading=el("div"),title=el("strong"),actions=el("div"),details=el("p");
+    heading.className="pos-line-head";
+    title.className="pos-line-title";
+    actions.className="pos-line-actions";
+    details.className="pos-line-detail";
+    heading.append(title);
+    if(entry.recipe){
+      const recipe=entry.recipe;
+      title.textContent=previewName(recipe);
+      details.textContent=[...mods(recipe).map(value=>modifierLabel(value,lang,recipe)),...localizedSides(recipe)].join("\n");
+      const step=el("div"),count=el("output",String(recipe.qty));
+      step.className="pos-line-step";
+      const change=delta=>{
+        entry.recipe.qty=clamp(entry.recipe.qty+delta,1,10);
+        render();
+      };
+      const minus=cartLineButton("−",index,"minus",()=>change(-1));
+      const plus=cartLineButton("+",index,"plus",()=>change(1));
+      minus.setAttribute("aria-label",tr("Decrease burger quantity","減少漢堡數量","バーガーの個数を減らす"));
+      plus.setAttribute("aria-label",tr("Increase burger quantity","增加漢堡數量","バーガーの個数を増やす"));
+      minus.disabled=recipe.qty<=1||entry===editingEntry;
+      plus.disabled=recipe.qty>=10||entry===editingEntry;
+      step.append(minus,count,plus);
+      heading.append(step);
+      const edit=cartLineButton(tr("Edit","編輯","編集"),index,"edit",()=>editLine(entry));
+      edit.disabled=entry===editingEntry;
+      actions.append(edit);
+    }else{
+      const [first,...rest]=entry.legacy.split("\n");
+      title.textContent=first;
+      details.textContent=rest.join("\n");
+    }
+    const remove=cartLineButton(tr("Remove","移除","削除"),index,"remove",()=>{
+      if(editingEntry===entry)finishEdit();
+      cart.splice(index,1);
+      render();
+      (queue.querySelector('[data-line-index="'+Math.min(index,cart.length-1)+'"][data-line-action=remove]')||$("add")).focus({preventScroll:true});
+    });
+    remove.setAttribute("aria-label",tr("Remove item ","移除第 ","項目を削除 ")+(index+1));
+    actions.append(remove);
+    item.append(heading);
+    if(details.textContent)item.append(details);
+    item.append(actions);
+    queue.append(item);
+  });
+  if(caughtFocus?.lineIndex!==undefined){
+    const button=queue.querySelector('[data-line-index="'+caughtFocus.lineIndex+'"][data-line-action="'+caughtFocus.lineAction+'"]');
+    const alternate=queue.querySelector('[data-line-index="'+caughtFocus.lineIndex+'"][data-line-action="'+(caughtFocus.lineAction==="plus"?"minus":"plus")+'"]');
+    if(button&&!button.disabled)button.focus({preventScroll:true});
+    else if(alternate&&!alternate.disabled)alternate.focus({preventScroll:true});
+  }
+}
+function localizedSides(state){
+  if(lang==="en")return sides(state);
+  const labels=value=>optionTranslations[value]?.[lang==="ja"?1:0]??ingredientName(value);
+  const result=[];
+  if(state.fries!=="No fries"){
+    const name=friesName(state.frytoppings);
+    const toppings=state.frytoppings.map(value=>({
+      Cheese:tr("","美式起司","アメリカンチーズ"),
+      "Grilled onion":tr("","碎烤洋蔥","刻み焼き玉ねぎ"),
+      Spread:tr("","特製醬","特製ソース")
+    })[value]);
+    const detail=[...toppings,...(state.frycook==="Regular"?[]:[labels(state.frycook)]),...state.fryextra.map(labels)];
+    result.push("1 × "+(name==="Animal Style fries"?labels(name):tr("","薯條","ポテト"))+(detail.length?" · "+detail.join("、"):""));
+  }
+  if(state.drink!=="No drink")result.push(state.drinkQty+" × "+labels(state.size)+" "+labels(state.drink));
+  return result;
+}
+function renderOrder(){
+  const editing=Boolean(editingEntry);
+  const count=cart.reduce((sum,entry)=>sum+cartQuantity(entry),0);
+  $("draftHeading").textContent=editing?tr("Editing saved item","正在編輯清單品項","保存済みの項目を編集中"):tr("Current selection","目前配方","現在の選択");
+  $("draftName").textContent=previewName();
+  renderMods("draftMods");
+  $("draftSides").textContent=localizedSides(s).join("\n");
+  $("orderCount").textContent=tr(count+" "+(count===1?"burger":"burgers"),count+" 個漢堡","バーガー "+count+" 個");
+  for(const id of ["quickOrder","previewOrder"])$(id).textContent=tr("Order","點餐清單","注文リスト")+" · "+count;
+  for(const id of ["add","quickAdd","previewAdd"]){
+    $(id).replaceChildren(icon(editing?"check":"plus"),document.createTextNode(" "+(editing?tr("Save changes","儲存修改","変更を保存"):tr("Add burger","加入漢堡","バーガーを追加"))));
+  }
+  $("cancelEdit").hidden=!editing;
+  $("cancelEditPreview").hidden=!editing;
+  $("emptyOrder").hidden=cart.length>0;
+  for(const id of ["reviewOrder","copyAll","clear","ticketDetails"])$(id).hidden=!cart.length;
+  $("ticket").value=orderText();
+  renderCart();
+}
 let statusMessage=[];
 function setStatus(...labels){
   statusMessage=labels;
   $("status").textContent=tr(...labels);
 }
 localized.push(()=>{$("status").textContent=statusMessage.length?tr(...statusMessage):""});
-async function copy(v){try{await navigator.clipboard.writeText(v);setStatus("Copied","已複製","コピーしました")}catch{setStatus("Select text manually.","請手動選取文字。","手動でコピーしてください。");$("ticket").focus();$("ticket").select()}}
+async function copy(v){
+  try{
+    await navigator.clipboard.writeText(v);
+    setStatus("Copied","已複製","コピーしました");
+    if($("orderDialog").open)$("reviewStatus").textContent=$("status").textContent;
+  }catch{
+    if($("orderDialog").open)$("orderDialog").close();
+    setStatus("Select text manually.","請手動選取文字。","手動でコピーしてください。");
+    $("ticketDetails").open=true;
+    $("ticket").focus();
+    $("ticket").select();
+  }
+}
 function clearRecipeParam(){
   const current=new URL(location.href);
   if(!current.searchParams.has("recipe"))return;
@@ -1012,10 +1151,22 @@ function resetSelections(){
   clearRecipeParam();
   render();
 }
-const resetCustom=el("button");
-resetCustom.id="resetCustom";
-resetCustom.type="button";
-$("reset").before(resetCustom);
+const resetCustom=el("button"),cancelEditPreview=el("button"),resetAll=el("button");
+const previewOrderActions=el("div"),previewAdd=el("button"),previewOrder=el("a");
+previewOrderActions.className="preview-order-actions";
+previewAdd.id="previewAdd";
+previewAdd.type="button";
+previewAdd.className="primary";
+previewOrder.id="previewOrder";
+previewOrder.href="#orderCounter";
+previewOrderActions.append(previewAdd,previewOrder);
+$("previewActions").after(previewOrderActions);
+for(const [button,id] of [[resetCustom,"resetCustom"],[cancelEditPreview,"cancelEditPreview"],[resetAll,"reset"]]){
+  button.id=id;
+  button.type="button";
+}
+$("previewActions").append(resetCustom,cancelEditPreview);
+$("cancelEdit").before(resetAll);
 resetCustom.onclick=()=>{
   const base=fresh();
   for(const key of ["bun","toast","meat","cheese","cook","salt","cold","onions","veg","vegSide","tomatoVegSide","spread","ketchup","mustard","extra"]){
@@ -1025,17 +1176,35 @@ resetCustom.onclick=()=>{
   render();
   setStatus("Burger customizations reset","已重置漢堡客製","バーガーのカスタマイズをリセットしました");
 };
-$("copy").onclick=()=>copy(ticket());
-$("add").onclick=()=>{
+function commitSelection(){
+  if(editingEntry){
+    const index=cart.indexOf(editingEntry);
+    if(index>=0)cart[index]={recipe:validate(s)};
+    finishEdit();
+    render();
+    setStatus("Changes saved","已儲存修改","変更を保存しました");
+    return;
+  }
   if(cart.length>=30){setStatus("Maximum 30","最多 30 組","最大30件");return}
-  cart.push(ticket());
+  cart.push({recipe:validate(s)});
   resetSelections();
   setStatus("Added to order. Selections reset.","已加入清單，選項已重置。","注文に追加し、選択をリセットしました。");
+}
+$("add").onclick=$("quickAdd").onclick=previewAdd.onclick=commitSelection;
+$("cancelEdit").onclick=cancelEditPreview.onclick=()=>{
+  finishEdit();
+  render();
+  setStatus("Editing canceled","已取消編輯","編集をキャンセルしました");
 };
-$("copyAll").onclick=()=>copy(cart.map((v,i)=>(i+1)+". "+v).join("\n"));
-$("clear").onclick=()=>{cart=[];render()};
-$("share").onclick=()=>{const u=new URL(location.href);u.searchParams.set("recipe",JSON.stringify(s));copy(u.href)};
-$("reset").onclick=()=>{
+$("copyAll").onclick=$("copyReview").onclick=()=>copy(orderText());
+$("clear").onclick=()=>{
+  if(!confirm(tr("Clear every item from this order?","要清空這張點餐單的所有品項嗎？","注文のすべての項目を削除しますか？")))return;
+  finishEdit();
+  cart=[];
+  render();
+  setStatus("Order cleared","已清空點餐單","注文を空にしました");
+};
+resetAll.onclick=()=>{
   resetSelections();
   setStatus("Selections reset","已重置所有選項","選択をリセットしました");
 };
@@ -1078,14 +1247,54 @@ localized.push(()=>{
   $("expand").setAttribute("aria-label",tr("Show full-screen order","全螢幕顯示點餐單","注文票を全画面で表示"));
 });
 bindWithIcon($("showOrder"),"maximize",()=>tr("Tap burger to show order","點擊漢堡全螢幕點餐","バーガーをタップして注文表示"));
-bindWithIcon($("ticketTitle"),"copy",()=>heading("09 / ORDER TICKET · 英文點餐 · 注文票"));
-bindText($("ticketLabel"),()=>tr("Order text","點餐文字","注文内容"));
-bindText($("queueTitle"),()=>tr("Order queue","點餐清單","注文リスト"));
+bindWithIcon($("ticketTitle"),"burger",()=>tr("09 / Order counter","09 / 點餐台","09 / 注文カウンター"));
+bindText($("ticketLabel"),()=>tr("English text for staff","給店員看的英文點餐單","スタッフ用の英語注文票"));
+bindText($("queueTitle"),()=>tr("Order items","點餐清單","注文項目"));
+bindText($("emptyOrder"),()=>tr("Add a burger to start your order.","加入一份漢堡，開始點餐。","バーガーを追加して注文を始めましょう。"));
 bindText($("disclaimer"),()=>tr("Independent fan-made tool. Not affiliated with In-N-Out Burger. Special requests depend on location; no prices or real orders.","非官方工具，與 In-N-Out Burger 無關。特殊客製化依分店供應，不顯示價格或送出真實訂單。","非公式ツールです。In-N-Out Burgerとは無関係です。特別な注文は店舗によって異なります。価格表示・実注文はありません。"));
-for(const [id,key,en,zh,ja] of [["copy","copy","Copy","複製英文","コピー"],["add","plus","Add burger","加入漢堡","バーガーを追加"],["share","share","Share","分享配方","共有"],["resetCustom","refresh","Reset customizations","重置客製","カスタマイズをリセット"],["reset","refresh","Reset all selections","重置所有選項","すべての選択をリセット"],["copyAll","copy","Copy all","複製全部","全件コピー"],["clear","trash","Clear","清空清單","全削除"],["closeOrder","x","Close","關閉","閉じる"]])bindWithIcon($(id),key,()=>tr(en,zh,ja));
+for(const [id,key,en,zh,ja] of [
+  ["resetCustom","refresh","Reset customizations","重置客製","カスタマイズをリセット"],
+  ["reset","refresh","Reset selection","重置選項","選択をリセット"],
+  ["cancelEdit","x","Cancel edit","取消編輯","編集をキャンセル"],
+  ["cancelEditPreview","x","Cancel edit","取消編輯","編集をキャンセル"],
+  ["reviewOrder","maximize","Show order","出示點餐單","注文票を表示"],
+  ["copyAll","copy","Copy order","複製點餐單","注文票をコピー"],
+  ["copyReview","copy","Copy order","複製點餐單","注文票をコピー"],
+  ["clear","trash","Clear order","清空點餐單","注文を空にする"],
+  ["closeOrder","x","Close","關閉","閉じる"]
+])bindWithIcon($(id),key,()=>tr(en,zh,ja));
 setupPreviewControls();
 applyLanguage();
 menuReady=true;
-function showOrder(){const dialog=$("orderDialog");$("bigBurger").setAttribute("viewBox",targetViewBox.join(" "));$("bigBurger").replaceChildren(...Array.from($("burger").children).filter(node=>node.dataset.layer&&!node.dataset.exiting).map(node=>node.cloneNode(true)));if(previewMode==="3d")paintCamera($("bigBurger"),targetViewBox,node=>({x:0,y:Number(node.dataset.y)}));updateToast($("bigBurger"));$("bigName").textContent=(s.qty>1?s.qty+" × ":"")+name();$("bigRatio").textContent=ratioText("en");renderMods("bigMods");$("bigTicket").textContent=sides().join("\n");$("bigQueue").textContent=cart.length?tr("ADDITIONAL SAVED ORDERS (if needed)","其他已儲存的點餐單（如需要）","保存済みの追加注文（必要な場合）")+"\n"+cart.map((v,i)=>(i+1)+". "+v).join("\n"):"";dialog.showModal();if(dialog.requestFullscreen)dialog.requestFullscreen().catch(()=>{});}
-$("expand").onclick=showOrder;$("closeOrder").onclick=()=>{$("orderDialog").close()};$("orderDialog").addEventListener("close",()=>{if(document.fullscreenElement===$("orderDialog"))document.exitFullscreen().catch(()=>{});});
+function showOrder(review=false){
+  const dialog=$("orderDialog"),preview=$("bigBurger");
+  preview.toggleAttribute("hidden",review);
+  $("bigRatio").hidden=review;
+  $("bigMods").hidden=review;
+  $("copyReview").hidden=!review;
+  $("reviewStatus").textContent="";
+  $("bigQueue").textContent="";
+  if(review){
+    $("bigName").textContent=tr("Order for staff","出示給店員的點餐單","スタッフ用注文票");
+    $("bigTicket").textContent="";
+    $("bigQueue").textContent=orderText();
+  }else{
+    preview.setAttribute("viewBox",targetViewBox.join(" "));
+    preview.replaceChildren(...Array.from($("burger").children).filter(node=>node.dataset.layer&&!node.dataset.exiting).map(node=>node.cloneNode(true)));
+    paintCamera(preview,targetViewBox,node=>({x:0,y:Number(node.dataset.y)}));
+    updateToast(preview);
+    $("bigName").textContent=(s.qty>1?s.qty+" × ":"")+name();
+    $("bigRatio").textContent=ratioText("en");
+    renderMods("bigMods");
+    $("bigTicket").textContent=sides().join("\n");
+  }
+  dialog.showModal();
+  if(dialog.requestFullscreen)dialog.requestFullscreen().catch(()=>{});
+}
+$("expand").onclick=()=>showOrder();
+$("reviewOrder").onclick=()=>{if(cart.length)showOrder(true)};
+$("closeOrder").onclick=()=>$("orderDialog").close();
+$("orderDialog").addEventListener("close",()=>{
+  if(document.fullscreenElement===$("orderDialog"))document.exitFullscreen().catch(()=>{});
+});
 </script></body></html>
