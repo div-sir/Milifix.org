@@ -5,8 +5,8 @@
 <div class="workspace" id="builder"><div class="rail left" id="left"></div><section class="stage" aria-label="Burger preview"><button id="expand" type="button" aria-label="Show full-screen order" class="burger-button"><svg id="burger" viewBox="0 -80 360 470" role="img" aria-label="漢堡配料示意圖"></svg></button><h2 id="name"></h2><small id="ratio"></small><div id="mods" class="mods"></div><div class="preview-actions" id="previewActions"></div><p id="showOrder" class="show-order"></p></section><div class="rail right" id="right"></div></div><div class="extras" id="extras"></div><section class="pos" id="orderCounter" aria-labelledby="ticketTitle">
   <header class="pos-header"><h2 id="ticketTitle"></h2><span id="orderCount"></span></header>
   <div class="pos-grid">
-    <section class="pos-panel" aria-labelledby="draftHeading">
-      <h3 id="draftHeading"></h3><p id="draftName"></p><div class="mods" id="draftMods"></div><p id="draftSides"></p>
+    <section class="pos-panel" aria-labelledby="draftName">
+      <h3 id="draftHeading" hidden></h3><p id="draftName"></p><div class="mods" id="draftMods"></div><p id="draftSides"></p>
       <div id="qtySlot"></div><p id="warning" class="muted"></p>
       <div class="actions"><button type="button" class="primary" id="add"></button><button type="button" id="cancelEdit" hidden></button></div>
     </section>
@@ -131,7 +131,7 @@ const shakeRecipes={
   "Black and White Shake":["Vanilla","Chocolate"],"Strawberry and Vanilla Shake":["Vanilla","Strawberry"],
   "Chocolate and Strawberry Shake":["Chocolate","Strawberry"],"Neapolitan Shake":["Vanilla","Chocolate","Strawberry"]
 };
-const defaults={bun:"Regular bun",toast:"Regular toast",meat:2,cheese:2,cook:"Regular",salt:"Regular salt",cold:false,onions:["Raw whole onion"],veg:["Lettuce","Tomato"],vegSide:["Lettuce","Tomato"],tomatoVegSide:["Lettuce","Tomato"],spread:"Regular",ketchup:"None",mustard:"None",extra:[],fries:"No fries",frytoppings:[],frycook:"Regular",fryextra:[],drink:"No drink",size:"Regular",qty:1,drinkQty:1};
+const defaults={bun:"Regular bun",toast:"Regular toast",meat:2,cheese:2,cook:"Regular",salt:"Regular salt",cold:false,onions:["Raw whole onion"],rawOnionExplicit:false,veg:["Lettuce","Tomato"],vegSide:["Lettuce","Tomato"],tomatoVegSide:["Lettuce","Tomato"],spread:"Regular",ketchup:"None",mustard:"None",extra:[],fries:"No fries",frytoppings:[],frycook:"Regular",fryextra:[],drink:"No drink",size:"Regular",qty:1,drinkQty:1};
 const choices={bun:["Regular bun","Protein Style","Whole grilled onion wrap","Tomato wrap","No bun"],toast:["Regular toast","Light toast","Extra toast","No toast"],cook:["Regular","Mustard fried","Well done meat"],salt:["Regular salt","No salt","Extra salt"],onions:["Raw whole onion","Chopped raw onion","Whole grilled onion","Chopped grilled onion"],veg:["Lettuce","Tomato","Pickles","Chopped chilies"],vegSide:["Lettuce","Tomato"],tomatoVegSide:["Lettuce","Tomato"],spread:sauceLevels,ketchup:sauceLevels,mustard:sauceLevels,extra:["Extra lettuce","Extra tomato","Extra pickles","Side of spread","Whole yellow chilies on the side"],fries:["No fries","Regular fries","Cheese fries","Animal Style fries","Fries with grilled onions","Fries with spread"],frytoppings:fryToppingNames,frycook:["Regular","Extra light","Light","Light well","Well done","Extra well done"],fryextra:["Chopped chilies","Extra cheese","Extra grilled onions","Extra spread","No salt","Side of lemon and pepper"],drink:["No drink","Drink Cup","Vanilla Shake","Chocolate Shake","Strawberry Shake","Black and White Shake","Strawberry and Vanilla Shake","Chocolate and Strawberry Shake","Neapolitan Shake","Root Beer Float"],size:["Regular","Large","Extra large"]};
 const fresh=()=>JSON.parse(JSON.stringify(defaults));let s=fresh(),cart=[];
 function migrateRecipe(x){if(!x||typeof x!=="object")return x;const v={...x};if(!("spread" in v)&&typeof v.sauce==="string"){const old=v.sauce;v.spread=old==="Light spread"?"Light":old==="Extra spread"||old==="Spread on both buns"?"Extra":old==="No spread"||old.includes("instead of spread")?"None":"Regular";v.ketchup=old.startsWith("Ketchup");v.mustard=old.startsWith("Mustard")||old.startsWith("Ketchup and mustard")}delete v.sauce;
@@ -141,7 +141,7 @@ function migrateRecipe(x){if(!x||typeof x!=="object")return x;const v={...x};if(
   if(!Array.isArray(v.frytoppings))v.frytoppings=fryTypes[v.fries]||[];
   return v;
 }
-function validate(x){x=migrateRecipe(x);const v=fresh();if(!x||typeof x!=="object")return v;for(const k of Object.keys(v)){if(choices[k]){if(Array.isArray(v[k])){if(Array.isArray(x[k]))v[k]=choices[k].filter(y=>x[k].includes(y));}else if(choices[k].includes(x[k]))v[k]=x[k];else if(k==="drink"&&["Coke","Diet Coke","7-Up","Dr Pepper","Root Beer","Lemonade","Pink Lemonade","Iced Tea","Lemon-Up","Arnold Palmer"].includes(x[k]))v[k]="Drink Cup";}else if(k==="cold")v[k]=x[k]===true;else if(Number.isInteger(x[k])&&x[k]>=(["qty","drinkQty"].includes(k)?1:0)&&x[k]<=(["qty","drinkQty"].includes(k)?10:4))v[k]=x[k];}return v}
+function validate(x){x=migrateRecipe(x);const v=fresh();if(!x||typeof x!=="object")return v;for(const k of Object.keys(v)){if(choices[k]){if(Array.isArray(v[k])){if(Array.isArray(x[k]))v[k]=choices[k].filter(y=>x[k].includes(y));}else if(choices[k].includes(x[k]))v[k]=x[k];else if(k==="drink"&&["Coke","Diet Coke","7-Up","Dr Pepper","Root Beer","Lemonade","Pink Lemonade","Iced Tea","Lemon-Up","Arnold Palmer"].includes(x[k]))v[k]="Drink Cup";}else if(typeof v[k]==="boolean")v[k]=x[k]===true;else if(Number.isInteger(x[k])&&x[k]>=(["qty","drinkQty"].includes(k)?1:0)&&x[k]<=(["qty","drinkQty"].includes(k)?10:4))v[k]=x[k];}return v}
 function loadCartItem(item){
   if(typeof item==="string"&&item.trim())return {legacy:item.slice(0,2000)};
   if(typeof item?.legacy==="string"&&item.legacy.trim())return {legacy:item.legacy.slice(0,2000)};
@@ -194,20 +194,18 @@ function heading(t){const parts=t.split(" · ");if(parts.length===3)return parts
 function field(t){const p=t.split(" / ");return p.length===3?tr(p[1],p[0],p[2]):t}
 function applyLanguage(){document.documentElement.lang=tr("en","zh-Hant","ja");$("language").value=languageMode;localized.forEach(fn=>fn());$("language").options[0].textContent=tr("System","跟隨系統","システム");$("theme").options[0].textContent=tr("System","跟隨系統","システム");$("theme").options[1].textContent=tr("Light","淺色","ライト");$("theme").options[2].textContent=tr("Dark","深色","ダーク");if(typeof s!=="undefined")render()}
 
-const optionTranslations={"Regular bun":["原版麵包","通常のバンズ"],"Protein Style":["生菜包","レタス包み"],"Whole grilled onion wrap":["完整烤洋蔥包","丸切り焼き玉ねぎ包み"],"Tomato wrap":["番茄包","トマト包み"],"No bun":["不加麵包","バンズなし"],"Regular toast":["正常烘烤","通常のトースト"],"Light toast":["輕烤","軽くトースト"],"Extra toast":["加強烘烤","しっかりトースト"],"No toast":["不烘烤","トーストなし"],"Regular":["正常","通常"],"Mustard fried":["芥末醬煎烤","マスタード焼き"],"Well done meat":["肉片全熟","パティをよく焼く"],"Regular salt":["正常鹽量","通常の塩加減"],"No salt":["不加鹽","塩なし"],"Extra salt":["額外加鹽","塩多め"],"Raw whole onion":["完整生洋蔥片","生玉ねぎの輪切り"],"Chopped raw onion":["碎生洋蔥","刻み生玉ねぎ"],"Whole grilled onion":["完整烤洋蔥片","丸切り焼き玉ねぎ"],"Chopped grilled onion":["碎烤洋蔥","刻み焼き玉ねぎ"],"Lettuce":["生菜","レタス"],"Tomato":["番茄","トマト"],"Pickles":["酸黃瓜","ピクルス"],"Chopped chilies":["切碎的香蕉辣椒","刻みバナナペッパー"],"Regular spread":["原版特製醬","通常の特製ソース"],"Extra spread":["加量特製醬","特製ソース多め"],"Light spread":["少量特製醬","特製ソース少なめ"],"No spread":["不加特製醬","特製ソースなし"],"Mustard instead of spread":["芥末醬取代特製醬","特製ソースの代わりにマスタード"],"Ketchup instead of spread":["番茄醬取代特製醬","特製ソースの代わりにケチャップ"],"Ketchup and mustard instead of spread":["番茄醬及芥末醬取代特製醬","特製ソースの代わりにケチャップとマスタード"],"Spread on both buns":["上下麵包都加特製醬","上下のバンズに特製ソース"],"Extra lettuce":["額外生菜","レタス多め"],"Extra tomato":["額外番茄","トマト多め"],"Extra pickles":["額外酸黃瓜","ピクルス多め"],"Side of spread":["另附特製醬","特製ソース別添え"],"Whole yellow chilies on the side":["另附整顆黃辣椒","黄唐辛子を別添え"],"No fries":["不要薯條","ポテトなし"],"Regular fries":["原味薯條","通常のポテト"],"Cheese fries":["起司薯條","チーズポテト"],"Animal Style fries":["特製醬起司烤洋蔥薯條","アニマルスタイルポテト"],"Fries with grilled onions":["烤洋蔥薯條","焼き玉ねぎ入りポテト"],"Fries with spread":["特製醬薯條","特製ソース付きポテト"],"Extra light":["極軟","かなり柔らかめ"],"Light":["偏軟","柔らかめ"],"Light well":["微脆","少しカリカリ"],"Well done":["酥脆","カリカリ"],"Extra well done":["極脆","かなりカリカリ"],"Extra cheese":["加美式起司片","アメリカンチーズ追加"],"Extra grilled onions":["加碎烤洋蔥","刻み焼き玉ねぎ追加"],"Side of lemon and pepper":["另附檸檬及胡椒","レモンと胡椒を別添え"],"No drink":["不要飲料","ドリンクなし"],"Drink Cup":["自助飲料杯","セルフドリンク用カップ"],"Vanilla Shake":["香草奶昔","バニラシェイク"],"Chocolate Shake":["巧克力奶昔","チョコレートシェイク"],"Strawberry Shake":["草莓奶昔","ストロベリーシェイク"],"Black and White Shake":["巧克力香草奶昔","チョコ＆バニラシェイク"],"Strawberry and Vanilla Shake":["草莓香草奶昔","いちご＆バニラシェイク"],"Chocolate and Strawberry Shake":["巧克力草莓奶昔","チョコ＆いちごシェイク"],"Neapolitan Shake":["三色奶昔","3種ミックスシェイク"],"Root Beer Float":["根汁汽水漂浮冰淇淋","ルートビアフロート"],"Large":["大杯","Lサイズ"],"Extra large":["特大杯","XLサイズ"],"Cold cheese *":["美式起司片不融化","溶かさないアメリカンチーズ"]};
+const optionTranslations={"Regular bun":["原版麵包","通常のバンズ"],"Protein Style":["生菜包","レタス包み"],"Whole grilled onion wrap":["完整烤洋蔥包","丸切り焼き玉ねぎ包み"],"Tomato wrap":["番茄包","トマト包み"],"No bun":["不加麵包","バンズなし"],"Regular toast":["正常烘烤","通常のトースト"],"Light toast":["輕烤","軽くトースト"],"Extra toast":["加強烘烤","しっかりトースト"],"No toast":["不烘烤","トーストなし"],"Regular":["正常","通常"],"Mustard fried":["芥末醬煎烤","マスタード焼き"],"Well done meat":["肉片全熟","パティをよく焼く"],"Regular salt":["正常鹽量","通常の塩加減"],"No salt":["不加鹽","塩なし"],"Extra salt":["額外加鹽","塩多め"],"Raw whole onion":["完整生洋蔥片","生玉ねぎの輪切り"],"Chopped raw onion":["碎生洋蔥","刻み生玉ねぎ"],"Whole grilled onion":["完整烤洋蔥片","丸切り焼き玉ねぎ"],"Chopped grilled onion":["碎烤洋蔥","刻み焼き玉ねぎ"],"Lettuce":["生菜","レタス"],"Tomato":["番茄","トマト"],"Pickles":["酸黃瓜","ピクルス"],"Chopped chilies":["切碎的黃辣椒","刻み唐辛子"],"Regular spread":["原版特製醬","通常の特製ソース"],"Extra spread":["加量特製醬","特製ソース多め"],"Light spread":["少量特製醬","特製ソース少なめ"],"No spread":["不加特製醬","特製ソースなし"],"Mustard instead of spread":["芥末醬取代特製醬","特製ソースの代わりにマスタード"],"Ketchup instead of spread":["番茄醬取代特製醬","特製ソースの代わりにケチャップ"],"Ketchup and mustard instead of spread":["番茄醬及芥末醬取代特製醬","特製ソースの代わりにケチャップとマスタード"],"Spread on both buns":["上下麵包都加特製醬","上下のバンズに特製ソース"],"Extra lettuce":["額外生菜","レタス多め"],"Extra tomato":["額外番茄","トマト多め"],"Extra pickles":["額外酸黃瓜","ピクルス多め"],"Side of spread":["另附特製醬","特製ソース別添え"],"Whole yellow chilies on the side":["另附整顆黃辣椒","黄唐辛子を別添え"],"No fries":["不要薯條","ポテトなし"],"Regular fries":["原味薯條","通常のポテト"],"Cheese fries":["起司薯條","チーズポテト"],"Animal Style fries":["特製醬起司烤洋蔥薯條","アニマルスタイルポテト"],"Fries with grilled onions":["烤洋蔥薯條","焼き玉ねぎ入りポテト"],"Fries with spread":["特製醬薯條","特製ソース付きポテト"],"Extra light":["極軟","かなり柔らかめ"],"Light":["偏軟","柔らかめ"],"Light well":["微脆","少しカリカリ"],"Well done":["酥脆","カリカリ"],"Extra well done":["極脆","かなりカリカリ"],"Extra cheese":["加美式起司片","アメリカンチーズ追加"],"Extra grilled onions":["加碎烤洋蔥","刻み焼き玉ねぎ追加"],"Side of lemon and pepper":["另附檸檬及胡椒","レモンと胡椒を別添え"],"No drink":["不要飲料","ドリンクなし"],"Drink Cup":["自助飲料杯","セルフドリンク用カップ"],"Vanilla Shake":["香草奶昔","バニラシェイク"],"Chocolate Shake":["巧克力奶昔","チョコレートシェイク"],"Strawberry Shake":["草莓奶昔","ストロベリーシェイク"],"Black and White Shake":["巧克力香草奶昔","チョコ＆バニラシェイク"],"Strawberry and Vanilla Shake":["草莓香草奶昔","いちご＆バニラシェイク"],"Chocolate and Strawberry Shake":["巧克力草莓奶昔","チョコ＆いちごシェイク"],"Neapolitan Shake":["三色奶昔","3種ミックスシェイク"],"Root Beer Float":["根汁汽水漂浮冰淇淋","ルートビアフロート"],"Large":["大杯","Lサイズ"],"Extra large":["特大杯","XLサイズ"],"Cold cheese *":["美式起司片不融化","溶かさないアメリカンチーズ"]};
 const ingredientNames={
-  "Chopped chilies":"Chopped banana peppers",
   "Extra cheese":"Extra American cheese",
   "Extra grilled onions":"Extra chopped grilled onions",
-  "Cold cheese *":"Unmelted American cheese *",
-  "Cold cheese":"Unmelted American cheese"
+  "Cold cheese *":"Cold cheese"
 };
 const ingredientName=value=>ingredientNames[value]||value;
 function optionCaption(v){const wrap=el("span");wrap.className="option-caption";const main=el("span",ingredientName(v)),sub=el("small");wrap.append(main,sub);const sync=()=>{const t=optionTranslations[v];sub.hidden=lang==="en"||!t;sub.textContent=t?t[lang==="ja"?1:0]:""};localized.push(sync);sync();return wrap}
 function el(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}
 function module(parent,title){const e=el("section");e.className="module";const headingNode=el("h2"),key=({"BASE":"burger","BEEF":"meat","CHEESE":"cheese","GRILL":"flame","ONION":"whole","GREENS":"leaf","SAUCE":"sauce","EXTRAS":"plus","FRIES":"fries","DRINKS":"cup"})[title.match(/BASE|BEEF|CHEESE|GRILL|ONION|GREENS|SAUCE|EXTRAS|FRIES|DRINKS/)[0]];bindWithIcon(headingNode,key,()=>heading(title));e.append(headingNode);$(parent).append(e);return e}
 function select(parent,k,title){if(["toast","salt","size"].includes(k)){orderedOption(parent,k,title);return}const l=el("label");bindText(l,()=>field(title));const e=el("select");e.id=k;e.hidden=true;e.setAttribute("aria-hidden","true");e.tabIndex=-1;const group=el("div");group.className="select-group";group.setAttribute("role","group");localized.push(()=>group.setAttribute("aria-label",field(title)));for(const v of choices[k]){const o=el("option",v);o.value=v;e.append(o);const b=el("button");b.type="button";b.className="option-btn";b.dataset.optionKey=k;b.dataset.optionValue=v;b.append(optionIcon(k,v),optionCaption(v,k));b.onclick=()=>{s[k]=v;changed()};group.append(b)}const fieldGroup=el("div");fieldGroup.dataset.optionGroup=k;fieldGroup.append(l,e,group);parent.append(fieldGroup)}
-function checks(parent,k){for(const v of choices[k]){const l=el("label"),e=el("input");e.type="checkbox";e.dataset.key=k;e.value=v;e.addEventListener("change",()=>{s[k]=choices[k].filter(x=>x===v?e.checked:s[k].includes(x));changed()});l.className="choice";l.append(e,optionIcon(k,k==="fryextra"&&v==="Extra grilled onions"?"Chopped grilled onions":v),optionCaption(v));parent.append(l)}}
+function checks(parent,k){for(const v of choices[k]){const l=el("label"),e=el("input");e.type="checkbox";e.dataset.key=k;e.value=v;e.addEventListener("change",()=>{if(k==="onions"&&v==="Raw whole onion")s.rawOnionExplicit=e.checked;s[k]=choices[k].filter(x=>x===v?e.checked:s[k].includes(x));changed()});l.className="choice";l.append(e,optionIcon(k,k==="fryextra"&&v==="Extra grilled onions"?"Chopped grilled onions":v),optionCaption(v));parent.append(l)}}
 const sideRenders=[];
 let menuReady=false;
 const menuAnimations=new WeakMap();
@@ -464,10 +462,19 @@ const hasVegetable=value=>s.veg.includes(value)||s.extra.includes("Extra "+value
 const wrapServesVegetablesOnSide=(state=s)=>onionWrapped(state)||state.bun==="Tomato wrap";
 const sideVegetableKey=(state=s)=>state.bun==="Tomato wrap"?"tomatoVegSide":"vegSide";
 const servedOnSide=(value,state=s)=>wrapServesVegetablesOnSide(state)&&state[sideVegetableKey(state)].includes(value);
-function name(state=s){const s=state;const n=baseName(state);switch(s.bun){case "Protein Style":return "Protein Style "+n;case "Tomato wrap":return "Tomato Wrapped "+n;case "Whole grilled onion wrap":return flyingWrap(state)?"Onion Wrapped Flying Dutchman":"Whole Grilled Onion Wrapped "+n;case "No bun":return bareDutchman(state)?"Flying Dutchman":"No Bun "+n;default:return n}}
+const animalStyle=(state=s)=>state.meat>0&&state.cook==="Mustard fried"&&state.spread==="Extra"&&state.onions.includes("Chopped grilled onion")&&state.veg.includes("Pickles");
+const effectiveOnions=(state=s)=>animalStyle(state)&&!state.rawOnionExplicit?state.onions.filter(value=>value!=="Raw whole onion"):state.onions;
+function burgerBaseName(state=s){const s=state;const n=baseName(state);switch(s.bun){case "Protein Style":return "Protein Style "+n;case "Tomato wrap":return "Tomato Wrapped "+n;case "Whole grilled onion wrap":return flyingWrap(state)?"Onion Wrapped Flying Dutchman":"Whole Grilled Onion Wrapped "+n;case "No bun":return bareDutchman(state)?"Flying Dutchman":"No Bun "+n;default:return n}}
+function name(state=s){
+  return burgerBaseName(state)+(animalStyle(state)?", Animal Style":"");
+}
 function previewName(state=s){
-  const s=state;
   if(lang==="en")return name(state);
+  const base=localizedBurgerName(state);
+  return base+(animalStyle(state)?tr(""," · Animal Style","・アニマルスタイル"):"");
+}
+function localizedBurgerName(state){
+  const s=state;
   const translated={
     "Grilled Cheese":["烤起司堡","グリルドチーズ"],"Veggie Burger":["蔬菜堡","野菜バーガー"],
     "Double-Double":["雙層雙起司（Double-Double）","ダブルダブル"],Hamburger:["漢堡","ハンバーガー"],
@@ -773,7 +780,7 @@ function paintPreviewCamera(){
 }
 function setViewBox(svg,target,animate){cancelAnimationFrame(viewBoxFrame);const from=(svg.getAttribute("viewBox")||target.join(" ")).split(/\s+/).map(Number);if(!animate||from.some(Number.isNaN)){svg.setAttribute("viewBox",target.join(" "));return}const started=performance.now(),duration=stackDuration;function tick(now){const p=Math.min(1,(now-started)/duration),e=1-Math.pow(1-p,3);svg.setAttribute("viewBox",target.map((v,i)=>from[i]+(v-from[i])*e).join(" "));if(p<1)viewBoxFrame=requestAnimationFrame(tick)}viewBoxFrame=requestAnimationFrame(tick)}
 function draw(){const svg=$("burger"),ns="http://www.w3.org/2000/svg";
-const model=JSON.stringify([s.bun,s.toast,s.meat,s.cheese,s.cold,s.onions,s.veg,s.vegSide,s.tomatoVegSide,s.spread,s.ketchup,s.mustard,s.extra]);
+const model=JSON.stringify([s.bun,s.toast,s.meat,s.cheese,s.cold,s.cook,effectiveOnions(),s.veg,s.vegSide,s.tomatoVegSide,s.spread,s.ketchup,s.mustard,s.extra]);
 if(model===previousModel)return;
 const canAnimate=previousModel!==""&&svg.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
 previousModel=model;
@@ -799,7 +806,7 @@ for(let i=0;i<Math.max(s.meat,s.cheese);i++){
   if(i<s.meat)layer("patty-"+i,29);
   if(i<s.cheese)layer("cheese-"+i,7,s.cold);
 }
-for(const value of choices.onions)if(s.onions.includes(value))layer(value,16);
+for(const value of effectiveOnions())layer(value,16);
 if(s.veg.includes("Pickles"))layer("Pickles",14);
 if(s.extra.includes("Extra pickles"))layer("Extra pickles",14);
 if(s.veg.includes("Tomato")&&!servedOnSide("Tomato"))layer("Tomato",22);
@@ -902,20 +909,21 @@ function sides(state=s){
 function ticket(state=s){return [state.qty+" × "+name(state),...mods(state).map(v=>"  • "+ingredientName(v)),...sides(state)].join("\n")}
 function mods(state=s){
   const s=state;
+  const animal=animalStyle(state),onions=effectiveOnions(state);
   const notes=[];
   if(flyingWrap(state)&&(s.meat!==2||s.cheese!==2))notes.push(ratioText("en",state));
   if(s.bun==="Regular bun"&&s.toast!=="Regular toast")notes.push(s.toast);
-  if(s.meat&&s.cook!=="Regular")notes.push(s.cook);
+  if(s.meat&&s.cook!=="Regular"&&!animal)notes.push(s.cook);
   if(s.meat&&s.salt!=="Regular salt")notes.push(s.salt);
   if(s.cheese&&s.cold)notes.push("Cold cheese");
-  if(s.onions.length)notes.push(...s.onions);
+  if(onions.length)notes.push(...onions.filter(value=>!animal||value!=="Chopped grilled onion"));
   else if(!onionWrapped(state))notes.push("No onion");
   for(const value of defaults.veg){
     if(!s.veg.includes(value))notes.push("No "+value.toLowerCase());
     else if(servedOnSide(value,state))notes.push(value+" on the side");
   }
-  notes.push(...s.veg.filter(value=>!defaults.veg.includes(value)));
-  if(s.spread!==defaults.spread)notes.push(s.spread==="None"?"No spread":s.spread+" spread");
+  notes.push(...s.veg.filter(value=>!defaults.veg.includes(value)&&(!animal||value!=="Pickles")));
+  if(s.spread!==defaults.spread&&!animal)notes.push(s.spread==="None"?"No spread":s.spread+" spread");
   for(const key of ["ketchup","mustard"]){
     if(s[key]==="Regular")notes.push("Add "+key);
     else if(s[key]!=="None")notes.push(s[key]+" "+key);
@@ -939,9 +947,14 @@ function modifierLabel(value,language,state=s){
   const translated=modifierTranslations[value]||optionTranslations[value];
   return translated?.[language==="ja"?1:0]??ingredientName(value);
 }
+function defaultDutchmanSides(state=s){
+  if(!flyingWrap(state)&&!bareDutchman(state))return [];
+  return defaults.veg.filter(value=>state.veg.includes(value)&&servedOnSide(value,state)).map(value=>value+" on the side");
+}
 function renderMods(id){
   const language=id==="bigMods"?"en":lang;
-  $(id).replaceChildren(...mods().map(value=>{
+  const hidden=new Set(defaultDutchmanSides());
+  $(id).replaceChildren(...mods().filter(value=>!hidden.has(value)).map(value=>{
     const tag=el("span",modifierLabel(value,language));
     const tone=[
       [/^No |^Light spread$/i,"red"],[/^Add |^Extra |^(Light (ketchup|mustard)|Pickles|Chopped chilies)$/i,"green"],
@@ -960,7 +973,7 @@ function estimateCalories(){
   const fryExtras={"Chopped chilies":4,"Extra cheese":70,"Extra grilled onions":12,"Extra spread":80,"No salt":0,"Side of lemon and pepper":3};
   const bun={"Regular bun":155,"Protein Style":5,"Whole grilled onion wrap":22,"Tomato wrap":14,"No bun":0};
   const sum=(values,amounts)=>values.reduce((total,value)=>total+amounts[value],0);
-  const burger=s.qty*(s.meat*110+s.cheese*70+bun[s.bun]+s.onions.reduce((total,onion)=>total+(onion.includes("grilled")?12:5),0)
+  const burger=s.qty*(s.meat*110+s.cheese*70+bun[s.bun]+effectiveOnions().reduce((total,onion)=>total+(onion.includes("grilled")?12:5),0)
     +sum(s.veg,veg)+sum(s.extra,extras)+80*calorieLevels[s.spread]+15*calorieLevels[s.ketchup]+5*calorieLevels[s.mustard]);
   const fries=s.fries==="No fries"?0:360+sum(s.frytoppings,{Cheese:70,"Grilled onion":12,Spread:80})+sum(s.fryextra,fryExtras);
   const flavors=shakeRecipes[s.drink];
@@ -989,7 +1002,7 @@ function renderCalories(){
     :tr("Custom portions are estimates","客製份量為估算","カスタム分量は推定値");
 }
 function animateCount(e,value){const old=e.dataset.value;if(old===String(value))return;e.dataset.value=String(value);const next=el("span",String(value));e.replaceChildren(next);if(old===undefined||matchMedia("(prefers-reduced-motion: reduce)").matches||!next.animate)return;const prev=el("span",old);prev.setAttribute("aria-hidden","true");e.prepend(prev);const d=Number(value)>Number(old)?1:-1;const opts={duration:stackDuration,easing:"cubic-bezier(.22,.68,.22,1)",fill:"both"};prev.animate([{transform:"translateY(0)",opacity:1},{transform:"translateY("+(-d*100)+"%)",opacity:0}],opts).onfinish=()=>prev.remove();next.animate([{transform:"translateY("+(d*100)+"%)",opacity:0},{transform:"translateY(0)",opacity:1}],opts).onfinish=()=>{next.getAnimations().forEach(x=>x.cancel())}}
-function render(){sideRenders.forEach(update=>update());for(const k of Object.keys(s)){const e=$(k);if(e){if(k==="cold")e.checked=s[k];else if(e.tagName==="OUTPUT")animateCount(e,s[k]);else e.value=s[k]}}document.querySelectorAll("input[data-key]").forEach(e=>e.checked=s[e.dataset.key].includes(e.value));document.querySelectorAll("[data-count-key]").forEach(b=>{const v=s[b.dataset.countKey],wasDisabled=b.disabled;b.disabled=b.dataset.countMin!==undefined?v<=Number(b.dataset.countMin):v>=Number(b.dataset.countMax);if(wasDisabled&&!b.disabled)revealOption(b)});$("toast").disabled=s.bun!=="Regular bun";$("cook").disabled=!s.meat;$("salt").disabled=!s.meat;$("cold").disabled=!s.cheese;$("size").disabled=s.drink==="No drink";document.querySelectorAll('[data-key="fryextra"]').forEach(e=>e.disabled=s.fries==="No fries");document.querySelectorAll("[data-option-key]").forEach(b=>{const k=b.dataset.optionKey;b.setAttribute("aria-pressed",String(s[k]===b.dataset.optionValue));b.disabled=$(k).disabled});document.querySelectorAll("[data-option-group]").forEach(group=>{showOption(group,!$(group.dataset.optionGroup).disabled)});showOption($("cold").closest("label"),!$("cold").disabled);showOption($("cook").closest(".module"),!$("cook").disabled);const n=$("name"),next=previewName();if(n.textContent!==next){n.textContent=next;n.classList.remove("name-change");void n.offsetWidth;n.classList.add("name-change")}$("ratio").textContent=ratioText(lang);renderMods("mods");renderCalories();$("warning").textContent=(["Whole grilled onion wrap","Tomato wrap"].includes(s.bun)||s.cold||s.cook==="Well done meat"||s.drink==="Root Beer Float"||s.size==="Extra large")?tr("Ask staff about special requests.","特殊客製化請向店員確認。","特別注文は店員にご確認ください。"):"";draw();save();renderOrder()}
+function render(){sideRenders.forEach(update=>update());for(const k of Object.keys(s)){const e=$(k);if(e){if(k==="cold")e.checked=s[k];else if(e.tagName==="OUTPUT")animateCount(e,s[k]);else e.value=s[k]}}document.querySelectorAll("input[data-key]").forEach(e=>e.checked=(e.dataset.key==="onions"?effectiveOnions():s[e.dataset.key]).includes(e.value));document.querySelectorAll("[data-count-key]").forEach(b=>{const v=s[b.dataset.countKey],wasDisabled=b.disabled;b.disabled=b.dataset.countMin!==undefined?v<=Number(b.dataset.countMin):v>=Number(b.dataset.countMax);if(wasDisabled&&!b.disabled)revealOption(b)});$("toast").disabled=s.bun!=="Regular bun";$("cook").disabled=!s.meat;$("salt").disabled=!s.meat;$("cold").disabled=!s.cheese;$("size").disabled=s.drink==="No drink";document.querySelectorAll('[data-key="fryextra"]').forEach(e=>e.disabled=s.fries==="No fries");document.querySelectorAll("[data-option-key]").forEach(b=>{const k=b.dataset.optionKey;b.setAttribute("aria-pressed",String(s[k]===b.dataset.optionValue));b.disabled=$(k).disabled});document.querySelectorAll("[data-option-group]").forEach(group=>{showOption(group,!$(group.dataset.optionGroup).disabled)});showOption($("cold").closest("label"),!$("cold").disabled);showOption($("cook").closest(".module"),!$("cook").disabled);const n=$("name"),next=previewName();if(n.textContent!==next){n.textContent=next;n.classList.remove("name-change");void n.offsetWidth;n.classList.add("name-change")}$("ratio").textContent=ratioText(lang);renderMods("mods");renderCalories();$("warning").textContent=(["Whole grilled onion wrap","Tomato wrap"].includes(s.bun)||s.cold||s.cook==="Well done meat"||s.drink==="Root Beer Float"||s.size==="Extra large")?tr("Ask staff about special requests.","特殊客製化請向店員確認。","特別注文は店員にご確認ください。"):"";draw();save();renderOrder()}
 function changed(){render()}
 let editingEntry=null,beforeEdit=null,cartSignature="";
 function cartItemText(entry){
@@ -1105,7 +1118,8 @@ function localizedSides(state){
 function renderOrder(){
   const editing=Boolean(editingEntry);
   const count=cart.reduce((sum,entry)=>sum+cartQuantity(entry),0);
-  $("draftHeading").textContent=editing?tr("Editing saved item","正在編輯清單品項","保存済みの項目を編集中"):tr("Current selection","目前配方","現在の選択");
+  $("draftHeading").hidden=!editing;
+  $("draftHeading").textContent=editing?tr("Editing saved item","正在編輯清單品項","保存済みの項目を編集中"):"";
   $("draftName").textContent=previewName();
   renderMods("draftMods");
   $("draftSides").textContent=localizedSides(s).join("\n");
@@ -1168,10 +1182,9 @@ for(const [button,id] of [[resetCustom,"resetCustom"],[cancelEditPreview,"cancel
 $("previewActions").append(resetCustom,cancelEditPreview);
 $("cancelEdit").before(resetAll);
 resetCustom.onclick=()=>{
-  const base=fresh();
-  for(const key of ["bun","toast","meat","cheese","cook","salt","cold","onions","veg","vegSide","tomatoVegSide","spread","ketchup","mustard","extra"]){
-    s[key]=base[key];
-  }
+  const orderFields=["qty","fries","frytoppings","frycook","fryextra","drink","size","drinkQty"];
+  const sides=Object.fromEntries(orderFields.map(key=>[key,s[key]]));
+  s={...fresh(),...sides};
   clearRecipeParam();
   render();
   setStatus("Burger customizations reset","已重置漢堡客製","バーガーのカスタマイズをリセットしました");
@@ -1286,7 +1299,7 @@ function showOrder(review=false){
     $("bigName").textContent=(s.qty>1?s.qty+" × ":"")+name();
     $("bigRatio").textContent=ratioText("en");
     renderMods("bigMods");
-    $("bigTicket").textContent=sides().join("\n");
+    $("bigTicket").textContent=[...defaultDutchmanSides(),...sides()].join("\n");
   }
   dialog.showModal();
   if(dialog.requestFullscreen)dialog.requestFullscreen().catch(()=>{});
