@@ -444,7 +444,7 @@ function setupVegSides(parent){
 function step(parent,k,title,max,min=0){const label=el("label");bindText(label,()=>field(title));const d=el("div");d.className="step";const a=el("button","−"),b=el("button","+"),o=el("output");o.id=k;localized.push(()=>{const item=field(title);a.setAttribute("aria-label",tr("Decrease "+item,"減少"+item,item+"を減らす"));b.setAttribute("aria-label",tr("Increase "+item,"增加"+item,item+"を増やす"))});a.onclick=()=>{s[k]=Math.max(min,s[k]-1);changed()};b.onclick=()=>{s[k]=Math.min(max,s[k]+1);changed()};a.dataset.countKey=k;a.dataset.countMin=String(min);b.dataset.countKey=k;b.dataset.countMax=String(max);d.append(a,o,b);parent.append(label,d)}
 let m=module("left","01 / BASE · 基底 · バンズ");select(m,"bun","外層 / Bun / バンズ");select(m,"toast","麵包烘烤 / Toast / 焼き加減");
 m=module("left","02 / BEEF · 牛肉 · パティ");step(m,"meat","牛肉片 / Patties / パティ",4);
-m=module("left","03 / AMERICAN CHEESE · 美式起司 · アメリカンチーズ");step(m,"cheese","美式起司片 / American cheese slices / アメリカンチーズの枚数",4);let l=el("label"),c=el("input");c.type="checkbox";c.id="cold";c.onchange=()=>{s.cold=c.checked;changed()};l.className="choice";l.append(c,icon("cheese"),optionCaption("Cold cheese *"));m.append(l);
+m=module("left","03 / AMERICAN CHEESE · 美式起司 · アメリカンチーズ");step(m,"cheese","美式起司片 / Cheese / アメリカンチーズの枚数",4);let l=el("label"),c=el("input");c.type="checkbox";c.id="cold";c.onchange=()=>{s.cold=c.checked;changed()};l.className="choice";l.append(c,icon("cheese"),optionCaption("Cold cheese *"));m.append(l);
 m=module("left","04 / GRILL · 煎烤 · 焼き方");select(m,"cook","煎烤方式 / Cooking / 焼き方");select(m,"salt","鹽量 / Salt / 塩加減");
 m=module("right","05 / ONION · 洋蔥 · 玉ねぎ");checks(m,"onions");m=module("right","06 / GREENS · 蔬菜 · 野菜");checks(m,"veg");setupVegSides(m);m=module("right","07 / SAUCE · 醬料 · ソース");sauceRow(m,"spread","特製醬","特製ソース");sauceRow(m,"ketchup","番茄醬","ケチャップ");sauceRow(m,"mustard","芥末醬","マスタード");m=module("right","08 / EXTRAS · 額外 · 追加");checks(m,"extra");
 m=module("extras","FRIES / 薯條 / ポテト");setupFries(m);
@@ -490,7 +490,7 @@ function ratioText(language,state=s){
   const s=state;
   if(language==="zh")return `${s.meat} 片牛肉 ／ ${s.cheese} 片美式起司`;
   if(language==="ja")return `パティ ${s.meat} 枚 ／ アメリカンチーズ ${s.cheese} 枚`;
-  return `${s.meat} ${s.meat===1?"patty":"patties"} / ${s.cheese} American cheese ${s.cheese===1?"slice":"slices"}`;
+  return `${s.meat} ${s.meat===1?"patty":"patties"} / ${s.cheese} cheese`;
 }
 let previewAngle=28,previewPitch=36;
 const maxPreviewPitch=60;
