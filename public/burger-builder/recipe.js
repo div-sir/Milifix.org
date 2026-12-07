@@ -25,6 +25,36 @@ export function setCheckedChoice(state,key,value,checked){
   if(key==="extra"&&checked)includeExtraVegetables(state);
   if(key==="veg"&&!checked)state.extra=state.extra.filter(extra=>extraVegetables[extra]!==value);
 }
+export function keepLettuceWrap(state){
+  if(state.bun==="Protein Style"&&!state.veg.includes("Lettuce"))setCheckedChoice(state,"veg","Lettuce",true);
+}
+
+const legacyDrinks=["Coke","Diet Coke","7-Up","Dr Pepper","Root Beer","Lemonade","Pink Lemonade","Iced Tea","Lemon-Up","Arnold Palmer"];
+const legacySauces=["Regular spread","Extra spread","Light spread","Mustard instead of spread",
+  "Ketchup instead of spread","Ketchup and mustard instead of spread","Spread on both buns","No spread"];
+
+export function sharedRecipe(input){
+  if(!input||typeof input!=="object"||Array.isArray(input))return null;
+  for(const [key,value] of Object.entries(input)){
+    if(key==="sauce"&&legacySauces.includes(value))continue;
+    if(!Object.hasOwn(defaults,key))return null;
+    if((key==="ketchup"||key==="mustard")&&typeof value==="boolean")continue;
+    if(key==="drink"&&legacyDrinks.includes(value))continue;
+    if(choices[key]){
+      const valid=Array.isArray(defaults[key])
+        ?Array.isArray(value)&&value.every(item=>choices[key].includes(item))
+        :choices[key].includes(value);
+      if(!valid)return null;
+    }else if(typeof defaults[key]==="boolean"){
+      if(typeof value!=="boolean")return null;
+    }else{
+      const quantity=key==="qty"||key==="drinkQty";
+      if(!Number.isInteger(value)||value<(quantity?1:0)||value>(quantity?10:4))return null;
+    }
+  }
+  if(input.bun==="Protein Style"&&input.veg&&!input.veg.includes("Lettuce"))return null;
+  return validate(input);
+}
 function migrateRecipe(x){if(!x||typeof x!=="object")return x;const v={...x};if(!("spread" in v)&&typeof v.sauce==="string"){const old=v.sauce;v.spread=old==="Light spread"?"Light":old==="Extra spread"||old==="Spread on both buns"?"Extra":old==="No spread"||old.includes("instead of spread")?"None":"Regular";v.ketchup=old.startsWith("Ketchup");v.mustard=old.startsWith("Mustard")||old.startsWith("Ketchup and mustard")}delete v.sauce;
   for(const key of ["ketchup","mustard"]){
     if(typeof v[key]==="boolean")v[key]=v[key]?"Regular":"None";
@@ -32,7 +62,7 @@ function migrateRecipe(x){if(!x||typeof x!=="object")return x;const v={...x};if(
   if(!Array.isArray(v.frytoppings))v.frytoppings=fryTypes[v.fries]||[];
   return v;
 }
-export function validate(x){x=migrateRecipe(x);const v=fresh();if(!x||typeof x!=="object")return v;for(const k of Object.keys(v)){if(choices[k]){if(Array.isArray(v[k])){if(Array.isArray(x[k]))v[k]=choices[k].filter(y=>x[k].includes(y));}else if(choices[k].includes(x[k]))v[k]=x[k];else if(k==="drink"&&["Coke","Diet Coke","7-Up","Dr Pepper","Root Beer","Lemonade","Pink Lemonade","Iced Tea","Lemon-Up","Arnold Palmer"].includes(x[k]))v[k]="Drink Cup";}else if(typeof v[k]==="boolean")v[k]=x[k]===true;else if(Number.isInteger(x[k])&&x[k]>=(["qty","drinkQty"].includes(k)?1:0)&&x[k]<=(["qty","drinkQty"].includes(k)?10:4))v[k]=x[k];}includeExtraVegetables(v);return v}
+export function validate(x){x=migrateRecipe(x);const v=fresh();if(!x||typeof x!=="object")return v;for(const k of Object.keys(v)){if(choices[k]){if(Array.isArray(v[k])){if(Array.isArray(x[k]))v[k]=choices[k].filter(y=>x[k].includes(y));}else if(choices[k].includes(x[k]))v[k]=x[k];else if(k==="drink"&&legacyDrinks.includes(x[k]))v[k]="Drink Cup";}else if(typeof v[k]==="boolean")v[k]=x[k]===true;else if(Number.isInteger(x[k])&&x[k]>=(["qty","drinkQty"].includes(k)?1:0)&&x[k]<=(["qty","drinkQty"].includes(k)?10:4))v[k]=x[k];}includeExtraVegetables(v);keepLettuceWrap(v);return v}
 
 const ingredientNames={
   "Extra cheese":"Extra American cheese",
@@ -46,7 +76,7 @@ export function friesName(toppings){
   return Object.keys(fryTypes).find(name=>name!=="No fries"&&fryTypes[name].length===toppings.length&&fryTypes[name].every(item=>toppings.includes(item)));
 }
 
-export function baseName(state){const s=state;if(s.meat===0)return s.cheese?"Grilled Cheese":"Veggie Burger";if(s.meat===2&&s.cheese===2)return "Double-Double";if(s.meat===1&&s.cheese===0)return "Hamburger";if(s.meat===1&&s.cheese===1)return "Cheeseburger";if(s.meat===2&&!s.cheese)return "Double Meat";return s.meat+" × "+s.cheese}
+export function baseName(state){const s=state;if(s.meat===0)return s.cheese?"Grilled Cheese":"Veggie Burger";if(s.meat===2&&s.cheese===2)return "Double-Double";if(s.meat===1&&s.cheese===0)return "Hamburger";if(s.meat===1&&s.cheese===1)return "Cheeseburger";if(s.meat===2&&!s.cheese)return "Double Meat";if(s.meat===3&&s.cheese===3)return "3-by-3";if(s.meat===4&&s.cheese===4)return "4-by-4";return ratioText("en",s)}
 export function bareDutchman(state){const s=state;return s.meat===2&&s.cheese===2&&!s.onions.length&&!s.veg.length&&s.spread==="None"&&s.ketchup==="None"&&s.mustard==="None"}
 export const onionWrapped=(state)=>state.bun==="Whole grilled onion wrap";
 export const flyingWrap=(state)=>onionWrapped(state)&&state.meat>0&&state.cheese>0;

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { GET as getCatalog, POST as postRecipe } from "../api/burger-builder/v1.js";
 import { GET as getMcp, POST as postMcp } from "../api/burger-builder/mcp.js";
 import { analyzeRecipe } from "../src/lib/burger-integration.js";
-import { fresh, setCheckedChoice, ticket, validate } from "../public/burger-builder/recipe.js";
+import { fresh, setCheckedChoice, sharedRecipe, ticket, validate } from "../public/burger-builder/recipe.js";
 
 const apiUrl = "https://milifix.com/api/burger-builder/v1";
 const mcpUrl = new URL("https://milifix.com/api/burger-builder/mcp");
@@ -92,6 +92,19 @@ describe("Burger Builder HTTP API", () => {
     expect(withRaw.calories.estimatedKcal).toBe(order.calories.estimatedKcal + 5);
     expect(analyzeRecipe({ preset: "protein-style" }).name).toBe("Protein Style Double-Double");
     expect(analyzeRecipe({ preset: "flying-dutchman" }).englishTicket).toMatch(/^1 × Flying Dutchman/);
+  });
+
+  it("rejects bad shared values, keeps older valid links, and preserves lettuce wraps", () => {
+    expect(sharedRecipe({ meat: 99, onions: [] })).toBeNull();
+    expect(sharedRecipe({ bun: "Pizza" })).toBeNull();
+    expect(sharedRecipe({ bun: "Protein Style", veg: [] })).toBeNull();
+    expect(sharedRecipe({ sauce: "Extra spread", ketchup: false })?.spread).toBe("Extra");
+    const order = analyzeRecipe({ recipe: { bun: "Protein Style", veg: [] } });
+    expect(order.recipe.veg).toContain("Lettuce");
+    expect(order.englishTicket).not.toContain("No lettuce");
+    expect(analyzeRecipe({ preset: "protein-style" }).calories.estimatedKcal).toBe(460);
+    expect(analyzeRecipe({ preset: "protein-style", recipe: { onions: [] } }).calories.estimatedKcal).toBe(455);
+    expect(analyzeRecipe({ recipe: { meat: 4, cheese: 4 } }).englishTicket).toMatch(/^1 × 4-by-4\b/);
   });
 });
 
