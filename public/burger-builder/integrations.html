@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Burger Builder API &amp; MCP | Milifix</title>
+  <style>
+    :root{color-scheme:light dark}body{margin:0;background:Canvas;color:CanvasText;font:16px/1.6 system-ui,sans-serif}main{width:min(100% - 36px,720px);margin:48px auto}h1,h2{line-height:1.25}section{margin-top:28px}a{overflow-wrap:anywhere}pre{overflow:auto;padding:14px;border:1px solid GrayText;border-radius:8px;font-size:13px}kbd,code{font-family:ui-monospace,monospace}
+  </style>
+</head>
+<body>
+<main>
+  <a href="/burger-builder/">← Burger Builder</a>
+  <h1>Burger Builder API &amp; MCP</h1>
+  <p>查詢可選配料、驗證配方、估算熱量並產生英文點餐單。所有操作只處理傳入的配方，不存取瀏覽器點餐清單，也不會送出訂單。</p>
+
+  <section>
+    <h2>HTTP API</h2>
+    <p><a href="/api/burger-builder/v1"><code>GET /api/burger-builder/v1</code></a> 回傳欄位、預設值、可用選項與 JSON Schema。</p>
+    <p><code>POST /api/burger-builder/v1</code> 接收包含 <code>recipe</code> 的 JSON。省略的欄位會使用預設值，無效的欄位或選項會回傳 <code>422</code>。</p>
+    <pre>curl https://milifix.com/api/burger-builder/v1 \
+  -H 'Content-Type: application/json' \
+  --data '{"preset":"animal-style","recipe":{"veg":["Lettuce"],"fries":"Regular fries"}}'</pre>
+    <p>回應包含 <code>recipe</code>、<code>name</code>、<code>englishTicket</code>、<code>calories</code> 和可預載配方的 <code>builderUrl</code>。熱量為估算，<code>calories.excluded</code> 列出無法估算的品項。</p>
+  </section>
+
+  <section>
+    <h2>MCP</h2>
+    <p>伺服器 URL 為 <code>https://milifix.com/api/burger-builder/mcp</code>，傳輸方式為 Streamable HTTP，無需登入。</p>
+    <ul>
+      <li><code>list_burger_options</code>：查詢可用選項與輸入欄位。</li>
+      <li><code>validate_burger_recipe</code>：驗證配方並取得可載入網站的網址。</li>
+      <li><code>format_burger_order</code>：產生給店員看的英文點餐單。</li>
+      <li><code>estimate_burger_calories</code>：估算熱量並列出未計入的品項。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>ChatGPT Connector</h2>
+    <ol>
+      <li>在 ChatGPT 網頁版的 Plugins 選擇新增自訂 MCP 伺服器。</li>
+      <li>填入 <strong>Milifix Burger Builder</strong> 與上方 MCP URL，驗證方式選 <strong>No authentication</strong>。</li>
+      <li>安裝後在聊天選取外掛，試問「幫我配一個 Animal Style Double-Double，不加番茄，再加薯條，給我英文點餐單」。</li>
+    </ol>
+    <p>新增自訂外掛需使用支援的工作區與權限。<a href="https://developers.openai.com/plugins/deploy/connect-chatgpt">OpenAI 設定說明</a></p>
+  </section>
+</main>
+</body>
+</html>

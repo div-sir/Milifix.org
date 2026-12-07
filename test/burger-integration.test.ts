@@ -1,0 +1,86 @@
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { describe, expect, it } from "vitest";
+import { GET as getCatalog, POST as postRecipe } from "../api/burger-builder/v1.js";
+import { GET as getMcp, POST as postMcp } from "../api/burger-builder/mcp.js";
+import { analyzeRecipe } from "../src/lib/burger-integration.js";
+import { fresh, ticket, validate } from "../public/burger-builder/recipe.js";
+
+const apiUrl = "https://milifix.com/api/burger-builder/v1";
+const mcpUrl = new URL("https://milifix.com/api/burger-builder/mcp");
+const request = (url: string | URL, body: string, headers: Record<string, string> = {}) =>
+  new Request(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body });
+
+describe("Burger Builder HTTP API", () => {
+  it("publishes a versioned catalog and defaults", async () => {
+    const response = getCatalog();
+    const data = await response.json();
+    expect(data.apiVersion).toBe("1");
+    expect(data.defaults).toEqual(fresh());
+    expect(data.choices.veg).toContain("Chopped chilies");
+    expect(data.inputSchema.properties.recipe.additionalProperties).toBe(false);
+  });
+
+  it("returns the same ticket as the browser and opens the resolved draft", async () => {
+    const response = await postRecipe(request(apiUrl, JSON.stringify({
+      preset: "animal-style", recipe: { veg: ["Lettuce"], fries: "Regular fries" },
+    })));
+    expect(response.status).toBe(200);
+    const data = await response.json();
+    expect(data.name).toBe("Double-Double, Animal Style");
+    expect(data.englishTicket).toContain("No tomato");
+    expect(data.englishTicket).toContain("Regular fries");
+    expect(data.englishTicket).toBe(ticket(data.recipe));
+    expect(data.calories.exact).toBe(false);
+    expect(validate(JSON.parse(new URL(data.builderUrl).searchParams.get("recipe")!))).toEqual(data.recipe);
+  });
+
+  it("rejects unknown choices, invalid presets, and malformed or oversized requests", async () => {
+    expect((await postRecipe(request(apiUrl, '{"recipe":{"bun":"unknown"}}'))).status).toBe(422);
+    expect((await postRecipe(request(apiUrl, '{"recipe":{"meat":0},"preset":"animal-style"}'))).status).toBe(422);
+    expect((await postRecipe(request(apiUrl, "{"))).status).toBe(400);
+    expect((await postRecipe(request(apiUrl, " ".repeat(17 * 1024)))).status).toBe(413);
+    expect((await postRecipe(request(apiUrl, "{}", { "Content-Type": "text/plain" }))).status).toBe(415);
+  });
+
+  it("keeps the defaults and exclusions consistent with the builder", () => {
+    expect(analyzeRecipe({ recipe: {} }).calories.estimatedKcal).toBe(610);
+    expect(analyzeRecipe({ recipe: { drink: "Drink Cup" } }).calories.excluded).toEqual(["Drink Cup"]);
+    const wrap = analyzeRecipe({ recipe: { bun: "Tomato wrap", tomatoVegSide: ["Lettuce"] } });
+    expect(wrap.englishTicket).toContain("Tomato in the burger");
+    expect(wrap.englishTicket).not.toContain("Lettuce on the side");
+  });
+});
+
+describe("Burger Builder MCP", () => {
+  it("connects with the official client, discovers four tools and returns a staff ticket", async () => {
+    const client = new Client({ name: "burger-integration-test", version: "1.0.0" });
+    const transport = new StreamableHTTPClientTransport(mcpUrl, {
+      fetch: async (input, init) => {
+        const message = new Request(input, init);
+        return message.method === "POST" ? postMcp(message) : getMcp();
+      },
+    });
+    try {
+      await client.connect(transport);
+      const list = await client.listTools();
+      expect(list.tools.map(tool => tool.name)).toEqual([
+        "list_burger_options", "validate_burger_recipe", "format_burger_order", "estimate_burger_calories",
+      ]);
+      expect(list.tools.every(tool => tool.annotations?.readOnlyHint)).toBe(true);
+      const result = await client.callTool({
+        name: "format_burger_order",
+        arguments: { recipe: {}, preset: "animal-style" },
+      });
+      expect(result.isError).not.toBe(true);
+      expect(result.structuredContent).toMatchObject({ englishTicket: "1 × Double-Double, Animal Style" });
+    } finally {
+      await client.close();
+    }
+  });
+
+  it("rejects untrusted browser origins", async () => {
+    const response = await postMcp(request(mcpUrl, "{}", { Origin: "https://invalid.example" }));
+    expect(response.status).toBe(403);
+  });
+});
