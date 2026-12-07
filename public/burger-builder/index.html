@@ -12,7 +12,7 @@
     </section>
     <section class="pos-panel" aria-labelledby="queueTitle">
       <h3 id="queueTitle"></h3><p id="emptyOrder" class="muted"></p><ol id="queue"></ol>
-      <div class="actions"><button type="button" class="primary" id="reviewOrder"></button><button type="button" id="copyAll"></button><button type="button" id="clear"></button><button type="button" id="undoClear" hidden></button></div>
+      <div class="actions"><button type="button" class="primary" id="reviewOrder"></button><button type="button" id="copyAll"></button><button type="button" id="clear"></button><button type="button" id="undoClear" hidden></button><button type="button" id="undoRemove" hidden></button></div>
       <details id="ticketDetails" hidden><summary id="ticketLabel"></summary><textarea id="ticket" aria-labelledby="ticketLabel" readonly></textarea></details>
     </section>
   </div>
@@ -26,7 +26,7 @@
     <button id="startupAction" value="change" class="primary"></button>
   </form>
 </dialog>
-<dialog id="orderDialog" lang="en" aria-labelledby="bigName"><div class="dialog-top"><span class="tag">ORDER / FOR STAFF</span><button id="closeOrder" type="button">Close / 關閉 / 閉じる</button></div><svg id="bigBurger" viewBox="0 -80 360 470" aria-hidden="true"></svg><h2 id="bigName"></h2><p id="bigRatio"></p><div id="bigMods" class="mods"></div><p id="bigTicket"></p><div id="bigQueue"></div><button id="copyReview" type="button" hidden></button><p id="reviewStatus" role="status"></p></dialog>
+<dialog id="orderDialog" lang="en" aria-labelledby="bigName"><div class="dialog-top"><span class="tag">ORDER / FOR STAFF</span><button id="closeOrder" type="button">Close / 關閉 / 閉じる</button></div><svg id="bigBurger" viewBox="0 -80 360 470" aria-hidden="true"></svg><h2 id="bigName"></h2><p id="bigTotals" aria-live="polite" hidden></p><p id="bigRatio"></p><div id="bigMods" class="mods"></div><p id="bigTicket"></p><div id="bigQueue"></div><button id="copyReview" type="button" hidden></button><p id="reviewStatus" role="status"></p></dialog>
 <style>
 .builder-brand{display:flex;align-items:center;gap:clamp(8px,1.5vw,18px);min-width:0}
 .builder-brand img{display:block;width:clamp(34px,5vw,60px);height:auto;flex:none}
@@ -89,6 +89,9 @@
 .pos-line-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .pos-line-title{min-width:0;overflow-wrap:anywhere}
 .pos-line-detail{margin:0;font-size:12px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.pos-owner{display:grid;grid-template-columns:auto minmax(0,16rem);align-items:center;gap:8px;font-size:.875rem}
+.pos-owner input{width:100%;min-width:0;min-height:44px;padding:6px 9px;border:1px solid var(--line);border-radius:6px;color:var(--ink);background:var(--bg);font:inherit}
+#bigTotals{margin:.5rem auto;max-width:48rem;text-align:left;font-size:clamp(1rem,4vw,1.375rem);font-weight:700;color:var(--ink)}
 .pos-line-actions,.pos-line-step{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .pos-line-actions button,.pos-line-step button{font-size:12px;min-height:38px}
 .pos-line-step [data-line-action=plus]{color:light-dark(#23643c,#91d6a4)}
@@ -171,8 +174,8 @@
 }
 </style>
 <script type="module">
-import * as rules from "/burger-builder/recipe.js?v=4";
-import {createOrderStore} from "/burger-builder/order-store.js?v=3";
+import * as rules from "/burger-builder/recipe.js?v=5";
+import {createOrderStore} from "/burger-builder/order-store.js?v=4";
 
 const {sauceNames, fryToppingNames, shakeRecipes, defaults, choices, fresh, validate, ingredientName, friesName}=rules;
 let s=fresh(),cart=[];
@@ -1044,8 +1047,9 @@ function renderCalories(){
   if(!showCalories)return;
   const {total,unknownDrink}=estimateCalories();
   calorieTotal.textContent=tr("Estimated current selection","目前配置熱量估算","現在の選択の推定カロリー")+" ≈ "+total+" kcal";
+  const drink=unknownDrink?drinkDescription(s):"";
   calorieNote.textContent=unknownDrink
-    ?tr("Selected drink is excluded from this estimate","此飲料未列入估算","この飲み物は推定値に含まれません")
+    ?tr(drink+" · not included in the estimate",drink+" · 未計入熱量",drink+" · 推定カロリーに含まれません")
     :tr("Custom portions are estimates","客製份量為估算","カスタム分量は推定値");
 }
 function animateCount(e,value){const old=e.dataset.value;if(old===String(value))return;e.dataset.value=String(value);const next=el("span",String(value));e.replaceChildren(next);if(old===undefined||matchMedia("(prefers-reduced-motion: reduce)").matches||!next.animate)return;const prev=el("span",old);prev.setAttribute("aria-hidden","true");e.prepend(prev);const d=Number(value)>Number(old)?1:-1;const opts={duration:stackDuration,easing:"cubic-bezier(.22,.68,.22,1)",fill:"both"};prev.animate([{transform:"translateY(0)",opacity:1},{transform:"translateY("+(-d*100)+"%)",opacity:0}],opts).onfinish=()=>prev.remove();next.animate([{transform:"translateY("+(d*100)+"%)",opacity:0},{transform:"translateY(0)",opacity:1}],opts).onfinish=()=>{next.getAnimations().forEach(x=>x.cancel())}}
@@ -1059,12 +1063,22 @@ function render(){sideRenders.forEach(update=>update());for(const k of Object.ke
 function changed(){render()}
 let editingEntry=null,beforeEdit=null,cartSignature="";
 const canPrint=entry=>!entry.recipe||rules.hasBurgerIngredients(entry.recipe);
-let revision=-1,cleared=[];
+let revision=-1,undo=null,undoTimer=0;
+function activeUndo(){
+  return undo&&undo.expires>Date.now()?undo:null;
+}
+function updateUndoButtons(){
+  const active=activeUndo();
+  $("undoClear").hidden=active?.kind!=="clear";
+  $("undoRemove").hidden=active?.kind!=="remove";
+}
 function applyCart(snapshot){
   if(snapshot.revision<=revision)return;
   revision=snapshot.revision;
   cart=snapshot.entries;
-  cleared=snapshot.cleared;
+  undo=snapshot.undo??null;
+  clearTimeout(undoTimer);
+  if(activeUndo())undoTimer=setTimeout(updateUndoButtons,undo.expires-Date.now()+10);
   if(!orderReady)return;
   if(editingEntry&&!cart.some(entry=>entry.id===editingEntry.id)){
     editingEntry=null;
@@ -1073,9 +1087,24 @@ function applyCart(snapshot){
     setStatus("That item was removed. Your changes are now a new draft.","該品項已移除，你的修改已保留為新草稿。","項目が削除されました。変更は新しい下書きに保存しました。");
   }
   renderOrder();
-  if($("orderDialog").open&&$("orderDialog").dataset.view==="order")$("bigQueue").textContent=orderText();
+  if($("orderDialog").open&&$("orderDialog").dataset.view==="order")renderStaffOrder();
 }
-const orderStore=createOrderStore(Array.isArray(previousStorage?.cart)?previousStorage.cart.map(loadCartItem).filter(Boolean):[],applyCart);
+function forgetSavedOrder(snapshot){
+  editingEntry=null;
+  beforeEdit=null;
+  s=fresh();
+  lastAdd.clear();
+  revision=-1;
+  lastDraft=JSON.stringify({state:s,editing:null});
+  try{
+    const {burgerDraft,...navigation}=history.state??{};
+    if(burgerDraft)history.replaceState(navigation,"");
+  }catch{}
+  try{for(const key of [draftKey,"milifix-burger-v2","milifix-burger-v1"])localStorage.removeItem(key)}catch{}
+  applyCart(snapshot);
+  if(orderReady)render();
+}
+const orderStore=createOrderStore(Array.isArray(previousStorage?.cart)?previousStorage.cart.map(loadCartItem).filter(Boolean):[],applyCart,forgetSavedOrder);
 async function changeCart(change){
   try{return await orderStore.mutate(change)}catch{
     setStatus("The order could not be saved. Try again.","無法儲存點餐單，請再試一次。","注文を保存できませんでした。もう一度お試しください。");
@@ -1120,6 +1149,39 @@ function orderText(){
 function cartQuantity(entry){
   return entryRecipe(entry)?.[quantityField(entry.side)]??(Number(entry.legacy.match(/^\s*(\d+)\s*[×x]\s*/i)?.[1])||1);
 }
+function orderSummary(english=false){
+  const totals={burger:0,fries:0,drink:0};
+  for(const entry of cart.filter(canPrint)){
+    const recipe=entryRecipe(entry);
+    if(!recipe){
+      for(const [index,line] of entry.legacy.split("\n").entries()){
+        const match=line.match(/^\s*(\d+)\s*[×x]\s*(.+)/i);
+        if(!match)continue;
+        const [,qty,description]=match;
+        if(/fries\b/i.test(description))totals.fries+=Number(qty);
+        else if(/shake|float|drink cup/i.test(description))totals.drink+=Number(qty);
+        else if(index===0)totals.burger+=Number(qty);
+      }
+      continue;
+    }
+    totals[entry.side??"burger"]+=cartQuantity(entry);
+    if(!entry.side){
+      if(recipe.fries!=="No fries")totals.fries++;
+      if(recipe.drink!=="No drink")totals.drink+=recipe.drinkQty;
+    }
+  }
+  const label=(en,zh,ja)=>english?en:tr(en,zh,ja);
+  const {burger,fries,drink}=totals;
+  return [
+    burger?label(burger+(burger===1?" burger":" burgers"),burger+" 個漢堡","バーガー "+burger+" 個"):"",
+    fries?label(fries+(fries===1?" order of fries":" orders of fries"),fries+" 份薯條","ポテト "+fries+" 個"):"",
+    drink?label(drink+(drink===1?" drink":" drinks"),drink+" 杯飲料","ドリンク "+drink+" 杯"):""
+  ].filter(Boolean).join(" · ");
+}
+function staffOrderText(){
+  const summary=orderSummary(true);
+  return summary?"Total: "+summary+"\n\n"+orderText():orderText();
+}
 function cartLineButton(text,index,action,handler){
   const button=el("button",text);
   button.type="button";
@@ -1127,6 +1189,55 @@ function cartLineButton(text,index,action,handler){
   button.dataset.lineAction=action;
   button.onclick=handler;
   return button;
+}
+function ownerField(entry,index){
+  const field=el("label"),input=el("input");
+  field.className="pos-owner";
+  field.append(el("span",tr("Name (optional)","姓名（選填）","名前（任意）")),input);
+  input.type="text";
+  input.autocomplete="off";
+  input.maxLength=40;
+  input.dataset.ownerId=entry.id;
+  input.defaultValue=entry.owner??"";
+  input.setAttribute("aria-label",tr("Name for item "+(index+1),"第 "+(index+1)+" 項的姓名",(index+1)+"番目の項目の名前"));
+  input.onchange=()=>{
+    const owner=input.value.trim();
+    input.value=input.defaultValue=owner;
+    if(owner===(entry.owner??""))return;
+    changeCart(snapshot=>{
+      const current=snapshot.entries.find(item=>item.id===entry.id);
+      if(current)current.owner=owner;
+    });
+  };
+  input.onkeydown=event=>{if(event.key==="Enter")input.blur()};
+  return field;
+}
+const newId=()=>crypto.randomUUID?.()??Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
+const undoRecord=(kind,entries,index=0)=>({id:newId(),kind,entries,index,expires:Date.now()+30000});
+async function removeItem(entry,title,index){
+  const description=entryRecipe(entry)?cartQuantity(entry)+" × "+title:title;
+  if(!await askStartup(
+    tr("Remove this item?","要移除這個品項嗎？","この項目を削除しますか？"),
+    [description,entry.owner,tr("You can undo for 30 seconds.","移除後 30 秒內可復原。","削除後30秒以内に元に戻せます。")].filter(Boolean).join(" · "),
+    tr("Keep item","保留品項","項目を残す"),
+    tr("Remove item","移除品項","項目を削除")
+  ))return;
+  const result=await changeCart(snapshot=>{
+    const position=snapshot.entries.findIndex(item=>item.id===entry.id);
+    const item=snapshot.entries[position];
+    if(!item||JSON.stringify(item)!==JSON.stringify(entry))return false;
+    snapshot.entries.splice(position,1);
+    snapshot.undo=undoRecord("remove",[item],position);
+    snapshot.cleared=[];
+    return true;
+  });
+  if(result){
+    setStatus("Item removed","已移除品項","項目を削除しました");
+    $("undoRemove").focus({preventScroll:true});
+  }else if(result===false){
+    setStatus("This item changed in another tab. Check the order and try again.","品項已在另一個分頁變更。請確認清單後再試一次。","別のタブで項目が更新されました。注文を確認してからやり直してください。");
+    $("queue").querySelector('[data-line-index="'+index+'"][data-line-action=remove]')?.focus();
+  }
 }
 async function editLine(entry){
   if(!entryRecipe(entry))return;
@@ -1163,7 +1274,9 @@ function renderCart(){
   const signature=JSON.stringify([lang,editingEntry?.id,cart]);
   if(signature===cartSignature)return;
   cartSignature=signature;
-  const caughtFocus=document.activeElement?.dataset;
+  const focused=document.activeElement;
+  const caughtFocus=focused?.dataset;
+  const ownerDraft=caughtFocus?.ownerId&&focused.value!==focused.defaultValue?focused.value:null;
   const queue=$("queue");
   queue.replaceChildren();
   cart.forEach((entry,index)=>{
@@ -1205,16 +1318,13 @@ function renderCart(){
       title.textContent=first;
       details.textContent=rest.join("\n");
     }
-    const remove=cartLineButton(tr("Remove","移除","削除"),index,"remove",async()=>{
-      if(editingEntry?.id===entry.id){finishEdit();render()}
-      await changeCart(snapshot=>{snapshot.entries=snapshot.entries.filter(item=>item.id!==entry.id)});
-      (queue.querySelector('[data-line-index="'+Math.min(index,cart.length-1)+'"][data-line-action=remove]')||$("add")).focus({preventScroll:true});
-    });
+    const remove=cartLineButton(tr("Remove","移除","削除"),index,"remove",()=>removeItem(entry,title.textContent,index));
     const number=index+1;
     remove.setAttribute("aria-label",tr("Remove item "+number,"移除第 "+number+" 項",number+"番目の項目を削除"));
     actions.append(remove);
     item.append(heading);
     if(details.textContent)item.append(details);
+    item.append(ownerField(entry,index));
     item.append(actions);
     queue.append(item);
   });
@@ -1224,6 +1334,19 @@ function renderCart(){
     if(button&&!button.disabled)button.focus({preventScroll:true});
     else if(alternate&&!alternate.disabled)alternate.focus({preventScroll:true});
   }
+  if(caughtFocus?.ownerId){
+    const input=Array.from(queue.querySelectorAll("[data-owner-id]")).find(node=>node.dataset.ownerId===caughtFocus.ownerId);
+    if(input){
+      if(ownerDraft!==null)input.value=ownerDraft;
+      input.focus({preventScroll:true});
+      input.setSelectionRange(focused.selectionStart,focused.selectionEnd);
+    }
+  }
+}
+function drinkDescription(state){
+  const name=lang==="en"?state.drink:(optionTranslations[state.drink]?.[lang==="ja"?1:0]??state.drink);
+  const size=lang==="en"?state.size:tr(...drinkSizes[state.size]);
+  return state.drinkQty+" × "+size+" "+name;
 }
 function localizedSides(state){
   if(lang==="en")return sides(state);
@@ -1240,21 +1363,14 @@ function localizedSides(state){
     const detail=[...(animal?[]:toppings),...(state.frycook==="Regular"?[]:[labels(state.frycook)]),...state.fryextra.map(labels)];
     result.push("1 × "+(animal?tr(...animalFriesLabels):tr("","薯條","ポテト"))+(detail.length?" · "+detail.join("、"):""));
   }
-  if(state.drink!=="No drink")result.push(state.drinkQty+" × "+tr(...drinkSizes[state.size])+" "+labels(state.drink));
+  if(state.drink!=="No drink")result.push(drinkDescription(state));
   return result;
 }
 function renderOrder(){
   const editing=Boolean(editingEntry);
   const editingSide=editingEntry?.side;
   const empty=!rules.hasBurgerIngredients(s);
-  const counts={burger:0,fries:0,drink:0};
-  for(const entry of cart.filter(canPrint))counts[entry.side??"burger"]+=cartQuantity(entry);
-  const {burger,fries,drink}=counts;
-  const summary=[
-    burger?tr(burger+(burger===1?" burger":" burgers"),burger+" 個漢堡","バーガー "+burger+" 個"):"",
-    fries?tr(fries+(fries===1?" order of fries":" orders of fries"),fries+" 份薯條","ポテト "+fries+" 個"):"",
-    drink?tr(drink+(drink===1?" drink":" drinks"),drink+" 杯飲料","ドリンク "+drink+" 杯"):""
-  ].filter(Boolean).join(" · ");
+  const summary=orderSummary();
   $("draftHeading").hidden=!editing;
   $("draftHeading").textContent=editing?tr("Editing saved item","正在編輯清單品項","保存済みの項目を編集中"):"";
   $("draftName").textContent=previewName();
@@ -1280,9 +1396,9 @@ function renderOrder(){
   $("cancelEditPreview").hidden=!editing||Boolean(editingSide);
   $("emptyOrder").hidden=cart.length>0;
   $("clear").hidden=!cart.length;
-  $("undoClear").hidden=!cleared.length;
-  for(const id of ["reviewOrder","copyAll","ticketDetails"])$(id).hidden=!summary;
-  $("ticket").value=orderText();
+  updateUndoButtons();
+  for(const id of ["reviewOrder","copyAll","ticketDetails"])$(id).hidden=!cart.some(canPrint);
+  $("ticket").value=staffOrderText();
   renderCart();
 }
 let statusMessage=[];
@@ -1429,18 +1545,20 @@ async function commitSelection(kind){
       const field=quantityField(kind);
       const match=snapshot.entries.find(entry=>{
         const selected=entryRecipe(entry);
-        if(!selected||kind!==entry.side||selected[field]+recipe[field]>10)return false;
+        if(!selected||entry.owner||kind!==entry.side||selected[field]+recipe[field]>10)return false;
         return kind?sideDescription(selected)===sideDescription(recipe)
           :!sides(recipe).length&&!sides(selected).length&&burgerLine(selected)===burgerLine(recipe);
       });
       if(match)writeEntryRecipe(match,{...entryRecipe(match),[field]:cartQuantity(match)+recipe[field]});
       else if(snapshot.entries.length<30){
-        const id=crypto.randomUUID?.()??Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
+        const id=newId();
         const entry=kind?{id,side:kind}:{id};
         writeEntryRecipe(entry,recipe);
         snapshot.entries.push(entry);
       }
       else return "full";
+      if(snapshot.undo?.kind==="clear")snapshot.undo=null;
+      snapshot.cleared=[];
       return "added";
     });
     if(result==="saved"){
@@ -1470,11 +1588,12 @@ function cancelEditing(){
   setStatus("Editing canceled","已取消編輯","編集をキャンセルしました");
 }
 $("cancelEdit").onclick=cancelEditPreview.onclick=cancelEditing;
-$("copyAll").onclick=$("copyReview").onclick=()=>copy(orderText());
+$("copyAll").onclick=$("copyReview").onclick=()=>copy(staffOrderText());
 async function clearCart(){
   return changeCart(snapshot=>{
     if(!snapshot.entries.length)return false;
-    snapshot.cleared=snapshot.entries;
+    snapshot.undo=undoRecord("clear",snapshot.entries);
+    snapshot.cleared=[];
     snapshot.entries=[];
     return true;
   });
@@ -1482,7 +1601,7 @@ async function clearCart(){
 $("clear").onclick=async()=>{
   if(!await askStartup(
     tr("Clear the order?","要清空點餐單嗎？","注文を空にしますか？"),
-    tr("You can undo this after clearing.","清空後仍可復原。","後で元に戻せます。"),
+    tr("You can undo for 30 seconds, or until you add another item.","清空後 30 秒內可以復原，加入新品項後會結束復原。","30秒以内、または新しい項目を追加する前に元に戻せます。"),
     tr("Keep order","保留點餐單","注文を残す"),
     tr("Clear order","清空點餐單","注文を空にする")
   ))return;
@@ -1493,18 +1612,23 @@ $("clear").onclick=async()=>{
     $("undoClear").focus();
   }
 };
-$("undoClear").onclick=async()=>{
+async function undoLastAction(kind){
+  const expected=activeUndo();
+  if(expected?.kind!==kind)return;
   if(await changeCart(snapshot=>{
-    if(!snapshot.cleared.length)return false;
+    const action=snapshot.undo;
+    if(action?.id!==expected.id||action.expires<=Date.now())return false;
     const ids=new Set(snapshot.entries.map(entry=>entry.id));
-    snapshot.entries=[...snapshot.cleared.filter(entry=>!ids.has(entry.id)),...snapshot.entries];
-    snapshot.cleared=[];
+    snapshot.entries.splice(Math.min(action.index,snapshot.entries.length),0,...action.entries.filter(entry=>!ids.has(entry.id)));
+    snapshot.undo=null;
     return true;
   })){
     setStatus("Order restored","已復原點餐單","注文を復元しました");
     $("clear").focus();
   }
-};
+}
+$("undoClear").onclick=()=>undoLastAction("clear");
+$("undoRemove").onclick=()=>undoLastAction("remove");
 resetAll.onclick=()=>{
   resetSelections();
   setStatus("Selections reset","已重置所有選項","選択をリセットしました");
@@ -1567,11 +1691,18 @@ for(const [id,key,en,zh,ja] of [
   ["clear","trash","Clear order","清空點餐單","注文を空にする"]
 ])bindWithIcon($(id),key,()=>tr(en,zh,ja));
 bindText($("undoClear"),()=>tr("Undo clear","復原清空","削除を元に戻す"));
+bindText($("undoRemove"),()=>tr("Undo removal","復原移除","項目の削除を元に戻す"));
 bindWithIcon($("copyReview"),"copy",()=>"Copy order");
 bindWithIcon($("closeOrder"),"x",()=>"Close");
 setupPreviewControls();
 applyLanguage();
 menuReady=true;
+function renderStaffOrder(){
+  const summary=orderSummary(true);
+  $("bigTotals").textContent=summary?"Total: "+summary:"";
+  $("bigTotals").hidden=!summary;
+  $("bigQueue").textContent=orderText();
+}
 function showOrder(review=false){
   const dialog=$("orderDialog"),preview=$("bigBurger");
   dialog.dataset.view=review?"order":"burger";
@@ -1581,10 +1712,11 @@ function showOrder(review=false){
   $("copyReview").hidden=!review;
   $("reviewStatus").textContent="";
   $("bigQueue").textContent="";
+  $("bigTotals").hidden=true;
   if(review){
     $("bigName").textContent="Order";
     $("bigTicket").textContent="";
-    $("bigQueue").textContent=orderText();
+    renderStaffOrder();
   }else{
     preview.setAttribute("viewBox",targetViewBox.join(" "));
     preview.replaceChildren(...Array.from($("burger").children).filter(node=>node.dataset.layer&&!node.dataset.exiting).map(node=>node.cloneNode(true)));

@@ -116,6 +116,19 @@ describe("Burger Builder HTTP API", () => {
     const withoutFries = analyzeRecipe({ recipe: { ...recipe, fries: "No fries" } });
     expect(withoutFries.englishTicket).not.toContain("fries");
   });
+
+  it("omits the Flying Dutchman's implied removals and lists extra pickles once", () => {
+    const dutchman = analyzeRecipe({ preset: "flying-dutchman" });
+    expect(dutchman.englishTicket).toBe("1 × Flying Dutchman");
+    const withSide = analyzeRecipe({ preset: "flying-dutchman", recipe: { extra: ["Side of spread"] } });
+    expect(withSide.englishTicket).toBe("1 × Flying Dutchman\n  • Side of spread");
+    const plainBurger = analyzeRecipe({ recipe: { ...dutchman.recipe, bun: "Regular bun" } });
+    expect(plainBurger.englishTicket).toContain("  • No spread");
+    const order = analyzeRecipe({ recipe: { veg: ["Lettuce", "Tomato", "Pickles"], extra: ["Extra pickles"] } });
+    expect(order.englishTicket).toContain("  • Extra pickles");
+    expect(order.englishTicket).not.toContain("  • Pickles");
+    expect(analyzeRecipe({ recipe: { drink: "Root Beer Float" } }).calories.excluded).toEqual(["Root Beer Float"]);
+  });
 });
 
 describe("Burger Builder MCP", () => {

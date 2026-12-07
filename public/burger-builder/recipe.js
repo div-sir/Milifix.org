@@ -142,7 +142,8 @@ export function mods(state){
     if(!s.veg.includes(value))notes.push("No "+value.toLowerCase());
     else if(servedOnSide(value,state))notes.push(value+" on the side");
   }
-  notes.push(...s.veg.filter(value=>!defaults.veg.includes(value)&&(!animal||value!=="Pickles")));
+  const extraPickles=s.extra.includes("Extra pickles");
+  notes.push(...s.veg.filter(value=>!defaults.veg.includes(value)&&(value!=="Pickles"||(!animal&&!extraPickles))));
   if(s.spread!==defaults.spread&&!animal)notes.push(s.spread==="None"?"No spread":s.spread+" spread");
   for(const key of ["ketchup","mustard"]){
     if(s[key]==="Regular")notes.push("Add "+key);
@@ -155,7 +156,9 @@ export function mods(state){
 }
 
 export function staffMods(state){
+  const impliedDutchmanNotes=["No onion","No lettuce","No tomato","No spread"];
   const notes=mods(state);
+  if(state.bun==="No bun"&&bareDutchman(state))return notes.filter(value=>!impliedDutchmanNotes.includes(value));
   if(!wrapServesVegetablesOnSide(state))return notes;
   const vegetableNotes=new Set(defaults.veg.flatMap(value=>[value+" on the side","No "+value.toLowerCase()]));
   return notes.filter(value=>!vegetableNotes.has(value)).concat(
