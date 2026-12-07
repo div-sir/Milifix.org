@@ -507,20 +507,17 @@ function setupPreviewControls(){
   let drag=null,ignoreClick=false,frame=0,pending=null;
   const canRotate=()=>$("settingsPanel").hidden&&!$("orderDialog").open;
   function rotate(degrees,pitch){
-    pending={degrees,pitch};
+    pending={degrees:clamp(degrees,-90,90),pitch:clamp(pitch,-maxPreviewPitch,maxPreviewPitch)};
     if(!frame)frame=requestAnimationFrame(()=>{
       frame=0;
       const next=pending;
       pending=null;
       if(!next||!canRotate())return;
-      previewAngle=clamp(next.degrees,-90,90);
-      previewPitch=clamp(next.pitch,-maxPreviewPitch,maxPreviewPitch);
+      previewAngle=next.degrees;
+      previewPitch=next.pitch;
       paintPreviewCamera();
     });
   }
-  preview.addEventListener("pointerleave",event=>{
-    if(event.pointerType==="mouse")pending=null;
-  });
   preview.addEventListener("keydown",event=>{
     if(!canRotate()||!event.key.startsWith("Arrow"))return;
     event.preventDefault();
@@ -529,26 +526,27 @@ function setupPreviewControls(){
       (pending?.pitch??previewPitch)+(event.key==="ArrowUp"?step:event.key==="ArrowDown"?-step:0));
   });
   preview.addEventListener("pointerdown",event=>{
+    if(!event.isPrimary||event.button!==0||drag)return;
     ignoreClick=false;
-    if(!canRotate()||event.pointerType==="mouse")return;
-    drag={id:event.pointerId,x:event.clientX,y:event.clientY,angle:previewAngle,pitch:previewPitch,width:preview.clientWidth,height:preview.clientHeight};
+    if(!canRotate())return;
+    drag={id:event.pointerId,x:event.clientX,y:event.clientY,width:preview.clientWidth,height:preview.clientHeight};
     preview.setPointerCapture(event.pointerId);
   });
   preview.addEventListener("pointermove",event=>{
-    if(!canRotate())return;
-    if(event.pointerType==="mouse"){
-      const bounds=preview.getBoundingClientRect();
-      rotate(180*(event.clientX-bounds.left)/bounds.width-90,maxPreviewPitch*(1-2*(event.clientY-bounds.top)/bounds.height));
-    }else if(drag?.id===event.pointerId){
-      const distance=event.clientX-drag.x;
-      const rise=drag.y-event.clientY;
-      if(Math.hypot(distance,rise)>8)ignoreClick=true;
-      if(ignoreClick)rotate(drag.angle+distance*180/drag.width,drag.pitch+rise*2*maxPreviewPitch/drag.height);
-    }
+    if(drag?.id!==event.pointerId||!canRotate())return;
+    const distance=event.clientX-drag.x;
+    const rise=drag.y-event.clientY;
+    if(!ignoreClick&&Math.hypot(distance,rise)<=8)return;
+    ignoreClick=true;
+    drag.x=event.clientX;
+    drag.y=event.clientY;
+    rotate((pending?.degrees??previewAngle)+distance*180/drag.width,
+      (pending?.pitch??previewPitch)+rise*2*maxPreviewPitch/drag.height);
   });
   function endDrag(event){if(drag?.id===event.pointerId)drag=null}
   preview.addEventListener("pointerup",endDrag);
   preview.addEventListener("pointercancel",endDrag);
+  preview.addEventListener("lostpointercapture",endDrag);
   preview.addEventListener("click",event=>{
     if(!ignoreClick||event.detail===0)return;
     event.stopImmediatePropagation();
@@ -1205,7 +1203,7 @@ localized.push(()=>{
   $("burger").setAttribute("aria-label",tr("Burger ingredients","漢堡配料示意圖","バーガーの具材"));
   $("expand").setAttribute("aria-label",tr("Show full-screen order","全螢幕顯示點餐單","注文票を全画面で表示"));
 });
-bindWithIcon($("showOrder"),"maximize",()=>tr("Tap burger to show order","點擊漢堡全螢幕點餐","バーガーをタップして注文表示"));
+bindWithIcon($("showOrder"),"maximize",()=>tr("Drag to rotate · Tap to show order","拖曳旋轉 ・ 點一下顯示點餐單","ドラッグで回転・タップで注文票を表示"));
 bindWithIcon($("ticketTitle"),"burger",()=>tr("09 / Order counter","09 / 點餐台","09 / 注文カウンター"));
 bindText($("ticketLabel"),()=>tr("English text for staff","給店員看的英文點餐單","スタッフ用の英語注文票"));
 bindText($("queueTitle"),()=>tr("Order items","點餐清單","注文項目"));
