@@ -54,7 +54,7 @@ function errorResponse(status, code, message) {
 }
 
 export function GET() {
-  return new Response(null, { status: 405, headers: { Allow: "POST" } });
+  return new Response(null, { status: 405, headers: { Allow: "POST", "Cache-Control": "no-store" } });
 }
 
 export async function POST(request) {
@@ -69,12 +69,15 @@ export async function POST(request) {
       enableJsonResponse: true,
     });
     await server.connect(transport);
-    return await transport.handleRequest(request, { parsedBody });
+    const response = await transport.handleRequest(request, { parsedBody });
+    const headers = new Headers(response.headers);
+    headers.set("Cache-Control", "no-store");
+    return new Response(response.body, { status: response.status, headers });
   } catch (error) {
     if (error instanceof RequestError) {
       return errorResponse(error.status, error.status === 400 ? -32700 : -32000, error.message);
     }
-    console.error("Burger Builder MCP failed", error);
+    console.error("Burger Builder MCP failed", error instanceof Error ? error.name : "Unknown error");
     return errorResponse(500, -32603, "Internal error.");
   } finally {
     await server?.close();

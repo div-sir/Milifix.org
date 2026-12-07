@@ -60,7 +60,7 @@ export function analyzeRecipe({ recipe = {}, preset }) {
 
   const estimate = estimateCalories(normalized);
   const url = new URL(builderUrl);
-  url.searchParams.set("recipe", JSON.stringify(normalized));
+  url.hash = new URLSearchParams({ recipe: JSON.stringify(normalized) }).toString();
   return {
     apiVersion,
     recipe: normalized,

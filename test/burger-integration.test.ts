@@ -10,6 +10,11 @@ const apiUrl = "https://milifix.com/api/burger-builder/v1";
 const mcpUrl = new URL("https://milifix.com/api/burger-builder/mcp");
 const request = (url: string | URL, body: string, headers: Record<string, string> = {}) =>
   new Request(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body });
+const sharedDraft = (link: string) => {
+  const url = new URL(link);
+  expect(url.search).toBe("");
+  return validate(JSON.parse(new URLSearchParams(url.hash.slice(1)).get("recipe")!));
+};
 
 describe("Burger Builder HTTP API", () => {
   it("publishes a versioned catalog and defaults", async () => {
@@ -32,7 +37,7 @@ describe("Burger Builder HTTP API", () => {
     expect(data.englishTicket).toContain("Regular fries");
     expect(data.englishTicket).toBe(ticket(data.recipe));
     expect(data.calories.exact).toBe(false);
-    expect(validate(JSON.parse(new URL(data.builderUrl).searchParams.get("recipe")!))).toEqual(data.recipe);
+    expect(sharedDraft(data.builderUrl)).toEqual(data.recipe);
   });
 
   it("rejects unknown choices, invalid presets, and malformed or oversized requests", async () => {
@@ -85,7 +90,7 @@ describe("Burger Builder HTTP API", () => {
     const order = await response.json();
     expect(order.recipe.onions).toEqual(["Chopped grilled onion"]);
     expect(order.englishTicket).toBe("1 × Double-Double, Animal Style");
-    expect(validate(JSON.parse(new URL(order.builderUrl).searchParams.get("recipe")!)).onions)
+    expect(sharedDraft(order.builderUrl).onions)
       .toEqual(["Chopped grilled onion"]);
     const withRaw = analyzeRecipe({ preset: "animal-style", recipe: { onions: ["Raw whole onion"] } });
     expect(withRaw.englishTicket).toContain("Raw whole onion");
@@ -161,5 +166,6 @@ describe("Burger Builder MCP", () => {
   it("rejects untrusted browser origins", async () => {
     const response = await postMcp(request(mcpUrl, "{}", { Origin: "https://invalid.example" }));
     expect(response.status).toBe(403);
+    expect(response.headers.get("cache-control")).toBe("no-store");
   });
 });

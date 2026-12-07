@@ -1,9 +1,9 @@
 /* global caches, self, fetch, URL, setTimeout */
 const cachePrefix = "milifix-burger-builder-";
-const cacheName = cachePrefix + "v8";
+const cacheName = cachePrefix + "v9";
 const root = "/burger-builder/";
 const assets = [
-  root, root + "recipe.js?v=5", root + "order-store.js?v=5", root + "integrations.html", root + "logo.svg",
+  root, root + "builder.js?v=1", root + "recipe.js?v=5", root + "order-store.js?v=5", root + "integrations.html", root + "logo.svg",
   root + "manifest.webmanifest", root + "icon-192.png", root + "icon-512.png",
 ];
 
@@ -44,7 +44,7 @@ self.addEventListener("fetch", event => {
     preferNetwork(event, cacheKey);
     return;
   }
-  if (url.pathname === root + "recipe.js" || url.pathname === root + "order-store.js") {
+  if (url.pathname === root + "builder.js" || url.pathname === root + "recipe.js" || url.pathname === root + "order-store.js") {
     preferNetwork(event, request);
     return;
   }

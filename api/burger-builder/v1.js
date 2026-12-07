@@ -32,7 +32,7 @@ export async function POST(request) {
   } catch (error) {
     if (error instanceof RequestError) return json({ error: error.message }, error.status);
     if (error instanceof RangeError) return json({ error: error.message }, 422);
-    console.error("Burger Builder API failed", error);
+    console.error("Burger Builder API failed", error instanceof Error ? error.name : "Unknown error");
     return json({ error: "The recipe could not be processed." }, 500);
   }
 }
