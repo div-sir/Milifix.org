@@ -62,7 +62,7 @@ function migrateRecipe(x){if(!x||typeof x!=="object")return x;const v={...x};if(
   if(!Array.isArray(v.frytoppings))v.frytoppings=fryTypes[v.fries]||[];
   return v;
 }
-export function validate(x){x=migrateRecipe(x);const v=fresh();if(!x||typeof x!=="object")return v;for(const k of Object.keys(v)){if(choices[k]){if(Array.isArray(v[k])){if(Array.isArray(x[k]))v[k]=choices[k].filter(y=>x[k].includes(y));}else if(choices[k].includes(x[k]))v[k]=x[k];else if(k==="drink"&&legacyDrinks.includes(x[k]))v[k]="Drink Cup";}else if(typeof v[k]==="boolean")v[k]=x[k]===true;else if(Number.isInteger(x[k])&&x[k]>=(["qty","drinkQty"].includes(k)?1:0)&&x[k]<=(["qty","drinkQty"].includes(k)?10:4))v[k]=x[k];}includeExtraVegetables(v);keepLettuceWrap(v);return v}
+export function validate(x){x=migrateRecipe(x);const v=fresh();if(!x||typeof x!=="object")return v;for(const k of Object.keys(v)){if(choices[k]){if(Array.isArray(v[k])){if(Array.isArray(x[k]))v[k]=choices[k].filter(y=>x[k].includes(y));}else if(choices[k].includes(x[k]))v[k]=x[k];else if(k==="drink"&&legacyDrinks.includes(x[k]))v[k]="Drink Cup";}else if(typeof v[k]==="boolean")v[k]=x[k]===true;else if(Number.isInteger(x[k])&&x[k]>=(["qty","drinkQty"].includes(k)?1:0)&&x[k]<=(["qty","drinkQty"].includes(k)?10:4))v[k]=x[k];}includeExtraVegetables(v);keepLettuceWrap(v);if(v.fries!=="No fries")v.fries=friesSelection(v.frytoppings);return v}
 
 const ingredientNames={
   "Extra cheese":"Extra American cheese",
@@ -74,6 +74,10 @@ export const ingredientName=value=>ingredientNames[value]||value;
 export function friesName(toppings){
   if(toppings.length===2)return "Custom fries";
   return Object.keys(fryTypes).find(name=>name!=="No fries"&&fryTypes[name].length===toppings.length&&fryTypes[name].every(item=>toppings.includes(item)));
+}
+export function friesSelection(toppings){
+  const name=friesName(toppings);
+  return name==="Custom fries"?"Regular fries":name;
 }
 
 export function baseName(state){const s=state;if(s.meat===0)return s.cheese?"Grilled Cheese":"Veggie Burger";if(s.meat===2&&s.cheese===2)return "Double-Double";if(s.meat===1&&s.cheese===0)return "Hamburger";if(s.meat===1&&s.cheese===1)return "Cheeseburger";if(s.meat===2&&!s.cheese)return "Double Meat";if(s.meat===3&&s.cheese===3)return "3-by-3";if(s.meat===4&&s.cheese===4)return "4-by-4";return ratioText("en",s)}

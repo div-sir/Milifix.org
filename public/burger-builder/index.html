@@ -168,7 +168,7 @@
 }
 </style>
 <script type="module">
-import * as rules from "/burger-builder/recipe.js?v=3";
+import * as rules from "/burger-builder/recipe.js?v=4";
 import {createOrderStore} from "/burger-builder/order-store.js?v=3";
 
 const {sauceNames, fryToppingNames, shakeRecipes, defaults, choices, fresh, validate, ingredientName, friesName}=rules;
@@ -311,27 +311,32 @@ function shakeGraphic(color){
   art.innerHTML='<svg viewBox="0 0 30 30"><path d="m18 10 3-7h4" fill="none" stroke="#d8553e" stroke-width="2" stroke-linecap="round"/><path d="M7 11h16l-2 15H9z" fill="'+color+'" stroke="currentColor" stroke-width="1.2"/><path d="M6 10h18v4H6z" fill="#fff4dc" stroke="currentColor" stroke-width="1.2"/><path d="M12 19h6" stroke="#fff4dc" stroke-width="1.5" stroke-linecap="round"/></svg>';
   return art;
 }
+const animalFriesName="Animal Style fries";
+const animalFriesLabels=[animalFriesName,"Animal Style 薯條","アニマルスタイルポテト"];
 function setupFries(parent){
   const hasFries=()=>s.fries!=="No fries";
+  const isAnimal=()=>friesName(s.frytoppings)===animalFriesName;
+  function setToppings(selected){
+    s.frytoppings=selected;
+    s.fries=rules.friesSelection(selected);
+  }
   const type=foodStrip(parent,["Fries","薯條","ポテト"]);
   foodTile(type,["No fries","不要薯條","ポテトなし"],icon("x"),()=>!hasFries(),()=>{s.fries="No fries"});
-  foodTile(type,["Fries","薯條","ポテト"],fryGraphic(2),hasFries,()=>{
-    s.fries=friesName(s.frytoppings)==="Custom fries"?"Regular fries":friesName(s.frytoppings);
-  });
+  foodTile(type,["Fries","薯條","ポテト"],fryGraphic(2),hasFries,()=>setToppings(s.frytoppings));
   const toppings=foodStrip(parent,["Toppings","配料","トッピング"],hasFries);
   for(const [name,en,zh,ja,art] of [["Cheese","Cheese","起司","チーズ","cheese"],["Grilled onion","Chopped grilled onion","碎烤洋蔥","刻み焼き玉ねぎ","chopped"],["Spread","Spread","特製醬","特製ソース","sauce"]]){
     foodTile(toppings,[en,zh,ja],icon(art,name==="Grilled onion"),()=>s.frytoppings.includes(name),()=>{
-      s.frytoppings=fryToppingNames.filter(item=>item===name?!s.frytoppings.includes(item):s.frytoppings.includes(item));
-      const selection=friesName(s.frytoppings);
-      s.fries=selection==="Custom fries"?"Regular fries":selection;
+      setToppings(fryToppingNames.filter(item=>item===name?!s.frytoppings.includes(item):s.frytoppings.includes(item)));
     });
   }
+  foodTile(toppings,["Animal Style",animalFriesLabels[1],"アニマルスタイル"],fryGraphic(3),isAnimal,()=>{
+    setToppings(isAnimal()?[]:[...fryToppingNames]);
+  });
   const summary=el("p");
   summary.className="muted";
   summary.setAttribute("role","status");
   function updateSummary(){
-    const name=friesName(s.frytoppings);
-    summary.textContent=name==="Animal Style fries"?tr("Animal Style fries","Animal Style 薯條","アニマルスタイルポテト"):"";
+    summary.textContent=isAnimal()?tr(...animalFriesLabels):"";
     showOption(summary,hasFries()&&Boolean(summary.textContent));
   }
   localized.push(updateSummary);
@@ -346,10 +351,15 @@ function setupFries(parent){
   checks(extras,"fryextra");
   parent.append(extras);
 }
+const drinkSizes={
+  "Regular":["Regular","一般杯","Rサイズ"],
+  "Large":["Large","大杯","Lサイズ"],
+  "Extra large":["XL","特大杯","XLサイズ"]
+};
 function setupDrinks(parent){
   const types=foodStrip(parent,["Drink","飲料","ドリンク"]);
   function isShake(){return Object.hasOwn(shakeRecipes,s.drink)}
-  let lastShake="Vanilla Shake";
+  const lastShake=new WeakMap();
   for(const [name,labels,art] of [
     ["No drink",["No drink","不要飲料","ドリンクなし"],icon("x")],
     ["Drink Cup",["Drink cup","飲料杯","ドリンクカップ"],icon("cup")],
@@ -357,8 +367,8 @@ function setupDrinks(parent){
     ["Root Beer Float",["Root Beer Float","根汁汽水漂浮冰淇淋","ルートビアフロート"],shakeGraphic("#80523c")]
   ]){
     foodTile(types,labels,art,()=>name==="Shake"?isShake():s.drink===name,()=>{
-      if(isShake())lastShake=s.drink;
-      s.drink=name==="Shake"?lastShake:name;
+      if(isShake())lastShake.set(s,s.drink);
+      s.drink=name==="Shake"?(lastShake.get(s)??"Vanilla Shake"):name;
     });
   }
   const flavors=foodStrip(parent,["Shake flavors","奶昔口味","シェイクの味"],isShake);
@@ -367,7 +377,7 @@ function setupDrinks(parent){
       const active=new Set(shakeRecipes[s.drink]);
       if(active.has(flavor))active.delete(flavor);else active.add(flavor);
       const match=Object.keys(shakeRecipes).find(name=>shakeRecipes[name].length===active.size&&shakeRecipes[name].every(item=>active.has(item)));
-      if(match)lastShake=match;
+      if(match)lastShake.set(s,match);
       s.drink=match||"No drink";
     });
   }
@@ -448,7 +458,7 @@ function orderedOption(parent,key,title){
   const order={
     toast:[["No toast","None","不烤","なし"],["Light toast","Light","輕烤","軽め"],["Regular toast","Regular","正常","通常"],["Extra toast","Extra","加烤","しっかり"]],
     salt:[["No salt","None","不加","なし"],["Regular salt","Regular","正常","通常"],["Extra salt","Extra","加量","多め"]],
-    size:[["Regular","Regular","正常","通常"],["Large","Large","大杯","大"],["Extra large","XL","特大杯","特大"]]
+    size:Object.entries(drinkSizes).map(([value,names])=>[value,...names])
   };
   const group=segmentControl(parent,key,()=>field(title),order[key].map(([value,...names])=>[value,()=>tr(...names)]));
   group.dataset.optionGroup=key;
@@ -1174,10 +1184,11 @@ function localizedSides(state){
       "Grilled onion":tr("","碎烤洋蔥","刻み焼き玉ねぎ"),
       Spread:tr("","特製醬","特製ソース")
     })[value]);
-    const detail=[...toppings,...(state.frycook==="Regular"?[]:[labels(state.frycook)]),...state.fryextra.map(labels)];
-    result.push("1 × "+(name==="Animal Style fries"?labels(name):tr("","薯條","ポテト"))+(detail.length?" · "+detail.join("、"):""));
+    const animal=name===animalFriesName;
+    const detail=[...(animal?[]:toppings),...(state.frycook==="Regular"?[]:[labels(state.frycook)]),...state.fryextra.map(labels)];
+    result.push("1 × "+(animal?tr(...animalFriesLabels):tr("","薯條","ポテト"))+(detail.length?" · "+detail.join("、"):""));
   }
-  if(state.drink!=="No drink")result.push(state.drinkQty+" × "+labels(state.size)+" "+labels(state.drink));
+  if(state.drink!=="No drink")result.push(state.drinkQty+" × "+tr(...drinkSizes[state.size])+" "+labels(state.drink));
   return result;
 }
 function renderOrder(){

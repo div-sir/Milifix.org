@@ -106,6 +106,16 @@ describe("Burger Builder HTTP API", () => {
     expect(analyzeRecipe({ preset: "protein-style", recipe: { onions: [] } }).calories.estimatedKcal).toBe(455);
     expect(analyzeRecipe({ recipe: { meat: 4, cheese: 4 } }).englishTicket).toMatch(/^1 × 4-by-4\b/);
   });
+
+  it("resolves manual Animal Style fries and keeps drink quantities independent", () => {
+    const recipe = { fries: "Regular fries", frytoppings: ["Spread", "Grilled onion", "Cheese"],
+      frycook: "Light well", drink: "Neapolitan Shake", size: "Large", drinkQty: 2, qty: 3 };
+    const order = analyzeRecipe({ recipe });
+    expect(order.recipe.fries).toBe("Animal Style fries");
+    expect(order.englishTicket).toContain("1 × Animal Style fries, Light well\n2 × Large Neapolitan Shake");
+    const withoutFries = analyzeRecipe({ recipe: { ...recipe, fries: "No fries" } });
+    expect(withoutFries.englishTicket).not.toContain("fries");
+  });
 });
 
 describe("Burger Builder MCP", () => {
