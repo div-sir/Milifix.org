@@ -967,11 +967,17 @@ function cartLineButton(text,index,action,handler){
 }
 function editLine(entry){
   if(!entry.recipe)return;
+  if(editingEntry&&JSON.stringify(validate(s))!==JSON.stringify(editingEntry.recipe)&&!confirm(tr(
+    "Discard unsaved changes and edit this item?",
+    "要捨棄尚未儲存的修改，並改編輯這個品項嗎？",
+    "未保存の変更を破棄して、この項目を編集しますか？"
+  )))return;
   if(!editingEntry)beforeEdit=s;
   editingEntry=entry;
   s=validate(entry.recipe);
   clearRecipeParam();
   render();
+  setStatus();
   $("builder").scrollIntoView({block:"start"});
   $("expand").focus({preventScroll:true});
 }
@@ -1080,7 +1086,7 @@ function renderOrder(){
 let statusMessage=[];
 function setStatus(...labels){
   statusMessage=labels;
-  $("status").textContent=tr(...labels);
+  $("status").textContent=labels.length?tr(...labels):"";
 }
 localized.push(()=>{$("status").textContent=statusMessage.length?tr(...statusMessage):""});
 async function copy(v){
