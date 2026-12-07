@@ -18,7 +18,7 @@
   <section>
     <h2>HTTP API</h2>
     <p><a href="/api/burger-builder/v1"><code>GET /api/burger-builder/v1</code></a> 回傳欄位、預設值、可用選項與 JSON Schema。</p>
-    <p><code>POST /api/burger-builder/v1</code> 接收包含 <code>recipe</code> 的 JSON。省略的欄位會使用預設值，無效的欄位或選項會回傳 <code>422</code>。</p>
+    <p><code>POST /api/burger-builder/v1</code> 接收包含 <code>recipe</code> 的 JSON。省略的欄位會使用預設值。加量蔬菜會一併選入原配料，空漢堡或無效選項會回傳 <code>422</code>。</p>
     <pre>curl https://milifix.com/api/burger-builder/v1 \
   -H 'Content-Type: application/json' \
   --data '{"preset":"animal-style","recipe":{"veg":["Lettuce"],"fries":"Regular fries"}}'</pre>

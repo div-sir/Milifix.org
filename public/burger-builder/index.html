@@ -63,6 +63,7 @@
 .preview-order-actions button{min-height:42px;font-size:12px}
 #animalStylePreset{display:flex;align-items:center;gap:7px;width:100%;min-height:44px;margin-bottom:8px;text-align:left}
 #animalStylePreset[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:700}
+.animal-style-hint{font-size:12px;margin:0 0 12px}
 .pos{margin:24px 0;scroll-margin-top:12px}
 .pos-header{margin-bottom:10px}
 .pos-header h2{margin:0;line-height:1.2}
@@ -201,7 +202,7 @@ function optionCaption(v){const wrap=el("span");wrap.className="option-caption";
 function el(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}
 function module(parent,title){const e=el("section");e.className="module";const headingNode=el("h2"),key=({"BASE":"burger","BEEF":"meat","CHEESE":"cheese","GRILL":"flame","ONION":"whole","GREENS":"leaf","SAUCE":"sauce","EXTRAS":"plus","FRIES":"fries","DRINKS":"cup"})[title.match(/BASE|BEEF|CHEESE|GRILL|ONION|GREENS|SAUCE|EXTRAS|FRIES|DRINKS/)[0]];bindWithIcon(headingNode,key,()=>heading(title));e.append(headingNode);$(parent).append(e);return e}
 function select(parent,k,title){if(["toast","salt","size"].includes(k)){orderedOption(parent,k,title);return}const l=el("label");bindText(l,()=>field(title));const e=el("select");e.id=k;e.hidden=true;e.setAttribute("aria-hidden","true");e.tabIndex=-1;const group=el("div");group.className="select-group";group.setAttribute("role","group");localized.push(()=>group.setAttribute("aria-label",field(title)));for(const v of choices[k]){const o=el("option",v);o.value=v;e.append(o);const b=el("button");b.type="button";b.className="option-btn";b.dataset.optionKey=k;b.dataset.optionValue=v;b.append(optionIcon(k,v),optionCaption(v,k));b.onclick=()=>{s[k]=v;changed()};group.append(b)}const fieldGroup=el("div");fieldGroup.dataset.optionGroup=k;fieldGroup.append(l,e,group);parent.append(fieldGroup)}
-function checks(parent,k){for(const v of choices[k]){const l=el("label"),e=el("input");e.type="checkbox";e.dataset.key=k;e.value=v;e.addEventListener("change",()=>{if(k==="onions"&&v==="Raw whole onion")s.rawOnionExplicit=e.checked;s[k]=choices[k].filter(x=>x===v?e.checked:s[k].includes(x));changed()});l.className="choice";l.append(e,optionIcon(k,k==="fryextra"&&v==="Extra grilled onions"?"Chopped grilled onions":v),optionCaption(v));parent.append(l)}}
+function checks(parent,k){for(const v of choices[k]){const l=el("label"),e=el("input");e.type="checkbox";e.dataset.key=k;e.value=v;e.addEventListener("change",()=>{if(k==="onions"&&v==="Raw whole onion")s.rawOnionExplicit=e.checked;rules.setCheckedChoice(s,k,v,e.checked);changed()});l.className="choice";l.append(e,optionIcon(k,k==="fryextra"&&v==="Extra grilled onions"?"Chopped grilled onions":v),optionCaption(v));parent.append(l)}}
 const sideRenders=[];
 let menuReady=false;
 const menuAnimations=new WeakMap();
@@ -471,9 +472,18 @@ function setupAnimalStyle(parent){
     }
     changed();
   };
-  parent.append(button);
+  const hint=el("p");
+  hint.id="animalStyleHint";
+  hint.className="muted animal-style-hint";
+  bindText(hint,()=>tr("Mustard-fried patties, extra spread, chopped grilled onions, and pickles.",
+    "芥末煎肉、加量特製醬、碎烤洋蔥和酸黃瓜。",
+    "マスタード焼きのパティ、増量の特製ソース、刻み焼き玉ねぎ、ピクルス。"));
+  button.setAttribute("aria-describedby",hint.id);
+  parent.append(button,hint);
 }
+const emptyBurgerName=()=>tr("Empty burger","空漢堡","具材のないバーガー");
 function previewName(state=s){
+  if(!rules.hasBurgerIngredients(state))return emptyBurgerName();
   if(lang==="en")return name(state);
   const base=localizedBurgerName(state);
   return base+(animalStyle(state)?tr(""," · Animal Style","・アニマルスタイル"):"");
@@ -948,11 +958,12 @@ function animateCount(e,value){const old=e.dataset.value;if(old===String(value))
 function render(){sideRenders.forEach(update=>update());for(const k of Object.keys(s)){const e=$(k);if(e){if(k==="cold")e.checked=s[k];else if(e.tagName==="OUTPUT")animateCount(e,s[k]);else e.value=s[k]}}document.querySelectorAll("input[data-key]").forEach(e=>e.checked=(e.dataset.key==="onions"?effectiveOnions():s[e.dataset.key]).includes(e.value));document.querySelectorAll("[data-count-key]").forEach(b=>{const v=s[b.dataset.countKey],wasDisabled=b.disabled;b.disabled=b.dataset.countMin!==undefined?v<=Number(b.dataset.countMin):v>=Number(b.dataset.countMax);if(wasDisabled&&!b.disabled)revealOption(b)});$("toast").disabled=s.bun!=="Regular bun";$("cook").disabled=!s.meat;$("salt").disabled=!s.meat;$("cold").disabled=!s.cheese;$("size").disabled=s.drink==="No drink";document.querySelectorAll('[data-key="fryextra"]').forEach(e=>e.disabled=s.fries==="No fries");document.querySelectorAll("[data-option-key]").forEach(b=>{const k=b.dataset.optionKey;b.setAttribute("aria-pressed",String(s[k]===b.dataset.optionValue));b.disabled=$(k).disabled});document.querySelectorAll("[data-option-group]").forEach(group=>{showOption(group,!$(group.dataset.optionGroup).disabled)});showOption($("cold").closest("label"),!$("cold").disabled);showOption($("cook").closest(".module"),!$("cook").disabled);const n=$("name"),next=previewName();if(n.textContent!==next){n.textContent=next;n.classList.remove("name-change");void n.offsetWidth;n.classList.add("name-change")}$("ratio").textContent=ratioText(lang);renderMods("mods");renderCalories();$("warning").textContent=(["Whole grilled onion wrap","Tomato wrap"].includes(s.bun)||s.cold||s.cook==="Well done meat"||s.drink==="Root Beer Float"||s.size==="Extra large")?tr("Ask staff about special requests.","特殊客製化請向店員確認。","特別注文は店員にご確認ください。"):"";draw();save();renderOrder()}
 function changed(){render()}
 let editingEntry=null,beforeEdit=null,cartSignature="";
+const canPrint=entry=>!entry.recipe||rules.hasBurgerIngredients(entry.recipe);
 function cartItemText(entry){
   return entry.recipe?ticket(entry.recipe):entry.legacy;
 }
 function orderText(){
-  return cart.map(cartItemText).join("\n\n");
+  return cart.filter(canPrint).map(cartItemText).join("\n\n");
 }
 function cartQuantity(entry){
   return entry.recipe?.qty??(Number(entry.legacy.match(/^\s*(\d+)\s*[×x]\s*/i)?.[1])||1);
@@ -1004,7 +1015,9 @@ function renderCart(){
     if(entry.recipe){
       const recipe=entry.recipe;
       title.textContent=previewName(recipe);
-      details.textContent=[...mods(recipe).map(value=>modifierLabel(value,lang,recipe)),...localizedSides(recipe)].join("\n");
+      details.textContent=canPrint(entry)
+        ?[...mods(recipe).map(value=>modifierLabel(value,lang,recipe)),...localizedSides(recipe)].join("\n")
+        :tr("Edit this item to include it on the ticket.","請補上食材，這筆才會列入點餐單。","具材を追加すると注文票に表示されます。");
       const step=el("div"),count=el("output",String(recipe.qty));
       step.className="pos-line-step";
       const change=delta=>{
@@ -1066,20 +1079,27 @@ function localizedSides(state){
 }
 function renderOrder(){
   const editing=Boolean(editingEntry);
-  const count=cart.reduce((sum,entry)=>sum+cartQuantity(entry),0);
+  const empty=!rules.hasBurgerIngredients(s);
+  const count=cart.filter(canPrint).reduce((sum,entry)=>sum+cartQuantity(entry),0);
   $("draftHeading").hidden=!editing;
   $("draftHeading").textContent=editing?tr("Editing saved item","正在編輯清單品項","保存済みの項目を編集中"):"";
   $("draftName").textContent=previewName();
   renderMods("draftMods");
   $("draftSides").textContent=localizedSides(s).join("\n");
   $("orderCount").textContent=tr(count+" "+(count===1?"burger":"burgers"),count+" 個漢堡","バーガー "+count+" 個");
+  const label=empty?tr("Add ingredients first","請先加入漢堡食材","先にバーガーの具材を追加")
+    :editing?tr("Save changes","儲存修改","変更を保存"):tr("Add burger","加入漢堡","バーガーを追加");
   for(const id of ["add","quickAdd","previewAdd"]){
-    $(id).replaceChildren(icon(editing?"check":"plus"),document.createTextNode(" "+(editing?tr("Save changes","儲存修改","変更を保存"):tr("Add burger","加入漢堡","バーガーを追加"))));
+    $(id).disabled=empty;
+    $(id).replaceChildren(icon(editing?"check":"plus"),document.createTextNode(" "+label));
   }
+  $("expand").disabled=empty;
+  $("showOrder").hidden=empty;
   $("cancelEdit").hidden=!editing;
   $("cancelEditPreview").hidden=!editing;
   $("emptyOrder").hidden=cart.length>0;
-  for(const id of ["reviewOrder","copyAll","clear","ticketDetails"])$(id).hidden=!cart.length;
+  $("clear").hidden=!cart.length;
+  for(const id of ["reviewOrder","copyAll","ticketDetails"])$(id).hidden=!count;
   $("ticket").value=orderText();
   renderCart();
 }
@@ -1136,6 +1156,7 @@ resetCustom.onclick=()=>{
   setStatus("Burger customizations reset","已重置漢堡客製","バーガーのカスタマイズをリセットしました");
 };
 function commitSelection(){
+  if(!rules.hasBurgerIngredients(s))return;
   if(editingEntry){
     const index=cart.indexOf(editingEntry);
     if(index>=0)cart[index]={recipe:validate(s)};
@@ -1207,9 +1228,9 @@ localized.push(()=>{
   document.title=tr("Burger Builder","漢堡配置器","バーガービルダー")+" | Milifix";
   document.querySelector(".stage").setAttribute("aria-label",tr("Burger preview","漢堡預覽","バーガーのプレビュー"));
   $("burger").setAttribute("aria-label",tr("Burger ingredients","漢堡配料示意圖","バーガーの具材"));
-  $("expand").setAttribute("aria-label",tr("Show full-screen order","全螢幕顯示點餐單","注文票を全画面で表示"));
+  $("expand").setAttribute("aria-label",tr("Preview this burger","預覽這份漢堡","このバーガーをプレビュー"));
 });
-bindWithIcon($("showOrder"),"maximize",()=>tr("Drag to rotate · Tap to show order","拖曳旋轉 ・ 點一下顯示點餐單","ドラッグで回転・タップで注文票を表示"));
+bindWithIcon($("showOrder"),"maximize",()=>tr("Drag to rotate · Tap to preview this burger","拖曳旋轉 ・ 點一下預覽這份漢堡","ドラッグで回転・タップでこのバーガーをプレビュー"));
 bindWithIcon($("ticketTitle"),"burger",()=>tr("09 / Order counter","09 / 點餐台","09 / 注文カウンター"));
 bindText($("ticketLabel"),()=>tr("English text for staff","給店員看的英文點餐單","スタッフ用の英語注文票"));
 bindText($("queueTitle"),()=>tr("Order items","點餐清單","注文項目"));
@@ -1220,7 +1241,7 @@ for(const [id,key,en,zh,ja] of [
   ["reset","refresh","Reset selection","重置選項","選択をリセット"],
   ["cancelEdit","x","Cancel edit","取消編輯","編集をキャンセル"],
   ["cancelEditPreview","x","Cancel edit","取消編輯","編集をキャンセル"],
-  ["reviewOrder","maximize","Show order","出示點餐單","注文票を表示"],
+  ["reviewOrder","maximize","Show full order","出示整張點餐單","注文票全体を表示"],
   ["copyAll","copy","Copy order","複製點餐單","注文票をコピー"],
   ["copyReview","copy","Copy order","複製點餐單","注文票をコピー"],
   ["clear","trash","Clear order","清空點餐單","注文を空にする"],
@@ -1255,7 +1276,7 @@ function showOrder(review=false){
   if(dialog.requestFullscreen)dialog.requestFullscreen().catch(()=>{});
 }
 $("expand").onclick=()=>showOrder();
-$("reviewOrder").onclick=()=>{if(cart.length)showOrder(true)};
+$("reviewOrder").onclick=()=>{if(cart.some(canPrint))showOrder(true)};
 $("closeOrder").onclick=()=>$("orderDialog").close();
 $("orderDialog").addEventListener("close",()=>{
   if(document.fullscreenElement===$("orderDialog"))document.exitFullscreen().catch(()=>{});

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { GET as getCatalog, POST as postRecipe } from "../api/burger-builder/v1.js";
 import { GET as getMcp, POST as postMcp } from "../api/burger-builder/mcp.js";
 import { analyzeRecipe } from "../src/lib/burger-integration.js";
-import { fresh, ticket, validate } from "../public/burger-builder/recipe.js";
+import { fresh, setCheckedChoice, ticket, validate } from "../public/burger-builder/recipe.js";
 
 const apiUrl = "https://milifix.com/api/burger-builder/v1";
 const mcpUrl = new URL("https://milifix.com/api/burger-builder/mcp");
@@ -49,6 +49,34 @@ describe("Burger Builder HTTP API", () => {
     const wrap = analyzeRecipe({ recipe: { bun: "Tomato wrap", tomatoVegSide: ["Lettuce"] } });
     expect(wrap.englishTicket).toContain("Tomato in the burger");
     expect(wrap.englishTicket).not.toContain("Lettuce on the side");
+  });
+
+  it("keeps base vegetables and extra portions in sync across edits and legacy recipes", () => {
+    const recipe = fresh();
+    setCheckedChoice(recipe, "veg", "Lettuce", false);
+    setCheckedChoice(recipe, "extra", "Extra lettuce", true);
+    expect(ticket(recipe)).toContain("Extra lettuce");
+    expect(ticket(recipe)).not.toContain("No lettuce");
+    setCheckedChoice(recipe, "veg", "Lettuce", false);
+    expect(ticket(recipe)).not.toContain("Extra lettuce");
+    expect(analyzeRecipe({ recipe: { veg: [], extra: ["Extra tomato", "Extra pickles"] } }).recipe.veg)
+      .toEqual(["Tomato", "Pickles"]);
+    expect(analyzeRecipe({ recipe: { spread: "None", extra: ["Side of spread"] } }).englishTicket)
+      .toContain("Side of spread");
+  });
+
+  it("rejects empty burgers even when the recipe has sides", async () => {
+    const recipe = { bun: "No bun", meat: 0, cheese: 0, onions: [], veg: [], spread: "None", fries: "Regular fries" };
+    expect((await postRecipe(request(apiUrl, JSON.stringify({ recipe })))).status).toBe(422);
+    expect(analyzeRecipe({ recipe: { ...recipe, cheese: 1 } }).name).toBe("No Bun Grilled Cheese");
+  });
+
+  it("recognizes manually selected Animal Style ingredients without treating mustard sauce as mustard-fried meat", () => {
+    const recipe = { cook: "Mustard fried", spread: "Extra", onions: ["Chopped grilled onion"], veg: ["Pickles"] };
+    const result = analyzeRecipe({ recipe });
+    expect(result.name).toBe("Double-Double, Animal Style");
+    expect(result.modifiers).not.toContain("Chopped grilled onion");
+    expect(analyzeRecipe({ recipe: { ...recipe, cook: "Regular", mustard: "Extra" } }).animalStyle).toBe(false);
   });
 });
 

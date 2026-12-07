@@ -11,6 +11,20 @@ export const shakeRecipes={
 export const defaults={bun:"Regular bun",toast:"Regular toast",meat:2,cheese:2,cook:"Regular",salt:"Regular salt",cold:false,onions:["Raw whole onion"],rawOnionExplicit:false,veg:["Lettuce","Tomato"],vegSide:["Lettuce","Tomato"],tomatoVegSide:["Lettuce","Tomato"],spread:"Regular",ketchup:"None",mustard:"None",extra:[],fries:"No fries",frytoppings:[],frycook:"Regular",fryextra:[],drink:"No drink",size:"Regular",qty:1,drinkQty:1};
 export const choices={bun:["Regular bun","Protein Style","Whole grilled onion wrap","Tomato wrap","No bun"],toast:["Regular toast","Light toast","Extra toast","No toast"],cook:["Regular","Mustard fried","Well done meat"],salt:["Regular salt","No salt","Extra salt"],onions:["Raw whole onion","Chopped raw onion","Whole grilled onion","Chopped grilled onion"],veg:["Lettuce","Tomato","Pickles","Chopped chilies"],vegSide:["Lettuce","Tomato"],tomatoVegSide:["Lettuce","Tomato"],spread:sauceLevels,ketchup:sauceLevels,mustard:sauceLevels,extra:["Extra lettuce","Extra tomato","Extra pickles","Side of spread","Whole yellow chilies on the side"],fries:["No fries","Regular fries","Cheese fries","Animal Style fries","Fries with grilled onions","Fries with spread"],frytoppings:fryToppingNames,frycook:["Regular","Extra light","Light","Light well","Well done","Extra well done"],fryextra:["Chopped chilies","Extra cheese","Extra grilled onions","Extra spread","No salt","Side of lemon and pepper"],drink:["No drink","Drink Cup","Vanilla Shake","Chocolate Shake","Strawberry Shake","Black and White Shake","Strawberry and Vanilla Shake","Chocolate and Strawberry Shake","Neapolitan Shake","Root Beer Float"],size:["Regular","Large","Extra large"]};
 export const fresh=()=>JSON.parse(JSON.stringify(defaults));
+const extraVegetables={"Extra lettuce":"Lettuce","Extra tomato":"Tomato","Extra pickles":"Pickles"};
+
+function includeExtraVegetables(state){
+  const vegetables=state.extra.map(value=>extraVegetables[value]);
+  if(vegetables.some(value=>value&&!state.veg.includes(value))){
+    state.veg=choices.veg.filter(value=>state.veg.includes(value)||vegetables.includes(value));
+  }
+}
+
+export function setCheckedChoice(state,key,value,checked){
+  state[key]=choices[key].filter(choice=>choice===value?checked:state[key].includes(choice));
+  if(key==="extra"&&checked)includeExtraVegetables(state);
+  if(key==="veg"&&!checked)state.extra=state.extra.filter(extra=>extraVegetables[extra]!==value);
+}
 function migrateRecipe(x){if(!x||typeof x!=="object")return x;const v={...x};if(!("spread" in v)&&typeof v.sauce==="string"){const old=v.sauce;v.spread=old==="Light spread"?"Light":old==="Extra spread"||old==="Spread on both buns"?"Extra":old==="No spread"||old.includes("instead of spread")?"None":"Regular";v.ketchup=old.startsWith("Ketchup");v.mustard=old.startsWith("Mustard")||old.startsWith("Ketchup and mustard")}delete v.sauce;
   for(const key of ["ketchup","mustard"]){
     if(typeof v[key]==="boolean")v[key]=v[key]?"Regular":"None";
@@ -18,7 +32,7 @@ function migrateRecipe(x){if(!x||typeof x!=="object")return x;const v={...x};if(
   if(!Array.isArray(v.frytoppings))v.frytoppings=fryTypes[v.fries]||[];
   return v;
 }
-export function validate(x){x=migrateRecipe(x);const v=fresh();if(!x||typeof x!=="object")return v;for(const k of Object.keys(v)){if(choices[k]){if(Array.isArray(v[k])){if(Array.isArray(x[k]))v[k]=choices[k].filter(y=>x[k].includes(y));}else if(choices[k].includes(x[k]))v[k]=x[k];else if(k==="drink"&&["Coke","Diet Coke","7-Up","Dr Pepper","Root Beer","Lemonade","Pink Lemonade","Iced Tea","Lemon-Up","Arnold Palmer"].includes(x[k]))v[k]="Drink Cup";}else if(typeof v[k]==="boolean")v[k]=x[k]===true;else if(Number.isInteger(x[k])&&x[k]>=(["qty","drinkQty"].includes(k)?1:0)&&x[k]<=(["qty","drinkQty"].includes(k)?10:4))v[k]=x[k];}return v}
+export function validate(x){x=migrateRecipe(x);const v=fresh();if(!x||typeof x!=="object")return v;for(const k of Object.keys(v)){if(choices[k]){if(Array.isArray(v[k])){if(Array.isArray(x[k]))v[k]=choices[k].filter(y=>x[k].includes(y));}else if(choices[k].includes(x[k]))v[k]=x[k];else if(k==="drink"&&["Coke","Diet Coke","7-Up","Dr Pepper","Root Beer","Lemonade","Pink Lemonade","Iced Tea","Lemon-Up","Arnold Palmer"].includes(x[k]))v[k]="Drink Cup";}else if(typeof v[k]==="boolean")v[k]=x[k]===true;else if(Number.isInteger(x[k])&&x[k]>=(["qty","drinkQty"].includes(k)?1:0)&&x[k]<=(["qty","drinkQty"].includes(k)?10:4))v[k]=x[k];}includeExtraVegetables(v);return v}
 
 const ingredientNames={
   "Extra cheese":"Extra American cheese",
@@ -40,6 +54,7 @@ export const flyingWrap=(state)=>onionWrapped(state)&&state.meat>0&&state.cheese
 export const wrapServesVegetablesOnSide=(state)=>onionWrapped(state)||state.bun==="Tomato wrap";
 export const sideVegetableKey=(state)=>state.bun==="Tomato wrap"?"tomatoVegSide":"vegSide";
 export const servedOnSide=(value,state)=>wrapServesVegetablesOnSide(state)&&state[sideVegetableKey(state)].includes(value);
+export const hasBurgerIngredients=(state)=>state.bun!=="No bun"||state.meat>0||state.cheese>0||state.onions.length>0||state.veg.length>0;
 export const animalStyle=(state)=>state.meat>0&&state.cook==="Mustard fried"&&state.spread==="Extra"&&state.onions.includes("Chopped grilled onion")&&state.veg.includes("Pickles");
 
 export function applyAnimalStyle(state){
@@ -100,7 +115,7 @@ export function mods(state){
     else if(s[key]!=="None")notes.push(s[key]+" "+key);
   }
   return notes.concat(s.extra.map(value=>{
-    const vegetable={"Extra lettuce":"Lettuce","Extra tomato":"Tomato"}[value];
+    const vegetable=extraVegetables[value];
     return vegetable&&servedOnSide(vegetable,state)?value+" on the side":value;
   }));
 }

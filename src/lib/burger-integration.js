@@ -1,6 +1,6 @@
 import { z } from "zod";
 import {
-  animalStyle, applyAnimalStyle, choices, defaults, estimateCalories,
+  animalStyle, applyAnimalStyle, choices, defaults, estimateCalories, hasBurgerIngredients,
   name, staffMods, ticket, validate,
 } from "../../public/burger-builder/recipe.js";
 
@@ -48,6 +48,7 @@ export function analyzeRecipe({ recipe, preset }) {
     if (!normalized.meat) throw new RangeError("Animal Style requires at least one beef patty.");
     normalized = applyAnimalStyle(normalized);
   }
+  if (!hasBurgerIngredients(normalized)) throw new RangeError("Add at least one burger ingredient. Sauces and sides alone do not make a burger.");
 
   const estimate = estimateCalories(normalized);
   const url = new URL(builderUrl);
