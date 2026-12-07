@@ -19,13 +19,16 @@ export function createOrderStore(initialEntries, onChange, onReset) {
         request.onupgradeneeded = () => request.result.createObjectStore("cart");
         request.onsuccess = () => {
           const db = request.result;
+          const resetConnection = () => {
+            database = null;
+            try { localStorage.removeItem(key); } catch { /* storage can be disabled */ }
+            forgetOrder();
+          };
+          db.onclose = resetConnection;
           db.onversionchange = event => {
             db.close();
             database = null;
-            if (event.newVersion === null) {
-              try { localStorage.removeItem(key); } catch { /* storage can be disabled */ }
-              forgetOrder();
-            }
+            if (event.newVersion === null) resetConnection();
           };
           resolve(db);
         };
