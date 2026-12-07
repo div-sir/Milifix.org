@@ -4,7 +4,7 @@ import { z } from "zod";
 import { analyzeRecipe, catalog, recipeRequest } from "../../src/lib/burger-integration.js";
 import { readJson, RequestError } from "../../src/lib/burger-http.js";
 
-const trustedOrigins = new Set(["https://milifix.com", "https://chatgpt.com", "https://chat.openai.com"]);
+const trustedOrigins = new Set(["https://milifix.com", "https://chatgpt.com", "https://chat.openai.com", "https://claude.ai"]);
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const securitySchemes = [{ type: "noauth" }];
 

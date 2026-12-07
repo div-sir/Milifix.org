@@ -62,7 +62,7 @@ export function applyAnimalStyle(state){
     ...state,
     cook:"Mustard fried",
     spread:"Extra",
-    onions:choices.onions.filter(value=>value==="Chopped grilled onion"||state.onions.includes(value)),
+    onions:choices.onions.filter(value=>value==="Chopped grilled onion"||(state.onions.includes(value)&&(value!=="Raw whole onion"||state.rawOnionExplicit))),
     veg:choices.veg.filter(value=>value==="Pickles"||state.veg.includes(value))
   };
 }

@@ -18,7 +18,8 @@
   <section>
     <h2>HTTP API</h2>
     <p><a href="/api/burger-builder/v1"><code>GET /api/burger-builder/v1</code></a> 回傳欄位、預設值、可用選項與 JSON Schema。</p>
-    <p><code>POST /api/burger-builder/v1</code> 接收包含 <code>recipe</code> 的 JSON。省略的欄位會使用預設值。加量蔬菜會一併選入原配料，空漢堡或無效選項會回傳 <code>422</code>。</p>
+    <p><code>POST /api/burger-builder/v1</code> 接收含配方或預設組合的 JSON。省略的欄位會使用預設值。加量蔬菜會一併選入原配料，空漢堡或無效選項會回傳 <code>422</code>。</p>
+    <p>只要預設配方時，可以直接傳 <code>{"preset":"animal-style"}</code>，省略 <code>recipe</code>。也可使用 <code>protein-style</code> 或 <code>flying-dutchman</code>，並搭配 <code>recipe</code> 客製。</p>
     <pre>curl https://milifix.com/api/burger-builder/v1 \
   -H 'Content-Type: application/json' \
   --data '{"preset":"animal-style","recipe":{"veg":["Lettuce"],"fries":"Regular fries"}}'</pre>
@@ -44,6 +45,14 @@
       <li>安裝後在聊天選取外掛，試問「幫我配一個 Animal Style Double-Double，不加番茄，再加薯條，給我英文點餐單」。</li>
     </ol>
     <p>新增自訂外掛需使用支援的工作區與權限。<a href="https://developers.openai.com/plugins/deploy/connect-chatgpt">OpenAI 設定說明</a></p>
+  </section>
+
+  <section>
+    <h2>Claude 與其他 MCP 用戶端</h2>
+    <p>Claude 網頁版在 <strong>Customize → Connectors</strong> 選擇 <strong>Add custom connector</strong>，貼上上方 MCP URL。登入方式選 <strong>No sign-in</strong>，加入後在聊天內啟用。企業或團隊帳號可能需要管理員先設定。<a href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp">Claude 設定說明</a></p>
+    <p>Claude Code 可直接加入遠端伺服器。<a href="https://code.claude.com/docs/en/mcp">Claude Code MCP 文件</a></p>
+    <pre>claude mcp add --transport http milifix-burger-builder https://milifix.com/api/burger-builder/mcp</pre>
+    <p>其他用戶端選擇 <strong>Streamable HTTP</strong>，填入同一個 URL，驗證選擇無需登入。</p>
   </section>
 </main>
 </body>

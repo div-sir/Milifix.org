@@ -78,6 +78,21 @@ describe("Burger Builder HTTP API", () => {
     expect(result.modifiers).not.toContain("Chopped grilled onion");
     expect(analyzeRecipe({ recipe: { ...recipe, cook: "Regular", mustard: "Extra" } }).animalStyle).toBe(false);
   });
+
+  it("accepts preset-only requests and returns the actual Animal Style onions and calories", async () => {
+    const response = await postRecipe(request(apiUrl, '{"preset":"animal-style"}'));
+    expect(response.status).toBe(200);
+    const order = await response.json();
+    expect(order.recipe.onions).toEqual(["Chopped grilled onion"]);
+    expect(order.englishTicket).toBe("1 × Double-Double, Animal Style");
+    expect(validate(JSON.parse(new URL(order.builderUrl).searchParams.get("recipe")!)).onions)
+      .toEqual(["Chopped grilled onion"]);
+    const withRaw = analyzeRecipe({ preset: "animal-style", recipe: { onions: ["Raw whole onion"] } });
+    expect(withRaw.englishTicket).toContain("Raw whole onion");
+    expect(withRaw.calories.estimatedKcal).toBe(order.calories.estimatedKcal + 5);
+    expect(analyzeRecipe({ preset: "protein-style" }).name).toBe("Protein Style Double-Double");
+    expect(analyzeRecipe({ preset: "flying-dutchman" }).englishTicket).toMatch(/^1 × Flying Dutchman/);
+  });
 });
 
 describe("Burger Builder MCP", () => {
@@ -98,7 +113,7 @@ describe("Burger Builder MCP", () => {
       expect(list.tools.every(tool => tool.annotations?.readOnlyHint)).toBe(true);
       const result = await client.callTool({
         name: "format_burger_order",
-        arguments: { recipe: {}, preset: "animal-style" },
+        arguments: { preset: "animal-style" },
       });
       expect(result.isError).not.toBe(true);
       expect(result.structuredContent).toMatchObject({ englishTicket: "1 × Double-Double, Animal Style" });
