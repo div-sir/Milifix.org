@@ -106,6 +106,7 @@ function App() {
     setAccount(LOCAL_ACCOUNT);
   };
   const onLogout = () => {
+    MeridielAuth.signOut();
     setAccount(null);
     setAcctMenu(false);
     cloudLoaded.current = false;
