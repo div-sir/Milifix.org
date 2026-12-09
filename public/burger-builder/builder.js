@@ -394,44 +394,27 @@ function createAnimalBurst() {
   flash.className = "animal-burst-flash";
   const core = el("span");
   core.className = "animal-burst-core";
-  core.innerHTML =
-    '<svg viewBox="0 0 24 24" focusable="false"><path d="M7 16c0-2 2-2 3-4 1-2 3-2 4 0 1 2 3 2 3 4 0 2-2 3-5 2-3 1-5 0-5-2Z"/><ellipse cx="5.5" cy="10" rx="2" ry="2.6"/><ellipse cx="10" cy="7" rx="2" ry="2.6"/><ellipse cx="14.5" cy="7" rx="2" ry="2.6"/><ellipse cx="19" cy="10" rx="2" ry="2.6"/></svg>';
+  const cowFace = `<svg viewBox="0 0 24 24" focusable="false">
+    <path d="M8 7C5 7 4 5 4 3c2 0 4 1 5 3m7 1c3 0 4-2 4-4-2 0-4 1-5 3"/>
+    <path d="M7 9C5 7 2 8 2 10s2 3 5 2m10-3c2-2 5-1 5 1s-2 3-5 2"/>
+    <path d="M6.5 11c0-3.5 2-5 5.5-5s5.5 1.5 5.5 5l.5 5c0 3.5-2.5 5-6 5s-6-1.5-6-5z"/>
+    <path d="M8 7.5c1.1-1 2.6-1.3 4.3-1.2L11 9.6c-1.5.8-3 .1-3-2.1Z" fill="currentColor" stroke="none" opacity=".46"/>
+    <rect x="6.5" y="14.5" width="11" height="6.5" rx="3"/>
+    <path d="M9.5 11.6h.1m4.8 0h.1m-5 6.1h.1m4.8 0h.1" stroke-width="1.8"/>
+  </svg>`;
+  core.innerHTML = cowFace;
 
-  const drawings = [
-    [
-      "bunny",
-      -30,
-      -8,
-      -17,
-      '<path d="M6 12C3 8 4 2 6 2c2 0 3 5 4 7h4c1-2 2-7 4-7s3 6 0 10c2 1 3 3 3 5 0 4-4 6-9 6s-9-2-9-6c0-2 1-4 3-5Z"/><path d="M8 16h.1m7.9 0h.1M11 19h2"/>',
-    ],
-    [
-      "bear",
-      -15,
-      8,
-      16,
-      '<path d="M5 10A3.5 3.5 0 1 1 10 5a12 12 0 0 1 4 0 3.5 3.5 0 1 1 5 5c1 1 2 3 2 5 0 4-4 7-9 7s-9-3-9-7c0-2 1-4 2-5Z"/><path d="M8 14h.1m7.9 0h.1M10 18q2-3 4 0-2 2-4 0Z"/>',
-    ],
-    [
-      "cat",
-      15,
-      -8,
-      -16,
-      '<path d="M4 12 4 4l6 4a11 11 0 0 1 4 0l6-4v8c1 2 1 3 1 4 0 4-4 6-9 6s-9-2-9-6c0-1 0-2 1-4Z"/><path d="M8 14h.1m7.9 0h.1M11 17l1 1 1-1M4 17l3 1m13-1-3 1"/>',
-    ],
-    [
-      "dog",
-      31,
-      7,
-      19,
-      '<path d="M6 8c2-3 10-3 12 0l3 1 1 6-3 2c-1 3-3 5-7 5s-6-2-7-5l-3-2 1-6 3-1Z"/><path d="m6 8-1 8m13-8 1 8M8 13h.1m7.9 0h.1m-5 3h2m-1 0v3"/>',
-    ],
+  const trajectories = [
+    [-30, -8, -17],
+    [-15, 8, 16],
+    [15, -8, -16],
+    [31, 7, 19],
   ];
-  const particles = drawings.map(([name, x, y, angle, drawing]) => {
+  const particles = trajectories.map(([x, y, angle]) => {
     const node = el("span");
     node.className = "animal-burst-particle";
-    node.dataset.animal = name;
-    node.innerHTML = '<svg viewBox="0 0 24 24" focusable="false">' + drawing + "</svg>";
+    node.dataset.animal = "cow";
+    node.innerHTML = cowFace;
     return { node, x, y, angle };
   });
   stage.append(flash, core, ...particles.map(({ node }) => node));
