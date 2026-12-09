@@ -33,7 +33,7 @@
   -H 'Content-Type: application/json' \
   --data '{"preset":"animal-style","recipe":{"patties":2,"veg":["Lettuce"],"fryExtra":["Extra cheese"]}}'</pre>
     <p>v2 使用 <code>patties</code>、<code>burgerQuantity</code>、<code>fryToppings</code>、<code>fryCook</code>、<code>fryExtra</code> 和 <code>drinkQuantity</code>。使用番茄包或烤洋蔥包時，可用 <code>vegetablesOnSide</code> 指定另附的蔬菜。</p>
-    <p>既有的 v1 API 和原 MCP 網址仍可使用。舊版配方連結可繼續開啟。</p>
+    <p>既有的 v1 API 和原 MCP 網址仍可使用。v1 保留原有的公開欄位名稱，REST 仍接受舊版配方請求。兩代端點都只回傳公開欄位，舊版配方連結仍可開啟。</p>
     <p>回應包含 <code>recipe</code>、<code>name</code>、<code>englishTicket</code>、<code>calories</code> 和可預載配方的 <code>builderUrl</code>。熱量為估算，<code>calories.excluded</code> 列出無法估算的品項。</p>
   </section>
 

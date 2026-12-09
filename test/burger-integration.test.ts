@@ -15,7 +15,8 @@ const request = (url: string | URL, body: string, headers: Record<string, string
 const sharedDraft = (link: string) => {
   const url = new URL(link);
   expect(url.search).toBe("");
-  return validate(JSON.parse(new URLSearchParams(url.hash.slice(1)).get("recipe")!));
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  return sharedPublicRecipe(JSON.parse(fragment.get("recipeV2")!))!;
 };
 
 describe("Burger Builder HTTP API", () => {
@@ -23,7 +24,12 @@ describe("Burger Builder HTTP API", () => {
     const response = getCatalog();
     const data = await response.json();
     expect(data.apiVersion).toBe("1");
-    expect(data.defaults).toEqual(fresh());
+    expect(data.defaults).toMatchObject({ meat: 2, cheese: 2 });
+    for (const field of ["rawOnionExplicit", "vegSide", "tomatoVegSide"]) {
+      expect(data.defaults).not.toHaveProperty(field);
+      expect(data.choices).not.toHaveProperty(field);
+      expect(data.inputSchema.properties.recipe.properties).not.toHaveProperty(field);
+    }
     expect(data.choices.veg).toContain("Chopped chilies");
     expect(data.inputSchema.properties.recipe.additionalProperties).toBe(false);
   });
@@ -37,9 +43,26 @@ describe("Burger Builder HTTP API", () => {
     expect(data.name).toBe("Double-Double, Animal Style");
     expect(data.englishTicket).toContain("No tomato");
     expect(data.englishTicket).toContain("Regular fries");
-    expect(data.englishTicket).toBe(ticket(data.recipe));
+    expect(data.englishTicket).toBe(ticket(sharedDraft(data.builderUrl)));
     expect(data.calories.exact).toBe(false);
-    expect(sharedDraft(data.builderUrl)).toEqual(data.recipe);
+    expect(sharedDraft(data.builderUrl)).toMatchObject(data.recipe);
+    for (const field of ["rawOnionExplicit", "vegSide", "tomatoVegSide"]) {
+      expect(data.recipe).not.toHaveProperty(field);
+      expect(new URL(data.builderUrl).hash).not.toContain(field);
+    }
+  });
+
+  it("accepts old REST v1 requests and returns the public vegetable placement", async () => {
+    const response = await postRecipe(request(apiUrl, JSON.stringify({
+      recipe: { bun: "Tomato wrap", tomatoVegSide: ["Lettuce"], rawOnionExplicit: true },
+    })));
+    expect(response.status).toBe(200);
+    const data = await response.json();
+    expect(data.recipe).toMatchObject({ meat: 2, vegetablesOnSide: ["Lettuce"] });
+    expect(data.recipe).not.toHaveProperty("tomatoVegSide");
+    expect(data.recipe).not.toHaveProperty("rawOnionExplicit");
+    expect(sharedDraft(data.builderUrl).tomatoVegSide).toEqual(["Lettuce"]);
+    expect(data.englishTicket).toContain("Tomato in the burger");
   });
 
   it("rejects unknown choices, invalid presets, and malformed or oversized requests", async () => {
@@ -160,6 +183,13 @@ describe("Burger Builder MCP", () => {
       });
       expect(result.isError).not.toBe(true);
       expect(result.structuredContent).toMatchObject({ englishTicket: "1 × Double-Double, Animal Style" });
+      const checked = await client.callTool({
+        name: "validate_burger_recipe",
+        arguments: { recipe: { bun: "Tomato wrap", vegetablesOnSide: ["Lettuce"] } },
+      });
+      expect(checked.structuredContent).toMatchObject({ recipe: { meat: 2, vegetablesOnSide: ["Lettuce"] } });
+      expect(checked.structuredContent).not.toHaveProperty("recipe.vegSide");
+      expect(checked.structuredContent).not.toHaveProperty("recipe.rawOnionExplicit");
     } finally {
       await client.close();
     }

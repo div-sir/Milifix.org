@@ -71,34 +71,83 @@ export const publicRecipeRequest = recipeRequest.extend({
     .describe("Optional public recipe fields. Omitted fields use the preset or builder defaults."),
 });
 
-export function publicCatalog() {
+const legacyPublicFields = legacyFieldNames(publicFields);
+
+// REST v1 can still read existing request bodies. Discovery and MCP advertise only public fields.
+export const legacyPublicRecipeRequest = recipeRequest.extend({
+  recipe: z.strictObject(legacyPublicFields).optional(),
+});
+export const legacyCompatibleRecipeRequest = recipeRequest.extend({
+  recipe: z
+    .strictObject({ ...recipeFields, vegetablesOnSide: publicFields.vegetablesOnSide })
+    .optional(),
+});
+
+function legacyFieldNames(recipe) {
+  return Object.fromEntries(
+    Object.entries(recipe).map(([key, value]) => [
+      key === "vegetablesOnSide" ? key : (publicRecipeAliases[key] ?? key),
+      value,
+    ]),
+  );
+}
+
+function integrationCatalog(version, recipe, options, request) {
   return {
-    ...catalog(),
-    apiVersion: "2",
-    defaults: publicRecipe(defaults),
-    choices: { ...publicRecipe(choices), vegetablesOnSide: choices.vegSide },
-    inputSchema: z.toJSONSchema(publicRecipeRequest),
+    apiVersion: version,
+    defaults: recipe,
+    choices: options,
+    presets: presetNames,
+    inputSchema: z.toJSONSchema(request),
+    builderUrl,
+    nutritionUrl,
+  };
+}
+
+export function publicCatalog() {
+  return integrationCatalog(
+    "2",
+    publicRecipe(defaults),
+    {
+      ...publicRecipe(choices),
+      vegetablesOnSide: choices.vegSide,
+    },
+    publicRecipeRequest,
+  );
+}
+
+export function catalog() {
+  const current = publicCatalog();
+  return integrationCatalog(
+    "1",
+    legacyFieldNames(current.defaults),
+    legacyFieldNames(current.choices),
+    legacyPublicRecipeRequest,
+  );
+}
+
+function publicResult(result, version) {
+  const normalized = publicRecipe(result.recipe);
+  const url = new URL(builderUrl);
+  url.hash = new URLSearchParams({ recipeV2: JSON.stringify(normalized) }).toString();
+  return {
+    ...result,
+    apiVersion: version,
+    recipe: version === "1" ? legacyFieldNames(normalized) : normalized,
+    builderUrl: url.href,
   };
 }
 
 export function analyzePublicRecipe({ recipe = {}, preset }) {
-  const result = analyzeRecipe({ recipe: fromPublicRecipe(recipe), preset });
-  const normalized = publicRecipe(result.recipe);
-  const url = new URL(builderUrl);
-  url.hash = new URLSearchParams({ recipeV2: JSON.stringify(normalized) }).toString();
-  return { ...result, apiVersion: "2", recipe: normalized, builderUrl: url.href };
+  return publicResult(analyzeRecipe({ recipe: fromPublicRecipe(recipe), preset }), "2");
 }
 
-export function catalog() {
-  return {
-    apiVersion,
-    defaults,
-    choices,
-    presets: presetNames,
-    inputSchema: z.toJSONSchema(recipeRequest),
-    builderUrl,
-    nutritionUrl,
-  };
+export function analyzeLegacyRecipe({ recipe = {}, preset }) {
+  const { vegetablesOnSide, ...legacy } = recipe;
+  if (vegetablesOnSide !== undefined) {
+    legacy[legacy.bun === "Tomato wrap" ? "tomatoVegSide" : "vegSide"] = vegetablesOnSide;
+  }
+  return publicResult(analyzeRecipe({ recipe: legacy, preset }), "1");
 }
 
 /** @param {{ recipe?: object, preset?: string }} request */

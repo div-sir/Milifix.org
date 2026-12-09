@@ -1,4 +1,8 @@
-import { analyzeRecipe, catalog, recipeRequest } from "../../src/lib/burger-integration.js";
+import {
+  analyzeLegacyRecipe,
+  catalog,
+  legacyCompatibleRecipeRequest,
+} from "../../src/lib/burger-integration.js";
 import {
   getCatalog,
   headCatalog,
@@ -8,7 +12,7 @@ import {
 } from "../../src/lib/burger-rest.js";
 
 export const GET = getCatalog(catalog);
-export const POST = postRecipe(recipeRequest, analyzeRecipe);
+export const POST = postRecipe(legacyCompatibleRecipeRequest, analyzeLegacyRecipe);
 export const HEAD = headCatalog;
 export const PUT = methodNotAllowed;
 export const PATCH = methodNotAllowed;

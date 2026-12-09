@@ -1,11 +1,6 @@
 /* global DOMMatrixReadOnly, URL, URLSearchParams, cancelAnimationFrame, clearTimeout, crypto, document, getComputedStyle, history, localStorage, location, matchMedia, navigator, performance, requestAnimationFrame, sessionStorage, setTimeout, window */
-import {
-  formatMessage,
-  labels,
-  localizedPhrase,
-  translate,
-} from "/burger-builder/locales/index.js";
-import * as rules from "/burger-builder/recipe.js?v=6";
+import { formatMessage, labels, localizedPhrase, translate } from "/burger-builder/i18n/index.js";
+import * as rules from "/burger-builder/recipe.js?v=7";
 import { createOrderStore } from "/burger-builder/order-store.js?v=5";
 
 const {
@@ -67,6 +62,9 @@ const estimateCalories = (state = draft) => rules.estimateCalories(state);
 const servedOnSide = (value, state = draft) => rules.servedOnSide(value, state);
 const ratioText = (language, state = draft) => rules.ratioText(language, state);
 const $ = (id) => document.getElementById(id);
+const mobileDock = matchMedia(
+  "(max-width: 760px), (orientation: landscape) and (max-height: 520px) and (max-width: 1000px)",
+);
 function loadCartItem(item, index) {
   const id = "migrated-" + index;
   if (typeof item === "string" && item.trim()) return { id, legacy: item.slice(0, 2000) };
@@ -113,6 +111,7 @@ function save() {
   } catch {}
 }
 const paths = {
+  receipt: '<path d="M5 4h14v16l-3-2-4 2-4-2-3 2zM9 8h6m-6 4h6"/>',
   burger:
     '<path d="M4 15h16a4 4 0 0 1 -4 4h-8a4 4 0 0 1 -4 -4"/><path d="M12 4c3.783 0 6.953 2.133 7.786 5h-15.572c.833 -2.867 4.003 -5 7.786 -5"/><path d="M5 12h14"/>',
   meat: '<path d="M13.62 8.382l1.966 -1.967a2 2 0 1 1 3.414 -1.415a2 2 0 1 1 -1.413 3.414l-1.82 1.821"/><path d="M5.904 18.596c2.733 2.734 5.9 4 7.07 2.829c1.172 -1.172 -.094 -4.338 -2.828 -7.071c-2.733 -2.734 -5.9 -4 -7.07 -2.829c-1.172 1.172 .094 4.338 2.828 7.071"/><path d="M7.5 16l1 1"/><path d="M12.975 21.425c3.905 -3.906 4.855 -9.288 2.121 -12.021c-2.733 -2.734 -8.115 -1.784 -12.02 2.121"/>',
@@ -219,6 +218,7 @@ function applyLanguage() {
   localized.forEach((fn) => fn());
   $("language").options[0].textContent = message("system");
   $("language").setAttribute("aria-label", message("language"));
+  $("themeToggle").setAttribute("aria-label", message("darkMode"));
   if (typeof draft !== "undefined") render();
 }
 
@@ -366,6 +366,7 @@ function foodTile(strip, labels, art, selected, choose) {
   };
   sideRenders.push(() => button.setAttribute("aria-pressed", String(selected())));
   strip.append(button);
+  return button;
 }
 function fryGraphic(index) {
   const shades = ["#ffe9a0", "#ffdc7d", "#ffc557", "#efa13b", "#cc752d", "#9f4928"];
@@ -399,6 +400,7 @@ function setupFries(parent) {
     rules.setFryToppings(draft, selected);
   }
   const type = foodStrip(parent, labels("fries"));
+  type.parentElement.classList.add("section-label");
   foodTile(
     type,
     labels("noFries"),
@@ -467,6 +469,7 @@ const drinkSizes = {
 const lastShake = new WeakMap();
 function setupDrinks(parent) {
   const types = foodStrip(parent, labels("drink"));
+  types.parentElement.classList.add("section-label");
   function isShake() {
     return Object.hasOwn(shakeRecipes, draft.drink);
   }
@@ -488,12 +491,16 @@ function setupDrinks(parent) {
     );
   }
   const flavors = foodStrip(parent, labels("shakeFlavors"), isShake);
+  const flavorNote = el("p");
+  flavorNote.className = "field-note";
+  bindText(flavorNote, () => message("combineShakeFlavors"));
+  flavors.before(flavorNote);
   for (const [flavor, title, color] of [
     ["Vanilla", labels("vanillaFlavor"), "#f4d893"],
     ["Chocolate", labels("chocolateFlavor"), "#a96c4b"],
     ["Strawberry", labels("strawberryFlavor"), "#f58a9a"],
   ]) {
-    foodTile(
+    const button = foodTile(
       flavors,
       title,
       shakeGraphic(color),
@@ -508,9 +515,13 @@ function setupDrinks(parent) {
             shakeRecipes[name].every((item) => active.has(item)),
         );
         if (match) lastShake.set(draft, match);
-        draft.drink = match || "No drink";
+        if (match) draft.drink = match;
       },
     );
+    button.classList.add("shake-tile");
+    const mark = icon("check");
+    mark.className = "flavor-check";
+    button.prepend(mark);
   }
   const summary = el("p");
   summary.className = "muted";
@@ -565,6 +576,7 @@ function segmentControl(parent, key, title, items, art) {
   }
   let drag = null;
   track.addEventListener("pointerdown", (event) => {
+    if (key === "frycook" && mobileDock.matches) return;
     if (event.button === 0) drag = { id: event.pointerId, x: event.clientX, moved: false };
   });
   function stopAt(event) {
@@ -678,9 +690,12 @@ function setupVegSides(parent) {
   );
   parent.append(wrap);
 }
-function step(parent, k, title, max, min = 0) {
-  const label = el("label");
-  bindText(label, () => field(title));
+function step(parent, k, title, max, min = 0, showLabel = true) {
+  if (showLabel) {
+    const label = el("label");
+    bindText(label, () => field(title));
+    parent.append(label);
+  }
   const d = el("div");
   d.className = "step";
   const a = el("button", "−"),
@@ -689,6 +704,7 @@ function step(parent, k, title, max, min = 0) {
   o.id = k;
   localized.push(() => {
     const item = field(title);
+    o.setAttribute("aria-label", item);
     a.setAttribute("aria-label", phrase("decreaseQuantity", { item }));
     b.setAttribute("aria-label", phrase("increaseQuantity", { item }));
   });
@@ -705,15 +721,15 @@ function step(parent, k, title, max, min = 0) {
   b.dataset.countKey = k;
   b.dataset.countMax = String(max);
   d.append(a, o, b);
-  parent.append(label, d);
+  parent.append(d);
 }
 let m = section("left", labels("bunToast"));
 select(m, "bun", labels("bunOrWrap"));
 select(m, "toast", labels("toast"));
 m = section("left", labels("beefPatties"));
-step(m, "meat", labels("patties"), 4);
+step(m, "meat", labels("patties"), 4, 0, false);
 m = section("left", labels("cheese"));
-step(m, "cheese", labels("cheese2"), 4);
+step(m, "cheese", labels("cheese2"), 4, 0, false);
 let l = el("label"),
   c = el("input");
 c.type = "checkbox";
@@ -911,12 +927,15 @@ function setupPreviewControls() {
     const distance = event.clientX - drag.x;
     const rise = drag.y - event.clientY;
     if (!ignoreClick && Math.hypot(distance, rise) <= 8) return;
+    if (event.pointerType === "touch" && !ignoreClick && Math.abs(rise) >= Math.abs(distance))
+      return;
     ignoreClick = true;
     drag.x = event.clientX;
     drag.y = event.clientY;
     rotate(
       (pending?.degrees ?? previewAngle) + (distance * 180) / drag.width,
-      (pending?.pitch ?? previewPitch) + (rise * 2 * maxPreviewPitch) / drag.height,
+      (pending?.pitch ?? previewPitch) +
+        (event.pointerType === "touch" ? 0 : (rise * 2 * maxPreviewPitch) / drag.height),
     );
   });
   function endDrag(event) {
@@ -1604,6 +1623,7 @@ function render() {
   renderOrder();
 }
 function changed() {
+  $("resumeOrder").hidden = true;
   lastAdd.clear();
   render();
 }
@@ -1621,6 +1641,7 @@ function updateUndoButtons() {
   const active = activeUndo();
   $("undoClear").hidden = active?.kind !== "clear";
   $("undoRemove").hidden = active?.kind !== "remove";
+  $("quickUndo").hidden = !active;
 }
 function applyCart(snapshot) {
   if (snapshot.revision <= revision) return;
@@ -1744,7 +1765,7 @@ function cartQuantity(entry) {
     (Number(entry.legacy.match(/^\s*(\d+)\s*[×x]\s*/i)?.[1]) || 1)
   );
 }
-function orderSummary(english = false) {
+function orderCounts() {
   const totals = { burger: 0, fries: 0, drink: 0 };
   for (const entry of cart.filter(canPrint)) {
     const recipe = entryRecipe(entry);
@@ -1765,8 +1786,11 @@ function orderSummary(english = false) {
       if (recipe.drink !== "No drink") totals.drink += recipe.drinkQty;
     }
   }
+  return totals;
+}
+function orderSummary(english = false, counts = orderCounts()) {
   const language = english ? "en" : lang;
-  const { burger, fries, drink } = totals;
+  const { burger, fries, drink } = counts;
   return [
     burger && phrase(burger === 1 ? "burgerTotal" : "burgersTotal", { count: burger }, language),
     fries && phrase(fries === 1 ? "friesTotal" : "friesOrdersTotal", { count: fries }, language),
@@ -1821,17 +1845,7 @@ const undoRecord = (kind, entries, index = 0) => ({
   index,
   expires: Date.now() + 30000,
 });
-async function removeItem(entry, title, index) {
-  const description = entryRecipe(entry) ? cartQuantity(entry) + " × " + title : title;
-  if (
-    !(await askStartup(
-      message("removeThisItem"),
-      [description, entry.owner, message("youCanUndoFor30Seconds")].filter(Boolean).join(" · "),
-      message("keepItem"),
-      message("removeItem"),
-    ))
-  )
-    return;
+async function removeItem(entry, index) {
   const result = await changeCart((snapshot) => {
     const position = snapshot.entries.findIndex((item) => item.id === entry.id);
     const item = snapshot.entries[position];
@@ -1873,6 +1887,9 @@ async function editLine(entry) {
     entry.side ? { ...beforeEdit, ...sideFields(entry.side, entryRecipe(entry)) } : entry.recipe,
   );
   clearRecipeParam();
+  cartScroll = null;
+  $("cartDialog").close();
+  restoreCartPanel();
   render();
   setStatus();
   if (entry.side) {
@@ -1965,7 +1982,7 @@ function renderCart() {
       details.textContent = rest.join("\n");
     }
     const remove = cartLineButton(message("remove"), index, "remove", () =>
-      removeItem(entry, title.textContent, index),
+      removeItem(entry, index),
     );
     const number = index + 1;
     remove.setAttribute("aria-label", phrase("removeItemNumber", { count: number }));
@@ -2047,9 +2064,29 @@ function renderOrder() {
   const editing = Boolean(editingEntry);
   const editingSide = editingEntry?.side;
   const empty = !rules.hasBurgerIngredients(draft);
-  const summary = orderSummary();
+  const counts = orderCounts();
+  const summary = orderSummary(false, counts);
+  const editTitle = editing
+    ? phrase("editingItemName", {
+        name: editingSide
+          ? sideDescription(entryRecipe(editingEntry), true)
+          : previewName(entryRecipe(editingEntry)),
+      })
+    : "";
   $("previewEditStatus").hidden = !editing || Boolean(editingSide);
-  $("previewEditStatus").textContent = message("editingSavedItem");
+  $("previewEditStatus").textContent = editTitle;
+  $("quickEdit").hidden = !editing;
+  $("quickEditTitle").textContent = editTitle;
+  $("quickOrder").replaceChildren(
+    icon("receipt"),
+    document.createTextNode(
+      " " +
+        phrase("orderWithCount", {
+          count: counts.burger + counts.fries + counts.drink,
+        }),
+    ),
+  );
+  renderPendingSides();
   $("qtySlot").hidden = empty || Boolean(editingSide);
   $("orderCount").textContent = summary || message("0Items");
   const label = empty
@@ -2058,8 +2095,16 @@ function renderOrder() {
       ? message("saveChanges")
       : message("addBurger");
   for (const id of ["quickAdd", "previewAdd"]) {
-    $(id).disabled = empty || !orderReady || Boolean(editingSide);
-    $(id).replaceChildren(icon(editing ? "check" : "plus"), document.createTextNode(" " + label));
+    const sideSave = id === "quickAdd" && editingSide;
+    $(id).disabled =
+      !orderReady ||
+      (sideSave
+        ? draft[editingSide] === sideOptions[editingSide].none
+        : empty || Boolean(editingSide));
+    $(id).replaceChildren(
+      icon(editing ? "check" : "plus"),
+      document.createTextNode(" " + (sideSave ? message("saveChanges") : label)),
+    );
   }
   for (const [kind, config] of Object.entries(sideOptions)) {
     const active = editingSide === kind;
@@ -2078,14 +2123,18 @@ function renderOrder() {
   $("namePrivacy").hidden = !cart.length;
   $("clear").hidden = !cart.length;
   updateUndoButtons();
-  for (const id of ["reviewOrder", "copyAll", "ticketDetails"]) $(id).hidden = !cart.some(canPrint);
+  $("reviewOrder").hidden = !cart.some(canPrint) && !pendingSideKinds().length;
+  for (const id of ["copyAll", "ticketDetails"]) $(id).hidden = !cart.some(canPrint);
   $("ticket").value = staffOrderText();
   renderCart();
 }
 let statusMessage = [];
+let statusTimer;
 function setStatus(...labels) {
+  clearTimeout(statusTimer);
   statusMessage = labels;
   renderActionStatus();
+  if (statusMessage.length) statusTimer = setTimeout(setStatus, 5500);
 }
 function renderActionStatus() {
   const message = statusMessage.length ? tr(...statusMessage) : "";
@@ -2117,22 +2166,27 @@ function clearRecipeParam() {
   }
   if (current.href !== location.href) history.replaceState(history.state, "", current);
 }
-function askStartup(title, message, keep, change) {
+function askDecision(title, message, keep, change, destructive = false) {
   const dialog = $("startupDialog");
-  if (dialog.open) return Promise.resolve(false);
+  if (dialog.open) return Promise.resolve("cancel");
   $("startupTitle").textContent = title;
   $("startupMessage").textContent = message;
   $("startupBack").textContent = keep;
   $("startupAction").textContent = change ?? "";
   $("startupAction").hidden = !change;
-  dialog.returnValue = "keep";
+  $("startupBack").classList.toggle("primary", destructive || !change);
+  $("startupAction").classList.toggle("primary", !destructive);
+  dialog.returnValue = "cancel";
   const answer = new Promise((resolve) => {
-    dialog.addEventListener("close", () => resolve(dialog.returnValue === "change"), {
+    dialog.addEventListener("close", () => resolve(dialog.returnValue), {
       once: true,
     });
   });
   dialog.showModal();
   return answer;
+}
+async function askStartup(...options) {
+  return (await askDecision(...options)) === "change";
 }
 async function initializeOrder() {
   const fragment = new URLSearchParams(location.hash.slice(1));
@@ -2171,8 +2225,7 @@ async function initializeOrder() {
   const customDraft = Boolean(editingEntry) || JSON.stringify(draft) !== JSON.stringify(defaults);
   let resumed = Boolean(history.state?.burgerDraft);
   try {
-    if (performance.getEntriesByType("navigation")[0]?.type === "reload")
-      resumed ||= sessionStorage.getItem("milifix-burger-session") === "active";
+    resumed ||= sessionStorage.getItem("milifix-burger-session") === "active";
   } catch {}
   if (imported) {
     if (
@@ -2189,18 +2242,7 @@ async function initializeOrder() {
       draft = imported;
     }
   } else if (raw === null && !resumed && (cart.length || customDraft)) {
-    if (
-      await askStartup(
-        message("continueYourPreviousOrder"),
-        message("startingFreshClearsTheSavedOrderAnd"),
-        message("continueLastOrder"),
-        message("startFresh"),
-      )
-    ) {
-      finishEdit();
-      draft = fresh();
-      await clearCart();
-    }
+    $("resumeOrder").hidden = false;
   }
   clearRecipeParam();
   try {
@@ -2223,7 +2265,12 @@ previewOrderActions.className = "preview-order-actions";
 previewAdd.id = "previewAdd";
 previewAdd.type = "button";
 previewAdd.className = "primary";
-previewOrderActions.append(previewAdd);
+const previewSides = el("button");
+previewSides.id = "previewSides";
+previewSides.type = "button";
+previewSides.className = "pending-sides";
+previewSides.hidden = true;
+previewOrderActions.append(previewAdd, previewSides);
 $("previewActions").after(previewOrderActions);
 for (const [button, id] of [
   [resetCustom, "resetCustom"],
@@ -2253,6 +2300,104 @@ resetCustom.onclick = () => {
 };
 let committing = false;
 const lastAdd = new Map();
+function appendSelection(snapshot, kind, recipe) {
+  if (!kind && orderedBurgerQuantity(snapshot.entries, recipe) + recipe.qty > maxItemQuantity)
+    return "quantity";
+  const field = quantityField(kind);
+  const match = snapshot.entries.find((entry) => {
+    const selected = entryRecipe(entry);
+    if (
+      !selected ||
+      entry.owner ||
+      kind !== entry.side ||
+      selected[field] + recipe[field] > maxItemQuantity
+    )
+      return false;
+    return kind
+      ? sideDescription(selected) === sideDescription(recipe)
+      : !sides(recipe).length &&
+          !sides(selected).length &&
+          burgerLine(selected) === burgerLine(recipe);
+  });
+  if (match)
+    writeEntryRecipe(match, {
+      ...entryRecipe(match),
+      [field]: cartQuantity(match) + recipe[field],
+    });
+  else if (snapshot.entries.length < 30) {
+    const id = newId();
+    const entry = kind ? { id, side: kind } : { id };
+    writeEntryRecipe(entry, recipe);
+    snapshot.entries.push(entry);
+  } else return "full";
+  if (snapshot.undo?.kind === "clear") snapshot.undo = null;
+  snapshot.cleared = [];
+  return "added";
+}
+function pendingSideKinds() {
+  if (editingEntry) return [];
+  return Object.keys(sideOptions).filter((kind) => draft[kind] !== sideOptions[kind].none);
+}
+function renderPendingSides() {
+  const pending = pendingSideKinds();
+  for (const id of ["quickSides", "previewSides", "orderSides"]) {
+    const button = $(id);
+    button.hidden = !pending.length || !orderReady;
+    if (!pending.length) continue;
+    button.textContent = message(
+      pending.length === 2
+        ? "addSelectedFriesAndDrink"
+        : pending[0] === "fries"
+          ? "addSelectedFries"
+          : "addSelectedDrink",
+    );
+  }
+}
+
+async function addPendingSides() {
+  if (!orderReady || committing) return false;
+  const selected = pendingSideKinds().map((kind) => [kind, selectedRecipe(kind)]);
+  if (!selected.length) return true;
+  committing = true;
+  $("resumeOrder").hidden = true;
+  try {
+    const result = await changeCart((snapshot) => {
+      const staged = { ...snapshot, entries: snapshot.entries.map((entry) => ({ ...entry })) };
+      for (const [kind, recipe] of selected) {
+        if (appendSelection(staged, kind, recipe) !== "added") return false;
+      }
+      Object.assign(snapshot, staged);
+      return true;
+    });
+    if (!result) {
+      if (result === false) setStatus(...labels("maximum30"));
+      return false;
+    }
+    for (const [kind, recipe] of selected) {
+      if (JSON.stringify(selectedRecipe(kind)) !== JSON.stringify(recipe)) continue;
+      Object.assign(draft, sideFields(kind, fresh()));
+      if (kind === "drink") lastShake.delete(draft);
+    }
+    render();
+    setStatus(...labels("addedToOrder"));
+    return true;
+  } finally {
+    committing = false;
+  }
+}
+
+async function readyToShowOrder() {
+  if (!pendingSideKinds().length) return true;
+  const decision = await askDecision(
+    message("selectedSidesNotInOrder"),
+    message("addSidesBeforeTicket"),
+    message("showOrderAsIs"),
+    message("addSelectedSides"),
+  );
+  if (decision === "change") return addPendingSides();
+  return decision === "keep";
+}
+
 async function commitSelection(kind) {
   if (!orderReady || committing || (editingEntry && editingEntry.side !== kind)) return;
   if (kind ? draft[kind] === sideOptions[kind].none : !rules.hasBurgerIngredients(draft)) return;
@@ -2261,6 +2406,7 @@ async function commitSelection(kind) {
   const now = performance.now();
   if (!target && lastAdd.has(kind) && now - lastAdd.get(kind) < 450) return;
   if (!target) lastAdd.set(kind, now);
+  $("resumeOrder").hidden = true;
   committing = true;
   try {
     const result = await changeCart((snapshot) => {
@@ -2279,38 +2425,7 @@ async function commitSelection(kind) {
         writeEntryRecipe(item, recipe);
         return "saved";
       }
-      if (!kind && orderedBurgerQuantity(snapshot.entries, recipe) + recipe.qty > maxItemQuantity)
-        return "quantity";
-      const field = quantityField(kind);
-      const match = snapshot.entries.find((entry) => {
-        const selected = entryRecipe(entry);
-        if (
-          !selected ||
-          entry.owner ||
-          kind !== entry.side ||
-          selected[field] + recipe[field] > maxItemQuantity
-        )
-          return false;
-        return kind
-          ? sideDescription(selected) === sideDescription(recipe)
-          : !sides(recipe).length &&
-              !sides(selected).length &&
-              burgerLine(selected) === burgerLine(recipe);
-      });
-      if (match)
-        writeEntryRecipe(match, {
-          ...entryRecipe(match),
-          [field]: cartQuantity(match) + recipe[field],
-        });
-      else if (snapshot.entries.length < 30) {
-        const id = newId();
-        const entry = kind ? { id, side: kind } : { id };
-        writeEntryRecipe(entry, recipe);
-        snapshot.entries.push(entry);
-      } else return "full";
-      if (snapshot.undo?.kind === "clear") snapshot.undo = null;
-      snapshot.cleared = [];
-      return "added";
+      return appendSelection(snapshot, kind, recipe);
     });
     if (result === "saved") {
       finishEdit();
@@ -2328,9 +2443,7 @@ async function commitSelection(kind) {
           render();
         }
       }
-      if (!kind && (draft.fries !== "No fries" || draft.drink !== "No drink")) {
-        setStatus(...labels("burgerAddedUseTheFriesOrDrink"));
-      } else setStatus(...labels("addedToOrder"));
+      setStatus(...labels("addedToOrder"));
     } else if (result === "quantity") {
       showQuantityLimit();
     } else if (result === "full") {
@@ -2342,14 +2455,20 @@ async function commitSelection(kind) {
     committing = false;
   }
 }
-$("quickAdd").onclick = previewAdd.onclick = () => commitSelection();
+previewAdd.onclick = () => commitSelection();
+$("quickAdd").onclick = () => commitSelection(editingEntry?.side);
+for (const id of ["quickSides", "previewSides", "orderSides"]) $(id).onclick = addPendingSides;
+$("quickCancel").onclick = cancelEditing;
 function cancelEditing() {
   finishEdit();
   render();
   setStatus(...labels("editingCanceled"));
 }
 cancelEditPreview.onclick = cancelEditing;
-$("copyAll").onclick = $("copyReview").onclick = () => copy(staffOrderText());
+$("copyAll").onclick = async () => {
+  if (await readyToShowOrder()) await copy(staffOrderText());
+};
+$("copyReview").onclick = () => copy(staffOrderText());
 async function clearCart() {
   return changeCart((snapshot) => {
     if (!snapshot.entries.length) return false;
@@ -2359,6 +2478,25 @@ async function clearCart() {
     return true;
   });
 }
+$("resumeKeep").onclick = () => {
+  $("resumeOrder").hidden = true;
+};
+$("resumeFresh").onclick = async () => {
+  if (
+    !(await askStartup(
+      message("startFresh"),
+      message("startingFreshClearsTheSavedOrderAnd"),
+      message("continueLastOrder"),
+      message("startFresh"),
+      true,
+    ))
+  )
+    return;
+  if (cart.length && !(await clearCart())) return;
+  finishEdit();
+  $("resumeOrder").hidden = true;
+  resetSelections();
+};
 $("clear").onclick = async () => {
   if (
     !(await askStartup(
@@ -2366,6 +2504,7 @@ $("clear").onclick = async () => {
       message("youCanUndoFor30SecondsOr"),
       message("keepOrder"),
       message("clearOrder"),
+      true,
     ))
   )
     return;
@@ -2376,7 +2515,7 @@ $("clear").onclick = async () => {
     $("undoClear").focus();
   }
 };
-async function undoLastAction(kind) {
+async function undoLastAction(kind, focusTarget = $("clear")) {
   const expected = activeUndo();
   if (expected?.kind !== kind) return;
   const result = await changeCart((snapshot) => {
@@ -2402,11 +2541,14 @@ async function undoLastAction(kind) {
   if (result === "quantity") showQuantityLimit();
   if (result === true) {
     setStatus(...labels("orderRestored"));
-    $("clear").focus();
+    focusTarget.focus({ preventScroll: true });
   }
 }
 $("undoClear").onclick = () => undoLastAction("clear");
 $("undoRemove").onclick = () => undoLastAction("remove");
+$("quickUndo").onclick = () => {
+  if (activeUndo()) return undoLastAction(activeUndo().kind, $("quickOrder"));
+};
 resetAll.onclick = () => {
   resetSelections();
   setStatus(...labels("selectionsReset"));
@@ -2458,21 +2600,59 @@ localized.push(() => {
   $("burger").setAttribute("aria-label", message("burgerIngredients"));
   $("expand").setAttribute("aria-label", message("previewThisBurger"));
 });
-bindWithIcon($("showOrder"), "maximize", () => message("dragToRotateTapToPreviewThis"));
+bindWithIcon($("showOrder"), "maximize", () =>
+  message(
+    matchMedia("(pointer: coarse)").matches ? "swipeBurgerPreview" : "dragToRotateTapToPreviewThis",
+  ),
+);
 bindText($("namePrivacy"), () => message("namesStayOnThisDeviceAndAre"));
 const quickPreview = $("quickPreview");
 quickPreview.onclick = () => {
-  $("expand").scrollIntoView({ block: "start", behavior: "instant" });
-  $("expand").focus({ preventScroll: true });
+  if (rules.hasBurgerIngredients(draft)) showOrder();
 };
 if ("IntersectionObserver" in window) {
-  new window.IntersectionObserver(
-    ([entry]) => {
-      quickPreview.hidden = entry.isIntersecting;
-    },
-    { threshold: 0 },
-  ).observe($("name"));
+  new window.IntersectionObserver(([entry]) => {
+    quickPreview.hidden = entry.isIntersecting;
+  }).observe($("name"));
 }
+if ("ResizeObserver" in window) {
+  new window.ResizeObserver(([entry]) => {
+    const height = entry.target.offsetHeight;
+    document.documentElement.style.setProperty("--dock-height", height + "px");
+  }).observe($("quickActions"));
+}
+
+let cartScroll = null;
+function restoreCartPanel() {
+  if ($("orderCounter").parentElement !== $("cartDialogBody") || $("cartDialog").open) return;
+  $("orderCounterAnchor").after($("orderCounter"));
+  $("orderCounterAnchor").style.removeProperty("height");
+  if (cartScroll) {
+    window.scrollTo({ ...cartScroll, behavior: "instant" });
+    cartScroll = null;
+  }
+}
+$("quickOrder").onclick = () => {
+  cartScroll = { left: window.scrollX, top: window.scrollY };
+  const counter = $("orderCounter");
+  const style = getComputedStyle(counter);
+  const height =
+    counter.offsetHeight + parseFloat(style.marginTop) + parseFloat(style.marginBottom);
+  $("orderCounterAnchor").style.height = height + "px";
+  $("cartDialogBody").append(counter);
+  $("cartDialog").showModal();
+};
+$("closeCart").onclick = () => $("cartDialog").close();
+$("cartDialog").addEventListener("close", restoreCartPanel);
+mobileDock.addEventListener("change", (event) => {
+  if (!event.matches) $("cartDialog").close();
+});
+bindText($("closeCart"), () => message("closeCart"));
+bindText($("quickUndo"), () => message("undoLastChange"));
+bindText($("quickCancel"), () => message("cancelEdit"));
+bindText($("resumeTitle"), () => message("savedOrderReady"));
+bindText($("resumeKeep"), () => message("continueLastOrder"));
+bindText($("resumeFresh"), () => message("startFresh"));
 
 bindWithIcon($("ticketTitle"), "burger", () => message("yourOrder"));
 bindText($("ticketLabel"), () => message("englishTextForStaff"));
@@ -2499,7 +2679,22 @@ function renderStaffOrder() {
   const summary = orderSummary(true);
   $("bigTotals").textContent = summary ? "Total: " + summary : "";
   $("bigTotals").hidden = !summary;
-  $("bigQueue").textContent = orderText();
+  $("bigQueue").replaceChildren(
+    ...orderText()
+      .split("\n\n")
+      .filter(Boolean)
+      .map((group) => {
+        const line = el("div");
+        line.className = "staff-line";
+        group.split("\n").forEach((text) => {
+          const note = text.trimStart().startsWith("•");
+          const item = el(note ? "span" : "strong", text.trim());
+          item.className = note ? "staff-line-note" : "staff-line-title";
+          line.append(item);
+        });
+        return line;
+      }),
+  );
 }
 function showOrder(review = false) {
   const dialog = $("orderDialog"),
@@ -2534,8 +2729,8 @@ function showOrder(review = false) {
   if (dialog.requestFullscreen) dialog.requestFullscreen().catch(() => {});
 }
 $("expand").onclick = () => showOrder();
-$("reviewOrder").onclick = () => {
-  if (cart.some(canPrint)) showOrder(true);
+$("reviewOrder").onclick = async () => {
+  if ((await readyToShowOrder()) && cart.some(canPrint)) showOrder(true);
 };
 $("closeOrder").onclick = () => $("orderDialog").close();
 $("orderDialog").addEventListener("close", () => {

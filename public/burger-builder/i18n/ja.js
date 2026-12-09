@@ -1,5 +1,21 @@
 export default {
   messages: {
+    darkMode: "ダークモード",
+    closeCart: "注文を閉じる",
+    undoLastChange: "元に戻す",
+    savedOrderReady: "前回の注文を読み込みました。続けて編集できます。",
+    editingItemName: "{name} を編集中",
+    orderWithCount: "注文（{count}）",
+    addSelectedFriesAndDrink: "選択したポテトとドリンクを追加",
+    addSelectedFries: "選択したポテトを追加",
+    addSelectedDrink: "選択したドリンクを追加",
+    selectedSidesNotInOrder: "選択したサイドがまだ注文に入っていません",
+    addSidesBeforeTicket: "注文を表示・コピーする前に、選択したポテトやドリンクを追加できます。",
+    showOrderAsIs: "追加済みの注文だけを使う",
+    addSelectedSides: "選択したサイドを追加",
+    combineShakeFlavors: "1種類以上の味を選んでミックスできます。",
+    swipeBurgerPreview: "左右にスワイプで回転・タップでプレビュー",
+
     onePattyRatio: "パティ {patties} 枚 ／ アメリカンチーズ {cheese} 枚",
     multiplePattyRatio: "パティ {patties} 枚 ／ アメリカンチーズ {cheese} 枚",
     addFries: "ポテトを追加",

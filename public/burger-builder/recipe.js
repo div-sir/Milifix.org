@@ -1,5 +1,5 @@
 // Shared by the browser, the HTTP API, and the MCP integration.
-import { formatMessage } from "./locales/index.js";
+import { formatMessage } from "./i18n/index.js";
 
 const sauceLevels = ["None", "Light", "Regular", "Extra"];
 export const sauceNames = { spread: "Spread", ketchup: "Ketchup", mustard: "Mustard" };

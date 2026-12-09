@@ -1,5 +1,21 @@
 export default {
   messages: {
+    darkMode: "Dark mode",
+    closeCart: "Close order",
+    undoLastChange: "Undo",
+    savedOrderReady: "Your previous order is ready to continue.",
+    editingItemName: "Editing {name}",
+    orderWithCount: "Order ({count})",
+    addSelectedFriesAndDrink: "Add selected fries and drink",
+    addSelectedFries: "Add selected fries",
+    addSelectedDrink: "Add selected drink",
+    selectedSidesNotInOrder: "Selected sides are still pending",
+    addSidesBeforeTicket: "Add your selected fries or drink before showing or copying the order.",
+    showOrderAsIs: "Use saved order only",
+    addSelectedSides: "Add selected sides",
+    combineShakeFlavors: "Choose one or more flavors to blend.",
+    swipeBurgerPreview: "Swipe sideways to rotate · Tap to preview",
+
     onePattyRatio: "{patties} patty / {cheese} cheese",
     multiplePattyRatio: "{patties} patties / {cheese} cheese",
     addFries: "Add fries",

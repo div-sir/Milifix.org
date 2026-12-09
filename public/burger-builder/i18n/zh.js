@@ -1,5 +1,21 @@
 export default {
   messages: {
+    darkMode: "深色模式",
+    closeCart: "關閉點餐單",
+    undoLastChange: "復原",
+    savedOrderReady: "已載入上次的點餐，可以繼續編輯。",
+    editingItemName: "正在編輯 {name}",
+    orderWithCount: "點餐單（{count}）",
+    addSelectedFriesAndDrink: "加入已選薯條和飲料",
+    addSelectedFries: "加入已選薯條",
+    addSelectedDrink: "加入已選飲料",
+    selectedSidesNotInOrder: "已選配餐尚未加入點餐單",
+    addSidesBeforeTicket: "可先把已選薯條或飲料加入，再出示或複製點餐單。",
+    showOrderAsIs: "只用已加入的品項",
+    addSelectedSides: "加入已選配餐",
+    combineShakeFlavors: "可選一種或多種口味混搭。",
+    swipeBurgerPreview: "左右滑動可旋轉 · 點一下預覽",
+
     onePattyRatio: "{patties} 片牛肉 ／ {cheese} 片美式起司",
     multiplePattyRatio: "{patties} 片牛肉 ／ {cheese} 片美式起司",
     addFries: "加入薯條",
