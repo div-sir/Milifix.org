@@ -122,12 +122,6 @@ const paths = {
     '<path d="M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.294 -2.333 5.588c0 3.704 3.134 6.706 7 6.706c3.866 0 7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235"/>',
   leaf: '<path d="M5 21c.5 -4.5 2.5 -8 7 -10"/><path d="M9 18c6.218 0 10.5 -3.288 11 -12v-2h-4.014c-9 0 -11.986 4 -12 9c0 1 0 3 2 5h3l.014 0"/>',
   cup: '<path d="M5 11h14v-3h-14l0 3M17.5 11l-1.5 10h-8l-1.5 -10M6 8v-1a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v1M15 5v-2"/>',
-  globe:
-    '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 7h14M5 17h14"/>',
-  theme:
-    '<circle cx="12" cy="12" r="5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l2 2M17 17l2 2M5 19l2 -2M17 7l2 -2"/>',
-  language:
-    '<path d="M9 6.371c0 4.418 -2.239 6.629 -5 6.629M4 6.371h7M5 9c0 2.144 2.252 3.908 6 4M12 20l4 -9l4 9M19.1 18h-6.2M6.694 3l.793 .582"/>',
   copy: '<path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/>',
   maximize:
     '<path d="M4 8v-2a2 2 0 0 1 2 -2h2M4 16v2a2 2 0 0 0 2 2h2M16 4h2a2 2 0 0 1 2 2v2M16 20h2a2 2 0 0 0 2 -2v-2"/>',
@@ -192,20 +186,12 @@ function systemLanguage() {
   const code = (navigator.languages?.[0] || navigator.language || "en").toLowerCase();
   return code.startsWith("zh") ? "zh" : code.startsWith("ja") ? "ja" : "en";
 }
-let languageMode = "system",
-  themeMode = "system";
+let languageMode = "system";
 try {
   languageMode = localStorage.getItem("milifix-burger-language-v2") || "system";
-  themeMode = localStorage.getItem("milifix-burger-theme") || "system";
 } catch {}
 if (!["system", "en", "zh", "ja"].includes(languageMode)) languageMode = "system";
-if (!["system", "light", "dark"].includes(themeMode)) themeMode = "system";
 let lang = languageMode === "system" ? systemLanguage() : languageMode;
-function applyTheme() {
-  if (themeMode === "system") delete document.documentElement.dataset.theme;
-  else document.documentElement.dataset.theme = themeMode;
-  $("theme").value = themeMode;
-}
 const localized = [];
 const message = (key) => translate(lang, key);
 const phrase = (key, values, language = lang) => formatMessage(language, key, values);
@@ -232,9 +218,7 @@ function applyLanguage() {
   $("language").value = languageMode;
   localized.forEach((fn) => fn());
   $("language").options[0].textContent = message("system");
-  $("theme").options[0].textContent = message("system");
-  $("theme").options[1].textContent = message("light");
-  $("theme").options[2].textContent = message("dark");
+  $("language").setAttribute("aria-label", message("language"));
   if (typeof draft !== "undefined") render();
 }
 
@@ -881,7 +865,7 @@ function setupPreviewControls() {
     ignoreClick = false,
     frame = 0,
     pending = null;
-  const canRotate = () => $("settingsPanel").hidden && !$("orderDialog").open;
+  const canRotate = () => !$("orderDialog").open;
   function rotate(degrees, pitch) {
     pending = {
       degrees: clamp(degrees, -90, 90),
@@ -2427,19 +2411,7 @@ resetAll.onclick = () => {
   resetSelections();
   setStatus(...labels("selectionsReset"));
 };
-paths.settings =
-  '<circle cx="12" cy="12" r="3"/><path d="m9.4 3 -.6 2.2 -2 .9 -2 -.9 -1.9 3.3 1.6 1.6 -.1 2.3 -1.6 1.5 1.9 3.4 2.2 -.6 1.9 1.1 .6 2.2h3.9l.6 -2.2 1.9 -1.1 2.2 .6 1.9 -3.4 -1.6 -1.5 -.1 -2.3 1.6 -1.6 -1.9 -3.3 -2 .9 -2 -.9 -.6 -2.2z"/>';
-$("settingsToggle").append(icon("settings"));
-bindText($("settingsTitle"), () => message("settings"));
-bindText($("languageTitle"), () => message("language"));
-bindText($("themeTitle"), () => message("appearance"));
-const caloriesSetting = el("label"),
-  caloriesCheckbox = el("input"),
-  caloriesLabel = el("span");
-caloriesSetting.className = "choice";
-caloriesSetting.style.marginTop = "12px";
-caloriesCheckbox.type = "checkbox";
-caloriesCheckbox.id = "caloriesToggle";
+const caloriesCheckbox = $("caloriesToggle");
 caloriesCheckbox.checked = showCalories;
 caloriesCheckbox.onchange = () => {
   showCalories = caloriesCheckbox.checked;
@@ -2448,39 +2420,7 @@ caloriesCheckbox.onchange = () => {
   } catch {}
   renderCalories();
 };
-bindText(caloriesLabel, () => message("showEstimatedCalories"));
-caloriesSetting.append(caloriesCheckbox, " ", caloriesLabel);
-$("settingsPanel").append(caloriesSetting);
-localized.push(() => {
-  $("settingsToggle").setAttribute("aria-label", message("settings"));
-  $("language").setAttribute("aria-label", message("language"));
-  $("theme").setAttribute("aria-label", message("appearance"));
-});
-function setSettings(open, restore = false) {
-  showOption($("settingsPanel"), open);
-  $("settingsToggle").setAttribute("aria-expanded", String(open));
-  if (restore) $("settingsToggle").focus();
-}
-$("settingsToggle").onclick = () => setSettings($("settingsPanel").hidden);
-document.addEventListener("click", (e) => {
-  if (!$("settingsPanel").hidden && !$("settingsWrap").contains(e.target)) setSettings(false);
-});
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !$("settingsPanel").hidden) {
-    e.preventDefault();
-    setSettings(false, true);
-  }
-});
-$("languageControl").prepend(icon("globe"));
-$("themeControl").prepend(icon("theme"));
-applyTheme();
-$("theme").onchange = () => {
-  themeMode = $("theme").value;
-  try {
-    localStorage.setItem("milifix-burger-theme", themeMode);
-  } catch {}
-  applyTheme();
-};
+bindText($("caloriesLabel"), () => message("showEstimatedCalories"));
 $("language").onchange = () => {
   languageMode = $("language").value;
   lang = languageMode === "system" ? systemLanguage() : languageMode;
