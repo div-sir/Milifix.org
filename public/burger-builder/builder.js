@@ -384,56 +384,44 @@ function checkedFoodTile(strip, title, selected, choose) {
   button.prepend(mark);
 }
 
-function sideRecipeSummary(parent, currentName, isFeatured) {
+function sideRecipeSummary(parent, currentResult) {
   const summary = el("p");
+  const sweep = el("span");
   const mark = icon("check");
   const label = el("span");
+  sweep.className = "combination-sweep";
+  sweep.setAttribute("aria-hidden", "true");
   summary.className = "side-recipe-summary";
   summary.hidden = true;
   summary.setAttribute("role", "status");
   summary.setAttribute("aria-atomic", "true");
-  summary.append(mark, label);
+  summary.append(sweep, mark, label);
   parent.append(summary);
 
-  let previousName;
+  let previousSpecial;
   function update() {
-    const name = currentName();
-    const featured = Boolean(name) && isFeatured(name);
-    summary.hidden = !name;
-    summary.classList.toggle("named-combination", featured);
-    mark.hidden = !featured;
-    const translation = name && ingredientTranslation(name);
-    const caption =
-      name === animalFriesName
-        ? message("animalFries")
-        : lang === "en"
-          ? name
-          : (translation?.[lang === "ja" ? 1 : 0] ?? name);
+    const result = currentResult();
+    const special = result?.special;
+    summary.hidden = !result;
+    summary.classList.toggle("named-combination", Boolean(special));
+    mark.hidden = !special;
+    const caption = result?.caption ?? "";
     if (label.textContent !== caption) label.textContent = caption;
+    if (special === previousSpecial) return;
 
-    if (name === previousName) return;
-    previousName = name;
-    interfaceAnimations.get(summary)?.cancel();
-    if (featured) {
+    previousSpecial = special;
+    interfaceAnimations.get(sweep)?.cancel();
+    if (special) {
       animateInterface(
-        summary,
+        sweep,
         [
-          {
-            opacity: 0.45,
-            transform: "translateY(5px) scale(.97)",
-            boxShadow: "0 0 0 0 transparent",
-          },
-          {
-            opacity: 1,
-            transform: "scale(1.035)",
-            boxShadow: "0 0 0 5px color-mix(in srgb, var(--accent) 25%, transparent)",
-            offset: 0.46,
-          },
-          { opacity: 1, transform: "none", boxShadow: "0 0 0 9px transparent" },
+          { opacity: 0, transform: "translateX(-105%) skewX(-15deg)" },
+          { opacity: 0.43, offset: 0.32 },
+          { opacity: 0, transform: "translateX(105%) skewX(-15deg)" },
         ],
-        440,
+        620,
       );
-    } else if (name) revealOption(summary);
+    }
   }
   localized.push(update);
   sideRenders.push(update);
@@ -507,14 +495,13 @@ function setupFries(parent) {
   checkedFoodTile(toppings, labels("animalFriesTile"), isAnimal, () => {
     setToppings(isAnimal() ? [] : [...fryToppingNames]);
   });
-  sideRecipeSummary(
-    parent,
-    () => {
-      const name = friesName(draft.frytoppings);
-      return hasFries() && name !== "Regular fries" && name !== "Custom fries" ? name : "";
-    },
-    () => true,
-  );
+  sideRecipeSummary(parent, () => {
+    if (!hasFries()) return;
+    if (isAnimal()) return { special: animalFriesName, caption: message("animalFries") };
+    if (draft.frytoppings.length === 2) {
+      return { caption: sideDescription({ ...draft, frycook: "Regular", fryextra: [] }, true) };
+    }
+  });
   const cooking = segmentControl(
     parent,
     "frycook",
@@ -589,11 +576,13 @@ function setupDrinks(parent) {
       },
     );
   }
-  sideRecipeSummary(
-    parent,
-    () => (isShake() ? draft.drink : ""),
-    (name) => shakeRecipes[name].length > 1,
-  );
+  sideRecipeSummary(parent, () => {
+    const name = draft.drink;
+    if (name !== "Black and White Shake" && name !== "Neapolitan Shake") return;
+    const caption =
+      lang === "en" ? name : (ingredientTranslation(name)?.[lang === "ja" ? 1 : 0] ?? name);
+    return { special: name, caption };
+  });
   select(parent, "size", labels("size"));
 }
 function segmentControl(parent, key, title, items, art) {

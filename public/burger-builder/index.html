@@ -332,10 +332,23 @@ footer pre{font-size:inherit}
 .check-tile .tile-check{display:grid;place-items:center;border:1px solid currentColor;width:1rem;height:1rem;border-radius:.2rem}
 .check-tile .tile-check svg{width:.75rem;height:.75rem;visibility:hidden}
 .check-tile[aria-pressed=true] .tile-check svg{visibility:visible}
+.food-tile:focus-visible{outline-offset:-4px}
+.food-tile[aria-pressed=true]:focus-visible{outline-color:currentColor}
 .food-tiles.fries-topping-tiles{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:640px){.food-tiles.fries-topping-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .side-recipe-summary{display:flex;align-items:center;gap:.4rem;width:fit-content;max-width:100%;margin:.55rem 0 .75rem;font-size:.875rem;color:var(--muted)}
-.side-recipe-summary.named-combination{padding:.375rem .65rem;border:1px solid color-mix(in srgb,var(--accent) 55%,var(--line));border-radius:.375rem;background:color-mix(in srgb,var(--accent) 13%,var(--panel));color:var(--ink);font-weight:680;transform-origin:left center}
+.side-recipe-summary.named-combination{
+  position:relative;isolation:isolate;overflow:hidden;padding:.375rem .65rem;
+  border:1px solid transparent;border-radius:.375rem;
+  background:linear-gradient(var(--panel),var(--panel)) padding-box,
+    linear-gradient(105deg,#ea9076,#f2cf72,#6dc7b0,#87abfa,#d59be5) border-box;
+  color:var(--ink);font-weight:680
+}
+.side-recipe-summary .combination-sweep{
+  position:absolute;inset:0;pointer-events:none;opacity:0;z-index:-1;
+  background:linear-gradient(105deg,transparent 8%,#ef8c85 31%,#fedf83 43%,#80dfc4 57%,#9ba9ff 70%,transparent 92%)
+}
+.side-recipe-summary:not(.named-combination) .combination-sweep{display:none}
 .side-recipe-summary .ui-icon{width:1rem;height:1rem;color:var(--accent)}
 .segment-track:has(input[name=frycook]) .fry-motion{width:2rem;height:2rem}
 #cartDialog{width:min(100%,44rem);height:fit-content;max-width:100%;max-height:90dvh;margin:auto;overscroll-behavior:contain;text-align:left}
@@ -448,4 +461,4 @@ html[data-theme=dark] .brand-mark .brand-dark{opacity:1}
   }
 }
 </style>
-<script type="module" src="/burger-builder/builder.js?v=6"></script></body></html>
+<script type="module" src="/burger-builder/builder.js?v=7"></script></body></html>
