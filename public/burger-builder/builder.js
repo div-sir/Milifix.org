@@ -366,7 +366,8 @@ function foodTile(strip, labels, art, selected, choose) {
   button.type = "button";
   button.className = "food-tile";
   bindText(caption, () => tr(...labels));
-  button.append(art, caption);
+  if (art) button.append(art);
+  button.append(caption);
   button.onclick = () => {
     choose();
     changed();
@@ -375,6 +376,69 @@ function foodTile(strip, labels, art, selected, choose) {
   strip.append(button);
   return button;
 }
+function checkedFoodTile(strip, title, selected, choose) {
+  const button = foodTile(strip, title, null, selected, choose);
+  const mark = icon("check");
+  mark.className = "tile-check";
+  button.classList.add("check-tile");
+  button.prepend(mark);
+}
+
+function sideRecipeSummary(parent, currentName, isFeatured) {
+  const summary = el("p");
+  const mark = icon("check");
+  const label = el("span");
+  summary.className = "side-recipe-summary";
+  summary.hidden = true;
+  summary.setAttribute("role", "status");
+  summary.setAttribute("aria-atomic", "true");
+  summary.append(mark, label);
+  parent.append(summary);
+
+  let previousName;
+  function update() {
+    const name = currentName();
+    const featured = Boolean(name) && isFeatured(name);
+    summary.hidden = !name;
+    summary.classList.toggle("named-combination", featured);
+    mark.hidden = !featured;
+    const translation = name && ingredientTranslation(name);
+    const caption =
+      name === animalFriesName
+        ? message("animalFries")
+        : lang === "en"
+          ? name
+          : (translation?.[lang === "ja" ? 1 : 0] ?? name);
+    if (label.textContent !== caption) label.textContent = caption;
+
+    if (name === previousName) return;
+    previousName = name;
+    interfaceAnimations.get(summary)?.cancel();
+    if (featured) {
+      animateInterface(
+        summary,
+        [
+          {
+            opacity: 0.45,
+            transform: "translateY(5px) scale(.97)",
+            boxShadow: "0 0 0 0 transparent",
+          },
+          {
+            opacity: 1,
+            transform: "scale(1.035)",
+            boxShadow: "0 0 0 5px color-mix(in srgb, var(--accent) 25%, transparent)",
+            offset: 0.46,
+          },
+          { opacity: 1, transform: "none", boxShadow: "0 0 0 9px transparent" },
+        ],
+        440,
+      );
+    } else if (name) revealOption(summary);
+  }
+  localized.push(update);
+  sideRenders.push(update);
+}
+
 function fryGraphic(index) {
   const shades = ["#ffe9a0", "#ffdc7d", "#ffc557", "#efa13b", "#cc752d", "#9f4928"];
   const color = shades[index];
@@ -421,15 +485,15 @@ function setupFries(parent) {
     draft.fries = rules.friesSelection(draft.frytoppings);
   });
   const toppings = foodStrip(parent, labels("toppings"), hasFries);
-  for (const [name, title, art] of [
-    ["Cheese", labels("cheeseTopping"), "cheese"],
-    ["Grilled onion", labels("grilledOnionTopping"), "chopped"],
-    ["Spread", labels("spreadSauce"), "sauce"],
+  toppings.classList.add("fries-topping-tiles");
+  for (const [name, title] of [
+    ["Cheese", labels("cheeseTopping")],
+    ["Grilled onion", labels("grilledOnionTopping")],
+    ["Spread", labels("spreadSauce")],
   ]) {
-    foodTile(
+    checkedFoodTile(
       toppings,
       title,
-      icon(art, name === "Grilled onion"),
       () => draft.frytoppings.includes(name),
       () => {
         setToppings(
@@ -440,19 +504,17 @@ function setupFries(parent) {
       },
     );
   }
-  foodTile(toppings, labels("animalFriesTile"), fryGraphic(3), isAnimal, () => {
+  checkedFoodTile(toppings, labels("animalFriesTile"), isAnimal, () => {
     setToppings(isAnimal() ? [] : [...fryToppingNames]);
   });
-  const summary = el("p");
-  summary.className = "muted";
-  summary.setAttribute("role", "status");
-  function updateSummary() {
-    summary.textContent = isAnimal() ? message("animalFries") : "";
-    showOption(summary, hasFries() && Boolean(summary.textContent));
-  }
-  localized.push(updateSummary);
-  sideRenders.push(updateSummary);
-  parent.append(summary);
+  sideRecipeSummary(
+    parent,
+    () => {
+      const name = friesName(draft.frytoppings);
+      return hasFries() && name !== "Regular fries" && name !== "Custom fries" ? name : "";
+    },
+    () => true,
+  );
   const cooking = segmentControl(
     parent,
     "frycook",
@@ -502,15 +564,14 @@ function setupDrinks(parent) {
   flavorNote.className = "field-note";
   bindText(flavorNote, () => message("combineShakeFlavors"));
   flavors.before(flavorNote);
-  for (const [flavor, title, color] of [
-    ["Vanilla", labels("vanillaFlavor"), "#f4d893"],
-    ["Chocolate", labels("chocolateFlavor"), "#a96c4b"],
-    ["Strawberry", labels("strawberryFlavor"), "#f58a9a"],
+  for (const [flavor, title] of [
+    ["Vanilla", labels("vanillaFlavor")],
+    ["Chocolate", labels("chocolateFlavor")],
+    ["Strawberry", labels("strawberryFlavor")],
   ]) {
-    const button = foodTile(
+    checkedFoodTile(
       flavors,
       title,
-      shakeGraphic(color),
       () => shakeRecipes[draft.drink]?.includes(flavor) ?? false,
       () => {
         const active = new Set(shakeRecipes[draft.drink]);
@@ -521,29 +582,18 @@ function setupDrinks(parent) {
             shakeRecipes[name].length === active.size &&
             shakeRecipes[name].every((item) => active.has(item)),
         );
-        if (match) lastShake.set(draft, match);
-        if (match) draft.drink = match;
+        if (match) {
+          lastShake.set(draft, match);
+          draft.drink = match;
+        }
       },
     );
-    button.classList.add("shake-tile");
-    const mark = icon("check");
-    mark.className = "flavor-check";
-    button.prepend(mark);
   }
-  const summary = el("p");
-  summary.className = "muted";
-  summary.setAttribute("role", "status");
-  function updateSummary() {
-    summary.textContent = isShake()
-      ? lang === "en"
-        ? draft.drink
-        : ingredientTranslation(draft.drink)[lang === "ja" ? 1 : 0]
-      : "";
-    showOption(summary, isShake());
-  }
-  localized.push(updateSummary);
-  sideRenders.push(updateSummary);
-  parent.append(summary);
+  sideRecipeSummary(
+    parent,
+    () => (isShake() ? draft.drink : ""),
+    (name) => shakeRecipes[name].length > 1,
+  );
   select(parent, "size", labels("size"));
 }
 function segmentControl(parent, key, title, items, art) {

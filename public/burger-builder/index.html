@@ -328,11 +328,15 @@ footer pre{font-size:inherit}
 .food-strip legend{color:var(--ink);font-weight:650}
 .food-strip.section-label legend{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .food-strip .field-note{margin:0 0 .375rem}
-.food-strip .shake-tile{display:grid;grid-template-columns:1rem 1fr;align-content:center;align-items:center;justify-items:start;text-align:left;padding:.375rem;gap:.375rem}
-.shake-tile .flavor-check{display:grid;place-items:center;border:1px solid currentColor;width:1rem;height:1rem;border-radius:.2rem}
-.shake-tile .flavor-check svg{width:.75rem;height:.75rem;visibility:hidden}
-.shake-tile[aria-pressed=true] .flavor-check svg{visibility:visible}
-.shake-tile .ui-icon{display:none}
+.food-strip .check-tile{display:grid;grid-template-columns:1rem 1fr;align-content:center;align-items:center;justify-items:start;text-align:left;padding:.375rem;gap:.375rem}
+.check-tile .tile-check{display:grid;place-items:center;border:1px solid currentColor;width:1rem;height:1rem;border-radius:.2rem}
+.check-tile .tile-check svg{width:.75rem;height:.75rem;visibility:hidden}
+.check-tile[aria-pressed=true] .tile-check svg{visibility:visible}
+.food-tiles.fries-topping-tiles{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:640px){.food-tiles.fries-topping-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.side-recipe-summary{display:flex;align-items:center;gap:.4rem;width:fit-content;max-width:100%;margin:.55rem 0 .75rem;font-size:.875rem;color:var(--muted)}
+.side-recipe-summary.named-combination{padding:.375rem .65rem;border:1px solid color-mix(in srgb,var(--accent) 55%,var(--line));border-radius:.375rem;background:color-mix(in srgb,var(--accent) 13%,var(--panel));color:var(--ink);font-weight:680;transform-origin:left center}
+.side-recipe-summary .ui-icon{width:1rem;height:1rem;color:var(--accent)}
 .segment-track:has(input[name=frycook]) .fry-motion{width:2rem;height:2rem}
 #cartDialog{width:min(100%,44rem);height:fit-content;max-width:100%;max-height:90dvh;margin:auto;overscroll-behavior:contain;text-align:left}
 #cartDialog::backdrop{background:#080f1cb3}
@@ -444,4 +448,4 @@ html[data-theme=dark] .brand-mark .brand-dark{opacity:1}
   }
 }
 </style>
-<script type="module" src="/burger-builder/builder.js?v=5"></script></body></html>
+<script type="module" src="/burger-builder/builder.js?v=6"></script></body></html>
