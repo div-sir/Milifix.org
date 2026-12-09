@@ -346,7 +346,9 @@ footer pre{font-size:inherit}
 }
 .side-recipe-summary .combination-sweep{
   position:absolute;inset:0;pointer-events:none;opacity:0;z-index:-1;
-  background:linear-gradient(105deg,transparent 8%,#ef8c85 31%,#fedf83 43%,#80dfc4 57%,#9ba9ff 70%,transparent 92%)
+  background:linear-gradient(105deg,transparent 8%,light-dark(#ef8c85,#df547e) 31%,
+    light-dark(#fedf83,#d99633) 43%,light-dark(#80dfc4,#279e82) 57%,
+    light-dark(#9ba9ff,#766bdc) 70%,transparent 92%)
 }
 .side-recipe-summary:not(.named-combination) .combination-sweep{display:none}
 .side-recipe-summary .ui-icon{width:1rem;height:1rem;color:var(--accent)}
@@ -461,4 +463,4 @@ html[data-theme=dark] .brand-mark .brand-dark{opacity:1}
   }
 }
 </style>
-<script type="module" src="/burger-builder/builder.js?v=7"></script></body></html>
+<script type="module" src="/burger-builder/builder.js?v=8"></script></body></html>

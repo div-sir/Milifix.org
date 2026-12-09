@@ -318,12 +318,12 @@ let menuReady = false;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const interfaceAnimations = new WeakMap();
 
-function animateInterface(node, frames, duration = 190) {
+function animateInterface(node, frames, duration = 190, easing = "cubic-bezier(.22,.78,.24,1)") {
   if (!menuReady || reducedMotion.matches || !node.animate || node.closest("[hidden]")) return;
   interfaceAnimations.get(node)?.cancel();
   const animation = node.animate(frames, {
     duration,
-    easing: "cubic-bezier(.22,.78,.24,1)",
+    easing,
   });
   interfaceAnimations.set(node, animation);
 }
@@ -416,10 +416,11 @@ function sideRecipeSummary(parent, currentResult) {
         sweep,
         [
           { opacity: 0, transform: "translateX(-105%) skewX(-15deg)" },
-          { opacity: 0.43, offset: 0.32 },
+          { opacity: 0.54, transform: "translateX(0) skewX(-15deg)", offset: 0.5 },
           { opacity: 0, transform: "translateX(105%) skewX(-15deg)" },
         ],
         620,
+        "cubic-bezier(.38,0,.62,1)",
       );
     }
   }
