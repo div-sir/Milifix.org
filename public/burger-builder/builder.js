@@ -1,1565 +1,2606 @@
 /* global DOMMatrixReadOnly, URL, URLSearchParams, cancelAnimationFrame, clearTimeout, crypto, document, getComputedStyle, history, localStorage, location, matchMedia, navigator, performance, requestAnimationFrame, sessionStorage, setTimeout, window */
-import * as rules from "/burger-builder/recipe.js?v=5";
-import {createOrderStore} from "/burger-builder/order-store.js?v=5";
+import {
+  formatMessage,
+  labels,
+  localizedPhrase,
+  translate,
+} from "/burger-builder/locales/index.js";
+import * as rules from "/burger-builder/recipe.js?v=6";
+import { createOrderStore } from "/burger-builder/order-store.js?v=5";
 
-const {sauceNames, fryToppingNames, shakeRecipes, defaults, choices, fresh, validate, ingredientName, friesName}=rules;
-let s=fresh(),cart=[];
-const sideOptions={
-  fries:{fields:["fries","frytoppings","frycook","fryextra"],none:"No fries",button:"addFries",
-    add:["Add fries","加入薯條","ポテトを追加"],quantity:["fries quantity","薯條數量","ポテトの個数"]},
-  drink:{fields:["drink","size","drinkQty"],none:"No drink",button:"addDrink",
-    add:["Add drink","加入飲料","ドリンクを追加"],quantity:["drink quantity","飲料數量","ドリンクの個数"]}
+const {
+  sauceNames,
+  fryToppingNames,
+  shakeRecipes,
+  defaults,
+  choices,
+  fresh,
+  validate,
+  ingredientName,
+  friesName,
+} = rules;
+let draft = fresh(),
+  cart = [];
+const sideOptions = {
+  fries: {
+    fields: ["fries", "frytoppings", "frycook", "fryextra"],
+    none: "No fries",
+    button: "addFries",
+    add: "addFries",
+    quantity: "friesQuantity",
+  },
+  drink: {
+    fields: ["drink", "size", "drinkQty"],
+    none: "No drink",
+    button: "addDrink",
+    add: "addDrink",
+    quantity: "drinkQuantityLabel",
+  },
 };
-const entryRecipe=entry=>entry.side?entry.sideRecipe:entry.recipe;
-const quantityField=kind=>kind==="drink"?"drinkQty":"qty";
-const sideFields=(kind,state)=>Object.fromEntries(sideOptions[kind].fields.map(key=>[key,state[key]]));
-function selectedRecipe(kind){
-  if(!kind)return validate(s);
-  return validate({...sideFields(kind,s),qty:kind==="fries"&&editingEntry?.side===kind?entryRecipe(editingEntry).qty:1});
+const entryRecipe = (entry) => (entry.side ? entry.sideRecipe : entry.recipe);
+const quantityField = (kind) => (kind === "drink" ? "drinkQty" : "qty");
+const sideFields = (kind, state) =>
+  Object.fromEntries(sideOptions[kind].fields.map((key) => [key, state[key]]));
+const allSideFields = (state) => ({ ...sideFields("fries", state), ...sideFields("drink", state) });
+function selectedRecipe(kind) {
+  if (!kind) {
+    const saved = editingEntry && !editingEntry.side ? entryRecipe(editingEntry) : defaults;
+    return validate({ ...draft, ...allSideFields(saved) });
+  }
+  return validate({
+    ...sideFields(kind, draft),
+    qty: kind === "fries" && editingEntry?.side === kind ? entryRecipe(editingEntry).qty : 1,
+  });
 }
-const baseName=(state=s)=>rules.baseName(state);
-const bareDutchman=(state=s)=>rules.bareDutchman(state);
-const flyingWrap=(state=s)=>rules.flyingWrap(state);
-const wrapServesVegetablesOnSide=(state=s)=>rules.wrapServesVegetablesOnSide(state);
-const sideVegetableKey=(state=s)=>rules.sideVegetableKey(state);
-const animalStyle=(state=s)=>rules.animalStyle(state);
-const effectiveOnions=(state=s)=>rules.effectiveOnions(state);
-const name=(state=s)=>rules.name(state);
-const sides=(state=s)=>rules.sides(state);
-const mods=(state=s)=>rules.mods(state);
-const staffMods=(state=s)=>rules.staffMods(state);
-const estimateCalories=(state=s)=>rules.estimateCalories(state);
-const servedOnSide=(value,state=s)=>rules.servedOnSide(value,state);
-const ratioText=(language,state=s)=>rules.ratioText(language,state);
-const $=id=>document.getElementById(id);
-function loadCartItem(item,index){
-  const id="migrated-"+index;
-  if(typeof item==="string"&&item.trim())return {id,legacy:item.slice(0,2000)};
-  if(typeof item?.legacy==="string"&&item.legacy.trim())return {id,legacy:item.legacy.slice(0,2000)};
-  if(item?.recipe&&typeof item.recipe==="object")return {id,recipe:validate(item.recipe)};
+const baseName = (state = draft) => rules.baseName(state);
+const bareDutchman = (state = draft) => rules.bareDutchman(state);
+const flyingWrap = (state = draft) => rules.flyingWrap(state);
+const wrapServesVegetablesOnSide = (state = draft) => rules.wrapServesVegetablesOnSide(state);
+const sideVegetableKey = (state = draft) => rules.sideVegetableKey(state);
+const animalStyle = (state = draft) => rules.animalStyle(state);
+const effectiveOnions = (state = draft) => rules.effectiveOnions(state);
+const name = (state = draft) => rules.name(state);
+const sides = (state = draft) => rules.sides(state);
+const mods = (state = draft) => rules.mods(state);
+const staffMods = (state = draft) => rules.staffMods(state);
+const estimateCalories = (state = draft) => rules.estimateCalories(state);
+const servedOnSide = (value, state = draft) => rules.servedOnSide(value, state);
+const ratioText = (language, state = draft) => rules.ratioText(language, state);
+const $ = (id) => document.getElementById(id);
+function loadCartItem(item, index) {
+  const id = "migrated-" + index;
+  if (typeof item === "string" && item.trim()) return { id, legacy: item.slice(0, 2000) };
+  if (typeof item?.legacy === "string" && item.legacy.trim())
+    return { id, legacy: item.legacy.slice(0, 2000) };
+  if (item?.recipe && typeof item.recipe === "object") return { id, recipe: validate(item.recipe) };
   return null;
 }
-function readLocal(key){
-  try{return JSON.parse(localStorage.getItem(key))}catch{return null}
+function readLocal(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key));
+  } catch {
+    return null;
+  }
 }
-const previousStorage=readLocal("milifix-burger-v2")??readLocal("milifix-burger-v1");
-const draftKey="milifix-burger-last-draft";
-const restoredDraft=history.state?.burgerDraft??readLocal(draftKey)??{state:previousStorage?.state};
-s=validate(restoredDraft.state);
-let orderReady=false,lastDraft="";
-function save(){
-  if(!orderReady)return;
-  const draft={state:s,editing:editingEntry?{id:editingEntry.id,side:editingEntry.side,recipe:entryRecipe(editingEntry),before:beforeEdit}:null};
-  const serialized=JSON.stringify(draft);
-  if(serialized===lastDraft)return;
-  lastDraft=serialized;
-  try{history.replaceState({...history.state,burgerDraft:JSON.parse(serialized)},"")}catch{}
-  try{localStorage.setItem(draftKey,serialized)}catch{}
+const previousStorage = readLocal("milifix-burger-v2") ?? readLocal("milifix-burger-v1");
+const draftKey = "milifix-burger-last-draft";
+const restoredDraft = history.state?.burgerDraft ??
+  readLocal(draftKey) ?? { state: previousStorage?.state };
+draft = validate(restoredDraft.state);
+let orderReady = false,
+  lastDraft = "";
+function save() {
+  if (!orderReady) return;
+  const snapshot = {
+    state: draft,
+    editing: editingEntry
+      ? {
+          id: editingEntry.id,
+          side: editingEntry.side,
+          recipe: entryRecipe(editingEntry),
+          before: beforeEdit,
+        }
+      : null,
+  };
+  const serialized = JSON.stringify(snapshot);
+  if (serialized === lastDraft) return;
+  lastDraft = serialized;
+  try {
+    history.replaceState({ ...history.state, burgerDraft: JSON.parse(serialized) }, "");
+  } catch {}
+  try {
+    localStorage.setItem(draftKey, serialized);
+  } catch {}
 }
-const paths={
-burger:'<path d="M4 15h16a4 4 0 0 1 -4 4h-8a4 4 0 0 1 -4 -4"/><path d="M12 4c3.783 0 6.953 2.133 7.786 5h-15.572c.833 -2.867 4.003 -5 7.786 -5"/><path d="M5 12h14"/>',
-meat:'<path d="M13.62 8.382l1.966 -1.967a2 2 0 1 1 3.414 -1.415a2 2 0 1 1 -1.413 3.414l-1.82 1.821"/><path d="M5.904 18.596c2.733 2.734 5.9 4 7.07 2.829c1.172 -1.172 -.094 -4.338 -2.828 -7.071c-2.733 -2.734 -5.9 -4 -7.07 -2.829c-1.172 1.172 .094 4.338 2.828 7.071"/><path d="M7.5 16l1 1"/><path d="M12.975 21.425c3.905 -3.906 4.855 -9.288 2.121 -12.021c-2.733 -2.734 -8.115 -1.784 -12.02 2.121"/>',
-cheese:'<path d="M4.519 20.008l16.481 -.008v-3.5a2 2 0 1 1 0 -4v-3.5h-16.722"/><path d="M21 9l-9.385 -4.992c-2.512 .12 -4.758 1.42 -6.327 3.425c-1.423 1.82 -2.288 4.221 -2.288 6.854c0 2.117 .56 4.085 1.519 5.721"/><path d="M15 13v.01M8 13v.01M11 16v.01"/>',
-flame:'<path d="M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.294 -2.333 5.588c0 3.704 3.134 6.706 7 6.706c3.866 0 7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235"/>',
-leaf:'<path d="M5 21c.5 -4.5 2.5 -8 7 -10"/><path d="M9 18c6.218 0 10.5 -3.288 11 -12v-2h-4.014c-9 0 -11.986 4 -12 9c0 1 0 3 2 5h3l.014 0"/>',
-cup:'<path d="M5 11h14v-3h-14l0 3M17.5 11l-1.5 10h-8l-1.5 -10M6 8v-1a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v1M15 5v-2"/>',
-globe:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 7h14M5 17h14"/>',theme:'<circle cx="12" cy="12" r="5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l2 2M17 17l2 2M5 19l2 -2M17 7l2 -2"/>',language:'<path d="M9 6.371c0 4.418 -2.239 6.629 -5 6.629M4 6.371h7M5 9c0 2.144 2.252 3.908 6 4M12 20l4 -9l4 9M19.1 18h-6.2M6.694 3l.793 .582"/>',
-copy:'<path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/>',
-maximize:'<path d="M4 8v-2a2 2 0 0 1 2 -2h2M4 16v2a2 2 0 0 0 2 2h2M16 4h2a2 2 0 0 1 2 2v2M16 20h2a2 2 0 0 0 2 -2v-2"/>',
-whole:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="3"/>',
-chopped:'<rect x="3" y="3" width="5" height="5" rx="1"/><rect x="11" y="4" width="5" height="5" rx="1"/><rect x="17" y="11" width="5" height="5" rx="1"/><rect x="4" y="12" width="6" height="5" rx="1"/><rect x="10" y="17" width="5" height="5" rx="1"/>',
-sauce:'<path d="M9 3h6v4l3 4v10H6V11l3 -4zM6 14h12M9 7h6"/>',
-fries:'<path d="M5 10h14l-2 11H7zM7 10V3h3v7M12 10V2h3v8M17 10V5h3v5"/>',
-plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',x:'<path d="m6 6 12 12M18 6 6 18"/>',check:'<path d="m5 12 4 4L19 6"/>',
-pepper:'<path d="M16 4c-1 5 5 5 3 10S9 22 3 18c5 0 7 -3 7 -7s5 -6 6 -7z"/>',
-tomato:'<circle cx="12" cy="13" r="8"/><path d="m8 5 4 3 4 -3M12 8V2"/>',
-pickle:'<rect x="7" y="3" width="10" height="18" rx="5" transform="rotate(30 12 12)"/><path d="M10 8h.01M14 13h.01M10 16h.01"/>',
-salt:'<path d="M8 8h8l3 13H5zM9 8V4h6v4M10 3h.01M14 3h.01"/>',
-share:'<circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6 -3M9 14l6 3"/>',
-refresh:'<path d="M20 7a9 9 0 1 0 1 8M20 3v5h-5"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1 -14M10 11v6M14 11v6"/>'
+const paths = {
+  burger:
+    '<path d="M4 15h16a4 4 0 0 1 -4 4h-8a4 4 0 0 1 -4 -4"/><path d="M12 4c3.783 0 6.953 2.133 7.786 5h-15.572c.833 -2.867 4.003 -5 7.786 -5"/><path d="M5 12h14"/>',
+  meat: '<path d="M13.62 8.382l1.966 -1.967a2 2 0 1 1 3.414 -1.415a2 2 0 1 1 -1.413 3.414l-1.82 1.821"/><path d="M5.904 18.596c2.733 2.734 5.9 4 7.07 2.829c1.172 -1.172 -.094 -4.338 -2.828 -7.071c-2.733 -2.734 -5.9 -4 -7.07 -2.829c-1.172 1.172 .094 4.338 2.828 7.071"/><path d="M7.5 16l1 1"/><path d="M12.975 21.425c3.905 -3.906 4.855 -9.288 2.121 -12.021c-2.733 -2.734 -8.115 -1.784 -12.02 2.121"/>',
+  cheese:
+    '<path d="M4.519 20.008l16.481 -.008v-3.5a2 2 0 1 1 0 -4v-3.5h-16.722"/><path d="M21 9l-9.385 -4.992c-2.512 .12 -4.758 1.42 -6.327 3.425c-1.423 1.82 -2.288 4.221 -2.288 6.854c0 2.117 .56 4.085 1.519 5.721"/><path d="M15 13v.01M8 13v.01M11 16v.01"/>',
+  flame:
+    '<path d="M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.294 -2.333 5.588c0 3.704 3.134 6.706 7 6.706c3.866 0 7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235"/>',
+  leaf: '<path d="M5 21c.5 -4.5 2.5 -8 7 -10"/><path d="M9 18c6.218 0 10.5 -3.288 11 -12v-2h-4.014c-9 0 -11.986 4 -12 9c0 1 0 3 2 5h3l.014 0"/>',
+  cup: '<path d="M5 11h14v-3h-14l0 3M17.5 11l-1.5 10h-8l-1.5 -10M6 8v-1a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v1M15 5v-2"/>',
+  globe:
+    '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 7h14M5 17h14"/>',
+  theme:
+    '<circle cx="12" cy="12" r="5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l2 2M17 17l2 2M5 19l2 -2M17 7l2 -2"/>',
+  language:
+    '<path d="M9 6.371c0 4.418 -2.239 6.629 -5 6.629M4 6.371h7M5 9c0 2.144 2.252 3.908 6 4M12 20l4 -9l4 9M19.1 18h-6.2M6.694 3l.793 .582"/>',
+  copy: '<path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/>',
+  maximize:
+    '<path d="M4 8v-2a2 2 0 0 1 2 -2h2M4 16v2a2 2 0 0 0 2 2h2M16 4h2a2 2 0 0 1 2 2v2M16 20h2a2 2 0 0 0 2 -2v-2"/>',
+  whole:
+    '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="3"/>',
+  chopped:
+    '<rect x="3" y="3" width="5" height="5" rx="1"/><rect x="11" y="4" width="5" height="5" rx="1"/><rect x="17" y="11" width="5" height="5" rx="1"/><rect x="4" y="12" width="6" height="5" rx="1"/><rect x="10" y="17" width="5" height="5" rx="1"/>',
+  sauce: '<path d="M9 3h6v4l3 4v10H6V11l3 -4zM6 14h12M9 7h6"/>',
+  fries: '<path d="M5 10h14l-2 11H7zM7 10V3h3v7M12 10V2h3v8M17 10V5h3v5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  x: '<path d="m6 6 12 12M18 6 6 18"/>',
+  check: '<path d="m5 12 4 4L19 6"/>',
+  pepper: '<path d="M16 4c-1 5 5 5 3 10S9 22 3 18c5 0 7 -3 7 -7s5 -6 6 -7z"/>',
+  tomato: '<circle cx="12" cy="13" r="8"/><path d="m8 5 4 3 4 -3M12 8V2"/>',
+  pickle:
+    '<rect x="7" y="3" width="10" height="18" rx="5" transform="rotate(30 12 12)"/><path d="M10 8h.01M14 13h.01M10 16h.01"/>',
+  salt: '<path d="M8 8h8l3 13H5zM9 8V4h6v4M10 3h.01M14 3h.01"/>',
+  share:
+    '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6 -3M9 14l6 3"/>',
+  refresh: '<path d="M20 7a9 9 0 1 0 1 8M20 3v5h-5"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1 -14M10 11v6M14 11v6"/>',
 };
-function icon(key,grilled=false){const d=document.createElement("span");d.className="ui-icon";d.setAttribute("aria-hidden","true");d.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(paths[key]||paths.plus)+'</svg>';if(grilled)d.style.color="#b88149";return d}
-function optionIcon(k,v){const q=v.toLowerCase();if(q==="none"||q.startsWith("no "))return icon("x");if(q.includes("onion"))return icon(q.includes("chopped")?"chopped":"whole",q.includes("grilled"));if(q.includes("tomato"))return icon("tomato");if(q.includes("lettuce")||q.includes("protein"))return icon("leaf");if(q.includes("pickle"))return icon("pickle");if(q.includes("chili")||q.includes("chilies"))return icon("pepper");if(q.includes("cheese"))return icon("cheese");if(q.includes("salt"))return icon("salt");return icon(({bun:"burger",toast:"flame",cook:"flame",spread:"sauce",fries:"fries",frycook:"flame",drink:"cup",size:"cup",extra:"plus",fryextra:"plus"})[k]||"plus")}
-function systemLanguage(){const code=(navigator.languages?.[0]||navigator.language||"en").toLowerCase();return code.startsWith("zh")?"zh":code.startsWith("ja")?"ja":"en"}
-let languageMode="system",themeMode="system";try{languageMode=localStorage.getItem("milifix-burger-language-v2")||"system";themeMode=localStorage.getItem("milifix-burger-theme")||"system"}catch{}if(!["system","en","zh","ja"].includes(languageMode))languageMode="system";if(!["system","light","dark"].includes(themeMode))themeMode="system";let lang=languageMode==="system"?systemLanguage():languageMode;
-function applyTheme(){if(themeMode==="system")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=themeMode;$("theme").value=themeMode}
-const localized=[];
-function tr(en,zh,ja){return lang==="zh"?zh:lang==="ja"?ja:en}
-function bindText(node,fn){localized.push(()=>{node.textContent=fn()});node.textContent=fn()}
-function bindWithIcon(node,key,fn){localized.push(()=>node.replaceChildren(icon(key),document.createTextNode(" "+fn())));localized[localized.length-1]()}
-function heading(t){const parts=t.split(" · ");if(parts.length===3)return parts[0]+(lang==="en"?"":" · "+parts[lang==="zh"?1:2]);const p=t.split(" / ");return p[0]+(lang==="en"?"":" · "+p[lang==="zh"?1:2])}
-function field(t){const p=t.split(" / ");return p.length===3?tr(p[1],p[0],p[2]):t}
-function applyLanguage(){document.documentElement.lang=tr("en","zh-Hant","ja");$("language").value=languageMode;localized.forEach(fn=>fn());$("language").options[0].textContent=tr("System","跟隨系統","システム");$("theme").options[0].textContent=tr("System","跟隨系統","システム");$("theme").options[1].textContent=tr("Light","淺色","ライト");$("theme").options[2].textContent=tr("Dark","深色","ダーク");if(typeof s!=="undefined")render()}
-
-const optionTranslations={"Regular bun":["原版麵包","通常のバンズ"],"Protein Style":["生菜包","レタス包み"],"Whole grilled onion wrap":["完整烤洋蔥包","丸切り焼き玉ねぎ包み"],"Tomato wrap":["番茄包","トマト包み"],"No bun":["不加麵包","バンズなし"],"Regular toast":["正常烘烤","通常のトースト"],"Light toast":["輕烤","軽くトースト"],"Extra toast":["加強烘烤","しっかりトースト"],"No toast":["不烘烤","トーストなし"],"Regular":["正常","通常"],"Mustard fried":["芥末醬煎烤","マスタード焼き"],"Well done meat":["肉片全熟","パティをよく焼く"],"Regular salt":["正常鹽量","通常の塩加減"],"No salt":["不加鹽","塩なし"],"Extra salt":["額外加鹽","塩多め"],"Raw whole onion":["完整生洋蔥片","生玉ねぎの輪切り"],"Chopped raw onion":["碎生洋蔥","刻み生玉ねぎ"],"Whole grilled onion":["完整烤洋蔥片","丸切り焼き玉ねぎ"],"Chopped grilled onion":["碎烤洋蔥","刻み焼き玉ねぎ"],"Lettuce":["生菜","レタス"],"Tomato":["番茄","トマト"],"Pickles":["酸黃瓜","ピクルス"],"Chopped chilies":["切碎的黃辣椒","刻み唐辛子"],"Regular spread":["原版特製醬","通常の特製ソース"],"Extra spread":["加量特製醬","特製ソース多め"],"Light spread":["少量特製醬","特製ソース少なめ"],"No spread":["不加特製醬","特製ソースなし"],"Mustard instead of spread":["芥末醬取代特製醬","特製ソースの代わりにマスタード"],"Ketchup instead of spread":["番茄醬取代特製醬","特製ソースの代わりにケチャップ"],"Ketchup and mustard instead of spread":["番茄醬及芥末醬取代特製醬","特製ソースの代わりにケチャップとマスタード"],"Spread on both buns":["上下麵包都加特製醬","上下のバンズに特製ソース"],"Extra lettuce":["額外生菜","レタス多め"],"Extra tomato":["額外番茄","トマト多め"],"Extra pickles":["額外酸黃瓜","ピクルス多め"],"Side of spread":["另附特製醬","特製ソース別添え"],"Whole yellow chilies on the side":["另附整顆黃辣椒","黄唐辛子を別添え"],"No fries":["不要薯條","ポテトなし"],"Regular fries":["原味薯條","通常のポテト"],"Cheese fries":["起司薯條","チーズポテト"],"Animal Style fries":["特製醬起司烤洋蔥薯條","アニマルスタイルポテト"],"Fries with grilled onions":["烤洋蔥薯條","焼き玉ねぎ入りポテト"],"Fries with spread":["特製醬薯條","特製ソース付きポテト"],"Extra light":["極軟","かなり柔らかめ"],"Light":["偏軟","柔らかめ"],"Light well":["微脆","少しカリカリ"],"Well done":["酥脆","カリカリ"],"Extra well done":["極脆","かなりカリカリ"],"Extra cheese":["加美式起司片","アメリカンチーズ追加"],"Extra grilled onions":["加碎烤洋蔥","刻み焼き玉ねぎ追加"],"Side of lemon and pepper":["另附檸檬及胡椒","レモンと胡椒を別添え"],"No drink":["不要飲料","ドリンクなし"],"Drink Cup":["自助飲料杯","セルフドリンク用カップ"],"Vanilla Shake":["香草奶昔","バニラシェイク"],"Chocolate Shake":["巧克力奶昔","チョコレートシェイク"],"Strawberry Shake":["草莓奶昔","ストロベリーシェイク"],"Black and White Shake":["巧克力香草奶昔","チョコ＆バニラシェイク"],"Strawberry and Vanilla Shake":["草莓香草奶昔","いちご＆バニラシェイク"],"Chocolate and Strawberry Shake":["巧克力草莓奶昔","チョコ＆いちごシェイク"],"Neapolitan Shake":["三色奶昔","3種ミックスシェイク"],"Root Beer Float":["根汁汽水漂浮冰淇淋","ルートビアフロート"],"Large":["大杯","Lサイズ"],"Extra large":["特大杯","XLサイズ"],"Cold cheese *":["美式起司片不融化","溶かさないアメリカンチーズ"]};
-function optionCaption(v){const wrap=el("span");wrap.className="option-caption";const main=el("span",ingredientName(v)),sub=el("small");wrap.append(main,sub);const sync=()=>{const t=optionTranslations[v];sub.hidden=lang==="en"||!t;sub.textContent=t?t[lang==="ja"?1:0]:""};localized.push(sync);sync();return wrap}
-function el(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}
-function module(parent,title){const e=el("section");e.className="module";const headingNode=el("h2"),key=({"BASE":"burger","BEEF":"meat","CHEESE":"cheese","GRILL":"flame","ONION":"whole","GREENS":"leaf","SAUCE":"sauce","EXTRAS":"plus","FRIES":"fries","DRINKS":"cup"})[title.match(/BASE|BEEF|CHEESE|GRILL|ONION|GREENS|SAUCE|EXTRAS|FRIES|DRINKS/)[0]];bindWithIcon(headingNode,key,()=>heading(title));e.append(headingNode);$(parent).append(e);return e}
-function select(parent,k,title){if(["toast","salt","size"].includes(k)){orderedOption(parent,k,title);return}const l=el("label");bindText(l,()=>field(title));const e=el("select");e.id=k;e.hidden=true;e.setAttribute("aria-hidden","true");e.tabIndex=-1;const group=el("div");group.className="select-group";group.setAttribute("role","group");localized.push(()=>group.setAttribute("aria-label",field(title)));for(const v of choices[k]){const o=el("option",v);o.value=v;e.append(o);const b=el("button");b.type="button";b.className="option-btn";b.dataset.optionKey=k;b.dataset.optionValue=v;b.append(optionIcon(k,v),optionCaption(v,k));b.onclick=()=>{s[k]=v;if(k==="bun")rules.keepLettuceWrap(s);changed()};group.append(b)}const fieldGroup=el("div");fieldGroup.dataset.optionGroup=k;fieldGroup.append(l,e,group);parent.append(fieldGroup)}
-function checks(parent,k){for(const v of choices[k]){const l=el("label"),e=el("input");e.type="checkbox";e.dataset.key=k;e.value=v;e.addEventListener("change",()=>{if(k==="onions"&&v==="Raw whole onion")s.rawOnionExplicit=e.checked;rules.setCheckedChoice(s,k,v,e.checked);changed()});l.className="choice";l.append(e,optionIcon(k,k==="fryextra"&&v==="Extra grilled onions"?"Chopped grilled onions":v),optionCaption(v));parent.append(l)}}
-const sideRenders=[];
-let menuReady=false;
-const menuAnimations=new WeakMap();
-function revealOption(node){
-  if(!menuReady||node.closest("[hidden]")||!node.animate||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  menuAnimations.get(node)?.cancel();
-  const animation=node.animate([
-    {opacity:.2,transform:"translateY(-8px) scale(.985)"},
-    {opacity:1,transform:"translateY(0) scale(1)"}
-  ],{duration:245,easing:"cubic-bezier(.2,.8,.25,1)"});
-  menuAnimations.set(node,animation);
+function icon(key, grilled = false) {
+  const d = document.createElement("span");
+  d.className = "ui-icon";
+  d.setAttribute("aria-hidden", "true");
+  d.innerHTML =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+    (paths[key] || paths.plus) +
+    "</svg>";
+  if (grilled) d.style.color = "#b88149";
+  return d;
 }
-function showOption(node,show){
-  if(node.hidden===!show)return;
-  node.hidden=!show;
-  if(show)revealOption(node);
+function optionIcon(k, v) {
+  const q = v.toLowerCase();
+  if (q === "none" || q.startsWith("no ")) return icon("x");
+  if (q.includes("onion"))
+    return icon(q.includes("chopped") ? "chopped" : "whole", q.includes("grilled"));
+  if (q.includes("tomato")) return icon("tomato");
+  if (q.includes("lettuce") || q.includes("protein")) return icon("leaf");
+  if (q.includes("pickle")) return icon("pickle");
+  if (q.includes("chili") || q.includes("chilies")) return icon("pepper");
+  if (q.includes("cheese")) return icon("cheese");
+  if (q.includes("salt")) return icon("salt");
+  return icon(
+    {
+      bun: "burger",
+      toast: "flame",
+      cook: "flame",
+      spread: "sauce",
+      fries: "fries",
+      frycook: "flame",
+      drink: "cup",
+      size: "cup",
+      extra: "plus",
+      fryextra: "plus",
+    }[k] || "plus",
+  );
+}
+function systemLanguage() {
+  const code = (navigator.languages?.[0] || navigator.language || "en").toLowerCase();
+  return code.startsWith("zh") ? "zh" : code.startsWith("ja") ? "ja" : "en";
+}
+let languageMode = "system",
+  themeMode = "system";
+try {
+  languageMode = localStorage.getItem("milifix-burger-language-v2") || "system";
+  themeMode = localStorage.getItem("milifix-burger-theme") || "system";
+} catch {}
+if (!["system", "en", "zh", "ja"].includes(languageMode)) languageMode = "system";
+if (!["system", "light", "dark"].includes(themeMode)) themeMode = "system";
+let lang = languageMode === "system" ? systemLanguage() : languageMode;
+function applyTheme() {
+  if (themeMode === "system") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = themeMode;
+  $("theme").value = themeMode;
+}
+const localized = [];
+const message = (key) => translate(lang, key);
+const phrase = (key, values, language = lang) => formatMessage(language, key, values);
+const ingredientTranslation = (value) => localizedPhrase("ingredient", value);
+const burgerTranslation = (value) => localizedPhrase("burger", value);
+function tr(en, zh, ja) {
+  return lang === "zh" ? zh : lang === "ja" ? ja : en;
+}
+function bindText(node, fn) {
+  localized.push(() => {
+    node.textContent = fn();
+  });
+  node.textContent = fn();
+}
+function bindWithIcon(node, key, fn) {
+  localized.push(() => node.replaceChildren(icon(key), document.createTextNode(" " + fn())));
+  localized[localized.length - 1]();
+}
+function field(title) {
+  return Array.isArray(title) ? tr(...title) : title;
+}
+function applyLanguage() {
+  document.documentElement.lang = message("en");
+  $("language").value = languageMode;
+  localized.forEach((fn) => fn());
+  $("language").options[0].textContent = message("system");
+  $("theme").options[0].textContent = message("system");
+  $("theme").options[1].textContent = message("light");
+  $("theme").options[2].textContent = message("dark");
+  if (typeof draft !== "undefined") render();
+}
+
+function optionCaption(v) {
+  const wrap = el("span");
+  wrap.className = "option-caption";
+  const main = el("span", ingredientName(v)),
+    sub = el("small");
+  wrap.append(main, sub);
+  const sync = () => {
+    const t = ingredientTranslation(v);
+    sub.hidden = lang === "en" || !t;
+    sub.textContent = t ? t[lang === "ja" ? 1 : 0] : "";
+  };
+  localized.push(sync);
+  sync();
+  return wrap;
+}
+function el(tag, text) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function section(parent, title) {
+  const panel = el("section");
+  panel.className = "module";
+  const heading = el("h2");
+  bindText(heading, () => field(title));
+  panel.append(heading);
+  $(parent).append(panel);
+  return panel;
+}
+function select(parent, k, title) {
+  if (["toast", "salt", "size"].includes(k)) {
+    orderedOption(parent, k, title);
+    return;
+  }
+  const l = el("label");
+  bindText(l, () => field(title));
+  const e = el("select");
+  e.id = k;
+  e.hidden = true;
+  e.setAttribute("aria-hidden", "true");
+  e.tabIndex = -1;
+  const group = el("div");
+  group.className = "select-group";
+  group.setAttribute("role", "group");
+  localized.push(() => group.setAttribute("aria-label", field(title)));
+  for (const v of choices[k]) {
+    const o = el("option", v);
+    o.value = v;
+    e.append(o);
+    const b = el("button");
+    b.type = "button";
+    b.className = "option-btn";
+    b.dataset.optionKey = k;
+    b.dataset.optionValue = v;
+    b.append(optionIcon(k, v), optionCaption(v, k));
+    b.onclick = () => {
+      draft[k] = v;
+      if (k === "bun") rules.keepLettuceWrap(draft);
+      changed();
+    };
+    group.append(b);
+  }
+  const fieldGroup = el("div");
+  fieldGroup.dataset.optionGroup = k;
+  fieldGroup.append(l, e, group);
+  parent.append(fieldGroup);
+}
+function checks(parent, k) {
+  for (const v of choices[k]) {
+    const l = el("label"),
+      e = el("input");
+    e.type = "checkbox";
+    e.dataset.key = k;
+    e.value = v;
+    e.addEventListener("change", () => {
+      if (k === "onions" && v === "Raw whole onion") draft.rawOnionExplicit = e.checked;
+      rules.setCheckedChoice(draft, k, v, e.checked);
+      changed();
+    });
+    l.className = "choice";
+    l.append(
+      e,
+      optionIcon(
+        k,
+        k === "fryextra" && v === "Extra grilled onions" ? "Chopped grilled onions" : v,
+      ),
+      optionCaption(v),
+    );
+    parent.append(l);
+  }
+}
+const sideRenders = [];
+let menuReady = false;
+const menuAnimations = new WeakMap();
+function revealOption(node) {
+  if (
+    !menuReady ||
+    node.closest("[hidden]") ||
+    !node.animate ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
+    return;
+  menuAnimations.get(node)?.cancel();
+  const animation = node.animate(
+    [
+      { opacity: 0.2, transform: "translateY(-8px) scale(.985)" },
+      { opacity: 1, transform: "translateY(0) scale(1)" },
+    ],
+    { duration: 245, easing: "cubic-bezier(.2,.8,.25,1)" },
+  );
+  menuAnimations.set(node, animation);
+}
+function showOption(node, show) {
+  if (node.hidden === !show) return;
+  node.hidden = !show;
+  if (show) revealOption(node);
   else menuAnimations.get(node)?.cancel();
 }
-function foodStrip(parent,title,show=()=>true){
-  const fieldset=el("fieldset"),tiles=el("div");
-  fieldset.className="food-strip";
-  fieldset.dataset.sideGroup=title[0];
-  tiles.className="food-tiles";
-  const legend=el("legend");
-  bindText(legend,()=>tr(...title));
-  sideRenders.push(()=>showOption(fieldset,show()));
-  fieldset.append(legend,tiles);
+function foodStrip(parent, title, show = () => true) {
+  const fieldset = el("fieldset"),
+    tiles = el("div");
+  fieldset.className = "food-strip";
+  fieldset.dataset.sideGroup = title[0];
+  tiles.className = "food-tiles";
+  const legend = el("legend");
+  bindText(legend, () => tr(...title));
+  sideRenders.push(() => showOption(fieldset, show()));
+  fieldset.append(legend, tiles);
   parent.append(fieldset);
   return tiles;
 }
-function foodTile(strip,labels,art,selected,choose){
-  const button=el("button"),caption=el("span");
-  button.type="button";
-  button.className="food-tile";
-  bindText(caption,()=>tr(...labels));
-  button.append(art,caption);
-  button.onclick=()=>{choose();changed()};
-  sideRenders.push(()=>button.setAttribute("aria-pressed",String(selected())));
+function foodTile(strip, labels, art, selected, choose) {
+  const button = el("button"),
+    caption = el("span");
+  button.type = "button";
+  button.className = "food-tile";
+  bindText(caption, () => tr(...labels));
+  button.append(art, caption);
+  button.onclick = () => {
+    choose();
+    changed();
+  };
+  sideRenders.push(() => button.setAttribute("aria-pressed", String(selected())));
   strip.append(button);
 }
-function fryGraphic(index){
-  const shades=["#ffe9a0","#ffdc7d","#ffc557","#efa13b","#cc752d","#9f4928"];
-  const color=shades[index];
-  const art=el("span");
-  art.setAttribute("aria-hidden","true");
-  art.innerHTML='<svg class="fry-motion" viewBox="0 0 30 30" style="--fry-rate:'+(1100-index*95)+'ms"><path class="steam" d="M10 8q-2-2 0-4m5 3q-2-2 0-4m5 5q-2-2 0-4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="m8 12 4-1 2 13-4 1zm6-2h4v15h-4zm6 2 4 1-3 12-4-1z" fill="'+color+'" stroke="#8a5127" stroke-width=".7"/><path d="M6 18h18l-2 10H8z" fill="#d8553e"/><path d="M12 22h6" stroke="#fff4ce" stroke-width="1.5"/></svg>';
+function fryGraphic(index) {
+  const shades = ["#ffe9a0", "#ffdc7d", "#ffc557", "#efa13b", "#cc752d", "#9f4928"];
+  const color = shades[index];
+  const art = el("span");
+  art.setAttribute("aria-hidden", "true");
+  art.innerHTML =
+    '<svg class="fry-motion" viewBox="0 0 30 30" style="--fry-rate:' +
+    (1100 - index * 95) +
+    'ms"><path class="steam" d="M10 8q-2-2 0-4m5 3q-2-2 0-4m5 5q-2-2 0-4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="m8 12 4-1 2 13-4 1zm6-2h4v15h-4zm6 2 4 1-3 12-4-1z" fill="' +
+    color +
+    '" stroke="#8a5127" stroke-width=".7"/><path d="M6 18h18l-2 10H8z" fill="#d8553e"/><path d="M12 22h6" stroke="#fff4ce" stroke-width="1.5"/></svg>';
   return art;
 }
-function shakeGraphic(color){
-  const art=el("span");
-  art.className="ui-icon";
-  art.setAttribute("aria-hidden","true");
-  art.innerHTML='<svg viewBox="0 0 30 30"><path d="m18 10 3-7h4" fill="none" stroke="#d8553e" stroke-width="2" stroke-linecap="round"/><path d="M7 11h16l-2 15H9z" fill="'+color+'" stroke="currentColor" stroke-width="1.2"/><path d="M6 10h18v4H6z" fill="#fff4dc" stroke="currentColor" stroke-width="1.2"/><path d="M12 19h6" stroke="#fff4dc" stroke-width="1.5" stroke-linecap="round"/></svg>';
+function shakeGraphic(color) {
+  const art = el("span");
+  art.className = "ui-icon";
+  art.setAttribute("aria-hidden", "true");
+  art.innerHTML =
+    '<svg viewBox="0 0 30 30"><path d="m18 10 3-7h4" fill="none" stroke="#d8553e" stroke-width="2" stroke-linecap="round"/><path d="M7 11h16l-2 15H9z" fill="' +
+    color +
+    '" stroke="currentColor" stroke-width="1.2"/><path d="M6 10h18v4H6z" fill="#fff4dc" stroke="currentColor" stroke-width="1.2"/><path d="M12 19h6" stroke="#fff4dc" stroke-width="1.5" stroke-linecap="round"/></svg>';
   return art;
 }
-const animalFriesName="Animal Style fries";
-const animalFriesLabels=[animalFriesName,"Animal Style 薯條","アニマルスタイルポテト"];
-function setupFries(parent){
-  const hasFries=()=>s.fries!=="No fries";
-  const isAnimal=()=>friesName(s.frytoppings)===animalFriesName;
-  function setToppings(selected){
-    s.frytoppings=selected;
-    s.fries=rules.friesSelection(selected);
+const animalFriesName = "Animal Style fries";
+
+function setupFries(parent) {
+  const hasFries = () => draft.fries !== "No fries";
+  const isAnimal = () => friesName(draft.frytoppings) === animalFriesName;
+  function setToppings(selected) {
+    rules.setFryToppings(draft, selected);
   }
-  const type=foodStrip(parent,["Fries","薯條","ポテト"]);
-  foodTile(type,["No fries","不要薯條","ポテトなし"],icon("x"),()=>!hasFries(),()=>{s.fries="No fries"});
-  foodTile(type,["Fries","薯條","ポテト"],fryGraphic(2),hasFries,()=>setToppings(s.frytoppings));
-  const toppings=foodStrip(parent,["Toppings","配料","トッピング"],hasFries);
-  for(const [name,en,zh,ja,art] of [["Cheese","Cheese","起司","チーズ","cheese"],["Grilled onion","Chopped grilled onion","碎烤洋蔥","刻み焼き玉ねぎ","chopped"],["Spread","Spread","特製醬","特製ソース","sauce"]]){
-    foodTile(toppings,[en,zh,ja],icon(art,name==="Grilled onion"),()=>s.frytoppings.includes(name),()=>{
-      setToppings(fryToppingNames.filter(item=>item===name?!s.frytoppings.includes(item):s.frytoppings.includes(item)));
-    });
-  }
-  foodTile(toppings,["Animal Style",animalFriesLabels[1],"アニマルスタイル"],fryGraphic(3),isAnimal,()=>{
-    setToppings(isAnimal()?[]:[...fryToppingNames]);
+  const type = foodStrip(parent, labels("fries"));
+  foodTile(
+    type,
+    labels("noFries"),
+    icon("x"),
+    () => !hasFries(),
+    () => {
+      draft.fries = "No fries";
+    },
+  );
+  foodTile(type, labels("fries"), fryGraphic(2), hasFries, () => {
+    draft.fries = rules.friesSelection(draft.frytoppings);
   });
-  const summary=el("p");
-  summary.className="muted";
-  summary.setAttribute("role","status");
-  function updateSummary(){
-    summary.textContent=isAnimal()?tr(...animalFriesLabels):"";
-    showOption(summary,hasFries()&&Boolean(summary.textContent));
+  const toppings = foodStrip(parent, labels("toppings"), hasFries);
+  for (const [name, title, art] of [
+    ["Cheese", labels("cheeseTopping"), "cheese"],
+    ["Grilled onion", labels("grilledOnionTopping"), "chopped"],
+    ["Spread", labels("spreadSauce"), "sauce"],
+  ]) {
+    foodTile(
+      toppings,
+      title,
+      icon(art, name === "Grilled onion"),
+      () => draft.frytoppings.includes(name),
+      () => {
+        setToppings(
+          fryToppingNames.filter((item) =>
+            item === name ? !draft.frytoppings.includes(item) : draft.frytoppings.includes(item),
+          ),
+        );
+      },
+    );
+  }
+  foodTile(toppings, labels("animalFriesTile"), fryGraphic(3), isAnimal, () => {
+    setToppings(isAnimal() ? [] : [...fryToppingNames]);
+  });
+  const summary = el("p");
+  summary.className = "muted";
+  summary.setAttribute("role", "status");
+  function updateSummary() {
+    summary.textContent = isAnimal() ? message("animalFries") : "";
+    showOption(summary, hasFries() && Boolean(summary.textContent));
   }
   localized.push(updateSummary);
   sideRenders.push(updateSummary);
   parent.append(summary);
-  const translations=[["極軟","かなり柔らかめ"],["偏軟","柔らかめ"],["正常","通常"],["微脆","少しカリカリ"],["酥脆","カリカリ"],["極脆","かなりカリカリ"]];
-  const cooking=segmentControl(parent,"frycook",()=>tr("Fry level","油炸程度","揚げ加減"),
-    ["Extra light","Light","Regular","Light well","Well done","Extra well done"].map((level,index)=>[level,()=>tr(level,...translations[index])]),fryGraphic);
-  sideRenders.push(()=>showOption(cooking,hasFries()));
-  const extras=el("div");
-  sideRenders.push(()=>showOption(extras,hasFries()));
-  checks(extras,"fryextra");
+  const cooking = segmentControl(
+    parent,
+    "frycook",
+    () => message("fryLevel"),
+    ["Extra light", "Light", "Regular", "Light well", "Well done", "Extra well done"].map(
+      (level) => [level, () => tr(level, ...ingredientTranslation(level))],
+    ),
+    fryGraphic,
+  );
+  sideRenders.push(() => showOption(cooking, hasFries()));
+  const extras = el("div");
+  sideRenders.push(() => showOption(extras, hasFries()));
+  checks(extras, "fryextra");
   parent.append(extras);
 }
-const drinkSizes={
-  "Regular":["Regular","一般杯","Rサイズ"],
-  "Large":["Large","大杯","Lサイズ"],
-  "Extra large":["XL","特大杯","XLサイズ"]
+const drinkSizes = {
+  Regular: labels("regularCup"),
+  Large: labels("largeCup"),
+  "Extra large": labels("extraLargeCup"),
 };
-const lastShake=new WeakMap();
-function setupDrinks(parent){
-  const types=foodStrip(parent,["Drink","飲料","ドリンク"]);
-  function isShake(){return Object.hasOwn(shakeRecipes,s.drink)}
-  for(const [name,labels,art] of [
-    ["No drink",["No drink","不要飲料","ドリンクなし"],icon("x")],
-    ["Drink Cup",["Drink cup","飲料杯","ドリンクカップ"],icon("cup")],
-    ["Shake",["Shake","奶昔","シェイク"],shakeGraphic("#e9c28c")],
-    ["Root Beer Float",["Root Beer Float","根汁汽水漂浮冰淇淋","ルートビアフロート"],shakeGraphic("#80523c")]
-  ]){
-    foodTile(types,labels,art,()=>name==="Shake"?isShake():s.drink===name,()=>{
-      if(isShake())lastShake.set(s,s.drink);
-      s.drink=name==="Shake"?(lastShake.get(s)??"Vanilla Shake"):name;
-    });
+const lastShake = new WeakMap();
+function setupDrinks(parent) {
+  const types = foodStrip(parent, labels("drink"));
+  function isShake() {
+    return Object.hasOwn(shakeRecipes, draft.drink);
   }
-  const flavors=foodStrip(parent,["Shake flavors","奶昔口味","シェイクの味"],isShake);
-  for(const [flavor,zh,ja,color] of [["Vanilla","香草","バニラ","#f4d893"],["Chocolate","巧克力","チョコレート","#a96c4b"],["Strawberry","草莓","いちご","#f58a9a"]]){
-    foodTile(flavors,[flavor,zh,ja],shakeGraphic(color),()=>shakeRecipes[s.drink]?.includes(flavor)??false,()=>{
-      const active=new Set(shakeRecipes[s.drink]);
-      if(active.has(flavor))active.delete(flavor);else active.add(flavor);
-      const match=Object.keys(shakeRecipes).find(name=>shakeRecipes[name].length===active.size&&shakeRecipes[name].every(item=>active.has(item)));
-      if(match)lastShake.set(s,match);
-      s.drink=match||"No drink";
-    });
+  for (const [name, title, art] of [
+    ["No drink", labels("noDrinkTile"), icon("x")],
+    ["Drink Cup", labels("drinkCupTile"), icon("cup")],
+    ["Shake", labels("shakeTile"), shakeGraphic("#e9c28c")],
+    ["Root Beer Float", labels("rootBeerFloatTile"), shakeGraphic("#80523c")],
+  ]) {
+    foodTile(
+      types,
+      title,
+      art,
+      () => (name === "Shake" ? isShake() : draft.drink === name),
+      () => {
+        if (isShake()) lastShake.set(draft, draft.drink);
+        draft.drink = name === "Shake" ? (lastShake.get(draft) ?? "Vanilla Shake") : name;
+      },
+    );
   }
-  const summary=el("p");
-  summary.className="muted";
-  summary.setAttribute("role","status");
-  function updateSummary(){
-    summary.textContent=isShake()?(lang==="en"?s.drink:optionTranslations[s.drink][lang==="ja"?1:0]):"";
-    showOption(summary,isShake());
+  const flavors = foodStrip(parent, labels("shakeFlavors"), isShake);
+  for (const [flavor, title, color] of [
+    ["Vanilla", labels("vanillaFlavor"), "#f4d893"],
+    ["Chocolate", labels("chocolateFlavor"), "#a96c4b"],
+    ["Strawberry", labels("strawberryFlavor"), "#f58a9a"],
+  ]) {
+    foodTile(
+      flavors,
+      title,
+      shakeGraphic(color),
+      () => shakeRecipes[draft.drink]?.includes(flavor) ?? false,
+      () => {
+        const active = new Set(shakeRecipes[draft.drink]);
+        if (active.has(flavor)) active.delete(flavor);
+        else active.add(flavor);
+        const match = Object.keys(shakeRecipes).find(
+          (name) =>
+            shakeRecipes[name].length === active.size &&
+            shakeRecipes[name].every((item) => active.has(item)),
+        );
+        if (match) lastShake.set(draft, match);
+        draft.drink = match || "No drink";
+      },
+    );
+  }
+  const summary = el("p");
+  summary.className = "muted";
+  summary.setAttribute("role", "status");
+  function updateSummary() {
+    summary.textContent = isShake()
+      ? lang === "en"
+        ? draft.drink
+        : ingredientTranslation(draft.drink)[lang === "ja" ? 1 : 0]
+      : "";
+    showOption(summary, isShake());
   }
   localized.push(updateSummary);
   sideRenders.push(updateSummary);
   parent.append(summary);
-  select(parent,"size","尺寸 / Size / サイズ");
+  select(parent, "size", labels("size"));
 }
-function segmentControl(parent,key,title,items,art){
-  const fieldset=el("fieldset"),legend=el("legend"),track=el("div"),thumb=el("span");
-  fieldset.className="segments";
-  track.className="segment-track";
-  thumb.className="segment-thumb";
-  track.style.setProperty("--segments",items.length);
+function segmentControl(parent, key, title, items, art) {
+  const fieldset = el("fieldset"),
+    legend = el("legend"),
+    track = el("div"),
+    thumb = el("span");
+  fieldset.className = "segments";
+  track.className = "segment-track";
+  thumb.className = "segment-thumb";
+  track.style.setProperty("--segments", items.length);
   track.append(thumb);
-  bindText(legend,title);
-  const inputs=items.map(([value,text],index)=>{
-    const label=el("label"),input=el("input"),caption=el("span");
-    input.type="radio";
-    input.name=key;
-    input.value=value;
-    input.onchange=()=>{s[key]=value;changed()};
-    bindText(caption,text);
-    if(art)label.append(art(index));
-    label.append(input,caption);
+  bindText(legend, title);
+  const inputs = items.map(([value, text], index) => {
+    const label = el("label"),
+      input = el("input"),
+      caption = el("span");
+    input.type = "radio";
+    input.name = key;
+    input.value = value;
+    input.onchange = () => {
+      draft[key] = value;
+      changed();
+    };
+    bindText(caption, text);
+    if (art) label.append(art(index));
+    label.append(input, caption);
     track.append(label);
     return input;
   });
-  function sync(){
-    const index=inputs.findIndex(input=>input.value===s[key]);
-    inputs.forEach((input,i)=>{input.checked=i===index});
-    track.style.setProperty("--stop",index);
+  function sync() {
+    const index = inputs.findIndex((input) => input.value === draft[key]);
+    inputs.forEach((input, i) => {
+      input.checked = i === index;
+    });
+    track.style.setProperty("--stop", index);
   }
-  let drag=null;
-  track.addEventListener("pointerdown",event=>{
-    if(event.button===0)drag={id:event.pointerId,x:event.clientX,moved:false};
+  let drag = null;
+  track.addEventListener("pointerdown", (event) => {
+    if (event.button === 0) drag = { id: event.pointerId, x: event.clientX, moved: false };
   });
-  function stopAt(event){
-    const box=track.getBoundingClientRect();
-    return clamp(Math.floor((event.clientX-box.left)/box.width*items.length),0,items.length-1);
+  function stopAt(event) {
+    const box = track.getBoundingClientRect();
+    return clamp(
+      Math.floor(((event.clientX - box.left) / box.width) * items.length),
+      0,
+      items.length - 1,
+    );
   }
-  track.addEventListener("pointermove",event=>{
-    if(drag?.id!==event.pointerId)return;
-    if(!drag.moved&&Math.abs(event.clientX-drag.x)<7)return;
-    if(!drag.moved)track.setPointerCapture(event.pointerId);
-    drag.moved=true;
-    track.dataset.dragging="";
-    track.style.setProperty("--stop",stopAt(event));
+  track.addEventListener("pointermove", (event) => {
+    if (drag?.id !== event.pointerId) return;
+    if (!drag.moved && Math.abs(event.clientX - drag.x) < 7) return;
+    if (!drag.moved) track.setPointerCapture(event.pointerId);
+    drag.moved = true;
+    track.dataset.dragging = "";
+    track.style.setProperty("--stop", stopAt(event));
   });
-  function end(event,commit){
-    if(drag?.id!==event.pointerId)return;
-    const moved=drag.moved;
-    drag=null;
+  function end(event, commit) {
+    if (drag?.id !== event.pointerId) return;
+    const moved = drag.moved;
+    drag = null;
     delete track.dataset.dragging;
-    if(moved&&commit){
-      const input=inputs[stopAt(event)];
-      input.focus({preventScroll:true});
-      s[key]=input.value;
+    if (moved && commit) {
+      const input = inputs[stopAt(event)];
+      input.focus({ preventScroll: true });
+      draft[key] = input.value;
       changed();
-    }else sync();
+    } else sync();
   }
-  track.addEventListener("pointerup",event=>end(event,true));
-  track.addEventListener("pointercancel",event=>end(event,false));
-  track.addEventListener("pointerleave",event=>{if(!drag?.moved)end(event,false)});
+  track.addEventListener("pointerup", (event) => end(event, true));
+  track.addEventListener("pointercancel", (event) => end(event, false));
+  track.addEventListener("pointerleave", (event) => {
+    if (!drag?.moved) end(event, false);
+  });
   sideRenders.push(sync);
-  fieldset.append(legend,track);
+  fieldset.append(legend, track);
   parent.append(fieldset);
   return fieldset;
 }
-function orderedOption(parent,key,title){
-  const order={
-    toast:[["No toast","None","不烤","なし"],["Light toast","Light","輕烤","軽め"],["Regular toast","Regular","正常","通常"],["Extra toast","Extra","加烤","しっかり"]],
-    salt:[["No salt","None","不加","なし"],["Regular salt","Regular","正常","通常"],["Extra salt","Extra","加量","多め"]],
-    size:Object.entries(drinkSizes).map(([value,names])=>[value,...names])
+function orderedOption(parent, key, title) {
+  const order = {
+    toast: [
+      ["No toast", labels("noToastLevel")],
+      ["Light toast", labels("lightToastLevel")],
+      ["Regular toast", labels("regularLevel")],
+      ["Extra toast", labels("extraToastLevel")],
+    ],
+    salt: [
+      ["No salt", labels("noneLevel")],
+      ["Regular salt", labels("regularLevel")],
+      ["Extra salt", labels("extraLevel")],
+    ],
+    size: Object.entries(drinkSizes),
   };
-  const group=segmentControl(parent,key,()=>field(title),order[key].map(([value,...names])=>[value,()=>tr(...names)]));
-  group.dataset.optionGroup=key;
-  const proxy=el("select");
-  proxy.id=key;proxy.hidden=true;
-  choices[key].forEach(value=>proxy.append(el("option",value)));
+  const group = segmentControl(
+    parent,
+    key,
+    () => field(title),
+    order[key].map(([value, names]) => [value, () => tr(...names)]),
+  );
+  group.dataset.optionGroup = key;
+  const proxy = el("select");
+  proxy.id = key;
+  proxy.hidden = true;
+  choices[key].forEach((value) => proxy.append(el("option", value)));
   group.append(proxy);
 }
-function sauceRow(parent,key,zh,ja){
-  segmentControl(parent,key,()=>tr(sauceNames[key],zh,ja),
-    [["None","不加","なし"],["Light","少量","少なめ"],["Regular","正常","通常"],["Extra","加量","多め"]].map(([value,zhLabel,jaLabel])=>[value,()=>tr(value,zhLabel,jaLabel)]));
+function sauceRow(parent, key, title) {
+  segmentControl(
+    parent,
+    key,
+    () => message(title),
+    [
+      ["None", "noneLevel"],
+      ["Light", "lightSauceLevel"],
+      ["Regular", "regularLevel"],
+      ["Extra", "extraLevel"],
+    ].map(([value, label]) => [value, () => message(label)]),
+  );
 }
-function setupVegSides(parent){
-  const wrap=el("div");
-  for(const value of ["Lettuce","Tomato"]){
-    const label=el("label"),input=el("input"),caption=el("span");
-    input.type="checkbox";
-    input.dataset.key="vegSide";
-    input.value=value;
-    label.className="choice";
-    bindText(caption,()=>value==="Lettuce"?tr("Lettuce on the side","生菜另附","レタス別添え"):tr("Tomato on the side","番茄另附","トマト別添え"));
-    input.onchange=()=>{
-      const key=sideVegetableKey();
-      s[key]=choices.vegSide.filter(item=>item===value?input.checked:s[key].includes(item));
+function setupVegSides(parent) {
+  const wrap = el("div");
+  for (const value of ["Lettuce", "Tomato"]) {
+    const label = el("label"),
+      input = el("input"),
+      caption = el("span");
+    input.type = "checkbox";
+    input.dataset.key = "vegSide";
+    input.value = value;
+    label.className = "choice";
+    bindText(caption, () =>
+      value === "Lettuce" ? message("lettuceOnTheSide") : message("tomatoOnTheSide"),
+    );
+    input.onchange = () => {
+      const key = sideVegetableKey();
+      draft[key] = choices.vegSide.filter((item) =>
+        item === value ? input.checked : draft[key].includes(item),
+      );
       changed();
     };
-    sideRenders.push(()=>{
-      input.dataset.key=sideVegetableKey();
-      showOption(label,hasVegetable(value));
+    sideRenders.push(() => {
+      input.dataset.key = sideVegetableKey();
+      showOption(label, hasVegetable(value));
     });
-    label.append(input,caption);
+    label.append(input, caption);
     wrap.append(label);
   }
-  sideRenders.push(()=>showOption(wrap,wrapServesVegetablesOnSide()&&choices.vegSide.some(hasVegetable)));
+  sideRenders.push(() =>
+    showOption(wrap, wrapServesVegetablesOnSide() && choices.vegSide.some(hasVegetable)),
+  );
   parent.append(wrap);
 }
-function step(parent,k,title,max,min=0){const label=el("label");bindText(label,()=>field(title));const d=el("div");d.className="step";const a=el("button","−"),b=el("button","+"),o=el("output");o.id=k;localized.push(()=>{const item=field(title);a.setAttribute("aria-label",tr("Decrease "+item,"減少"+item,item+"を減らす"));b.setAttribute("aria-label",tr("Increase "+item,"增加"+item,item+"を増やす"))});a.onclick=()=>{s[k]=Math.max(min,s[k]-1);changed()};b.onclick=()=>{s[k]=Math.min(max,s[k]+1);changed()};a.dataset.countKey=k;a.dataset.countMin=String(min);b.dataset.countKey=k;b.dataset.countMax=String(max);d.append(a,o,b);parent.append(label,d)}
-let m=module("left","01 / BASE · 基底 · バンズ");select(m,"bun","外層 / Bun / バンズ");select(m,"toast","麵包烘烤 / Toast / 焼き加減");
-m=module("left","02 / BEEF · 牛肉 · パティ");step(m,"meat","牛肉片 / Patties / パティ",4);
-m=module("left","03 / AMERICAN CHEESE · 美式起司 · アメリカンチーズ");step(m,"cheese","美式起司片 / Cheese / アメリカンチーズの枚数",4);let l=el("label"),c=el("input");c.type="checkbox";c.id="cold";c.onchange=()=>{s.cold=c.checked;changed()};l.className="choice";l.append(c,icon("cheese"),optionCaption("Cold cheese *"));m.append(l);
-m=module("left","04 / GRILL · 煎烤 · 焼き方");setupAnimalStyle(m);select(m,"cook","煎烤方式 / Cooking / 焼き方");select(m,"salt","鹽量 / Salt / 塩加減");
-m=module("right","05 / ONION · 洋蔥 · 玉ねぎ");checks(m,"onions");m=module("right","06 / GREENS · 蔬菜 · 野菜");checks(m,"veg");setupVegSides(m);m=module("right","07 / SAUCE · 醬料 · ソース");sauceRow(m,"spread","特製醬","特製ソース");sauceRow(m,"ketchup","番茄醬","ケチャップ");sauceRow(m,"mustard","芥末醬","マスタード");m=module("right","08 / EXTRAS · 額外 · 追加");checks(m,"extra");
-function setupSideActions(parent,kind){
-  const actions=el("div"),add=el("button"),cancel=el("button");
-  actions.className="side-actions";
-  add.type=cancel.type="button";
-  add.id=sideOptions[kind].button;
-  cancel.id=add.id+"Cancel";
-  add.className="primary";
-  add.onclick=()=>commitSelection(kind);
-  cancel.onclick=cancelEditing;
-  bindText(cancel,()=>tr("Cancel edit","取消編輯","編集をキャンセル"));
-  actions.append(add,cancel);
+function step(parent, k, title, max, min = 0) {
+  const label = el("label");
+  bindText(label, () => field(title));
+  const d = el("div");
+  d.className = "step";
+  const a = el("button", "−"),
+    b = el("button", "+"),
+    o = el("output");
+  o.id = k;
+  localized.push(() => {
+    const item = field(title);
+    a.setAttribute("aria-label", phrase("decreaseQuantity", { item }));
+    b.setAttribute("aria-label", phrase("increaseQuantity", { item }));
+  });
+  a.onclick = () => {
+    draft[k] = Math.max(min, draft[k] - 1);
+    changed();
+  };
+  b.onclick = () => {
+    draft[k] = Math.min(max, draft[k] + 1);
+    changed();
+  };
+  a.dataset.countKey = k;
+  a.dataset.countMin = String(min);
+  b.dataset.countKey = k;
+  b.dataset.countMax = String(max);
+  d.append(a, o, b);
+  parent.append(label, d);
+}
+let m = section("left", labels("bunToast"));
+select(m, "bun", labels("bunOrWrap"));
+select(m, "toast", labels("toast"));
+m = section("left", labels("beefPatties"));
+step(m, "meat", labels("patties"), 4);
+m = section("left", labels("cheese"));
+step(m, "cheese", labels("cheese2"), 4);
+let l = el("label"),
+  c = el("input");
+c.type = "checkbox";
+c.id = "cold";
+c.onchange = () => {
+  draft.cold = c.checked;
+  changed();
+};
+l.className = "choice";
+l.append(c, icon("cheese"), optionCaption("Cold cheese *"));
+m.append(l);
+m = section("left", labels("grill"));
+setupAnimalStyle(m);
+select(m, "cook", labels("cooking"));
+select(m, "salt", labels("salt"));
+m = section("right", labels("onions"));
+checks(m, "onions");
+const onionNotice = el("p");
+onionNotice.className = "field-note";
+onionNotice.setAttribute("role", "status");
+bindText(onionNotice, () => message("multipleOnionStylesSelectedCheckThatYou"));
+m.append(onionNotice);
+sideRenders.push(() => {
+  onionNotice.hidden = effectiveOnions().length < 2;
+});
+m = section("right", labels("vegetables"));
+checks(m, "veg");
+setupVegSides(m);
+m = section("right", labels("sauces"));
+sauceRow(m, "spread", "spreadSauce");
+sauceRow(m, "ketchup", "ketchupSauce");
+sauceRow(m, "mustard", "mustardSauce");
+m = section("right", labels("extras"));
+checks(m, "extra");
+function setupSideActions(parent, kind) {
+  const actions = el("div"),
+    add = el("button"),
+    cancel = el("button");
+  actions.className = "side-actions";
+  add.type = cancel.type = "button";
+  add.id = sideOptions[kind].button;
+  cancel.id = add.id + "Cancel";
+  add.className = "primary";
+  add.onclick = () => commitSelection(kind);
+  cancel.onclick = cancelEditing;
+  bindText(cancel, () => message("cancelEdit"));
+  actions.append(add, cancel);
   parent.append(actions);
 }
-m=module("extras","FRIES / 薯條 / ポテト");setupFries(m);setupSideActions(m,"fries");
-m=module("extras","DRINKS / 飲料 / ドリンク");setupDrinks(m);
-const drinkAmount=el("div");
+m = section("extras", labels("fries"));
+setupFries(m);
+setupSideActions(m, "fries");
+m = section("extras", labels("drinks"));
+setupDrinks(m);
+const drinkAmount = el("div");
 m.append(drinkAmount);
-sideRenders.push(()=>showOption(drinkAmount,s.drink!=="No drink"));
-step(drinkAmount,"drinkQty","飲料數量 / Drink quantity / ドリンクの個数",10,1);
-setupSideActions(m,"drink");
-const orderQuantity=el("div");
+sideRenders.push(() => showOption(drinkAmount, draft.drink !== "No drink"));
+step(drinkAmount, "drinkQty", labels("drinkQuantity"), 10, 1);
+setupSideActions(m, "drink");
+const orderQuantity = el("div");
 $("qtySlot").append(orderQuantity);
-step(orderQuantity,"qty","漢堡數量 / Burger quantity / バーガーの個数",10,1);
-const hasVegetable=value=>s.veg.includes(value)||s.extra.includes("Extra "+value.toLowerCase());
-function setupAnimalStyle(parent){
-  const button=el("button");
-  const snapshots=new WeakMap();
-  button.id="animalStylePreset";
-  button.type="button";
-  bindWithIcon(button,"flame",()=>tr("Animal Style","Animal Style／動物風味","アニマルスタイル"));
-  sideRenders.push(()=>button.setAttribute("aria-pressed",String(animalStyle())));
-  function setIngredient(key,value,include){
-    s[key]=choices[key].filter(item=>item===value?include:s[key].includes(item));
+step(orderQuantity, "qty", labels("burgerQuantity"), 10, 1);
+const hasVegetable = (value) =>
+  draft.veg.includes(value) || draft.extra.includes("Extra " + value.toLowerCase());
+function setupAnimalStyle(parent) {
+  const button = el("button");
+  const snapshots = new WeakMap();
+  button.id = "animalStylePreset";
+  button.type = "button";
+  bindWithIcon(button, "flame", () => message("animalStyle"));
+  sideRenders.push(() => button.setAttribute("aria-pressed", String(animalStyle())));
+  function setIngredient(key, value, include) {
+    draft[key] = choices[key].filter((item) =>
+      item === value ? include : draft[key].includes(item),
+    );
   }
-  button.onclick=()=>{
-    if(animalStyle()){
-      const before=snapshots.get(s)??{cook:defaults.cook,spread:defaults.spread,grilled:false,pickles:false};
-      s.cook=before.cook;
-      s.spread=before.spread;
-      setIngredient("onions","Chopped grilled onion",before.grilled);
-      if(before.defaultRaw&&!s.rawOnionExplicit)setIngredient("onions","Raw whole onion",true);
-      setIngredient("veg","Pickles",before.pickles);
-      snapshots.delete(s);
-    }else{
-      snapshots.set(s,{cook:s.cook,spread:s.spread,grilled:s.onions.includes("Chopped grilled onion"),defaultRaw:!s.rawOnionExplicit&&s.onions.includes("Raw whole onion"),pickles:s.veg.includes("Pickles")});
-      Object.assign(s,rules.applyAnimalStyle(s));
+  button.onclick = () => {
+    if (animalStyle()) {
+      const before = snapshots.get(draft) ?? {
+        cook: defaults.cook,
+        spread: defaults.spread,
+        grilled: false,
+        pickles: false,
+      };
+      draft.cook = before.cook;
+      draft.spread = before.spread;
+      setIngredient("onions", "Chopped grilled onion", before.grilled);
+      if (before.defaultRaw && !draft.rawOnionExplicit)
+        setIngredient("onions", "Raw whole onion", true);
+      setIngredient("veg", "Pickles", before.pickles);
+      snapshots.delete(draft);
+    } else {
+      snapshots.set(draft, {
+        cook: draft.cook,
+        spread: draft.spread,
+        grilled: draft.onions.includes("Chopped grilled onion"),
+        defaultRaw: !draft.rawOnionExplicit && draft.onions.includes("Raw whole onion"),
+        pickles: draft.veg.includes("Pickles"),
+      });
+      Object.assign(draft, rules.applyAnimalStyle(draft));
     }
     changed();
   };
-  const hint=el("p");
-  hint.id="animalStyleHint";
-  hint.className="muted animal-style-hint";
-  bindText(hint,()=>tr("Mustard-fried patties, extra spread, chopped grilled onions, and pickles.",
-    "芥末煎肉、加量特製醬、碎烤洋蔥和酸黃瓜。",
-    "マスタード焼きのパティ、増量の特製ソース、刻み焼き玉ねぎ、ピクルス。"));
-  button.setAttribute("aria-describedby",hint.id);
-  parent.append(button,hint);
+  const hint = el("p");
+  hint.id = "animalStyleHint";
+  hint.className = "muted animal-style-hint";
+  bindText(hint, () => message("mustardFriedPattiesExtraSpreadChoppedGrilled"));
+  button.setAttribute("aria-describedby", hint.id);
+  parent.append(button, hint);
 }
-const emptyBurgerName=()=>tr("Empty burger","空漢堡","具材のないバーガー");
-function previewName(state=s){
-  if(!rules.hasBurgerIngredients(state))return emptyBurgerName();
-  if(lang==="en")return name(state);
-  const base=localizedBurgerName(state);
-  return base+(animalStyle(state)?tr(""," · Animal Style","・アニマルスタイル"):"");
+const emptyBurgerName = () => message("emptyBurger");
+function previewName(state = draft) {
+  if (!rules.hasBurgerIngredients(state)) return emptyBurgerName();
+  if (lang === "en") return name(state);
+  const base = localizedBurgerName(state);
+  return base + (animalStyle(state) ? message("animalStyle2") : "");
 }
-function localizedBurgerName(state){
-  const s=state;
-  const translated={
-    "Grilled Cheese":["烤起司堡","グリルドチーズ"],"Veggie Burger":["蔬菜堡","野菜バーガー"],
-    "Double-Double":["雙層雙起司（Double-Double）","ダブルダブル"],Hamburger:["漢堡","ハンバーガー"],
-    Cheeseburger:["起司堡","チーズバーガー"],"Double Meat":["雙層肉堡","ダブルミート"]
-  };
-  const base=translated[baseName(state)]?.[lang==="ja"?1:0]??baseName(state);
-  switch(s.bun){
-    case "Protein Style":return tr("", "生菜包"+base,"レタス包み"+base);
-    case "Tomato wrap":return tr("", "番茄包"+base,"トマト包み"+base);
-    case "Whole grilled onion wrap":
-      return flyingWrap(state)?tr("","烤洋蔥包 Flying Dutchman","焼き玉ねぎ包みフライング・ダッチマン")
-        :tr("","整片烤洋蔥包"+base,"丸切り焼き玉ねぎ包み"+base);
-    case "No bun":
-      return bareDutchman(state)?tr("","Flying Dutchman（飛翔荷蘭人）","フライング・ダッチマン")
-        :tr("","無麵包"+base,"バンズなし"+base);
-    default:return base;
-  }
-}
-let previewAngle=28,previewPitch=36;
-const maxPreviewPitch=60;
-const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
+function localizedBurgerName(state) {
+  const s = state;
 
-function setupPreviewControls(){
-  const preview=$("expand");
-  let drag=null,ignoreClick=false,frame=0,pending=null;
-  const canRotate=()=>$("settingsPanel").hidden&&!$("orderDialog").open;
-  function rotate(degrees,pitch){
-    pending={degrees:clamp(degrees,-90,90),pitch:clamp(pitch,-maxPreviewPitch,maxPreviewPitch)};
-    if(!frame)frame=requestAnimationFrame(()=>{
-      frame=0;
-      const next=pending;
-      pending=null;
-      if(!next||!canRotate())return;
-      previewAngle=next.degrees;
-      previewPitch=next.pitch;
-      paintPreviewCamera();
-    });
+  const base =
+    burgerTranslation(baseName(state))?.[lang === "ja" ? 1 : 0] ??
+    (baseName(state) === ratioText("en", state) ? ratioText(lang, state) : baseName(state));
+  switch (s.bun) {
+    case "Protein Style":
+      return phrase("proteinBurger", { name: base });
+    case "Tomato wrap":
+      return phrase("tomatoWrapBurger", { name: base });
+    case "Whole grilled onion wrap":
+      return flyingWrap(state)
+        ? message("flyingDutchman")
+        : phrase("onionWrapBurger", { name: base });
+    case "No bun":
+      return bareDutchman(state)
+        ? message("flyingDutchman2")
+        : phrase("noBunBurger", { name: base });
+    default:
+      return base;
   }
-  preview.addEventListener("keydown",event=>{
-    if(!canRotate()||!event.key.startsWith("Arrow"))return;
+}
+let previewAngle = 28,
+  previewPitch = 36;
+const maxPreviewPitch = 60;
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+function setupPreviewControls() {
+  const preview = $("expand");
+  let drag = null,
+    ignoreClick = false,
+    frame = 0,
+    pending = null;
+  const canRotate = () => $("settingsPanel").hidden && !$("orderDialog").open;
+  function rotate(degrees, pitch) {
+    pending = {
+      degrees: clamp(degrees, -90, 90),
+      pitch: clamp(pitch, -maxPreviewPitch, maxPreviewPitch),
+    };
+    if (!frame)
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const next = pending;
+        pending = null;
+        if (!next || !canRotate()) return;
+        previewAngle = next.degrees;
+        previewPitch = next.pitch;
+        paintPreviewCamera();
+      });
+  }
+  preview.addEventListener("keydown", (event) => {
+    if (!canRotate() || !event.key.startsWith("Arrow")) return;
     event.preventDefault();
-    const step=8;
-    rotate((pending?.degrees??previewAngle)+(event.key==="ArrowRight"?step:event.key==="ArrowLeft"?-step:0),
-      (pending?.pitch??previewPitch)+(event.key==="ArrowUp"?step:event.key==="ArrowDown"?-step:0));
+    const step = 8;
+    rotate(
+      (pending?.degrees ?? previewAngle) +
+        (event.key === "ArrowRight" ? step : event.key === "ArrowLeft" ? -step : 0),
+      (pending?.pitch ?? previewPitch) +
+        (event.key === "ArrowUp" ? step : event.key === "ArrowDown" ? -step : 0),
+    );
   });
-  preview.addEventListener("pointerdown",event=>{
-    if(!event.isPrimary||event.button!==0||drag)return;
-    ignoreClick=false;
-    if(!canRotate())return;
-    drag={id:event.pointerId,x:event.clientX,y:event.clientY,width:preview.clientWidth,height:preview.clientHeight};
+  preview.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary || event.button !== 0 || drag) return;
+    ignoreClick = false;
+    if (!canRotate()) return;
+    drag = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      width: preview.clientWidth,
+      height: preview.clientHeight,
+    };
     preview.setPointerCapture(event.pointerId);
   });
-  preview.addEventListener("pointermove",event=>{
-    if(drag?.id!==event.pointerId||!canRotate())return;
-    const distance=event.clientX-drag.x;
-    const rise=drag.y-event.clientY;
-    if(!ignoreClick&&Math.hypot(distance,rise)<=8)return;
-    ignoreClick=true;
-    drag.x=event.clientX;
-    drag.y=event.clientY;
-    rotate((pending?.degrees??previewAngle)+distance*180/drag.width,
-      (pending?.pitch??previewPitch)+rise*2*maxPreviewPitch/drag.height);
+  preview.addEventListener("pointermove", (event) => {
+    if (drag?.id !== event.pointerId || !canRotate()) return;
+    const distance = event.clientX - drag.x;
+    const rise = drag.y - event.clientY;
+    if (!ignoreClick && Math.hypot(distance, rise) <= 8) return;
+    ignoreClick = true;
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    rotate(
+      (pending?.degrees ?? previewAngle) + (distance * 180) / drag.width,
+      (pending?.pitch ?? previewPitch) + (rise * 2 * maxPreviewPitch) / drag.height,
+    );
   });
-  function endDrag(event){if(drag?.id===event.pointerId)drag=null}
-  preview.addEventListener("pointerup",endDrag);
-  preview.addEventListener("pointercancel",endDrag);
-  preview.addEventListener("lostpointercapture",endDrag);
-  preview.addEventListener("click",event=>{
-    if(!ignoreClick||event.detail===0)return;
-    event.stopImmediatePropagation();
-    ignoreClick=false;
-  },true);
-  preview.setAttribute("aria-keyshortcuts","ArrowLeft ArrowRight ArrowUp ArrowDown");
-  preview.setAttribute("data-orbit","");
+  function endDrag(event) {
+    if (drag?.id === event.pointerId) drag = null;
+  }
+  preview.addEventListener("pointerup", endDrag);
+  preview.addEventListener("pointercancel", endDrag);
+  preview.addEventListener("lostpointercapture", endDrag);
+  preview.addEventListener(
+    "click",
+    (event) => {
+      if (!ignoreClick || event.detail === 0) return;
+      event.stopImmediatePropagation();
+      ignoreClick = false;
+    },
+    true,
+  );
+  preview.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight ArrowUp ArrowDown");
+  preview.setAttribute("data-orbit", "");
 }
 
-const blockStyles={
-  bun:["#f8bd65","#de934a","#ad5b31",194],
-  patty:["#956046","#734530","#502e25",186],
-  cheese:["#ffe16a","#f3b638","#c98620",204],
-  cold:["#fff19b","#ffd45b","#cf952c",204],
-  lettuce:["#a2da61","#67ad47","#3d7c3c",206],
-  tomato:["#ff8667","#e45745","#a93831",194],
-  onion:["#fff1e7","#e1b8ce","#ac7a9e",182],
-  grilled:["#eabc76","#ba804b","#855439",182],
-  pickle:["#a4bd5a","#779b42","#4b6f35",172],
-  chilies:["#f4d867","#d3a63b","#976b28",168],
-  spread:["#ffbb91","#df8c68","#a65b48",174],
-  ketchup:["#f67860","#d34837","#932e29",172],
-  mustard:["#f8d363","#d4a32e","#967321",170]
+const blockStyles = {
+  bun: ["#f8bd65", "#de934a", "#ad5b31", 194],
+  patty: ["#956046", "#734530", "#502e25", 186],
+  cheese: ["#ffe16a", "#f3b638", "#c98620", 204],
+  cold: ["#fff19b", "#ffd45b", "#cf952c", 204],
+  lettuce: ["#a2da61", "#67ad47", "#3d7c3c", 206],
+  tomato: ["#ff8667", "#e45745", "#a93831", 194],
+  onion: ["#fff1e7", "#e1b8ce", "#ac7a9e", 182],
+  grilled: ["#eabc76", "#ba804b", "#855439", 182],
+  pickle: ["#a4bd5a", "#779b42", "#4b6f35", 172],
+  chilies: ["#f4d867", "#d3a63b", "#976b28", 168],
+  spread: ["#ffbb91", "#df8c68", "#a65b48", 174],
+  ketchup: ["#f67860", "#d34837", "#932e29", 172],
+  mustard: ["#f8d363", "#d4a32e", "#967321", 170],
 };
 
-const toastPalettes={
-  "No toast":[["#fff2d0","#f1cc95"],["#f7d7a8","#d29c66"],["#e6bb89","#ab754d"]],
-  "Light toast":[["#ffe5a7","#e9a952"],["#f9c67b","#cd8747"],["#ecb16c","#9e5d36"]],
-  "Regular toast":[["#ffca6a","#b96328"],["#e9a24a","#9e4d22"],["#ca783b","#793c21"]],
-  "Extra toast":[["#dc9345","#70351d"],["#ba6a2c","#602b17"],["#a45227","#482117"]]
+const toastPalettes = {
+  "No toast": [
+    ["#fff2d0", "#f1cc95"],
+    ["#f7d7a8", "#d29c66"],
+    ["#e6bb89", "#ab754d"],
+  ],
+  "Light toast": [
+    ["#ffe5a7", "#e9a952"],
+    ["#f9c67b", "#cd8747"],
+    ["#ecb16c", "#9e5d36"],
+  ],
+  "Regular toast": [
+    ["#ffca6a", "#b96328"],
+    ["#e9a24a", "#9e4d22"],
+    ["#ca783b", "#793c21"],
+  ],
+  "Extra toast": [
+    ["#dc9345", "#70351d"],
+    ["#ba6a2c", "#602b17"],
+    ["#a45227", "#482117"],
+  ],
 };
-function updateToast(svg){
-  let ramps=svg.querySelector(":scope > .toast-ramp");
-  if(!ramps){
-    const make=tag=>document.createElementNS(svg.namespaceURI,tag);
-    ramps=make("defs");
-    ramps.setAttribute("class","toast-ramp");
-    for(let tone=0;tone<3;tone++){
-      const gradient=make("linearGradient");
-      gradient.id=svg.id+"-toast-"+tone;
-      gradient.setAttribute("x2","30%");
-      gradient.setAttribute("y2","100%");
-      for(const offset of ["0%","100%"]){
-        const stop=make("stop");
-        stop.setAttribute("offset",offset);
+function updateToast(svg) {
+  let ramps = svg.querySelector(":scope > .toast-ramp");
+  if (!ramps) {
+    const make = (tag) => document.createElementNS(svg.namespaceURI, tag);
+    ramps = make("defs");
+    ramps.setAttribute("class", "toast-ramp");
+    for (let tone = 0; tone < 3; tone++) {
+      const gradient = make("linearGradient");
+      gradient.id = svg.id + "-toast-" + tone;
+      gradient.setAttribute("x2", "30%");
+      gradient.setAttribute("y2", "100%");
+      for (const offset of ["0%", "100%"]) {
+        const stop = make("stop");
+        stop.setAttribute("offset", offset);
         gradient.append(stop);
       }
       ramps.append(gradient);
     }
     svg.prepend(ramps);
   }
-  const palette=toastPalettes[s.toast];
-  Array.from(ramps.children).forEach((gradient,tone)=>{
-    palette[tone].forEach((color,index)=>{
-      gradient.children[index].style.stopColor=color;
+  const palette = toastPalettes[draft.toast];
+  Array.from(ramps.children).forEach((gradient, tone) => {
+    palette[tone].forEach((color, index) => {
+      gradient.children[index].style.stopColor = color;
     });
   });
-  svg.querySelectorAll("[data-toast-face]").forEach(face=>{
-    face.style.fill="url(#"+svg.id+"-toast-"+face.dataset.toastFace+")";
+  svg.querySelectorAll("[data-toast-face]").forEach((face) => {
+    face.style.fill = "url(#" + svg.id + "-toast-" + face.dataset.toastFace + ")";
   });
 }
 
-const cameraDistance=1100;
-const cameraHeadroom=190;
-function burgerCamera(viewBox){
-  const yaw=previewAngle*Math.PI/180;
-  const pitch=previewPitch*Math.PI/180;
-  const cosYaw=Math.cos(yaw),sinYaw=Math.sin(yaw);
-  const cosPitch=Math.cos(pitch),sinPitch=Math.sin(pitch);
-  const centerY=(viewBox[1]+cameraHeadroom)/2;
-  const eye={
-    x:-cameraDistance*cosPitch*sinYaw,
-    y:centerY-cameraDistance*sinPitch,
-    z:cameraDistance*cosPitch*cosYaw
+const cameraDistance = 1100;
+const cameraHeadroom = 190;
+function burgerCamera(viewBox) {
+  const yaw = (previewAngle * Math.PI) / 180;
+  const pitch = (previewPitch * Math.PI) / 180;
+  const cosYaw = Math.cos(yaw),
+    sinYaw = Math.sin(yaw);
+  const cosPitch = Math.cos(pitch),
+    sinPitch = Math.sin(pitch);
+  const centerY = (viewBox[1] + cameraHeadroom) / 2;
+  const eye = {
+    x: -cameraDistance * cosPitch * sinYaw,
+    y: centerY - cameraDistance * sinPitch,
+    z: cameraDistance * cosPitch * cosYaw,
   };
-  const depth=([x,z])=>z*cosYaw-x*sinYaw;
-  function toCamera(x,y,z){
-    const vertical=y-centerY;
-    const forward=depth([x,z]);
+  const depth = ([x, z]) => z * cosYaw - x * sinYaw;
+  function toCamera(x, y, z) {
+    const vertical = y - centerY;
+    const forward = depth([x, z]);
     return {
-      x:x*cosYaw+z*sinYaw,
-      y:vertical*cosPitch+forward*sinPitch,
-      z:forward*cosPitch-vertical*sinPitch
+      x: x * cosYaw + z * sinYaw,
+      y: vertical * cosPitch + forward * sinPitch,
+      z: forward * cosPitch - vertical * sinPitch,
     };
   }
-  function project(x,y,z){
-    const point=toCamera(x,y,z);
-    const perspective=cameraDistance/(cameraDistance-point.z);
-    return [180+point.x*perspective,centerY+point.y*perspective];
+  function project(x, y, z) {
+    const point = toCamera(x, y, z);
+    const perspective = cameraDistance / (cameraDistance - point.z);
+    return [180 + point.x * perspective, centerY + point.y * perspective];
   }
-  return {eye,depth,toCamera,project};
+  return { eye, depth, toCamera, project };
 }
 
 // Layer poses are animated in model coordinates. Only the projected faces are drawn.
-function paintBlockLayer(node,camera,pose){
-  const name=node.dataset.layer.toLowerCase();
-  const height=Number(node.dataset.height);
-  let faces=node.firstElementChild;
-  if(!faces){
-    faces=document.createElementNS(node.namespaceURI,"g");
+function paintBlockLayer(node, camera, pose) {
+  const name = node.dataset.layer.toLowerCase();
+  const height = Number(node.dataset.height);
+  let faces = node.firstElementChild;
+  if (!faces) {
+    faces = document.createElementNS(node.namespaceURI, "g");
     node.append(faces);
   }
-  faces.setAttribute("transform","translate("+(-pose.x)+" "+(-pose.y)+")");
-  if(isSauce(node.dataset.layer))faces=sauceGrowth(faces);
-  const offsetX=pose.x;
-  const worldY=pose.y;
-  let kind=name;
-  if(name.startsWith("regular bun"))kind="bun";
-  else if(name.includes("protein")||name.includes("lettuce"))kind="lettuce";
-  else if(name.includes("tomato"))kind="tomato";
-  else if(name.includes("onion"))kind=name.includes("grilled")?"grilled":"onion";
-  else if(name.includes("pickles"))kind="pickle";
-  else if(name.includes("chilies"))kind="chilies";
-  else if(name.startsWith("patty"))kind="patty";
-  else if(name.startsWith("cheese"))kind=s.cold?"cold":"cheese";
+  faces.setAttribute("transform", "translate(" + -pose.x + " " + -pose.y + ")");
+  if (isSauce(node.dataset.layer)) faces = sauceGrowth(faces);
+  const offsetX = pose.x;
+  const worldY = pose.y;
+  let kind = name;
+  if (name.startsWith("regular bun")) kind = "bun";
+  else if (name.includes("protein") || name.includes("lettuce")) kind = "lettuce";
+  else if (name.includes("tomato")) kind = "tomato";
+  else if (name.includes("onion")) kind = name.includes("grilled") ? "grilled" : "onion";
+  else if (name.includes("pickles")) kind = "pickle";
+  else if (name.includes("chilies")) kind = "chilies";
+  else if (name.startsWith("patty")) kind = "patty";
+  else if (name.startsWith("cheese")) kind = draft.cold ? "cold" : "cheese";
 
-  const [top,front,side,width]=blockStyles[kind];
-  const project=([x,z],y)=>{
-    const point=camera.project(x,worldY+y,z);
-    return [point[0]+offsetX,point[1]].join(",");
+  const [top, front, side, width] = blockStyles[kind];
+  const project = ([x, z], y) => {
+    const point = camera.project(x, worldY + y, z);
+    return [point[0] + offsetX, point[1]].join(",");
   };
-  let index=0;
-  function polygon(points,fill,toastFace){
-    let face=faces.children[index++];
-    if(!face){
-      face=document.createElementNS(node.namespaceURI,"polygon");
+  let index = 0;
+  function polygon(points, fill, toastFace) {
+    let face = faces.children[index++];
+    if (!face) {
+      face = document.createElementNS(node.namespaceURI, "polygon");
       faces.append(face);
     }
-    face.setAttribute("points",points.join(" "));
-    face.setAttribute("fill",fill);
+    face.setAttribute("points", points.join(" "));
+    face.setAttribute("fill", fill);
     face.removeAttribute("stroke");
     face.removeAttribute("stroke-width");
-    if(toastFace!==undefined){
-      face.dataset.toastFace=String(toastFace);
-      face.style.fill="url(#"+node.ownerSVGElement.id+"-toast-"+toastFace+")";
-    }else if(face.hasAttribute("data-toast-face")){
+    if (toastFace !== undefined) {
+      face.dataset.toastFace = String(toastFace);
+      face.style.fill = "url(#" + node.ownerSVGElement.id + "-toast-" + toastFace + ")";
+    } else if (face.hasAttribute("data-toast-face")) {
       face.removeAttribute("data-toast-face");
       face.style.removeProperty("fill");
     }
     return face;
   }
-  function square(x,z,size){
-    const r=size/2;
-    return [[x-r,z-r],[x+r,z-r],[x+r,z+r],[x-r,z+r]];
+  function square(x, z, size) {
+    const r = size / 2;
+    return [
+      [x - r, z - r],
+      [x + r, z - r],
+      [x + r, z + r],
+      [x - r, z + r],
+    ];
   }
-  function box(x,z,size,y,h){
-    const corners=square(x,z,size);
-    const face=(a,b,color,tone)=>polygon([project(a,y),project(b,y),project(b,y+h),project(a,y+h)],color,kind==="bun"?tone:undefined);
-    if(camera.eye.x<corners[0][0])face(corners[0],corners[3],side,2);
-    if(camera.eye.x>corners[1][0])face(corners[1],corners[2],side,2);
-    if(camera.eye.z>corners[3][1])face(corners[3],corners[2],front,1);
-    if(camera.eye.z<corners[0][1])face(corners[0],corners[1],front,1);
-    if(camera.eye.y>worldY+y+h)polygon(corners.map(point=>project(point,y+h)),side,kind==="bun"?2:undefined);
-    if(camera.eye.y<worldY+y)polygon(corners.map(point=>project(point,y)),top,kind==="bun"?0:undefined);
+  function box(x, z, size, y, h) {
+    const corners = square(x, z, size);
+    const face = (a, b, color, tone) =>
+      polygon(
+        [project(a, y), project(b, y), project(b, y + h), project(a, y + h)],
+        color,
+        kind === "bun" ? tone : undefined,
+      );
+    if (camera.eye.x < corners[0][0]) face(corners[0], corners[3], side, 2);
+    if (camera.eye.x > corners[1][0]) face(corners[1], corners[2], side, 2);
+    if (camera.eye.z > corners[3][1]) face(corners[3], corners[2], front, 1);
+    if (camera.eye.z < corners[0][1]) face(corners[0], corners[1], front, 1);
+    if (camera.eye.y > worldY + y + h)
+      polygon(
+        corners.map((point) => project(point, y + h)),
+        side,
+        kind === "bun" ? 2 : undefined,
+      );
+    if (camera.eye.y < worldY + y)
+      polygon(
+        corners.map((point) => project(point, y)),
+        top,
+        kind === "bun" ? 0 : undefined,
+      );
   }
-  if(name.startsWith("chopped")&&(name.includes("onion")||kind==="chilies")){
-    const pieces=[];
-    for(let row=0;row<5;row++){
-      for(let col=0;col<5;col++){
-        if((row*3+col*5)%11===2)continue;
-        const size=kind==="chilies"?16:26;
-        pieces.push([(col-2)*34+(row%2)*5,(row-2)*34,size+(row+col)%4*2]);
+  if (name.startsWith("chopped") && (name.includes("onion") || kind === "chilies")) {
+    const pieces = [];
+    for (let row = 0; row < 5; row++) {
+      for (let col = 0; col < 5; col++) {
+        if ((row * 3 + col * 5) % 11 === 2) continue;
+        const size = kind === "chilies" ? 16 : 26;
+        pieces.push([(col - 2) * 34 + (row % 2) * 5, (row - 2) * 34, size + ((row + col) % 4) * 2]);
       }
     }
-    pieces.sort((a,b)=>camera.depth(a)-camera.depth(b));
-    for(const [x,z,size] of pieces)box(x,z,size,2,Math.max(4,height-5));
-  }else{
-    box(0,0,width,0,Math.max(4,height-.5));
-    if((kind==="onion"||kind==="grilled")&&camera.eye.y<worldY){
-      for(const size of [150,116,82,46]){
-        const ring=polygon(square(0,0,size).map(point=>project(point,0)),"none");
-        ring.setAttribute("stroke",front);
-        ring.setAttribute("stroke-width","2.5");
+    pieces.sort((a, b) => camera.depth(a) - camera.depth(b));
+    for (const [x, z, size] of pieces) box(x, z, size, 2, Math.max(4, height - 5));
+  } else {
+    box(0, 0, width, 0, Math.max(4, height - 0.5));
+    if ((kind === "onion" || kind === "grilled") && camera.eye.y < worldY) {
+      for (const size of [150, 116, 82, 46]) {
+        const ring = polygon(
+          square(0, 0, size).map((point) => project(point, 0)),
+          "none",
+        );
+        ring.setAttribute("stroke", front);
+        ring.setAttribute("stroke-width", "2.5");
       }
     }
   }
-  if(name==="regular bun-top"&&camera.eye.y<worldY){
-    const seeds=[[-76,-35],[-32,-45],[17,-33],[65,-42],[-58,4],[-10,11],[41,-2],[81,15],[-67,39],[-21,39],[27,44],[63,43]];
-    for(const [u,v] of seeds){
-      polygon([[u-5,v-2],[u+3,v-3],[u+6,v+2],[u-2,v+3]].map(point=>project(point,0)),"#fff0b6");
+  if (name === "regular bun-top" && camera.eye.y < worldY) {
+    const seeds = [
+      [-76, -35],
+      [-32, -45],
+      [17, -33],
+      [65, -42],
+      [-58, 4],
+      [-10, 11],
+      [41, -2],
+      [81, 15],
+      [-67, 39],
+      [-21, 39],
+      [27, 44],
+      [63, 43],
+    ];
+    for (const [u, v] of seeds) {
+      polygon(
+        [
+          [u - 5, v - 2],
+          [u + 3, v - 3],
+          [u + 6, v + 2],
+          [u - 2, v + 3],
+        ].map((point) => project(point, 0)),
+        "#fff0b6",
+      );
     }
   }
-  while(faces.children.length>index)faces.lastElementChild.remove();
+  while (faces.children.length > index) faces.lastElementChild.remove();
 }
 
-let previousModel="",viewBoxFrame=0,cameraFrame=0,targetViewBox;
-const stackDuration=310;
-const stackLift=104;
-const slideDistance=72;
-const stackPose=(y,x=0)=>"translate("+x+"px, "+y+"px)";
-const isSauce=key=>Object.hasOwn(sauceNames,key);
-function sauceGrowth(parent){
-  return parent.querySelector(":scope > .sauce-growth")??(()=>{
-    const group=document.createElementNS(parent.namespaceURI,"g");
-    group.setAttribute("class","sauce-growth");
-    parent.append(group);
-    return group;
-  })();
+let previousModel = "",
+  viewBoxFrame = 0,
+  cameraFrame = 0,
+  targetViewBox;
+const stackDuration = 310;
+const stackLift = 104;
+const slideDistance = 72;
+const stackPose = (y, x = 0) => "translate(" + x + "px, " + y + "px)";
+const isSauce = (key) => Object.hasOwn(sauceNames, key);
+function sauceGrowth(parent) {
+  return (
+    parent.querySelector(":scope > .sauce-growth") ??
+    (() => {
+      const group = document.createElementNS(parent.namespaceURI, "g");
+      group.setAttribute("class", "sauce-growth");
+      parent.append(group);
+      return group;
+    })()
+  );
 }
-function animateSauce(node,frames,motion){
-  const growth=node.querySelector(".sauce-growth");
-  growth.getAnimations().forEach(animation=>animation.cancel());
-  growth.animate(frames,{...motion,fill:"none"});
+function animateSauce(node, frames, motion) {
+  const growth = node.querySelector(".sauce-growth");
+  growth.getAnimations().forEach((animation) => animation.cancel());
+  growth.animate(frames, { ...motion, fill: "none" });
 }
-function renderedPose(node){
-  const style=getComputedStyle(node);
-  const matrix=new DOMMatrixReadOnly(style.transform==="none"?undefined:style.transform);
-  return {x:matrix.m41,y:matrix.m42,opacity:Number(style.opacity)};
+function renderedPose(node) {
+  const style = getComputedStyle(node);
+  const matrix = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform);
+  return { x: matrix.m41, y: matrix.m42, opacity: Number(style.opacity) };
 }
-function paintCamera(svg,viewBox,readPose){
-  const layers=Array.from(svg.querySelectorAll(":scope > [data-layer]"));
-  const direction=previewPitch<0?-1:1;
-  const ordered=[...layers].sort((a,b)=>direction*(Number(a.dataset.order)-Number(b.dataset.order)));
-  if(ordered.some((node,index)=>node!==layers[index]))svg.append(...ordered);
-  const poses=layers.map(readPose);
-  const camera=burgerCamera(viewBox);
-  layers.forEach((node,index)=>paintBlockLayer(node,camera,poses[index]));
+function paintCamera(svg, viewBox, readPose) {
+  const layers = Array.from(svg.querySelectorAll(":scope > [data-layer]"));
+  const direction = previewPitch < 0 ? -1 : 1;
+  const ordered = [...layers].sort(
+    (a, b) => direction * (Number(a.dataset.order) - Number(b.dataset.order)),
+  );
+  if (ordered.some((node, index) => node !== layers[index])) svg.append(...ordered);
+  const poses = layers.map(readPose);
+  const camera = burgerCamera(viewBox);
+  layers.forEach((node, index) => paintBlockLayer(node, camera, poses[index]));
   return layers;
 }
-function paintPreviewCamera(){
+function paintPreviewCamera() {
   cancelAnimationFrame(cameraFrame);
-  const svg=$("burger");
-  const viewBox=svg.getAttribute("viewBox").split(/\s+/).map(Number);
-  const layers=paintCamera(svg,viewBox,renderedPose);
-  if(layers.some(node=>node.getAnimations().some(animation=>animation.pending||animation.playState==="running"))){
-    cameraFrame=requestAnimationFrame(paintPreviewCamera);
+  const svg = $("burger");
+  const viewBox = svg.getAttribute("viewBox").split(/\s+/).map(Number);
+  const layers = paintCamera(svg, viewBox, renderedPose);
+  if (
+    layers.some((node) =>
+      node
+        .getAnimations()
+        .some((animation) => animation.pending || animation.playState === "running"),
+    )
+  ) {
+    cameraFrame = requestAnimationFrame(paintPreviewCamera);
   }
 }
-function setViewBox(svg,target,animate){cancelAnimationFrame(viewBoxFrame);const from=(svg.getAttribute("viewBox")||target.join(" ")).split(/\s+/).map(Number);if(!animate||from.some(Number.isNaN)){svg.setAttribute("viewBox",target.join(" "));return}const started=performance.now(),duration=stackDuration;function tick(now){const p=Math.min(1,(now-started)/duration),e=1-Math.pow(1-p,3);svg.setAttribute("viewBox",target.map((v,i)=>from[i]+(v-from[i])*e).join(" "));if(p<1)viewBoxFrame=requestAnimationFrame(tick)}viewBoxFrame=requestAnimationFrame(tick)}
-function draw(){const svg=$("burger"),ns="http://www.w3.org/2000/svg";
-const model=JSON.stringify([s.bun,s.toast,s.meat,s.cheese,s.cold,s.cook,effectiveOnions(),s.veg,s.vegSide,s.tomatoVegSide,s.spread,s.ketchup,s.mustard,s.extra]);
-if(model===previousModel)return;
-const canAnimate=previousModel!==""&&svg.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
-previousModel=model;
-const previous=Array.from(svg.querySelectorAll(":scope > [data-layer]")).sort((a,b)=>Number(a.dataset.order)-Number(b.dataset.order));
-const existing=new Map(previous.map(node=>[node.dataset.layer,node]));
-let y=0;const desired=[];
-function layer(key,height,appearance=""){
-  y-=height;
-  desired.push({key,y,height,appearance});
-  y-=.35;
+function setViewBox(svg, target, animate) {
+  cancelAnimationFrame(viewBoxFrame);
+  const from = (svg.getAttribute("viewBox") || target.join(" ")).split(/\s+/).map(Number);
+  if (!animate || from.some(Number.isNaN)) {
+    svg.setAttribute("viewBox", target.join(" "));
+    return;
+  }
+  const started = performance.now(),
+    duration = stackDuration;
+  function tick(now) {
+    const p = Math.min(1, (now - started) / duration),
+      e = 1 - Math.pow(1 - p, 3);
+    svg.setAttribute("viewBox", target.map((v, i) => from[i] + (v - from[i]) * e).join(" "));
+    if (p < 1) viewBoxFrame = requestAnimationFrame(tick);
+  }
+  viewBoxFrame = requestAnimationFrame(tick);
 }
-function wrapper(top){
-  const key=s.bun+(top?"-top":"-bottom");
-  const height={"Regular bun":top?58:26,"Protein Style":32,"Tomato wrap":22,"Whole grilled onion wrap":20}[s.bun];
-  if(height)layer(key,height);
-}
-wrapper(false);
-for(const key of Object.keys(sauceNames)){
-  const level=s[key];
-  if(level!=="None")layer(key,{Light:6,Regular:10,Extra:14}[level],level);
-}
-for(let i=0;i<Math.max(s.meat,s.cheese);i++){
-  if(i<s.meat)layer("patty-"+i,29);
-  if(i<s.cheese)layer("cheese-"+i,7,s.cold);
-}
-for(const value of effectiveOnions())layer(value,16);
-if(s.veg.includes("Pickles"))layer("Pickles",14);
-if(s.extra.includes("Extra pickles"))layer("Extra pickles",14);
-if(s.veg.includes("Tomato")&&!servedOnSide("Tomato"))layer("Tomato",22);
-if(s.extra.includes("Extra tomato")&&!servedOnSide("Tomato"))layer("Extra tomato",22);
-if(s.veg.includes("Lettuce")&&!servedOnSide("Lettuce"))layer("Lettuce",19);
-if(s.extra.includes("Extra lettuce")&&!servedOnSide("Lettuce"))layer("Extra lettuce",19);
-if(s.veg.includes("Chopped chilies"))layer("Chopped chilies",10);
-wrapper(true);
-const keys=new Set(desired.map(layer=>layer.key));
-const animate=canAnimate&&(
-  previous.some(node=>node.dataset.exiting||!keys.has(node.dataset.layer))||
-  desired.some(layer=>Number(existing.get(layer.key)?.dataset.y)!==layer.y)
-);
-const oldHeight=Math.max(100,...previous.filter(node=>!node.dataset.exiting).map(node=>-Number(node.dataset.y)));
-const newHeight=Math.max(100,-y);
-const openY=(offset,height)=>offset-Math.min(1,-offset/height)*stackLift;
-const motion={duration:stackDuration,fill:"both"};
-const paintOrder=[];
-for(const {key,y:target,height,appearance} of desired){
-  const cached=existing.get(key);
-  const node=cached??document.createElementNS(ns,"g");
-  const sauce=isSauce(key),slide=sauce?0:slideDistance;
-  const returning=Boolean(node.dataset.exiting);
-  const oldThickness=Number(node.dataset.height);
-  const oldY=cached?Number(node.dataset.y):target;
-  const openTarget=openY(target,newHeight);
-  const start=cached&&animate?renderedPose(node):{x:slide,y:openTarget,opacity:0};
-  if(animate||!canAnimate)node.getAnimations().forEach(animation=>animation.cancel());
-  node.dataset.layer=key;
-  node.dataset.height=String(height);
-  delete node.dataset.exiting;
-  const styleKey=height+":"+appearance;
-  if(node.dataset.appearance!==styleKey){
-    node.replaceChildren();
-    if(sauce){
-      const faces=document.createElementNS(ns,"g");
-      node.append(faces);
-      sauceGrowth(faces);
+function draw() {
+  const svg = $("burger"),
+    ns = "http://www.w3.org/2000/svg";
+  const model = JSON.stringify([
+    draft.bun,
+    draft.toast,
+    draft.meat,
+    draft.cheese,
+    draft.cold,
+    draft.cook,
+    effectiveOnions(),
+    draft.veg,
+    draft.vegSide,
+    draft.tomatoVegSide,
+    draft.spread,
+    draft.ketchup,
+    draft.mustard,
+    draft.extra,
+  ]);
+  if (model === previousModel) return;
+  const canAnimate =
+    previousModel !== "" && svg.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  previousModel = model;
+  const previous = Array.from(svg.querySelectorAll(":scope > [data-layer]")).sort(
+    (a, b) => Number(a.dataset.order) - Number(b.dataset.order),
+  );
+  const existing = new Map(previous.map((node) => [node.dataset.layer, node]));
+  let y = 0;
+  const desired = [];
+  function layer(key, height, appearance = "") {
+    y -= height;
+    desired.push({ key, y, height, appearance });
+    y -= 0.35;
+  }
+  function wrapper(top) {
+    const key = draft.bun + (top ? "-top" : "-bottom");
+    const height = {
+      "Regular bun": top ? 58 : 26,
+      "Protein Style": 32,
+      "Tomato wrap": 22,
+      "Whole grilled onion wrap": 20,
+    }[draft.bun];
+    if (height) layer(key, height);
+  }
+  wrapper(false);
+  for (const key of Object.keys(sauceNames)) {
+    const level = draft[key];
+    if (level !== "None") layer(key, { Light: 6, Regular: 10, Extra: 14 }[level], level);
+  }
+  for (let i = 0; i < Math.max(draft.meat, draft.cheese); i++) {
+    if (i < draft.meat) layer("patty-" + i, 29);
+    if (i < draft.cheese) layer("cheese-" + i, 7, draft.cold);
+  }
+  for (const value of effectiveOnions()) layer(value, 16);
+  if (draft.veg.includes("Pickles")) layer("Pickles", 14);
+  if (draft.extra.includes("Extra pickles")) layer("Extra pickles", 14);
+  if (draft.veg.includes("Tomato") && !servedOnSide("Tomato")) layer("Tomato", 22);
+  if (draft.extra.includes("Extra tomato") && !servedOnSide("Tomato")) layer("Extra tomato", 22);
+  if (draft.veg.includes("Lettuce") && !servedOnSide("Lettuce")) layer("Lettuce", 19);
+  if (draft.extra.includes("Extra lettuce") && !servedOnSide("Lettuce")) layer("Extra lettuce", 19);
+  if (draft.veg.includes("Chopped chilies")) layer("Chopped chilies", 10);
+  wrapper(true);
+  const keys = new Set(desired.map((layer) => layer.key));
+  const animate =
+    canAnimate &&
+    (previous.some((node) => node.dataset.exiting || !keys.has(node.dataset.layer)) ||
+      desired.some((layer) => Number(existing.get(layer.key)?.dataset.y) !== layer.y));
+  const oldHeight = Math.max(
+    100,
+    ...previous.filter((node) => !node.dataset.exiting).map((node) => -Number(node.dataset.y)),
+  );
+  const newHeight = Math.max(100, -y);
+  const openY = (offset, height) => offset - Math.min(1, -offset / height) * stackLift;
+  const motion = { duration: stackDuration, fill: "both" };
+  const paintOrder = [];
+  for (const { key, y: target, height, appearance } of desired) {
+    const cached = existing.get(key);
+    const node = cached ?? document.createElementNS(ns, "g");
+    const sauce = isSauce(key),
+      slide = sauce ? 0 : slideDistance;
+    const returning = Boolean(node.dataset.exiting);
+    const oldThickness = Number(node.dataset.height);
+    const oldY = cached ? Number(node.dataset.y) : target;
+    const openTarget = openY(target, newHeight);
+    const start = cached && animate ? renderedPose(node) : { x: slide, y: openTarget, opacity: 0 };
+    if (animate || !canAnimate) node.getAnimations().forEach((animation) => animation.cancel());
+    node.dataset.layer = key;
+    node.dataset.height = String(height);
+    delete node.dataset.exiting;
+    const styleKey = height + ":" + appearance;
+    if (node.dataset.appearance !== styleKey) {
+      node.replaceChildren();
+      if (sauce) {
+        const faces = document.createElementNS(ns, "g");
+        node.append(faces);
+        sauceGrowth(faces);
+      }
+      node.dataset.appearance = styleKey;
     }
-    node.dataset.appearance=styleKey;
+    node.dataset.y = String(target);
+    node.style.transform = stackPose(target);
+    paintOrder.push(node);
+    if (!animate) continue;
+    if (sauce && (!cached || returning || oldThickness !== height)) {
+      const fromScale = cached && !returning ? "1 " + oldThickness / height : ".12";
+      animateSauce(
+        node,
+        [
+          { offset: 0, scale: fromScale },
+          { offset: 0.27, scale: fromScale },
+          { offset: 0.72, scale: "1" },
+          { offset: 1, scale: "1" },
+        ],
+        motion,
+      );
+    }
+    const movement = node.animate(
+      [
+        {
+          offset: 0,
+          opacity: start.opacity,
+          transform: stackPose(start.y, start.x),
+          easing: "ease-out",
+        },
+        {
+          offset: 0.27,
+          opacity: start.opacity,
+          transform: cached ? stackPose(openY(oldY, oldHeight)) : stackPose(openTarget, slide),
+          easing: "ease-in-out",
+        },
+        { offset: 0.65, opacity: 1, transform: stackPose(openTarget), easing: "ease-in-out" },
+        { offset: 1, opacity: 1, transform: stackPose(target) },
+      ],
+      motion,
+    );
+    movement.onfinish = () => movement.cancel();
   }
-  node.dataset.y=String(target);
-  node.style.transform=stackPose(target);
-  paintOrder.push(node);
-  if(!animate)continue;
-  if(sauce&&(!cached||returning||oldThickness!==height)){
-    const fromScale=cached&&!returning?"1 "+(oldThickness/height):".12";
-    animateSauce(node,[{offset:0,scale:fromScale},{offset:.27,scale:fromScale},{offset:.72,scale:"1"},{offset:1,scale:"1"}],motion);
+  for (const [index, node] of previous.entries()) {
+    if (keys.has(node.dataset.layer)) continue;
+    const start = animate && renderedPose(node);
+    node.getAnimations().forEach((animation) => animation.cancel());
+    if (!animate) {
+      node.remove();
+      continue;
+    }
+    node.dataset.exiting = "true";
+    // Anchor the fading layer to its next surviving neighbor.
+    const neighbor = previous.slice(index + 1).find((item) => keys.has(item.dataset.layer));
+    paintOrder.splice(neighbor ? paintOrder.indexOf(neighbor) : paintOrder.length, 0, node);
+    const open = openY(Number(node.dataset.y), oldHeight);
+    const slide = isSauce(node.dataset.layer) ? 0 : -slideDistance;
+    if (!slide)
+      animateSauce(
+        node,
+        [
+          { offset: 0, scale: "1" },
+          { offset: 0.27, scale: "1" },
+          { offset: 0.65, scale: ".12" },
+          { offset: 1, scale: ".12" },
+        ],
+        motion,
+      );
+    const exit = node.animate(
+      [
+        {
+          offset: 0,
+          opacity: start.opacity,
+          transform: stackPose(start.y, start.x),
+          easing: "ease-out",
+        },
+        { offset: 0.27, opacity: start.opacity, transform: stackPose(open), easing: "ease-in-out" },
+        { offset: 0.65, opacity: 0, transform: stackPose(open, slide) },
+        { offset: 1, opacity: 0, transform: stackPose(open, slide) },
+      ],
+      motion,
+    );
+    exit.onfinish = () => node.remove();
   }
-  const movement=node.animate([
-    {offset:0,opacity:start.opacity,transform:stackPose(start.y,start.x),easing:"ease-out"},
-    {offset:.27,opacity:start.opacity,transform:cached?stackPose(openY(oldY,oldHeight)):stackPose(openTarget,slide),easing:"ease-in-out"},
-    {offset:.65,opacity:1,transform:stackPose(openTarget),easing:"ease-in-out"},
-    {offset:1,opacity:1,transform:stackPose(target)}
-  ],motion);
-  movement.onfinish=()=>movement.cancel();
+  paintOrder.forEach((node, index) => {
+    node.dataset.order = String(index);
+    svg.append(node);
+  });
+  updateToast(svg);
+  const above = cameraHeadroom,
+    below = 110;
+  const nextViewBox = [-18, y - above, 396, Math.max(100, -y + above + below)];
+  if (animate || !canAnimate || targetViewBox?.[1] !== nextViewBox[1]) {
+    setViewBox(svg, nextViewBox, animate);
+  }
+  targetViewBox = nextViewBox;
+  paintPreviewCamera();
 }
-for(const [index,node] of previous.entries()){
-  if(keys.has(node.dataset.layer))continue;
-  const start=animate&&renderedPose(node);
-  node.getAnimations().forEach(animation=>animation.cancel());
-  if(!animate){node.remove();continue}
-  node.dataset.exiting="true";
-  // Anchor the fading layer to its next surviving neighbor.
-  const neighbor=previous.slice(index+1).find(item=>keys.has(item.dataset.layer));
-  paintOrder.splice(neighbor?paintOrder.indexOf(neighbor):paintOrder.length,0,node);
-  const open=openY(Number(node.dataset.y),oldHeight);
-  const slide=isSauce(node.dataset.layer)?0:-slideDistance;
-  if(!slide)animateSauce(node,[{offset:0,scale:"1"},{offset:.27,scale:"1"},{offset:.65,scale:".12"},{offset:1,scale:".12"}],motion);
-  const exit=node.animate([
-    {offset:0,opacity:start.opacity,transform:stackPose(start.y,start.x),easing:"ease-out"},
-    {offset:.27,opacity:start.opacity,transform:stackPose(open),easing:"ease-in-out"},
-    {offset:.65,opacity:0,transform:stackPose(open,slide)},
-    {offset:1,opacity:0,transform:stackPose(open,slide)}
-  ],motion);
-  exit.onfinish=()=>node.remove();
+
+function modifierLabel(value, language, state = draft) {
+  if (language === "en") return ingredientName(value);
+  if (value === ratioText("en", state)) return ratioText(language, state);
+  const translated = ingredientTranslation(value);
+  return translated?.[language === "ja" ? 1 : 0] ?? ingredientName(value);
 }
-paintOrder.forEach((node,index)=>{node.dataset.order=String(index);svg.append(node)});
-updateToast(svg);
-const above=cameraHeadroom,below=110;
-const nextViewBox=[-18,y-above,396,Math.max(100,-y+above+below)];
-if(animate||!canAnimate||targetViewBox?.[1]!==nextViewBox[1]){
-  setViewBox(svg,nextViewBox,animate);
+function defaultDutchmanSides(state = draft) {
+  if (!flyingWrap(state) && !bareDutchman(state)) return [];
+  return defaults.veg
+    .filter((value) => state.veg.includes(value) && servedOnSide(value, state))
+    .map((value) => value + " on the side");
 }
-targetViewBox=nextViewBox;
-paintPreviewCamera();
+function renderMods(id) {
+  const language = id === "bigMods" ? "en" : lang;
+  const hidden = new Set(defaultDutchmanSides());
+  const notes = id === "bigMods" ? staffMods() : mods().filter((value) => !hidden.has(value));
+  $(id).replaceChildren(
+    ...notes.map((value) => {
+      const tag = el("span", modifierLabel(value, language));
+      const tone = [
+        [/^No |^Light spread$/i, "red"],
+        [/^Add |^Extra |^(Light (ketchup|mustard)|Pickles|Chopped chilies)$/i, "green"],
+        [/onion/i, "purple"],
+        [/lettuce|pickle/i, "blue"],
+        [/tomato|chili/i, "orange"],
+        [/mustard|cheese/i, "gold"],
+        [/spread|toast|done/i, "orange"],
+      ].find(([pattern]) => pattern.test(value));
+      if (tone) tag.dataset.tone = tone[1];
+      return tag;
+    }),
+  );
 }
-const modifierTranslations={
-  "No onion":["不加洋蔥","玉ねぎなし"],"No lettuce":["不加生菜","レタスなし"],"No tomato":["不加番茄","トマトなし"],
-  "Cold cheese":["美式起司片不融化","溶かさないアメリカンチーズ"],
-  "Lettuce on the side":["生菜另附","レタス別添え"],"Tomato on the side":["番茄另附","トマト別添え"],
-  "Extra lettuce on the side":["額外生菜另附","追加レタス別添え"],"Extra tomato on the side":["額外番茄另附","追加トマト別添え"],
-  "Add ketchup":["加番茄醬","ケチャップ追加"],"Light ketchup":["少量番茄醬","ケチャップ少なめ"],"Extra ketchup":["加量番茄醬","ケチャップ多め"],
-  "Add mustard":["加芥末醬","マスタード追加"],"Light mustard":["少量芥末醬","マスタード少なめ"],"Extra mustard":["加量芥末醬","マスタード多め"]
-};
-function modifierLabel(value,language,state=s){
-  if(language==="en")return ingredientName(value);
-  if(value===ratioText("en",state))return ratioText(language,state);
-  const translated=modifierTranslations[value]||optionTranslations[value];
-  return translated?.[language==="ja"?1:0]??ingredientName(value);
-}
-function defaultDutchmanSides(state=s){
-  if(!flyingWrap(state)&&!bareDutchman(state))return [];
-  return defaults.veg.filter(value=>state.veg.includes(value)&&servedOnSide(value,state)).map(value=>value+" on the side");
-}
-function renderMods(id){
-  const language=id==="bigMods"?"en":lang;
-  const hidden=new Set(defaultDutchmanSides());
-  const notes=id==="bigMods"?staffMods():mods().filter(value=>!hidden.has(value));
-  $(id).replaceChildren(...notes.map(value=>{
-    const tag=el("span",modifierLabel(value,language));
-    const tone=[
-      [/^No |^Light spread$/i,"red"],[/^Add |^Extra |^(Light (ketchup|mustard)|Pickles|Chopped chilies)$/i,"green"],
-      [/onion/i,"purple"],[/lettuce|pickle/i,"blue"],[/tomato|chili/i,"orange"],
-      [/mustard|cheese/i,"gold"],[/spread|toast|done/i,"orange"]
-    ].find(([pattern])=>pattern.test(value));
-    if(tone)tag.dataset.tone=tone[1];
-    return tag;
-  }));
-}
-let showCalories=false;
-try{showCalories=localStorage.getItem("milifix-burger-calories")==="on"}catch{}
-const caloriePanel=el("p"),calorieTotal=el("strong"),calorieNote=el("small"),nutritionLink=el("a");
-caloriePanel.id="calorieEstimate";
-caloriePanel.hidden=true;
-caloriePanel.className="calories-note muted";
-calorieTotal.setAttribute("aria-live","polite");
-nutritionLink.href="https://www.in-n-out.com/menu/nutrition-info";
-bindText(nutritionLink,()=>tr("Nutrition data","營養資料","栄養情報"));
-caloriePanel.append(calorieTotal,el("br"),calorieNote," · ",nutritionLink);
+let showCalories = false;
+try {
+  showCalories = localStorage.getItem("milifix-burger-calories") === "on";
+} catch {}
+const caloriePanel = el("p"),
+  calorieTotal = el("strong"),
+  calorieNote = el("small"),
+  nutritionLink = el("a");
+caloriePanel.id = "calorieEstimate";
+caloriePanel.hidden = true;
+caloriePanel.className = "calories-note muted";
+calorieTotal.setAttribute("aria-live", "polite");
+nutritionLink.href = "https://www.in-n-out.com/menu/nutrition-info";
+bindText(nutritionLink, () => message("nutritionData"));
+caloriePanel.append(calorieTotal, el("br"), calorieNote, " · ", nutritionLink);
 $("showOrder").before(caloriePanel);
-function renderCalories(){
-  caloriePanel.hidden=!showCalories;
-  if(!showCalories)return;
-  const {total,unknownDrink}=estimateCalories();
-  calorieTotal.textContent=tr("Estimated current selection","目前配置熱量估算","現在の選択の推定カロリー")+" ≈ "+total+" kcal";
-  const drink=unknownDrink?drinkDescription(s):"";
-  calorieNote.textContent=unknownDrink
-    ?tr(drink+" · not included in the estimate",drink+" · 未計入熱量",drink+" · 推定カロリーに含まれません")
-    :tr("Custom portions are estimates","客製份量為估算","カスタム分量は推定値");
+function renderCalories() {
+  caloriePanel.hidden = !showCalories;
+  if (!showCalories) return;
+  const { total, unknownDrink } = estimateCalories();
+  calorieTotal.textContent = message("estimatedCurrentSelection") + " ≈ " + total + " kcal";
+  const drink = unknownDrink ? drinkDescription(draft) : "";
+  calorieNote.textContent = unknownDrink
+    ? phrase("calorieExclusion", { name: drink })
+    : message("customPortionsAreEstimates");
 }
-function animateCount(e,value){const old=e.dataset.value;if(old===String(value))return;e.dataset.value=String(value);const next=el("span",String(value));e.replaceChildren(next);if(old===undefined||matchMedia("(prefers-reduced-motion: reduce)").matches||!next.animate)return;const prev=el("span",old);prev.setAttribute("aria-hidden","true");e.prepend(prev);const d=Number(value)>Number(old)?1:-1;const opts={duration:stackDuration,easing:"cubic-bezier(.22,.68,.22,1)",fill:"both"};prev.animate([{transform:"translateY(0)",opacity:1},{transform:"translateY("+(-d*100)+"%)",opacity:0}],opts).onfinish=()=>prev.remove();next.animate([{transform:"translateY("+(d*100)+"%)",opacity:0},{transform:"translateY(0)",opacity:1}],opts).onfinish=()=>{next.getAnimations().forEach(x=>x.cancel())}}
-function render(){sideRenders.forEach(update=>update());for(const k of Object.keys(s)){const e=$(k);if(e){if(k==="cold")e.checked=s[k];else if(e.tagName==="OUTPUT")animateCount(e,s[k]);else e.value=s[k]}}document.querySelectorAll("input[data-key]").forEach(e=>{
-  e.checked=(e.dataset.key==="onions"?effectiveOnions():s[e.dataset.key]).includes(e.value);
-  if(e.dataset.key==="veg"&&e.value==="Lettuce"){
-    e.disabled=s.bun==="Protein Style";
-    e.closest("label").hidden=e.disabled;
+function animateCount(e, value) {
+  const old = e.dataset.value;
+  if (old === String(value)) return;
+  e.dataset.value = String(value);
+  const next = el("span", String(value));
+  e.replaceChildren(next);
+  if (old === undefined || matchMedia("(prefers-reduced-motion: reduce)").matches || !next.animate)
+    return;
+  const prev = el("span", old);
+  prev.setAttribute("aria-hidden", "true");
+  e.prepend(prev);
+  const d = Number(value) > Number(old) ? 1 : -1;
+  const opts = { duration: stackDuration, easing: "cubic-bezier(.22,.68,.22,1)", fill: "both" };
+  prev.animate(
+    [
+      { transform: "translateY(0)", opacity: 1 },
+      { transform: "translateY(" + -d * 100 + "%)", opacity: 0 },
+    ],
+    opts,
+  ).onfinish = () => prev.remove();
+  next.animate(
+    [
+      { transform: "translateY(" + d * 100 + "%)", opacity: 0 },
+      { transform: "translateY(0)", opacity: 1 },
+    ],
+    opts,
+  ).onfinish = () => {
+    next.getAnimations().forEach((x) => x.cancel());
+  };
+}
+function render() {
+  sideRenders.forEach((update) => update());
+  for (const k of Object.keys(draft)) {
+    const e = $(k);
+    if (e) {
+      if (k === "cold") e.checked = draft[k];
+      else if (e.tagName === "OUTPUT") animateCount(e, draft[k]);
+      else e.value = draft[k];
+    }
   }
-});document.querySelectorAll("[data-count-key]").forEach(b=>{const v=s[b.dataset.countKey],wasDisabled=b.disabled;b.disabled=b.dataset.countMin!==undefined?v<=Number(b.dataset.countMin):v>=Number(b.dataset.countMax);if(wasDisabled&&!b.disabled)revealOption(b)});$("toast").disabled=s.bun!=="Regular bun";$("cook").disabled=!s.meat;$("salt").disabled=!s.meat;$("cold").disabled=!s.cheese;$("size").disabled=s.drink==="No drink";document.querySelectorAll('[data-key="fryextra"]').forEach(e=>e.disabled=s.fries==="No fries");document.querySelectorAll("[data-option-key]").forEach(b=>{const k=b.dataset.optionKey;b.setAttribute("aria-pressed",String(s[k]===b.dataset.optionValue));b.disabled=$(k).disabled});document.querySelectorAll("[data-option-group]").forEach(group=>{showOption(group,!$(group.dataset.optionGroup).disabled)});showOption($("cold").closest("label"),!$("cold").disabled);showOption($("cook").closest(".module"),!$("cook").disabled);const n=$("name"),next=previewName();if(n.textContent!==next){n.textContent=next;n.classList.remove("name-change");void n.offsetWidth;n.classList.add("name-change")}$("ratio").textContent=ratioText(lang);renderMods("mods");renderCalories();$("warning").textContent=(["Whole grilled onion wrap","Tomato wrap"].includes(s.bun)||s.cold||s.cook==="Well done meat"||s.drink==="Root Beer Float"||s.size==="Extra large")?tr("Ask staff about special requests.","特殊客製化請向店員確認。","特別注文は店員にご確認ください。"):"";draw();save();renderOrder()}
-function changed(){render()}
-let editingEntry=null,beforeEdit=null,cartSignature="";
-const canPrint=entry=>!entry.recipe||rules.hasBurgerIngredients(entry.recipe);
-let revision=-1,undo=null,undoTimer=0;
-function activeUndo(){
-  return undo&&undo.expires>Date.now()?undo:null;
+  document.querySelectorAll("input[data-key]").forEach((e) => {
+    e.checked = (e.dataset.key === "onions" ? effectiveOnions() : draft[e.dataset.key]).includes(
+      e.value,
+    );
+    if (e.dataset.key === "veg" && e.value === "Lettuce") {
+      e.disabled = draft.bun === "Protein Style";
+      e.closest("label").hidden = e.disabled;
+    }
+  });
+  document.querySelectorAll("[data-count-key]").forEach((b) => {
+    const v = draft[b.dataset.countKey],
+      wasDisabled = b.disabled;
+    b.disabled =
+      b.dataset.countMin !== undefined
+        ? v <= Number(b.dataset.countMin)
+        : v >= Number(b.dataset.countMax);
+    if (wasDisabled && !b.disabled) revealOption(b);
+  });
+  $("toast").disabled = draft.bun !== "Regular bun";
+  $("cook").disabled = !draft.meat;
+  $("salt").disabled = !draft.meat;
+  $("cold").disabled = !draft.cheese;
+  $("size").disabled = draft.drink === "No drink";
+  document
+    .querySelectorAll('[data-key="fryextra"]')
+    .forEach((e) => (e.disabled = draft.fries === "No fries"));
+  document.querySelectorAll("[data-option-key]").forEach((b) => {
+    const k = b.dataset.optionKey;
+    b.setAttribute("aria-pressed", String(draft[k] === b.dataset.optionValue));
+    b.disabled = $(k).disabled;
+  });
+  document.querySelectorAll("[data-option-group]").forEach((group) => {
+    showOption(group, !$(group.dataset.optionGroup).disabled);
+  });
+  showOption($("cold").closest("label"), !$("cold").disabled);
+  showOption($("cook").closest(".module"), !$("cook").disabled);
+  const n = $("name"),
+    next = previewName();
+  if (n.textContent !== next) {
+    n.textContent = next;
+    n.classList.remove("name-change");
+    void n.offsetWidth;
+    n.classList.add("name-change");
+  }
+  $("ratio").textContent = ratioText(lang);
+  $("ratio").hidden = baseName() === ratioText("en") || !rules.hasBurgerIngredients(draft);
+  $("quickName").textContent = next;
+  renderMods("mods");
+  renderCalories();
+  $("warning").textContent =
+    ["Whole grilled onion wrap", "Tomato wrap"].includes(draft.bun) ||
+    draft.cold ||
+    draft.cook === "Well done meat" ||
+    draft.drink === "Root Beer Float" ||
+    draft.size === "Extra large"
+      ? message("askStaffAboutSpecialRequests")
+      : "";
+  draw();
+  save();
+  renderOrder();
 }
-function updateUndoButtons(){
-  const active=activeUndo();
-  $("undoClear").hidden=active?.kind!=="clear";
-  $("undoRemove").hidden=active?.kind!=="remove";
+function changed() {
+  lastAdd.clear();
+  render();
 }
-function applyCart(snapshot){
-  if(snapshot.revision<=revision)return;
-  revision=snapshot.revision;
-  cart=snapshot.entries;
-  undo=snapshot.undo??null;
+let editingEntry = null,
+  beforeEdit = null,
+  cartSignature = "";
+const canPrint = (entry) => !entry.recipe || rules.hasBurgerIngredients(entry.recipe);
+let revision = -1,
+  undo = null,
+  undoTimer = 0;
+function activeUndo() {
+  return undo && undo.expires > Date.now() ? undo : null;
+}
+function updateUndoButtons() {
+  const active = activeUndo();
+  $("undoClear").hidden = active?.kind !== "clear";
+  $("undoRemove").hidden = active?.kind !== "remove";
+}
+function applyCart(snapshot) {
+  if (snapshot.revision <= revision) return;
+  revision = snapshot.revision;
+  cart = snapshot.entries;
+  undo = snapshot.undo ?? null;
   clearTimeout(undoTimer);
-  if(activeUndo())undoTimer=setTimeout(updateUndoButtons,undo.expires-Date.now()+10);
-  if(!orderReady)return;
-  if(editingEntry&&!cart.some(entry=>entry.id===editingEntry.id)){
-    editingEntry=null;
-    beforeEdit=null;
+  if (activeUndo()) undoTimer = setTimeout(updateUndoButtons, undo.expires - Date.now() + 10);
+  if (!orderReady) return;
+  if (editingEntry && !cart.some((entry) => entry.id === editingEntry.id)) {
+    editingEntry = null;
+    beforeEdit = null;
     save();
-    setStatus("That item was removed. Your changes are now a new draft.","該品項已移除，你的修改已保留為新草稿。","項目が削除されました。変更は新しい下書きに保存しました。");
+    setStatus(...labels("thatItemWasRemovedYourChangesAre"));
   }
   renderOrder();
-  if($("orderDialog").open&&$("orderDialog").dataset.view==="order")renderStaffOrder();
+  if ($("orderDialog").open && $("orderDialog").dataset.view === "order") renderStaffOrder();
 }
-function forgetSavedOrder(snapshot){
-  editingEntry=null;
-  beforeEdit=null;
-  s=fresh();
+function forgetSavedOrder(snapshot) {
+  editingEntry = null;
+  beforeEdit = null;
+  draft = fresh();
   lastAdd.clear();
-  revision=-1;
-  lastDraft=JSON.stringify({state:s,editing:null});
-  try{
-    const {burgerDraft,...navigation}=history.state??{};
-    if(burgerDraft)history.replaceState(navigation,"");
-  }catch{}
-  try{for(const key of [draftKey,"milifix-burger-v2","milifix-burger-v1"])localStorage.removeItem(key)}catch{}
+  revision = -1;
+  lastDraft = JSON.stringify({ state: draft, editing: null });
+  try {
+    const { burgerDraft, ...navigation } = history.state ?? {};
+    if (burgerDraft) history.replaceState(navigation, "");
+  } catch {}
+  try {
+    for (const key of [draftKey, "milifix-burger-v2", "milifix-burger-v1"])
+      localStorage.removeItem(key);
+  } catch {}
   applyCart(snapshot);
-  if(orderReady)render();
+  if (orderReady) render();
 }
-const orderStore=createOrderStore(Array.isArray(previousStorage?.cart)?previousStorage.cart.map(loadCartItem).filter(Boolean):[],applyCart,forgetSavedOrder);
-async function changeCart(change){
-  try{return await orderStore.mutate(change)}catch{
-    setStatus("The order could not be saved. Try again.","無法儲存點餐單，請再試一次。","注文を保存できませんでした。もう一度お試しください。");
+const orderStore = createOrderStore(
+  Array.isArray(previousStorage?.cart)
+    ? previousStorage.cart.map(loadCartItem).filter(Boolean)
+    : [],
+  applyCart,
+  forgetSavedOrder,
+);
+async function changeCart(change) {
+  try {
+    return await orderStore.mutate(change);
+  } catch {
+    setStatus(...labels("theOrderCouldNotBeSavedTry"));
     return null;
   }
 }
-const burgerLine=recipe=>[name(recipe),...staffMods(recipe).map(value=>"  • "+ingredientName(value))].join("\n");
-function sideDescription(recipe, localized=false){
-  const line=(localized?localizedSides(recipe):sides(recipe))[0];
-  return line.replace(/^\d+ × /,"");
+const burgerLine = (recipe) =>
+  [name(recipe), ...staffMods(recipe).map((value) => "  • " + ingredientName(value))].join("\n");
+const maxItemQuantity = 10;
+
+function orderedBurgerQuantity(entries, recipe, excludedId) {
+  const identity = burgerLine(recipe);
+  return entries.reduce(
+    (total, entry) =>
+      entry.id !== excludedId &&
+      !entry.side &&
+      entry.recipe &&
+      burgerLine(entry.recipe) === identity
+        ? total + cartQuantity(entry)
+        : total,
+    0,
+  );
 }
-function writeEntryRecipe(entry,recipe){
-  if(entry.side){
-    entry.sideRecipe=recipe;
-    entry.legacy=cartQuantity(entry)+" × "+sideDescription(recipe);
-  }else entry.recipe=recipe;
+
+function showQuantityLimit() {
+  setStatus(...labels("limitOf10ForTheSameBurger"));
 }
-function orderText(){
-  const groups=new Map(),lines=[];
-  for(const entry of cart.filter(canPrint)){
-    const recipe=entryRecipe(entry);
-    if(!recipe){lines.push(entry.legacy);continue}
-    const description=entry.side?sideDescription(recipe):burgerLine(recipe);
-    const key=(entry.side??"burger")+"\n"+description;
-    if(!groups.has(key)){
-      const group={description,qty:0,sides:new Map()};
-      groups.set(key,group);
+
+function sideDescription(recipe, localized = false) {
+  const line = (localized ? localizedSides(recipe) : sides(recipe))[0];
+  return line.replace(/^\d+ × /, "");
+}
+function writeEntryRecipe(entry, recipe) {
+  if (entry.side) {
+    entry.sideRecipe = recipe;
+    entry.legacy = cartQuantity(entry) + " × " + sideDescription(recipe);
+  } else entry.recipe = recipe;
+}
+function orderText() {
+  const groups = new Map(),
+    lines = [];
+  for (const entry of cart.filter(canPrint)) {
+    const recipe = entryRecipe(entry);
+    if (!recipe) {
+      lines.push(entry.legacy);
+      continue;
+    }
+    const description = entry.side ? sideDescription(recipe) : burgerLine(recipe);
+    const key = (entry.side ?? "burger") + "\n" + description;
+    if (!groups.has(key)) {
+      const group = { description, qty: 0, sides: new Map() };
+      groups.set(key, group);
       lines.push(group);
     }
-    const group=groups.get(key);
-    group.qty+=cartQuantity(entry);
-    for(const side of entry.side?[]:sides(recipe)){
-      const [quantity,description]=side.split(" × ",2);
-      group.sides.set(description,(group.sides.get(description)??0)+Number(quantity));
+    const group = groups.get(key);
+    group.qty += cartQuantity(entry);
+    for (const side of entry.side ? [] : sides(recipe)) {
+      const [quantity, description] = side.split(" × ", 2);
+      group.sides.set(description, (group.sides.get(description) ?? 0) + Number(quantity));
     }
   }
-  return lines.map(line=>typeof line==="string"?line:[
-    line.qty+" × "+line.description,
-    ...Array.from(line.sides,([description,qty])=>qty+" × "+description),
-  ].join("\n")).join("\n\n");
+  return lines
+    .map((line) =>
+      typeof line === "string"
+        ? line
+        : [
+            line.qty + " × " + line.description,
+            ...Array.from(line.sides, ([description, qty]) => qty + " × " + description),
+          ].join("\n"),
+    )
+    .join("\n\n");
 }
-function cartQuantity(entry){
-  return entryRecipe(entry)?.[quantityField(entry.side)]??(Number(entry.legacy.match(/^\s*(\d+)\s*[×x]\s*/i)?.[1])||1);
+function cartQuantity(entry) {
+  return (
+    entryRecipe(entry)?.[quantityField(entry.side)] ??
+    (Number(entry.legacy.match(/^\s*(\d+)\s*[×x]\s*/i)?.[1]) || 1)
+  );
 }
-function orderSummary(english=false){
-  const totals={burger:0,fries:0,drink:0};
-  for(const entry of cart.filter(canPrint)){
-    const recipe=entryRecipe(entry);
-    if(!recipe){
-      for(const [index,line] of entry.legacy.split("\n").entries()){
-        const match=line.match(/^\s*(\d+)\s*[×x]\s*(.+)/i);
-        if(!match)continue;
-        const [,qty,description]=match;
-        if(/fries\b/i.test(description))totals.fries+=Number(qty);
-        else if(/shake|float|drink cup/i.test(description))totals.drink+=Number(qty);
-        else if(index===0)totals.burger+=Number(qty);
+function orderSummary(english = false) {
+  const totals = { burger: 0, fries: 0, drink: 0 };
+  for (const entry of cart.filter(canPrint)) {
+    const recipe = entryRecipe(entry);
+    if (!recipe) {
+      for (const [index, line] of entry.legacy.split("\n").entries()) {
+        const match = line.match(/^\s*(\d+)\s*[×x]\s*(.+)/i);
+        if (!match) continue;
+        const [, qty, description] = match;
+        if (/fries\b/i.test(description)) totals.fries += Number(qty);
+        else if (/shake|float|drink cup/i.test(description)) totals.drink += Number(qty);
+        else if (index === 0) totals.burger += Number(qty);
       }
       continue;
     }
-    totals[entry.side??"burger"]+=cartQuantity(entry);
-    if(!entry.side){
-      if(recipe.fries!=="No fries")totals.fries++;
-      if(recipe.drink!=="No drink")totals.drink+=recipe.drinkQty;
+    totals[entry.side ?? "burger"] += cartQuantity(entry);
+    if (!entry.side) {
+      if (recipe.fries !== "No fries") totals.fries++;
+      if (recipe.drink !== "No drink") totals.drink += recipe.drinkQty;
     }
   }
-  const label=(en,zh,ja)=>english?en:tr(en,zh,ja);
-  const {burger,fries,drink}=totals;
+  const language = english ? "en" : lang;
+  const { burger, fries, drink } = totals;
   return [
-    burger?label(burger+(burger===1?" burger":" burgers"),burger+" 個漢堡","バーガー "+burger+" 個"):"",
-    fries?label(fries+(fries===1?" order of fries":" orders of fries"),fries+" 份薯條","ポテト "+fries+" 個"):"",
-    drink?label(drink+(drink===1?" drink":" drinks"),drink+" 杯飲料","ドリンク "+drink+" 杯"):""
-  ].filter(Boolean).join(" · ");
+    burger && phrase(burger === 1 ? "burgerTotal" : "burgersTotal", { count: burger }, language),
+    fries && phrase(fries === 1 ? "friesTotal" : "friesOrdersTotal", { count: fries }, language),
+    drink && phrase(drink === 1 ? "drinkTotal" : "drinksTotal", { count: drink }, language),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
-function staffOrderText(){
-  const summary=orderSummary(true);
-  return summary?"Total: "+summary+"\n\n"+orderText():orderText();
+function staffOrderText() {
+  const summary = orderSummary(true);
+  return summary ? "Total: " + summary + "\n\n" + orderText() : orderText();
 }
-function cartLineButton(text,index,action,handler){
-  const button=el("button",text);
-  button.type="button";
-  button.dataset.lineIndex=index;
-  button.dataset.lineAction=action;
-  button.onclick=handler;
+function cartLineButton(text, index, action, handler) {
+  const button = el("button", text);
+  button.type = "button";
+  button.dataset.lineIndex = index;
+  button.dataset.lineAction = action;
+  button.onclick = handler;
   return button;
 }
-function ownerField(entry,index){
-  const field=el("label"),input=el("input");
-  field.className="pos-owner";
-  field.append(el("span",tr("Name (optional)","姓名（選填）","名前（任意）")),input);
-  input.type="text";
-  input.autocomplete="off";
-  input.maxLength=40;
-  input.dataset.ownerId=entry.id;
-  input.defaultValue=entry.owner??"";
-  input.setAttribute("aria-label",tr("Name for item "+(index+1),"第 "+(index+1)+" 項的姓名",(index+1)+"番目の項目の名前"));
-  input.onchange=()=>{
-    const owner=input.value.trim();
-    input.value=input.defaultValue=owner;
-    if(owner===(entry.owner??""))return;
-    changeCart(snapshot=>{
-      const current=snapshot.entries.find(item=>item.id===entry.id);
-      if(current)current.owner=owner;
+function ownerField(entry, index) {
+  const field = el("label"),
+    input = el("input");
+  field.className = "pos-owner";
+  field.append(el("span", message("nameOptional")), input);
+  input.type = "text";
+  input.autocomplete = "off";
+  input.maxLength = 40;
+  input.dataset.ownerId = entry.id;
+  input.defaultValue = entry.owner ?? "";
+  input.setAttribute("aria-label", phrase("nameForItem", { count: index + 1 }));
+  input.onchange = () => {
+    const owner = input.value.trim();
+    input.value = input.defaultValue = owner;
+    if (owner === (entry.owner ?? "")) return;
+    changeCart((snapshot) => {
+      const current = snapshot.entries.find((item) => item.id === entry.id);
+      if (current) current.owner = owner;
     });
   };
-  input.onkeydown=event=>{if(event.key==="Enter")input.blur()};
+  input.onkeydown = (event) => {
+    if (event.key === "Enter") input.blur();
+  };
   return field;
 }
-const newId=()=>crypto.randomUUID?.()??Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
-const undoRecord=(kind,entries,index=0)=>({id:newId(),kind,entries,index,expires:Date.now()+30000});
-async function removeItem(entry,title,index){
-  const description=entryRecipe(entry)?cartQuantity(entry)+" × "+title:title;
-  if(!await askStartup(
-    tr("Remove this item?","要移除這個品項嗎？","この項目を削除しますか？"),
-    [description,entry.owner,tr("You can undo for 30 seconds.","移除後 30 秒內可復原。","削除後30秒以内に元に戻せます。")].filter(Boolean).join(" · "),
-    tr("Keep item","保留品項","項目を残す"),
-    tr("Remove item","移除品項","項目を削除")
-  ))return;
-  const result=await changeCart(snapshot=>{
-    const position=snapshot.entries.findIndex(item=>item.id===entry.id);
-    const item=snapshot.entries[position];
-    if(!item||JSON.stringify(item)!==JSON.stringify(entry))return false;
-    snapshot.entries.splice(position,1);
-    snapshot.undo=undoRecord("remove",[item],position);
-    snapshot.cleared=[];
+const newId = () =>
+  crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
+const undoRecord = (kind, entries, index = 0) => ({
+  id: newId(),
+  kind,
+  entries,
+  index,
+  expires: Date.now() + 30000,
+});
+async function removeItem(entry, title, index) {
+  const description = entryRecipe(entry) ? cartQuantity(entry) + " × " + title : title;
+  if (
+    !(await askStartup(
+      message("removeThisItem"),
+      [description, entry.owner, message("youCanUndoFor30Seconds")].filter(Boolean).join(" · "),
+      message("keepItem"),
+      message("removeItem"),
+    ))
+  )
+    return;
+  const result = await changeCart((snapshot) => {
+    const position = snapshot.entries.findIndex((item) => item.id === entry.id);
+    const item = snapshot.entries[position];
+    if (!item || JSON.stringify(item) !== JSON.stringify(entry)) return false;
+    snapshot.entries.splice(position, 1);
+    snapshot.undo = undoRecord("remove", [item], position);
+    snapshot.cleared = [];
     return true;
   });
-  if(result){
-    setStatus("Item removed","已移除品項","項目を削除しました");
-    $("undoRemove").focus({preventScroll:true});
-  }else if(result===false){
-    setStatus("This item changed in another tab. Check the order and try again.","品項已在另一個分頁變更。請確認清單後再試一次。","別のタブで項目が更新されました。注文を確認してからやり直してください。");
-    $("queue").querySelector('[data-line-index="'+index+'"][data-line-action=remove]')?.focus();
+  if (result) {
+    setStatus(...labels("itemRemoved"));
+    $("undoRemove").focus({ preventScroll: true });
+  } else if (result === false) {
+    setStatus(...labels("thisItemChangedInAnotherTabCheck"));
+    $("queue")
+      .querySelector('[data-line-index="' + index + '"][data-line-action=remove]')
+      ?.focus();
   }
 }
-async function editLine(entry){
-  if(!entryRecipe(entry))return;
-  if(editingEntry&&JSON.stringify(selectedRecipe(editingEntry.side))!==JSON.stringify(entryRecipe(editingEntry))&&!await askStartup(
-    tr("Discard unsaved changes?","要捨棄尚未儲存的修改嗎？","未保存の変更を破棄しますか？"),
-    tr("Switching items leaves the saved order unchanged.","切換品項會保留清單上原本已儲存的內容。","項目を切り替えても、保存済みの注文は変わりません。"),
-    tr("Keep editing","繼續編輯","編集を続ける"),
-    tr("Discard and switch","捨棄修改並切換","破棄して切り替え")
-  ))return;
-  entry=cart.find(item=>item.id===entry.id);
-  if(!entry)return;
-  if(!editingEntry)beforeEdit=s;
-  editingEntry=entry;
-  s=validate(entry.side?{...beforeEdit,...sideFields(entry.side,entryRecipe(entry))}:entry.recipe);
+async function editLine(entry) {
+  if (!entryRecipe(entry)) return;
+  if (
+    editingEntry &&
+    JSON.stringify(selectedRecipe(editingEntry.side)) !==
+      JSON.stringify(entryRecipe(editingEntry)) &&
+    !(await askStartup(
+      message("discardUnsavedChanges"),
+      message("switchingItemsLeavesTheSavedOrderUnchanged"),
+      message("keepEditing"),
+      message("discardAndSwitch"),
+    ))
+  )
+    return;
+  entry = cart.find((item) => item.id === entry.id);
+  if (!entry) return;
+  if (!editingEntry) beforeEdit = draft;
+  editingEntry = entry;
+  draft = validate(
+    entry.side ? { ...beforeEdit, ...sideFields(entry.side, entryRecipe(entry)) } : entry.recipe,
+  );
   clearRecipeParam();
   render();
   setStatus();
-  if(entry.side){
-    const button=$(sideOptions[entry.side].button);
-    button.closest(".module").scrollIntoView({block:"start"});
-    button.focus({preventScroll:true});
-  }else{
-    $("builder").scrollIntoView({block:"start"});
-    $("expand").focus({preventScroll:true});
+  if (entry.side) {
+    const button = $(sideOptions[entry.side].button);
+    button.closest(".module").scrollIntoView({ block: "start" });
+    button.focus({ preventScroll: true });
+  } else {
+    $("builder").scrollIntoView({ block: "start" });
+    $("expand").focus({ preventScroll: true });
   }
 }
-function finishEdit(){
-  if(!editingEntry)return;
-  s=beforeEdit;
-  editingEntry=null;
-  beforeEdit=null;
+function finishEdit() {
+  if (!editingEntry) return;
+  draft = beforeEdit;
+  editingEntry = null;
+  beforeEdit = null;
 }
-function renderCart(){
-  const signature=JSON.stringify([lang,editingEntry?.id,cart]);
-  if(signature===cartSignature)return;
-  cartSignature=signature;
-  const focused=document.activeElement;
-  const caughtFocus=focused?.dataset;
-  const ownerDraft=caughtFocus?.ownerId&&focused.value!==focused.defaultValue?focused.value:null;
-  const queue=$("queue");
+function renderCart() {
+  const signature = JSON.stringify([lang, editingEntry?.id, cart]);
+  if (signature === cartSignature) return;
+  cartSignature = signature;
+  const focused = document.activeElement;
+  const caughtFocus = focused?.dataset;
+  const ownerDraft =
+    caughtFocus?.ownerId && focused.value !== focused.defaultValue ? focused.value : null;
+  const queue = $("queue");
   queue.replaceChildren();
-  cart.forEach((entry,index)=>{
-    const item=el("li"),heading=el("div"),title=el("strong"),actions=el("div"),details=el("p");
-    heading.className="pos-line-head";
-    title.className="pos-line-title";
-    actions.className="pos-line-actions";
-    details.className="pos-line-detail";
+  cart.forEach((entry, index) => {
+    const item = el("li"),
+      heading = el("div"),
+      title = el("strong"),
+      actions = el("div"),
+      details = el("p");
+    heading.className = "pos-line-head";
+    title.className = "pos-line-title";
+    actions.className = "pos-line-actions";
+    details.className = "pos-line-detail";
     heading.append(title);
-    const recipe=entryRecipe(entry);
-    if(recipe){
-      const quantity=cartQuantity(entry);
-      title.textContent=entry.side?sideDescription(recipe,true):previewName(recipe);
-      if(!entry.side)details.textContent=canPrint(entry)
-        ?[...mods(recipe).map(value=>modifierLabel(value,lang,recipe)),...localizedSides(recipe)].join("\n")
-        :tr("Edit this item to include it on the ticket.","請補上食材，這筆才會列入點餐單。","具材を追加すると注文票に表示されます。");
-      const step=el("div"),count=el("output",String(quantity));
-      step.className="pos-line-step";
-      const change=delta=>changeCart(snapshot=>{
-        const current=snapshot.entries.find(item=>item.id===entry.id);
-        if(!current)return;
-        const field=quantityField(current.side);
-        writeEntryRecipe(current,{...entryRecipe(current),[field]:clamp(cartQuantity(current)+delta,1,10)});
-      });
-      const minus=cartLineButton("−",index,"minus",()=>change(-1));
-      const plus=cartLineButton("+",index,"plus",()=>change(1));
-      const itemQuantity=tr(...(sideOptions[entry.side]?.quantity??["burger quantity","漢堡數量","バーガーの個数"]));
-      minus.setAttribute("aria-label",tr("Decrease "+itemQuantity,"減少"+itemQuantity,itemQuantity+"を減らす"));
-      plus.setAttribute("aria-label",tr("Increase "+itemQuantity,"增加"+itemQuantity,itemQuantity+"を増やす"));
-      minus.disabled=quantity<=1||entry.id===editingEntry?.id;
-      plus.disabled=quantity>=10||entry.id===editingEntry?.id;
-      step.append(minus,count,plus);
+    const recipe = entryRecipe(entry);
+    if (recipe) {
+      const quantity = cartQuantity(entry);
+      title.textContent = entry.side ? sideDescription(recipe, true) : previewName(recipe);
+      if (!entry.side)
+        details.textContent = canPrint(entry)
+          ? [
+              ...mods(recipe).map((value) => modifierLabel(value, lang, recipe)),
+              ...localizedSides(recipe),
+            ].join("\n")
+          : message("editThisItemToIncludeItOn");
+      const step = el("div"),
+        count = el("output", String(quantity));
+      step.className = "pos-line-step";
+      const change = async (delta) => {
+        const result = await changeCart((snapshot) => {
+          const current = snapshot.entries.find((item) => item.id === entry.id);
+          if (!current) return;
+          const currentRecipe = entryRecipe(current);
+          if (
+            delta > 0 &&
+            !current.side &&
+            orderedBurgerQuantity(snapshot.entries, currentRecipe) >= maxItemQuantity
+          )
+            return "quantity";
+          const field = quantityField(current.side);
+          writeEntryRecipe(current, {
+            ...currentRecipe,
+            [field]: clamp(cartQuantity(current) + delta, 1, maxItemQuantity),
+          });
+        });
+        if (result === "quantity") showQuantityLimit();
+      };
+      const minus = cartLineButton("−", index, "minus", () => change(-1));
+      const plus = cartLineButton("+", index, "plus", () => change(1));
+      const itemQuantity = message(sideOptions[entry.side]?.quantity ?? "burgerQuantityLabel");
+      minus.setAttribute("aria-label", phrase("decreaseQuantity", { item: itemQuantity }));
+      plus.setAttribute("aria-label", phrase("increaseQuantity", { item: itemQuantity }));
+      minus.disabled = quantity <= 1 || entry.id === editingEntry?.id;
+      plus.disabled =
+        quantity >= maxItemQuantity ||
+        entry.id === editingEntry?.id ||
+        (!entry.side && orderedBurgerQuantity(cart, recipe) >= maxItemQuantity);
+      step.append(minus, count, plus);
       heading.append(step);
-      const edit=cartLineButton(tr("Edit","編輯","編集"),index,"edit",()=>editLine(entry));
-      edit.disabled=entry.id===editingEntry?.id;
+      const edit = cartLineButton(message("edit"), index, "edit", () => editLine(entry));
+      edit.disabled = entry.id === editingEntry?.id;
       actions.append(edit);
-    }else{
-      const [first,...rest]=entry.legacy.split("\n");
-      title.textContent=first;
-      details.textContent=rest.join("\n");
+    } else {
+      const [first, ...rest] = entry.legacy.split("\n");
+      title.textContent = first;
+      details.textContent = rest.join("\n");
     }
-    const remove=cartLineButton(tr("Remove","移除","削除"),index,"remove",()=>removeItem(entry,title.textContent,index));
-    const number=index+1;
-    remove.setAttribute("aria-label",tr("Remove item "+number,"移除第 "+number+" 項",number+"番目の項目を削除"));
+    const remove = cartLineButton(message("remove"), index, "remove", () =>
+      removeItem(entry, title.textContent, index),
+    );
+    const number = index + 1;
+    remove.setAttribute("aria-label", phrase("removeItemNumber", { count: number }));
     actions.append(remove);
     item.append(heading);
-    if(details.textContent)item.append(details);
-    item.append(ownerField(entry,index));
+    if (details.textContent) item.append(details);
+    item.append(ownerField(entry, index));
     item.append(actions);
     queue.append(item);
   });
-  if(caughtFocus?.lineIndex!==undefined){
-    const button=queue.querySelector('[data-line-index="'+caughtFocus.lineIndex+'"][data-line-action="'+caughtFocus.lineAction+'"]');
-    const alternate=queue.querySelector('[data-line-index="'+caughtFocus.lineIndex+'"][data-line-action="'+(caughtFocus.lineAction==="plus"?"minus":"plus")+'"]');
-    if(button&&!button.disabled)button.focus({preventScroll:true});
-    else if(alternate&&!alternate.disabled)alternate.focus({preventScroll:true});
+  if (caughtFocus?.lineIndex !== undefined) {
+    const button = queue.querySelector(
+      '[data-line-index="' +
+        caughtFocus.lineIndex +
+        '"][data-line-action="' +
+        caughtFocus.lineAction +
+        '"]',
+    );
+    const alternate = queue.querySelector(
+      '[data-line-index="' +
+        caughtFocus.lineIndex +
+        '"][data-line-action="' +
+        (caughtFocus.lineAction === "plus" ? "minus" : "plus") +
+        '"]',
+    );
+    if (button && !button.disabled) button.focus({ preventScroll: true });
+    else if (alternate && !alternate.disabled) alternate.focus({ preventScroll: true });
   }
-  if(caughtFocus?.ownerId){
-    const input=Array.from(queue.querySelectorAll("[data-owner-id]")).find(node=>node.dataset.ownerId===caughtFocus.ownerId);
-    if(input){
-      if(ownerDraft!==null)input.value=ownerDraft;
-      input.focus({preventScroll:true});
-      input.setSelectionRange(focused.selectionStart,focused.selectionEnd);
+  if (caughtFocus?.ownerId) {
+    const input = Array.from(queue.querySelectorAll("[data-owner-id]")).find(
+      (node) => node.dataset.ownerId === caughtFocus.ownerId,
+    );
+    if (input) {
+      if (ownerDraft !== null) input.value = ownerDraft;
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(focused.selectionStart, focused.selectionEnd);
     }
   }
 }
-function drinkDescription(state){
-  const name=lang==="en"?state.drink:(optionTranslations[state.drink]?.[lang==="ja"?1:0]??state.drink);
-  const size=lang==="en"?state.size:tr(...drinkSizes[state.size]);
-  return state.drinkQty+" × "+size+" "+name;
+function drinkDescription(state) {
+  const name =
+    lang === "en"
+      ? state.drink
+      : (ingredientTranslation(state.drink)?.[lang === "ja" ? 1 : 0] ?? state.drink);
+  const size = lang === "en" ? state.size : tr(...drinkSizes[state.size]);
+  return state.drinkQty + " × " + size + " " + name;
 }
-function localizedSides(state){
-  if(lang==="en")return sides(state);
-  const labels=value=>optionTranslations[value]?.[lang==="ja"?1:0]??ingredientName(value);
-  const result=[];
-  if(state.fries!=="No fries"){
-    const name=friesName(state.frytoppings);
-    const toppings=state.frytoppings.map(value=>({
-      Cheese:tr("","美式起司","アメリカンチーズ"),
-      "Grilled onion":tr("","碎烤洋蔥","刻み焼き玉ねぎ"),
-      Spread:tr("","特製醬","特製ソース")
-    })[value]);
-    const animal=name===animalFriesName;
-    const detail=[...(animal?[]:toppings),...(state.frycook==="Regular"?[]:[labels(state.frycook)]),...state.fryextra.map(labels)];
-    result.push("1 × "+(animal?tr(...animalFriesLabels):tr("","薯條","ポテト"))+(detail.length?" · "+detail.join("、"):""));
+function localizedSides(state) {
+  if (lang === "en") return sides(state);
+  const labels = (value) =>
+    ingredientTranslation(value)?.[lang === "ja" ? 1 : 0] ?? ingredientName(value);
+  const result = [];
+  if (state.fries !== "No fries") {
+    const name = friesName(state.frytoppings);
+    const toppings = state.frytoppings.map(
+      (value) =>
+        ({
+          Cheese: message("cheeseFriesIngredient"),
+          "Grilled onion": message("onionFriesIngredient"),
+          Spread: message("spreadFriesIngredient"),
+        })[value],
+    );
+    const animal = name === animalFriesName;
+    const detail = [
+      ...(animal ? [] : toppings),
+      ...(state.frycook === "Regular" ? [] : [labels(state.frycook)]),
+      ...state.fryextra.map(labels),
+    ];
+    result.push(
+      "1 × " +
+        (animal ? message("animalFries") : message("friesItem")) +
+        (detail.length ? " · " + detail.join("、") : ""),
+    );
   }
-  if(state.drink!=="No drink")result.push(drinkDescription(state));
+  if (state.drink !== "No drink") result.push(drinkDescription(state));
   return result;
 }
-function renderOrder(){
-  const editing=Boolean(editingEntry);
-  const editingSide=editingEntry?.side;
-  const empty=!rules.hasBurgerIngredients(s);
-  const summary=orderSummary();
-  $("previewEditStatus").hidden=!editing||Boolean(editingSide);
-  $("previewEditStatus").textContent=tr("Editing saved item","正在編輯清單品項","保存済みの項目を編集中");
-  $("qtySlot").hidden=empty||Boolean(editingSide);
-  $("orderCount").textContent=summary||tr("0 items","0 個品項","0 品");
-  const label=empty?tr("Add ingredients first","請先加入漢堡食材","先にバーガーの具材を追加")
-    :editing&&!editingSide?tr("Save changes","儲存修改","変更を保存"):tr("Add burger","加入漢堡","バーガーを追加");
-  for(const id of ["quickAdd","previewAdd"]){
-    $(id).disabled=empty||!orderReady||Boolean(editingSide);
-    $(id).replaceChildren(icon(editing?"check":"plus"),document.createTextNode(" "+label));
+function renderOrder() {
+  const editing = Boolean(editingEntry);
+  const editingSide = editingEntry?.side;
+  const empty = !rules.hasBurgerIngredients(draft);
+  const summary = orderSummary();
+  $("previewEditStatus").hidden = !editing || Boolean(editingSide);
+  $("previewEditStatus").textContent = message("editingSavedItem");
+  $("qtySlot").hidden = empty || Boolean(editingSide);
+  $("orderCount").textContent = summary || message("0Items");
+  const label = empty
+    ? message("addIngredientsFirst")
+    : editing && !editingSide
+      ? message("saveChanges")
+      : message("addBurger");
+  for (const id of ["quickAdd", "previewAdd"]) {
+    $(id).disabled = empty || !orderReady || Boolean(editingSide);
+    $(id).replaceChildren(icon(editing ? "check" : "plus"), document.createTextNode(" " + label));
   }
-  for(const [kind,config] of Object.entries(sideOptions)){
-    const active=editingSide===kind;
-    const button=$(config.button);
-    button.disabled=!orderReady||s[kind]===config.none||(editing&&!active);
-    button.replaceChildren(icon(active?"check":"plus"),document.createTextNode(" "+(active?tr("Save changes","儲存修改","変更を保存"):tr(...config.add))));
-    $(config.button+"Cancel").hidden=!active;
+  for (const [kind, config] of Object.entries(sideOptions)) {
+    const active = editingSide === kind;
+    const button = $(config.button);
+    button.disabled = !orderReady || draft[kind] === config.none || (editing && !active);
+    button.replaceChildren(
+      icon(active ? "check" : "plus"),
+      document.createTextNode(" " + (active ? message("saveChanges") : message(config.add))),
+    );
+    $(config.button + "Cancel").hidden = !active;
   }
-  $("expand").disabled=empty;
-  $("showOrder").hidden=empty;
-  $("cancelEditPreview").hidden=!editing||Boolean(editingSide);
-  $("emptyOrder").hidden=cart.length>0;
-  $("clear").hidden=!cart.length;
+  $("expand").disabled = empty;
+  $("showOrder").hidden = empty;
+  $("cancelEditPreview").hidden = !editing || Boolean(editingSide);
+  $("emptyOrder").hidden = cart.length > 0;
+  $("namePrivacy").hidden = !cart.length;
+  $("clear").hidden = !cart.length;
   updateUndoButtons();
-  for(const id of ["reviewOrder","copyAll","ticketDetails"])$(id).hidden=!cart.some(canPrint);
-  $("ticket").value=staffOrderText();
+  for (const id of ["reviewOrder", "copyAll", "ticketDetails"]) $(id).hidden = !cart.some(canPrint);
+  $("ticket").value = staffOrderText();
   renderCart();
 }
-let statusMessage=[];
-function setStatus(...labels){
-  statusMessage=labels;
-  $("status").textContent=labels.length?tr(...labels):"";
+let statusMessage = [];
+function setStatus(...labels) {
+  statusMessage = labels;
+  renderActionStatus();
 }
-localized.push(()=>{$("status").textContent=statusMessage.length?tr(...statusMessage):""});
-async function copy(v){
-  try{
+function renderActionStatus() {
+  const message = statusMessage.length ? tr(...statusMessage) : "";
+  for (const id of ["status", "previewNotice", "quickNotice"]) $(id).textContent = message;
+}
+localized.push(renderActionStatus);
+async function copy(v) {
+  try {
     await navigator.clipboard.writeText(v);
-    setStatus("Copied","已複製","コピーしました");
-    if($("orderDialog").open)$("reviewStatus").textContent="Copied";
-  }catch{
-    if($("orderDialog").open)$("orderDialog").close();
-    setStatus("Select text manually.","請手動選取文字。","手動でコピーしてください。");
-    $("ticketDetails").open=true;
+    setStatus(...labels("copied"));
+    if ($("orderDialog").open) $("reviewStatus").textContent = "Copied";
+  } catch {
+    if ($("orderDialog").open) $("orderDialog").close();
+    setStatus(...labels("selectTextManually"));
+    $("ticketDetails").open = true;
     $("ticket").focus();
     $("ticket").select();
   }
 }
-function clearRecipeParam(){
-  const current=new URL(location.href);
-  if(current.pathname==="/burger-builder")current.pathname+="/";
+function clearRecipeParam() {
+  const current = new URL(location.href);
+  if (current.pathname === "/burger-builder") current.pathname += "/";
   current.searchParams.delete("recipe");
-  const fragment=new URLSearchParams(current.hash.slice(1));
-  if(fragment.has("recipe")){
+  const fragment = new URLSearchParams(current.hash.slice(1));
+  if (fragment.has("recipe") || fragment.has("recipeV2")) {
     fragment.delete("recipe");
-    current.hash=fragment.toString();
+    fragment.delete("recipeV2");
+    current.hash = fragment.toString();
   }
-  if(current.href!==location.href)history.replaceState(history.state,"",current);
+  if (current.href !== location.href) history.replaceState(history.state, "", current);
 }
-function askStartup(title,message,keep,change){
-  const dialog=$("startupDialog");
-  if(dialog.open)return Promise.resolve(false);
-  $("startupTitle").textContent=title;
-  $("startupMessage").textContent=message;
-  $("startupBack").textContent=keep;
-  $("startupAction").textContent=change??"";
-  $("startupAction").hidden=!change;
-  dialog.returnValue="keep";
-  const answer=new Promise(resolve=>{
-    dialog.addEventListener("close",()=>resolve(dialog.returnValue==="change"),{once:true});
+function askStartup(title, message, keep, change) {
+  const dialog = $("startupDialog");
+  if (dialog.open) return Promise.resolve(false);
+  $("startupTitle").textContent = title;
+  $("startupMessage").textContent = message;
+  $("startupBack").textContent = keep;
+  $("startupAction").textContent = change ?? "";
+  $("startupAction").hidden = !change;
+  dialog.returnValue = "keep";
+  const answer = new Promise((resolve) => {
+    dialog.addEventListener("close", () => resolve(dialog.returnValue === "change"), {
+      once: true,
+    });
   });
   dialog.showModal();
   return answer;
 }
-async function initializeOrder(){
-  const raw=new URLSearchParams(location.hash.slice(1)).get("recipe")??new URLSearchParams(location.search).get("recipe");
-  try{applyCart(await orderStore.read())}catch{
-    setStatus("The saved order could not be opened.","無法載入已儲存的點餐單。","保存した注文を開けませんでした。");
+async function initializeOrder() {
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  const publicRecipe = fragment.get("recipeV2");
+  const raw =
+    publicRecipe ?? fragment.get("recipe") ?? new URLSearchParams(location.search).get("recipe");
+  try {
+    applyCart(await orderStore.read());
+  } catch {
+    setStatus(...labels("theSavedOrderCouldNotBeOpened"));
   }
-  if(restoredDraft.editing){
-    const {id,side,recipe,before}=restoredDraft.editing;
-    if(cart.some(entry=>entry.id===id)){
-      editingEntry=side?{id,side,sideRecipe:validate(recipe)}:{id,recipe:validate(recipe)};
-      beforeEdit=validate(before);
+  if (restoredDraft.editing) {
+    const { id, side, recipe, before } = restoredDraft.editing;
+    if (cart.some((entry) => entry.id === id)) {
+      editingEntry = side
+        ? { id, side, sideRecipe: validate(recipe) }
+        : { id, recipe: validate(recipe) };
+      beforeEdit = validate(before);
     }
   }
   let imported;
-  if(raw!==null){
-    try{imported=rules.sharedRecipe(JSON.parse(raw))}catch{}
-    if(!imported||!rules.hasBurgerIngredients(imported)){
-      imported=null;
+  if (raw !== null) {
+    try {
+      const parse = publicRecipe === null ? rules.sharedRecipe : rules.sharedPublicRecipe;
+      imported = parse(JSON.parse(raw));
+    } catch {}
+    if (!imported || !rules.hasBurgerIngredients(imported)) {
+      imported = null;
       await askStartup(
-        tr("Invalid recipe link","配方連結無效","レシピリンクが無効です"),
-        tr("This link is unreadable or contains an unsupported selection. Your draft and saved order are unchanged.","連結無法讀取或含有不合法的選項。原本的草稿和點餐單已保留。","リンクを読み込めないか、未対応の選択が含まれています。下書きと注文はそのままです。"),
-        tr("OK","確定","OK")
+        message("invalidRecipeLink"),
+        message("thisLinkIsUnreadableOrContainsAn"),
+        message("ok"),
       );
     }
   }
-  const customDraft=Boolean(editingEntry)||JSON.stringify(s)!==JSON.stringify(defaults);
-  let resumed=Boolean(history.state?.burgerDraft);
-  try{
-    if(performance.getEntriesByType("navigation")[0]?.type==="reload")resumed||=sessionStorage.getItem("milifix-burger-session")==="active";
-  }catch{}
-  if(imported){
-    if(!customDraft||JSON.stringify(s)===JSON.stringify(imported)||await askStartup(
-      tr("Open this recipe?","要載入連結中的配方嗎？","リンクのレシピを開きますか？"),
-      tr("This replaces the burger you are building. Saved order items stay in your list.","這會取代目前正在配置的漢堡，清單裡已儲存的品項會保留。","編集中のバーガーを置き換えます。保存済みの注文項目は残ります。"),
-      tr("Keep my draft","保留目前草稿","現在の下書きを残す"),
-      tr("Load recipe","載入配方","レシピを読み込む")
-    )){
+  const customDraft = Boolean(editingEntry) || JSON.stringify(draft) !== JSON.stringify(defaults);
+  let resumed = Boolean(history.state?.burgerDraft);
+  try {
+    if (performance.getEntriesByType("navigation")[0]?.type === "reload")
+      resumed ||= sessionStorage.getItem("milifix-burger-session") === "active";
+  } catch {}
+  if (imported) {
+    if (
+      !customDraft ||
+      JSON.stringify(draft) === JSON.stringify(imported) ||
+      (await askStartup(
+        message("openThisRecipe"),
+        message("thisReplacesTheBurgerYouAreBuilding"),
+        message("keepMyDraft"),
+        message("loadRecipe"),
+      ))
+    ) {
       finishEdit();
-      s=imported;
+      draft = imported;
     }
-  }else if(raw===null&&!resumed&&(cart.length||customDraft)){
-    if(await askStartup(
-      tr("Continue your previous order?","要接續上次的點餐嗎？","前回の注文を続けますか？"),
-      tr("Starting fresh clears the saved order and draft on this device.","重新開始會清空這台裝置上儲存的點餐清單和草稿。","新しく始めると、この端末に保存した注文と下書きが消去されます。"),
-      tr("Continue last order","接續上次點餐","前回の注文を続ける"),
-      tr("Start fresh","重新開始","新しく始める")
-    )){
+  } else if (raw === null && !resumed && (cart.length || customDraft)) {
+    if (
+      await askStartup(
+        message("continueYourPreviousOrder"),
+        message("startingFreshClearsTheSavedOrderAnd"),
+        message("continueLastOrder"),
+        message("startFresh"),
+      )
+    ) {
       finishEdit();
-      s=fresh();
+      draft = fresh();
       await clearCart();
     }
   }
   clearRecipeParam();
-  try{sessionStorage.setItem("milifix-burger-session","active")}catch{}
-  orderReady=true;
+  try {
+    sessionStorage.setItem("milifix-burger-session", "active");
+  } catch {}
+  orderReady = true;
   render();
 }
-function resetSelections(){
-  s=fresh();
+function resetSelections() {
+  draft = fresh();
   clearRecipeParam();
   render();
 }
-const resetCustom=el("button"),cancelEditPreview=el("button"),resetAll=el("button");
-const previewOrderActions=el("div"),previewAdd=el("button");
-previewOrderActions.className="preview-order-actions";
-previewAdd.id="previewAdd";
-previewAdd.type="button";
-previewAdd.className="primary";
+const resetCustom = el("button"),
+  cancelEditPreview = el("button"),
+  resetAll = el("button");
+const previewOrderActions = el("div"),
+  previewAdd = el("button");
+previewOrderActions.className = "preview-order-actions";
+previewAdd.id = "previewAdd";
+previewAdd.type = "button";
+previewAdd.className = "primary";
 previewOrderActions.append(previewAdd);
 $("previewActions").after(previewOrderActions);
-for(const [button,id] of [[resetCustom,"resetCustom"],[cancelEditPreview,"cancelEditPreview"],[resetAll,"reset"]]){
-  button.id=id;
-  button.type="button";
+for (const [button, id] of [
+  [resetCustom, "resetCustom"],
+  [cancelEditPreview, "cancelEditPreview"],
+  [resetAll, "reset"],
+]) {
+  button.id = id;
+  button.type = "button";
 }
-$("previewActions").append(resetCustom,resetAll,cancelEditPreview);
-resetCustom.onclick=()=>{
-  const orderFields=["qty","fries","frytoppings","frycook","fryextra","drink","size","drinkQty"];
-  const sides=Object.fromEntries(orderFields.map(key=>[key,s[key]]));
-  s={...fresh(),...sides};
+$("previewActions").append(resetCustom, resetAll, cancelEditPreview);
+resetCustom.onclick = () => {
+  const orderFields = [
+    "qty",
+    "fries",
+    "frytoppings",
+    "frycook",
+    "fryextra",
+    "drink",
+    "size",
+    "drinkQty",
+  ];
+  const sides = Object.fromEntries(orderFields.map((key) => [key, draft[key]]));
+  draft = { ...fresh(), ...sides };
   clearRecipeParam();
   render();
-  setStatus("Burger customizations reset","已重置漢堡客製","バーガーのカスタマイズをリセットしました");
+  setStatus(...labels("burgerCustomizationsReset"));
 };
-let committing=false;
-const lastAdd=new Map();
-async function commitSelection(kind){
-  if(!orderReady||committing||(editingEntry&&editingEntry.side!==kind))return;
-  if(kind?s[kind]===sideOptions[kind].none:!rules.hasBurgerIngredients(s))return;
-  const target=editingEntry, recipe=selectedRecipe(kind);
-  const now=performance.now();
-  if(!target&&lastAdd.has(kind)&&now-lastAdd.get(kind)<450)return;
-  if(!target)lastAdd.set(kind,now);
-  committing=true;
-  try{
-    const result=await changeCart(snapshot=>{
-      if(target){
-        const item=snapshot.entries.find(entry=>entry.id===target.id);
-        if(!item||JSON.stringify(entryRecipe(item))!==JSON.stringify(entryRecipe(target)))return "conflict";
-        writeEntryRecipe(item,recipe);
+let committing = false;
+const lastAdd = new Map();
+async function commitSelection(kind) {
+  if (!orderReady || committing || (editingEntry && editingEntry.side !== kind)) return;
+  if (kind ? draft[kind] === sideOptions[kind].none : !rules.hasBurgerIngredients(draft)) return;
+  const target = editingEntry,
+    recipe = selectedRecipe(kind);
+  const now = performance.now();
+  if (!target && lastAdd.has(kind) && now - lastAdd.get(kind) < 450) return;
+  if (!target) lastAdd.set(kind, now);
+  committing = true;
+  try {
+    const result = await changeCart((snapshot) => {
+      if (target) {
+        const item = snapshot.entries.find((entry) => entry.id === target.id);
+        if (!item || JSON.stringify(entryRecipe(item)) !== JSON.stringify(entryRecipe(target)))
+          return "conflict";
+        const previous = entryRecipe(item);
+        const increases =
+          !kind && (burgerLine(previous) !== burgerLine(recipe) || recipe.qty > previous.qty);
+        if (
+          increases &&
+          orderedBurgerQuantity(snapshot.entries, recipe, item.id) + recipe.qty > maxItemQuantity
+        )
+          return "quantity";
+        writeEntryRecipe(item, recipe);
         return "saved";
       }
-      const field=quantityField(kind);
-      const match=snapshot.entries.find(entry=>{
-        const selected=entryRecipe(entry);
-        if(!selected||entry.owner||kind!==entry.side||selected[field]+recipe[field]>10)return false;
-        return kind?sideDescription(selected)===sideDescription(recipe)
-          :!sides(recipe).length&&!sides(selected).length&&burgerLine(selected)===burgerLine(recipe);
+      if (!kind && orderedBurgerQuantity(snapshot.entries, recipe) + recipe.qty > maxItemQuantity)
+        return "quantity";
+      const field = quantityField(kind);
+      const match = snapshot.entries.find((entry) => {
+        const selected = entryRecipe(entry);
+        if (
+          !selected ||
+          entry.owner ||
+          kind !== entry.side ||
+          selected[field] + recipe[field] > maxItemQuantity
+        )
+          return false;
+        return kind
+          ? sideDescription(selected) === sideDescription(recipe)
+          : !sides(recipe).length &&
+              !sides(selected).length &&
+              burgerLine(selected) === burgerLine(recipe);
       });
-      if(match)writeEntryRecipe(match,{...entryRecipe(match),[field]:cartQuantity(match)+recipe[field]});
-      else if(snapshot.entries.length<30){
-        const id=newId();
-        const entry=kind?{id,side:kind}:{id};
-        writeEntryRecipe(entry,recipe);
+      if (match)
+        writeEntryRecipe(match, {
+          ...entryRecipe(match),
+          [field]: cartQuantity(match) + recipe[field],
+        });
+      else if (snapshot.entries.length < 30) {
+        const id = newId();
+        const entry = kind ? { id, side: kind } : { id };
+        writeEntryRecipe(entry, recipe);
         snapshot.entries.push(entry);
-      }
-      else return "full";
-      if(snapshot.undo?.kind==="clear")snapshot.undo=null;
-      snapshot.cleared=[];
+      } else return "full";
+      if (snapshot.undo?.kind === "clear") snapshot.undo = null;
+      snapshot.cleared = [];
       return "added";
     });
-    if(result==="saved"){
+    if (result === "saved") {
       finishEdit();
       render();
-      setStatus("Changes saved","已儲存修改","変更を保存しました");
-    }else if(result==="added"){
-      if(JSON.stringify(recipe)===JSON.stringify(selectedRecipe(kind))){
-        if(kind){
-          Object.assign(s,sideFields(kind,fresh()));
-          if(kind==="drink")lastShake.delete(s);
+      setStatus(...labels("changesSaved"));
+    } else if (result === "added") {
+      if (JSON.stringify(recipe) === JSON.stringify(selectedRecipe(kind))) {
+        if (kind) {
+          Object.assign(draft, sideFields(kind, fresh()));
+          if (kind === "drink") lastShake.delete(draft);
           render();
-        }else resetSelections();
+        } else {
+          draft = { ...fresh(), ...allSideFields(draft) };
+          clearRecipeParam();
+          render();
+        }
       }
-      setStatus("Added to order","已加入清單","注文に追加しました");
-    }else if(result==="full"){
-      setStatus("Maximum 30","最多 30 組","最大30件");
-    }else if(result==="conflict"){
-      setStatus("That item changed in another tab. Reopen it before saving.","該品項已在另一個分頁變更，請重新開啟品項再儲存。","別のタブで項目が更新されました。編集を開き直してください。");
+      if (!kind && (draft.fries !== "No fries" || draft.drink !== "No drink")) {
+        setStatus(...labels("burgerAddedUseTheFriesOrDrink"));
+      } else setStatus(...labels("addedToOrder"));
+    } else if (result === "quantity") {
+      showQuantityLimit();
+    } else if (result === "full") {
+      setStatus(...labels("maximum30"));
+    } else if (result === "conflict") {
+      setStatus(...labels("thatItemChangedInAnotherTabReopen"));
     }
-  }finally{committing=false}
+  } finally {
+    committing = false;
+  }
 }
-$("quickAdd").onclick=previewAdd.onclick=()=>commitSelection();
-function cancelEditing(){
+$("quickAdd").onclick = previewAdd.onclick = () => commitSelection();
+function cancelEditing() {
   finishEdit();
   render();
-  setStatus("Editing canceled","已取消編輯","編集をキャンセルしました");
+  setStatus(...labels("editingCanceled"));
 }
-cancelEditPreview.onclick=cancelEditing;
-$("copyAll").onclick=$("copyReview").onclick=()=>copy(staffOrderText());
-async function clearCart(){
-  return changeCart(snapshot=>{
-    if(!snapshot.entries.length)return false;
-    snapshot.undo=undoRecord("clear",snapshot.entries);
-    snapshot.cleared=[];
-    snapshot.entries=[];
+cancelEditPreview.onclick = cancelEditing;
+$("copyAll").onclick = $("copyReview").onclick = () => copy(staffOrderText());
+async function clearCart() {
+  return changeCart((snapshot) => {
+    if (!snapshot.entries.length) return false;
+    snapshot.undo = undoRecord("clear", snapshot.entries);
+    snapshot.cleared = [];
+    snapshot.entries = [];
     return true;
   });
 }
-$("clear").onclick=async()=>{
-  if(!await askStartup(
-    tr("Clear the order?","要清空點餐單嗎？","注文を空にしますか？"),
-    tr("You can undo for 30 seconds, or until you add another item.","清空後 30 秒內可以復原，加入新品項後會結束復原。","30秒以内、または新しい項目を追加する前に元に戻せます。"),
-    tr("Keep order","保留點餐單","注文を残す"),
-    tr("Clear order","清空點餐單","注文を空にする")
-  ))return;
+$("clear").onclick = async () => {
+  if (
+    !(await askStartup(
+      message("clearTheOrder"),
+      message("youCanUndoFor30SecondsOr"),
+      message("keepOrder"),
+      message("clearOrder"),
+    ))
+  )
+    return;
   finishEdit();
   render();
-  if(await clearCart()){
-    setStatus("Order cleared","已清空點餐單","注文を空にしました");
+  if (await clearCart()) {
+    setStatus(...labels("orderCleared"));
     $("undoClear").focus();
   }
 };
-async function undoLastAction(kind){
-  const expected=activeUndo();
-  if(expected?.kind!==kind)return;
-  if(await changeCart(snapshot=>{
-    const action=snapshot.undo;
-    if(action?.id!==expected.id||action.expires<=Date.now())return false;
-    const ids=new Set(snapshot.entries.map(entry=>entry.id));
-    snapshot.entries.splice(Math.min(action.index,snapshot.entries.length),0,...action.entries.filter(entry=>!ids.has(entry.id)));
-    snapshot.undo=null;
+async function undoLastAction(kind) {
+  const expected = activeUndo();
+  if (expected?.kind !== kind) return;
+  const result = await changeCart((snapshot) => {
+    const action = snapshot.undo;
+    if (action?.id !== expected.id || action.expires <= Date.now()) return false;
+    const ids = new Set(snapshot.entries.map((entry) => entry.id));
+    const removed = action.entries.filter((entry) => !ids.has(entry.id));
+    if (
+      kind === "remove" &&
+      removed.some(
+        (entry) =>
+          !entry.side &&
+          entry.recipe &&
+          orderedBurgerQuantity(snapshot.entries, entry.recipe) + cartQuantity(entry) >
+            maxItemQuantity,
+      )
+    )
+      return "quantity";
+    snapshot.entries.splice(Math.min(action.index, snapshot.entries.length), 0, ...removed);
+    snapshot.undo = null;
     return true;
-  })){
-    setStatus("Order restored","已復原點餐單","注文を復元しました");
+  });
+  if (result === "quantity") showQuantityLimit();
+  if (result === true) {
+    setStatus(...labels("orderRestored"));
     $("clear").focus();
   }
 }
-$("undoClear").onclick=()=>undoLastAction("clear");
-$("undoRemove").onclick=()=>undoLastAction("remove");
-resetAll.onclick=()=>{
+$("undoClear").onclick = () => undoLastAction("clear");
+$("undoRemove").onclick = () => undoLastAction("remove");
+resetAll.onclick = () => {
   resetSelections();
-  setStatus("Selections reset","已重置所有選項","選択をリセットしました");
+  setStatus(...labels("selectionsReset"));
 };
-paths.settings='<circle cx="12" cy="12" r="3"/><path d="m9.4 3 -.6 2.2 -2 .9 -2 -.9 -1.9 3.3 1.6 1.6 -.1 2.3 -1.6 1.5 1.9 3.4 2.2 -.6 1.9 1.1 .6 2.2h3.9l.6 -2.2 1.9 -1.1 2.2 .6 1.9 -3.4 -1.6 -1.5 -.1 -2.3 1.6 -1.6 -1.9 -3.3 -2 .9 -2 -.9 -.6 -2.2z"/>';
+paths.settings =
+  '<circle cx="12" cy="12" r="3"/><path d="m9.4 3 -.6 2.2 -2 .9 -2 -.9 -1.9 3.3 1.6 1.6 -.1 2.3 -1.6 1.5 1.9 3.4 2.2 -.6 1.9 1.1 .6 2.2h3.9l.6 -2.2 1.9 -1.1 2.2 .6 1.9 -3.4 -1.6 -1.5 -.1 -2.3 1.6 -1.6 -1.9 -3.3 -2 .9 -2 -.9 -.6 -2.2z"/>';
 $("settingsToggle").append(icon("settings"));
-bindText($("settingsTitle"),()=>tr("Settings","設定","設定"));
-bindText($("languageTitle"),()=>tr("Language","語言","言語"));
-bindText($("themeTitle"),()=>tr("Appearance","外觀","外観"));
-const caloriesSetting=el("label"),caloriesCheckbox=el("input"),caloriesLabel=el("span");
-caloriesSetting.className="choice";
-caloriesSetting.style.marginTop="12px";
-caloriesCheckbox.type="checkbox";
-caloriesCheckbox.id="caloriesToggle";
-caloriesCheckbox.checked=showCalories;
-caloriesCheckbox.onchange=()=>{
-  showCalories=caloriesCheckbox.checked;
-  try{localStorage.setItem("milifix-burger-calories",showCalories?"on":"off")}catch{}
+bindText($("settingsTitle"), () => message("settings"));
+bindText($("languageTitle"), () => message("language"));
+bindText($("themeTitle"), () => message("appearance"));
+const caloriesSetting = el("label"),
+  caloriesCheckbox = el("input"),
+  caloriesLabel = el("span");
+caloriesSetting.className = "choice";
+caloriesSetting.style.marginTop = "12px";
+caloriesCheckbox.type = "checkbox";
+caloriesCheckbox.id = "caloriesToggle";
+caloriesCheckbox.checked = showCalories;
+caloriesCheckbox.onchange = () => {
+  showCalories = caloriesCheckbox.checked;
+  try {
+    localStorage.setItem("milifix-burger-calories", showCalories ? "on" : "off");
+  } catch {}
   renderCalories();
 };
-bindText(caloriesLabel,()=>tr("Show estimated calories","顯示熱量估算","推定カロリーを表示"));
-caloriesSetting.append(caloriesCheckbox," ",caloriesLabel);
+bindText(caloriesLabel, () => message("showEstimatedCalories"));
+caloriesSetting.append(caloriesCheckbox, " ", caloriesLabel);
 $("settingsPanel").append(caloriesSetting);
-localized.push(()=>{$("settingsToggle").setAttribute("aria-label",tr("Settings","設定","設定"));$("language").setAttribute("aria-label",tr("Language","語言","言語"));$("theme").setAttribute("aria-label",tr("Appearance","外觀","外観"))});
-function setSettings(open,restore=false){showOption($("settingsPanel"),open);$("settingsToggle").setAttribute("aria-expanded",String(open));if(restore)$("settingsToggle").focus()}
-$("settingsToggle").onclick=()=>setSettings($("settingsPanel").hidden);
-document.addEventListener("click",e=>{if(!$("settingsPanel").hidden&&!$("settingsWrap").contains(e.target))setSettings(false)});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("settingsPanel").hidden){e.preventDefault();setSettings(false,true)}});
-$("languageControl").prepend(icon("globe"));$("themeControl").prepend(icon("theme"));applyTheme();$("theme").onchange=()=>{themeMode=$("theme").value;try{localStorage.setItem("milifix-burger-theme",themeMode)}catch{}applyTheme()};
-$("language").onchange=()=>{languageMode=$("language").value;lang=languageMode==="system"?systemLanguage():languageMode;try{localStorage.setItem("milifix-burger-language-v2",languageMode)}catch{}applyLanguage()};window.addEventListener("languagechange",()=>{if(languageMode==="system"){lang=systemLanguage();applyLanguage()}});
-bindText($("intro"),()=>tr("Unofficial In-N-Out burger ordering assistant","In-N-Out 非官方漢堡配置器","In-N-Out 非公式バーガー注文支援ツール"));
-bindText(document.querySelector(".page-header h1"),()=>tr("BURGER BUILDER","漢堡配置器","バーガービルダー"));
-
-const licenseLink=document.querySelector('footer a[href="#iconLicense"]');
-bindText(licenseLink,()=>tr("License","授權條款","ライセンス"));
-licenseLink.addEventListener("click",()=>{$("iconLicense").open=true});
-if(location.hash==="#iconLicense")$("iconLicense").open=true;
-bindText(document.querySelector("#iconLicense summary"),()=>tr("Third-party license","第三方授權條款","第三者ライセンス"));
-bindText(document.querySelector('footer a[href$="/not-so-secret-menu"]'),()=>tr("Official Not So Secret Menu","官方隱藏菜單","公式裏メニュー"));
-const integrationLink=el("a");
-integrationLink.href="/burger-builder/integrations.html";
-bindText(integrationLink,()=>tr("API & MCP integrations","API 與 MCP 串接","API・MCP 連携"));
-document.querySelector("#iconLicense").before(el("br"),integrationLink);
-localized.push(()=>{
-  document.title=tr("Burger Builder","漢堡配置器","バーガービルダー")+" | Milifix";
-  document.querySelector(".stage").setAttribute("aria-label",tr("Burger preview","漢堡預覽","バーガーのプレビュー"));
-  $("burger").setAttribute("aria-label",tr("Burger ingredients","漢堡配料示意圖","バーガーの具材"));
-  $("expand").setAttribute("aria-label",tr("Preview this burger","預覽這份漢堡","このバーガーをプレビュー"));
+localized.push(() => {
+  $("settingsToggle").setAttribute("aria-label", message("settings"));
+  $("language").setAttribute("aria-label", message("language"));
+  $("theme").setAttribute("aria-label", message("appearance"));
 });
-bindWithIcon($("showOrder"),"maximize",()=>tr("Drag to rotate · Tap to preview this burger","拖曳旋轉 ・ 點一下預覽這份漢堡","ドラッグで回転・タップでこのバーガーをプレビュー"));
-bindWithIcon($("ticketTitle"),"burger",()=>tr("09 / Order counter","09 / 點餐台","09 / 注文カウンター"));
-bindText($("ticketLabel"),()=>tr("English text for staff","給店員看的英文點餐單","スタッフ用の英語注文票"));
-bindText($("queueTitle"),()=>tr("Order items","點餐清單","注文項目"));
-bindText($("emptyOrder"),()=>tr("Your order is empty.","點餐清單目前是空的。","注文はまだありません。"));
-bindText($("disclaimer"),()=>tr("Independent fan-made tool. Not affiliated with In-N-Out Burger. Special requests depend on location; no prices or real orders.","非官方工具，與 In-N-Out Burger 無關。特殊客製化依分店供應，不顯示價格或送出真實訂單。","非公式ツールです。In-N-Out Burgerとは無関係です。特別な注文は店舗によって異なります。価格表示・実注文はありません。"));
-for(const [id,key,en,zh,ja] of [
-  ["resetCustom","refresh","Reset customizations","重置客製","カスタマイズをリセット"],
-  ["reset","refresh","Reset selection","重置選項","選択をリセット"],
-  ["cancelEditPreview","x","Cancel edit","取消編輯","編集をキャンセル"],
-  ["reviewOrder","maximize","Show full order","出示整張點餐單","注文票全体を表示"],
-  ["copyAll","copy","Copy order","複製點餐單","注文票をコピー"],
-  ["clear","trash","Clear order","清空點餐單","注文を空にする"]
-])bindWithIcon($(id),key,()=>tr(en,zh,ja));
-bindText($("undoClear"),()=>tr("Undo clear","復原清空","削除を元に戻す"));
-bindText($("undoRemove"),()=>tr("Undo removal","復原移除","項目の削除を元に戻す"));
-bindWithIcon($("copyReview"),"copy",()=>"Copy order");
-bindWithIcon($("closeOrder"),"x",()=>"Close");
+function setSettings(open, restore = false) {
+  showOption($("settingsPanel"), open);
+  $("settingsToggle").setAttribute("aria-expanded", String(open));
+  if (restore) $("settingsToggle").focus();
+}
+$("settingsToggle").onclick = () => setSettings($("settingsPanel").hidden);
+document.addEventListener("click", (e) => {
+  if (!$("settingsPanel").hidden && !$("settingsWrap").contains(e.target)) setSettings(false);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("settingsPanel").hidden) {
+    e.preventDefault();
+    setSettings(false, true);
+  }
+});
+$("languageControl").prepend(icon("globe"));
+$("themeControl").prepend(icon("theme"));
+applyTheme();
+$("theme").onchange = () => {
+  themeMode = $("theme").value;
+  try {
+    localStorage.setItem("milifix-burger-theme", themeMode);
+  } catch {}
+  applyTheme();
+};
+$("language").onchange = () => {
+  languageMode = $("language").value;
+  lang = languageMode === "system" ? systemLanguage() : languageMode;
+  try {
+    localStorage.setItem("milifix-burger-language-v2", languageMode);
+  } catch {}
+  applyLanguage();
+};
+window.addEventListener("languagechange", () => {
+  if (languageMode === "system") {
+    lang = systemLanguage();
+    applyLanguage();
+  }
+});
+bindText($("intro"), () => message("unofficialInNOutBurgerOrderingAssistant"));
+bindText(document.querySelector(".page-header h1"), () => message("burgerBuilder"));
+
+const licenseLink = document.querySelector('footer a[href="#iconLicense"]');
+bindText(licenseLink, () => message("license"));
+licenseLink.addEventListener("click", () => {
+  $("iconLicense").open = true;
+});
+if (location.hash === "#iconLicense") $("iconLicense").open = true;
+bindText(document.querySelector("#iconLicense summary"), () => message("thirdPartyLicense"));
+bindText(document.querySelector('footer a[href$="/not-so-secret-menu"]'), () =>
+  message("officialNotSoSecretMenu"),
+);
+const integrationLink = el("a");
+integrationLink.href = "/burger-builder/integrations.html";
+bindText(integrationLink, () => message("apiMcpIntegrations"));
+document.querySelector("#iconLicense").before(el("br"), integrationLink);
+localized.push(() => {
+  document.title = message("burgerBuilder") + " | Milifix";
+  document.querySelector(".stage").setAttribute("aria-label", message("burgerPreview"));
+  $("burger").setAttribute("aria-label", message("burgerIngredients"));
+  $("expand").setAttribute("aria-label", message("previewThisBurger"));
+});
+bindWithIcon($("showOrder"), "maximize", () => message("dragToRotateTapToPreviewThis"));
+bindText($("namePrivacy"), () => message("namesStayOnThisDeviceAndAre"));
+const quickPreview = $("quickPreview");
+quickPreview.onclick = () => {
+  $("expand").scrollIntoView({ block: "start", behavior: "instant" });
+  $("expand").focus({ preventScroll: true });
+};
+if ("IntersectionObserver" in window) {
+  new window.IntersectionObserver(
+    ([entry]) => {
+      quickPreview.hidden = entry.isIntersecting;
+    },
+    { threshold: 0 },
+  ).observe($("name"));
+}
+
+bindWithIcon($("ticketTitle"), "burger", () => message("yourOrder"));
+bindText($("ticketLabel"), () => message("englishTextForStaff"));
+bindText($("queueTitle"), () => message("orderItems"));
+bindText($("emptyOrder"), () => message("yourOrderIsEmpty"));
+bindText($("disclaimer"), () => message("independentFanMadeToolNotAffiliatedWith"));
+for (const [id, key, label] of [
+  ["resetCustom", "refresh", "resetCustomizations"],
+  ["reset", "refresh", "resetSelection"],
+  ["cancelEditPreview", "x", "cancelEdit"],
+  ["reviewOrder", "maximize", "showFullOrder"],
+  ["copyAll", "copy", "copyOrder"],
+  ["clear", "trash", "clearOrder"],
+])
+  bindWithIcon($(id), key, () => message(label));
+bindText($("undoClear"), () => message("undoClear"));
+bindText($("undoRemove"), () => message("undoRemoval"));
+bindWithIcon($("copyReview"), "copy", () => "Copy order");
+bindWithIcon($("closeOrder"), "x", () => "Close");
 setupPreviewControls();
 applyLanguage();
-menuReady=true;
-function renderStaffOrder(){
-  const summary=orderSummary(true);
-  $("bigTotals").textContent=summary?"Total: "+summary:"";
-  $("bigTotals").hidden=!summary;
-  $("bigQueue").textContent=orderText();
+menuReady = true;
+function renderStaffOrder() {
+  const summary = orderSummary(true);
+  $("bigTotals").textContent = summary ? "Total: " + summary : "";
+  $("bigTotals").hidden = !summary;
+  $("bigQueue").textContent = orderText();
 }
-function showOrder(review=false){
-  const dialog=$("orderDialog"),preview=$("bigBurger");
-  dialog.dataset.view=review?"order":"burger";
-  preview.toggleAttribute("hidden",review);
-  $("bigRatio").hidden=review;
-  $("bigMods").hidden=review;
-  $("copyReview").hidden=!review;
-  $("reviewStatus").textContent="";
-  $("bigQueue").textContent="";
-  $("bigTotals").hidden=true;
-  if(review){
-    $("bigName").textContent="Order";
-    $("bigTicket").textContent="";
+function showOrder(review = false) {
+  const dialog = $("orderDialog"),
+    preview = $("bigBurger");
+  dialog.dataset.view = review ? "order" : "burger";
+  preview.toggleAttribute("hidden", review);
+  $("bigRatio").hidden = review || baseName() === ratioText("en");
+  $("bigMods").hidden = review;
+  $("copyReview").hidden = !review;
+  $("reviewStatus").textContent = "";
+  $("bigQueue").textContent = "";
+  $("bigTotals").hidden = true;
+  if (review) {
+    $("bigName").textContent = "Order";
+    $("bigTicket").textContent = "";
     renderStaffOrder();
-  }else{
-    preview.setAttribute("viewBox",targetViewBox.join(" "));
-    preview.replaceChildren(...Array.from($("burger").children).filter(node=>node.dataset.layer&&!node.dataset.exiting).map(node=>node.cloneNode(true)));
-    paintCamera(preview,targetViewBox,node=>({x:0,y:Number(node.dataset.y)}));
+  } else {
+    preview.setAttribute("viewBox", targetViewBox.join(" "));
+    preview.replaceChildren(
+      ...Array.from($("burger").children)
+        .filter((node) => node.dataset.layer && !node.dataset.exiting)
+        .map((node) => node.cloneNode(true)),
+    );
+    paintCamera(preview, targetViewBox, (node) => ({ x: 0, y: Number(node.dataset.y) }));
     updateToast(preview);
-    $("bigName").textContent=(s.qty>1?s.qty+" × ":"")+name();
-    $("bigRatio").textContent=ratioText("en");
+    $("bigName").textContent = (draft.qty > 1 ? draft.qty + " × " : "") + name();
+    $("bigRatio").textContent = ratioText("en");
     renderMods("bigMods");
-    $("bigTicket").textContent=sides().join("\n");
+    $("bigTicket").textContent = sides(selectedRecipe()).join("\n");
   }
   dialog.showModal();
-  if(dialog.requestFullscreen)dialog.requestFullscreen().catch(()=>{});
+  if (dialog.requestFullscreen) dialog.requestFullscreen().catch(() => {});
 }
-$("expand").onclick=()=>showOrder();
-$("reviewOrder").onclick=()=>{if(cart.some(canPrint))showOrder(true)};
-$("closeOrder").onclick=()=>$("orderDialog").close();
-$("orderDialog").addEventListener("close",()=>{
-  if(document.fullscreenElement===$("orderDialog"))document.exitFullscreen().catch(()=>{});
+$("expand").onclick = () => showOrder();
+$("reviewOrder").onclick = () => {
+  if (cart.some(canPrint)) showOrder(true);
+};
+$("closeOrder").onclick = () => $("orderDialog").close();
+$("orderDialog").addEventListener("close", () => {
+  if (document.fullscreenElement === $("orderDialog")) document.exitFullscreen().catch(() => {});
 });
 initializeOrder();
-if("serviceWorker" in navigator)navigator.serviceWorker.register("/burger-builder/sw.js").catch(()=>{});
+if ("serviceWorker" in navigator)
+  navigator.serviceWorker.register("/burger-builder/sw.js").catch(() => {});

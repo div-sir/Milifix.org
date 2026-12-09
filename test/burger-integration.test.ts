@@ -2,9 +2,11 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { describe, expect, it } from "vitest";
 import { GET as getCatalog, POST as postRecipe } from "../api/burger-builder/v1.js";
+import { GET as getPublicCatalog, POST as postPublicRecipe, PATCH } from "../api/burger-builder/v2.js";
+import { POST as postPublicMcp } from "../api/burger-builder/mcp-v2.js";
 import { GET as getMcp, POST as postMcp } from "../api/burger-builder/mcp.js";
 import { analyzeRecipe } from "../src/lib/burger-integration.js";
-import { fresh, setCheckedChoice, sharedRecipe, ticket, validate } from "../public/burger-builder/recipe.js";
+import { fresh, setCheckedChoice, setFryToppings, sharedPublicRecipe, sharedRecipe, ticket, validate } from "../public/burger-builder/recipe.js";
 
 const apiUrl = "https://milifix.com/api/burger-builder/v1";
 const mcpUrl = new URL("https://milifix.com/api/burger-builder/mcp");
@@ -73,7 +75,7 @@ describe("Burger Builder HTTP API", () => {
   it("rejects empty burgers even when the recipe has sides", async () => {
     const recipe = { bun: "No bun", meat: 0, cheese: 0, onions: [], veg: [], spread: "None", fries: "Regular fries" };
     expect((await postRecipe(request(apiUrl, JSON.stringify({ recipe })))).status).toBe(422);
-    expect(analyzeRecipe({ recipe: { ...recipe, cheese: 1 } }).name).toBe("No Bun Grilled Cheese");
+    expect(analyzeRecipe({ recipe: { ...recipe, cheese: 1 } }).name).toBe("Grilled Cheese, No Bun");
   });
 
   it("recognizes manually selected Animal Style ingredients without treating mustard sauce as mustard-fried meat", () => {
@@ -95,7 +97,7 @@ describe("Burger Builder HTTP API", () => {
     const withRaw = analyzeRecipe({ preset: "animal-style", recipe: { onions: ["Raw whole onion"] } });
     expect(withRaw.englishTicket).toContain("Raw whole onion");
     expect(withRaw.calories.estimatedKcal).toBe(order.calories.estimatedKcal + 5);
-    expect(analyzeRecipe({ preset: "protein-style" }).name).toBe("Protein Style Double-Double");
+    expect(analyzeRecipe({ preset: "protein-style" }).name).toBe("Double-Double, Protein Style");
     expect(analyzeRecipe({ preset: "flying-dutchman" }).englishTicket).toMatch(/^1 × Flying Dutchman/);
   });
 
@@ -167,5 +169,68 @@ describe("Burger Builder MCP", () => {
     const response = await postMcp(request(mcpUrl, "{}", { Origin: "https://invalid.example" }));
     expect(response.status).toBe(403);
     expect(response.headers.get("cache-control")).toBe("no-store");
+  });
+});
+
+
+describe("Burger Builder public integrations", () => {
+  it("publishes canonical fields and round-trips a recipe with side vegetables and fries extras", async () => {
+    const catalog = await getPublicCatalog().json();
+    const schema = catalog.inputSchema.properties.recipe.properties;
+    expect(Object.keys(schema)).toEqual(expect.arrayContaining([
+      "patties", "fryToppings", "fryCook", "fryExtra", "burgerQuantity", "drinkQuantity", "vegetablesOnSide",
+    ]));
+    const recipe = { bun: "Tomato wrap", patties: 3, vegetablesOnSide: ["Lettuce"], fryExtra: ["Extra cheese"] };
+    const response = await postPublicRecipe(request(apiUrl.replace("v1", "v2"), JSON.stringify({ recipe })));
+    expect(response.status).toBe(200);
+    const result = await response.json();
+    expect(result.recipe).toMatchObject({ ...recipe, fryToppings: ["Cheese"] });
+    const fragment = new URLSearchParams(new URL(result.builderUrl).hash.slice(1));
+    const decoded = JSON.parse(fragment.get("recipeV2")!);
+    expect(decoded).toEqual(result.recipe);
+    expect(sharedPublicRecipe(decoded)?.tomatoVegSide).toEqual(["Lettuce"]);
+    expect(result.englishTicket).toContain("Tomato in the burger");
+    for (const field of ["meat", "frytoppings", "drinkQty", "rawOnionExplicit", "vegSide", "tomatoVegSide"]) {
+      expect(schema).not.toHaveProperty(field);
+      expect(decoded).not.toHaveProperty(field);
+    }
+    expect((await postPublicRecipe(request(apiUrl, '{"recipe":{"rawOnionExplicit":true}}'))).status).toBe(422);
+  });
+
+  it("keeps fries extras and toppings in sync and respects No fries", () => {
+    const recipe = validate({ fries: "Regular fries" });
+    setCheckedChoice(recipe, "fryextra", "Extra cheese", true);
+    expect(recipe.frytoppings).toEqual(["Cheese"]);
+    expect(recipe.fries).toBe("Cheese fries");
+    setFryToppings(recipe, []);
+    expect(recipe.fryextra).toEqual([]);
+    const skipped = analyzeRecipe({ recipe: { fries: "No fries", fryextra: ["Extra cheese"] } });
+    expect(skipped.englishTicket).not.toContain("fries");
+  });
+
+  it("responds to unsupported standard methods with JSON, CORS and Allow", async () => {
+    const response = PATCH();
+    expect(response.status).toBe(405);
+    expect(response.headers.get("access-control-allow-origin")).toBe("*");
+    expect(response.headers.get("allow")).toContain("POST");
+    expect(await response.json()).toEqual({ error: "Method not allowed." });
+  });
+
+  it("accepts the public field names in the new MCP tools", async () => {
+    const client = new Client({ name: "burger-public-test", version: "1.0.0" });
+    const transport = new StreamableHTTPClientTransport(new URL("https://milifix.com/api/burger-builder/mcp-v2"), {
+      fetch: async (input, init) => {
+        const message = new Request(input, init);
+        return message.method === "POST" ? postPublicMcp(message) : getMcp();
+      },
+    });
+    await client.connect(transport);
+    try {
+      const result = await client.callTool({ name: "validate_burger_recipe", arguments: { recipe: { patties: 3 } } });
+      expect(result.structuredContent).toMatchObject({ recipe: { patties: 3 } });
+      expect(result.structuredContent).not.toHaveProperty("recipe.rawOnionExplicit");
+    } finally {
+      await client.close();
+    }
   });
 });
