@@ -142,6 +142,7 @@ const paths = {
   share:
     '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6 -3M9 14l6 3"/>',
   refresh: '<path d="M20 7a9 9 0 1 0 1 8M20 3v5h-5"/>',
+  pencil: '<path d="m14 6 4 4M5 19l4-.8L20 7a2.8 2.8 0 0 0-4-4L5.8 14.2 5 19Z"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1 -14M10 11v6M14 11v6"/>',
 };
 function icon(key, grilled = false) {
@@ -385,88 +386,64 @@ function checkedFoodTile(strip, title, selected, choose) {
   mark.className = "tile-check";
   button.classList.add("check-tile");
   button.prepend(mark);
+  return button;
 }
 
-function createAnimalBurst() {
-  const stage = el("span");
-  stage.className = "animal-burst";
-  stage.hidden = true;
-  stage.setAttribute("aria-hidden", "true");
-
-  const flash = el("span");
-  flash.className = "animal-burst-flash";
-  const core = el("span");
-  core.className = "animal-burst-core";
-  const cowFace = `<svg viewBox="0 0 24 24" focusable="false">
-    <path d="M8 7C5 7 4 5 4 3c2 0 4 1 5 3m7 1c3 0 4-2 4-4-2 0-4 1-5 3"/>
-    <path d="M7 9C5 7 2 8 2 10s2 3 5 2m10-3c2-2 5-1 5 1s-2 3-5 2"/>
-    <path d="M6.5 11c0-3.5 2-5 5.5-5s5.5 1.5 5.5 5l.5 5c0 3.5-2.5 5-6 5s-6-1.5-6-5z"/>
-    <path d="M8 7.5c1.1-1 2.6-1.3 4.3-1.2L11 9.6c-1.5.8-3 .1-3-2.1Z" fill="currentColor" stroke="none" opacity=".46"/>
-    <rect x="6.5" y="14.5" width="11" height="6.5" rx="3"/>
-    <path d="M9.5 11.6h.1m4.8 0h.1m-5 6.1h.1m4.8 0h.1" stroke-width="1.8"/>
-  </svg>`;
-  core.innerHTML = cowFace;
-
-  const trajectories = [
-    [-30, -8, -17],
-    [-15, 8, 16],
-    [15, -8, -16],
-    [31, 7, 19],
-  ];
-  const particles = trajectories.map(([x, y, angle]) => {
-    const node = el("span");
-    node.className = "animal-burst-particle";
-    node.dataset.animal = "cow";
-    node.innerHTML = cowFace;
-    return { node, x, y, angle };
+function createToppingMerge(group, target) {
+  const sources = Array.from(group.children).filter((tile) => tile !== target);
+  const layer = el("span");
+  layer.className = "topping-merge";
+  layer.setAttribute("aria-hidden", "true");
+  const tokens = ["cheese", "chopped", "sauce"].map((key) => {
+    const token = el("span");
+    token.className = "topping-merge-token";
+    token.append(icon(key));
+    layer.append(token);
+    return token;
   });
-  stage.append(flash, core, ...particles.map(({ node }) => node));
+  group.append(layer);
 
-  function stop() {
-    for (const node of [flash, core, ...particles.map((particle) => particle.node)]) {
-      interfaceAnimations.get(node)?.cancel();
-    }
-  }
+  return function mergeToppings(active) {
+    group.classList.toggle("animal-style-merged", active);
+    for (const node of [target, ...tokens]) interfaceAnimations.get(node)?.cancel();
+    if (!active || !menuReady || reducedMotion.matches) return;
 
-  function play() {
-    animateInterface(
-      flash,
-      [
-        { opacity: 0, transform: "scale(.18) rotate(-14deg)" },
-        { opacity: 1, transform: "scale(.95) rotate(0deg)", offset: 0.3 },
-        { opacity: 0, transform: "scale(1.5) rotate(14deg)" },
-      ],
-      460,
-    );
-    animateInterface(
-      core,
-      [
-        { transform: "scale(.82)" },
-        { transform: "scale(1.17)", offset: 0.42 },
-        { transform: "none" },
-      ],
-      410,
-    );
-    particles.forEach(({ node, x, y, angle }, index) => {
-      const landing = "translate(" + x + "px," + y + "px) rotate(" + angle + "deg)";
+    const bounds = layer.getBoundingClientRect();
+    const destination = target.getBoundingClientRect();
+    tokens.forEach((token, index) => {
+      const start = sources[index].getBoundingClientRect();
+      const center = (box) =>
+        "translate(" +
+        (box.left + box.width / 2 - bounds.left - token.offsetWidth / 2) +
+        "px," +
+        (box.top + box.height / 2 - bounds.top - token.offsetHeight / 2) +
+        "px)";
       animateInterface(
-        node,
+        token,
         [
-          { opacity: 0, transform: "scale(.15)" },
-          { opacity: 1, transform: landing + " scale(1.1)", offset: 0.42 },
-          { opacity: 1, transform: landing, offset: 0.76 },
-          { opacity: 0, transform: landing + " scale(.82)" },
+          { opacity: 0, transform: center(start) + " scale(.65)" },
+          { opacity: 1, transform: center(start) + " scale(1)", offset: 0.19 },
+          { opacity: 1, transform: center(destination) + " scale(.62)", offset: 0.83 },
+          { opacity: 0, transform: center(destination) + " scale(.3)" },
         ],
-        700 + index * 35,
-        "cubic-bezier(.2,.58,.32,1)",
+        430 + index * 30,
       );
     });
-  }
-
-  return { stage, play, stop };
+    const clear = "inset 0 0 0 0 transparent";
+    animateInterface(
+      target,
+      [
+        { boxShadow: clear },
+        { boxShadow: clear, offset: 0.58 },
+        { boxShadow: "inset 0 0 0 3px currentColor", offset: 0.78 },
+        { boxShadow: clear },
+      ],
+      620,
+    );
+  };
 }
 
-function sideRecipeSummary(parent, currentResult, burst) {
+function sideRecipeSummary(parent, currentResult, mergeToppings) {
   const summary = el("p");
   const sweep = el("span");
   const mark = icon("check");
@@ -478,29 +455,25 @@ function sideRecipeSummary(parent, currentResult, burst) {
   summary.setAttribute("role", "status");
   summary.setAttribute("aria-atomic", "true");
   summary.append(sweep, mark, label);
-  if (burst) summary.append(burst.stage);
   parent.append(summary);
 
   let previousSpecial;
   function update() {
     const result = currentResult();
     const special = result?.special;
-    const animal = Boolean(burst && special === animalFriesName);
+    const animal = special === animalFriesName;
     summary.hidden = !result;
     summary.classList.toggle("named-combination", Boolean(special));
     summary.classList.toggle("animal-combination", animal);
-    mark.hidden = !special || animal;
-    if (burst) burst.stage.hidden = !animal;
+    mark.hidden = !special;
     const caption = result?.caption ?? "";
     if (label.textContent !== caption) label.textContent = caption;
     if (special === previousSpecial) return;
 
     previousSpecial = special;
     interfaceAnimations.get(sweep)?.cancel();
-    burst?.stop();
-    if (animal) {
-      burst.play();
-    } else if (special) {
+    mergeToppings?.(animal);
+    if (special && !animal) {
       animateInterface(
         sweep,
         [
@@ -582,9 +555,10 @@ function setupFries(parent) {
       },
     );
   }
-  checkedFoodTile(toppings, labels("animalFriesTile"), isAnimal, () => {
+  const animalTile = checkedFoodTile(toppings, labels("animalFriesTile"), isAnimal, () => {
     setToppings(isAnimal() ? [] : [...fryToppingNames]);
   });
+  animalTile.classList.add("animal-style-tile");
   sideRecipeSummary(
     parent,
     () => {
@@ -592,7 +566,7 @@ function setupFries(parent) {
         return { special: animalFriesName, caption: message("animalFries") };
       }
     },
-    createAnimalBurst(),
+    createToppingMerge(toppings, animalTile),
   );
   const cooking = segmentControl(
     parent,
@@ -2149,7 +2123,11 @@ function renderCart() {
         (!entry.side && orderedBurgerQuantity(cart, recipe) >= maxItemQuantity);
       step.append(minus, count, plus);
       (entry.side ? actions : heading).append(step);
-      const edit = cartLineButton(message("edit"), index, "edit", () => editLine(entry));
+      const edit = cartLineButton("", index, "edit", () => editLine(entry));
+      edit.classList.add("pos-icon-action");
+      edit.append(icon("pencil"));
+      edit.title = message("edit");
+      edit.setAttribute("aria-label", edit.title);
       edit.disabled = entry.id === editingEntry?.id;
       actions.append(edit);
     } else {
@@ -2157,7 +2135,10 @@ function renderCart() {
       title.textContent = first;
       details.textContent = rest.join("\n");
     }
-    const remove = cartLineButton(message("remove"), index, "remove", () => removeItem(entry));
+    const remove = cartLineButton("", index, "remove", () => removeItem(entry));
+    remove.classList.add("pos-icon-action");
+    remove.append(icon("trash"));
+    remove.title = message("remove");
     const number = index + 1;
     remove.setAttribute("aria-label", phrase("removeItemNumber", { count: number }));
     actions.append(remove);
@@ -2174,7 +2155,10 @@ function renderCart() {
     } else {
       item.append(heading);
       if (details.textContent) item.append(details);
-      item.append(ownerField(entry, index), actions);
+      const meta = el("div");
+      meta.className = "pos-line-meta";
+      meta.append(ownerField(entry, index), actions);
+      item.append(meta);
     }
     rows.push(item);
   });
@@ -2499,9 +2483,8 @@ function resetSelections() {
   clearRecipeParam();
   render();
 }
-const resetCustom = el("button"),
-  cancelEditPreview = el("button"),
-  resetAll = el("button");
+const reset = el("button"),
+  cancelEditPreview = el("button");
 const previewOrderActions = el("div"),
   previewAdd = el("button");
 previewOrderActions.className = "preview-order-actions";
@@ -2516,27 +2499,15 @@ previewSides.hidden = true;
 previewOrderActions.append(previewAdd, previewSides);
 $("previewActions").after(previewOrderActions);
 for (const [button, id] of [
-  [resetCustom, "resetCustom"],
+  [reset, "reset"],
   [cancelEditPreview, "cancelEditPreview"],
-  [resetAll, "reset"],
 ]) {
   button.id = id;
   button.type = "button";
 }
-$("previewActions").append(resetCustom, resetAll, cancelEditPreview);
-resetCustom.onclick = () => {
-  const orderFields = [
-    "qty",
-    "fries",
-    "frytoppings",
-    "frycook",
-    "fryextra",
-    "drink",
-    "size",
-    "drinkQty",
-  ];
-  const sides = Object.fromEntries(orderFields.map((key) => [key, draft[key]]));
-  draft = { ...fresh(), ...sides };
+$("previewActions").append(reset, cancelEditPreview);
+reset.onclick = () => {
+  draft = { ...fresh(), ...allSideFields(draft), qty: draft.qty };
   clearRecipeParam();
   render();
   setStatus(...labels("burgerCustomizationsReset"));
@@ -2792,10 +2763,6 @@ $("undoRemove").onclick = () => undoLastAction("remove");
 $("quickUndo").onclick = () => {
   if (activeUndo()) return undoLastAction(activeUndo().kind, $("quickOrder"));
 };
-resetAll.onclick = () => {
-  resetSelections();
-  setStatus(...labels("selectionsReset"));
-};
 const caloriesCheckbox = $("caloriesToggle");
 caloriesCheckbox.checked = showCalories;
 caloriesCheckbox.onchange = () => {
@@ -2912,7 +2879,6 @@ bindText($("queueTitle"), () => message("orderItems"));
 bindText($("emptyOrder"), () => message("yourOrderIsEmpty"));
 bindText($("disclaimer"), () => message("independentFanMadeToolNotAffiliatedWith"));
 for (const [id, key, label] of [
-  ["resetCustom", "refresh", "resetCustomizations"],
   ["reset", "refresh", "resetSelection"],
   ["cancelEditPreview", "x", "cancelEdit"],
   ["reviewOrder", "maximize", "showFullOrder"],
