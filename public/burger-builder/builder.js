@@ -290,6 +290,8 @@ function select(parent, k, title) {
   parent.append(fieldGroup);
 }
 function checks(parent, k) {
+  const group = el("div");
+  group.className = "check-options";
   for (const v of choices[k]) {
     const l = el("label"),
       e = el("input");
@@ -310,8 +312,9 @@ function checks(parent, k) {
       ),
       optionCaption(v),
     );
-    parent.append(l);
+    group.append(l);
   }
+  parent.append(group);
 }
 const sideRenders = [];
 let menuReady = false;
@@ -585,10 +588,8 @@ function setupFries(parent) {
   sideRecipeSummary(
     parent,
     () => {
-      if (!hasFries()) return;
-      if (isAnimal()) return { special: animalFriesName, caption: message("animalFries") };
-      if (draft.frytoppings.length === 2) {
-        return { caption: sideDescription({ ...draft, frycook: "Regular", fryextra: [] }, true) };
+      if (hasFries() && isAnimal()) {
+        return { special: animalFriesName, caption: message("animalFries") };
       }
     },
     createAnimalBurst(),
@@ -1750,7 +1751,6 @@ function render() {
   showOption($("cook").closest(".module"), !$("cook").disabled);
   const next = previewName();
   setAnimatedText($("name"), next);
-  setAnimatedText($("quickName"), next);
   setAnimatedText($("ratio"), ratioText(lang));
   showOption($("ratio"), baseName() !== ratioText("en") && rules.hasBurgerIngredients(draft));
   renderMods("mods");
@@ -1786,7 +1786,9 @@ function updateUndoButtons() {
   const active = activeUndo();
   $("undoClear").hidden = active?.kind !== "clear";
   $("undoRemove").hidden = active?.kind !== "remove";
-  showOption($("quickUndo"), Boolean(active));
+  showOption($("quickUndo"), Boolean(active) && !editingEntry);
+  if (active)
+    $("quickUndo").textContent = message(active.kind === "clear" ? "undoClear" : "undoRemoval");
 }
 function applyCart(snapshot) {
   if (snapshot.revision <= revision) return;
@@ -1834,7 +1836,7 @@ async function changeCart(change) {
   try {
     return await orderStore.mutate(change);
   } catch {
-    setStatus(...labels("theOrderCouldNotBeSavedTry"));
+    setOrderError("theOrderCouldNotBeSavedTry");
     return null;
   }
 }
@@ -1857,7 +1859,7 @@ function orderedBurgerQuantity(entries, recipe, excludedId) {
 }
 
 function showQuantityLimit() {
-  setStatus(...labels("limitOf10ForTheSameBurger"));
+  setOrderError("limitOf10ForTheSameBurger");
 }
 
 function sideDescription(recipe, localized = false) {
@@ -1990,24 +1992,30 @@ const undoRecord = (kind, entries, index = 0) => ({
   index,
   expires: Date.now() + 30000,
 });
-async function removeItem(entry, index) {
-  const result = await changeCart((snapshot) => {
-    const position = snapshot.entries.findIndex((item) => item.id === entry.id);
-    const item = snapshot.entries[position];
-    if (!item || JSON.stringify(item) !== JSON.stringify(entry)) return false;
-    snapshot.entries.splice(position, 1);
-    snapshot.undo = undoRecord("remove", [item], position);
-    snapshot.cleared = [];
-    return true;
-  });
-  if (result) {
-    setStatus(...labels("itemRemoved"));
-    $("undoRemove").focus({ preventScroll: true });
-  } else if (result === false) {
-    setStatus(...labels("thisItemChangedInAnotherTabCheck"));
-    $("queue")
-      .querySelector('[data-line-index="' + index + '"][data-line-action=remove]')
-      ?.focus();
+let removalPending = false;
+let nextRemovalAt = 0;
+async function removeItem(entry) {
+  if (removalPending || performance.now() < nextRemovalAt) return;
+  removalPending = true;
+  try {
+    const result = await changeCart((snapshot) => {
+      const position = snapshot.entries.findIndex((item) => item.id === entry.id);
+      const item = snapshot.entries[position];
+      if (!item || JSON.stringify(item) !== JSON.stringify(entry)) return false;
+      snapshot.entries.splice(position, 1);
+      snapshot.undo = undoRecord("remove", [item], position);
+      snapshot.cleared = [];
+      return true;
+    });
+    if (result) {
+      setStatus(...labels("itemRemoved"));
+      $("undoRemove").focus({ preventScroll: true });
+    } else if (result === false) {
+      setOrderError("thisItemChangedInAnotherTabCheck");
+    }
+  } finally {
+    removalPending = false;
+    nextRemovalAt = performance.now() + 400;
   }
 }
 async function editLine(entry) {
@@ -2058,9 +2066,16 @@ function renderCart() {
   cartSignature = signature;
   const focused = document.activeElement;
   const caughtFocus = focused?.dataset;
+  const focusedEntry = focused?.closest("[data-cart-entry]")?.dataset.cartEntry;
   const ownerDraft =
     caughtFocus?.ownerId && focused.value !== focused.defaultValue ? focused.value : null;
   const queue = $("queue");
+  const expandedSides = new Set(
+    Array.from(
+      queue.querySelectorAll(".pos-side-details[open]"),
+      (node) => node.closest("[data-cart-entry]").dataset.cartEntry,
+    ),
+  );
   const queueBounds = queue.getBoundingClientRect();
   const visible =
     orderReady &&
@@ -2133,7 +2148,7 @@ function renderCart() {
         entry.id === editingEntry?.id ||
         (!entry.side && orderedBurgerQuantity(cart, recipe) >= maxItemQuantity);
       step.append(minus, count, plus);
-      heading.append(step);
+      (entry.side ? actions : heading).append(step);
       const edit = cartLineButton(message("edit"), index, "edit", () => editLine(entry));
       edit.disabled = entry.id === editingEntry?.id;
       actions.append(edit);
@@ -2142,16 +2157,25 @@ function renderCart() {
       title.textContent = first;
       details.textContent = rest.join("\n");
     }
-    const remove = cartLineButton(message("remove"), index, "remove", () =>
-      removeItem(entry, index),
-    );
+    const remove = cartLineButton(message("remove"), index, "remove", () => removeItem(entry));
     const number = index + 1;
     remove.setAttribute("aria-label", phrase("removeItemNumber", { count: number }));
     actions.append(remove);
-    item.append(heading);
-    if (details.textContent) item.append(details);
-    item.append(ownerField(entry, index));
-    item.append(actions);
+    if (entry.side) {
+      const panel = el("details");
+      panel.className = "pos-side-details";
+      panel.open = expandedSides.has(entry.id);
+      const summary = el("summary");
+      summary.dataset.lineAction = "summary";
+      summary.dataset.lineIndex = index;
+      summary.append(title, el("span", "× " + cartQuantity(entry)));
+      panel.append(summary, ownerField(entry, index), actions);
+      item.append(panel);
+    } else {
+      item.append(heading);
+      if (details.textContent) item.append(details);
+      item.append(ownerField(entry, index), actions);
+    }
     rows.push(item);
   });
   queue.replaceChildren(...rows);
@@ -2172,23 +2196,19 @@ function renderCart() {
       );
     });
   }
-  if (caughtFocus?.lineIndex !== undefined) {
-    const button = queue.querySelector(
-      '[data-line-index="' +
-        caughtFocus.lineIndex +
-        '"][data-line-action="' +
-        caughtFocus.lineAction +
-        '"]',
-    );
-    const alternate = queue.querySelector(
-      '[data-line-index="' +
-        caughtFocus.lineIndex +
-        '"][data-line-action="' +
-        (caughtFocus.lineAction === "plus" ? "minus" : "plus") +
-        '"]',
+  if (caughtFocus?.lineAction && focusedEntry) {
+    const row = rows.find((node) => node.dataset.cartEntry === focusedEntry);
+    const action = caughtFocus.lineAction;
+    const button = row?.querySelector('[data-line-action="' + action + '"]');
+    const alternate = row?.querySelector(
+      '[data-line-action="' + (action === "plus" ? "minus" : "plus") + '"]',
     );
     if (button && !button.disabled) button.focus({ preventScroll: true });
-    else if (alternate && !alternate.disabled) alternate.focus({ preventScroll: true });
+    else if ((action === "plus" || action === "minus") && alternate && !alternate.disabled) {
+      alternate.focus({ preventScroll: true });
+    } else {
+      $("ticketTitle").focus({ preventScroll: true });
+    }
   }
   if (caughtFocus?.ownerId) {
     const input = Array.from(queue.querySelectorAll("[data-owner-id]")).find(
@@ -2312,8 +2332,13 @@ let statusTimer;
 function setStatus(...labels) {
   clearTimeout(statusTimer);
   statusMessage = labels;
+  $("quickNotice").removeAttribute("data-important");
   renderActionStatus();
   if (statusMessage.length) statusTimer = setTimeout(setStatus, 5500);
+}
+function setOrderError(key) {
+  setStatus(...labels(key));
+  $("quickNotice").dataset.important = "";
 }
 function renderActionStatus() {
   const message = statusMessage.length ? tr(...statusMessage) : "";
@@ -2414,7 +2439,7 @@ async function initializeOrder() {
   try {
     applyCart(await orderStore.read());
   } catch {
-    setStatus(...labels("theSavedOrderCouldNotBeOpened"));
+    setOrderError("theSavedOrderCouldNotBeOpened");
   }
   if (restoredDraft.editing) {
     const { id, side, recipe, before } = restoredDraft.editing;
@@ -2588,7 +2613,7 @@ async function addPendingSides() {
       return true;
     });
     if (!result) {
-      if (result === false) setStatus(...labels("maximum30"));
+      if (result === false) setOrderError("maximum30");
       return false;
     }
     for (const [kind, recipe] of selected) {
@@ -2665,9 +2690,9 @@ async function commitSelection(kind) {
     } else if (result === "quantity") {
       showQuantityLimit();
     } else if (result === "full") {
-      setStatus(...labels("maximum30"));
+      setOrderError("maximum30");
     } else if (result === "conflict") {
-      setStatus(...labels("thatItemChangedInAnotherTabReopen"));
+      setOrderError("thatItemChangedInAnotherTabReopen");
     }
   } finally {
     committing = false;
@@ -2824,21 +2849,31 @@ bindWithIcon($("showOrder"), "maximize", () =>
   ),
 );
 bindText($("namePrivacy"), () => message("namesStayOnThisDeviceAndAre"));
-const quickPreview = $("quickPreview");
-quickPreview.onclick = () => {
-  if (rules.hasBurgerIngredients(draft)) showOrder();
-};
-if ("IntersectionObserver" in window) {
-  new window.IntersectionObserver(([entry]) => {
-    quickPreview.hidden = entry.isIntersecting;
-  }).observe($("name"));
-}
 if ("ResizeObserver" in window) {
   new window.ResizeObserver(([entry]) => {
     const height = entry.target.offsetHeight;
     document.documentElement.style.setProperty("--dock-height", height + "px");
   }).observe($("quickActions"));
 }
+
+document.addEventListener("focusin", ({ target }) => {
+  if (
+    !mobileDock.matches ||
+    !target.closest("main") ||
+    target.closest("#quickActions") ||
+    !target.matches(":focus-visible")
+  )
+    return;
+  requestAnimationFrame(() => {
+    if (document.activeElement !== target) return;
+    const dockTop = $("quickActions").getBoundingClientRect().top;
+    const arena = target.matches('input[type="checkbox"], input[type="radio"]')
+      ? (target.closest("label") ?? target)
+      : target;
+    const overlap = arena.getBoundingClientRect().bottom + 8 - dockTop;
+    if (overlap > 0) window.scrollBy({ top: overlap, behavior: "instant" });
+  });
+});
 
 let cartScroll = null;
 function restoreCartPanel() {
@@ -2856,7 +2891,7 @@ $("quickOrder").onclick = () => {
   const style = getComputedStyle(counter);
   const height =
     counter.offsetHeight + parseFloat(style.marginTop) + parseFloat(style.marginBottom);
-  $("orderCounterAnchor").style.height = height + "px";
+  if (counter.offsetHeight) $("orderCounterAnchor").style.height = height + "px";
   $("cartDialogBody").append(counter);
   $("cartDialog").showModal();
 };
@@ -2866,7 +2901,6 @@ mobileDock.addEventListener("change", (event) => {
   if (!event.matches) $("cartDialog").close();
 });
 bindText($("closeCart"), () => message("closeCart"));
-bindText($("quickUndo"), () => message("undoLastChange"));
 bindText($("quickCancel"), () => message("cancelEdit"));
 bindText($("resumeTitle"), () => message("savedOrderReady"));
 bindText($("resumeKeep"), () => message("continueLastOrder"));
