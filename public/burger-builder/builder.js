@@ -153,7 +153,7 @@ function icon(key, grilled = false) {
     '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
     (paths[key] || paths.plus) +
     "</svg>";
-  if (grilled) d.style.color = "#b88149";
+  if (grilled) d.classList.add("grilled-icon");
   return d;
 }
 function optionIcon(k, v) {
@@ -1039,15 +1039,12 @@ function setupPreviewControls() {
     const distance = event.clientX - drag.x;
     const rise = drag.y - event.clientY;
     if (!ignoreClick && Math.hypot(distance, rise) <= 8) return;
-    if (event.pointerType === "touch" && !ignoreClick && Math.abs(rise) >= Math.abs(distance))
-      return;
     ignoreClick = true;
     drag.x = event.clientX;
     drag.y = event.clientY;
     rotate(
       (pending?.degrees ?? previewAngle) + (distance * 180) / drag.width,
-      (pending?.pitch ?? previewPitch) +
-        (event.pointerType === "touch" ? 0 : (rise * 2 * maxPreviewPitch) / drag.height),
+      (pending?.pitch ?? previewPitch) + (rise * 2 * maxPreviewPitch) / drag.height,
     );
   });
   function endDrag(event) {
@@ -2810,11 +2807,7 @@ localized.push(() => {
   $("burger").setAttribute("aria-label", message("burgerIngredients"));
   $("expand").setAttribute("aria-label", message("previewThisBurger"));
 });
-bindWithIcon($("showOrder"), "maximize", () =>
-  message(
-    matchMedia("(pointer: coarse)").matches ? "swipeBurgerPreview" : "dragToRotateTapToPreviewThis",
-  ),
-);
+bindWithIcon($("showOrder"), "maximize", () => message("dragToRotateTapToPreviewThis"));
 bindText($("namePrivacy"), () => message("namesStayOnThisDeviceAndAre"));
 if ("ResizeObserver" in window) {
   new window.ResizeObserver(([entry]) => {

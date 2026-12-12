@@ -1,23 +1,24 @@
 /* global caches, self, fetch, URL, setTimeout */
 const cachePrefix = "milifix-burger-builder-";
-const cacheName = cachePrefix + "v21";
+const cacheName = cachePrefix + "v22";
 const root = "/burger-builder/";
 const assets = [
   root,
-  root + "builder.js?v=12",
+  root + "builder.js?v=13",
   root + "appearance.js?v=1",
+  root + "palette.css",
   root + "recipe.js?v=7",
   root + "order-store.js?v=5",
   root + "integrations.html",
-  root + "logo.svg",
-  root + "logo-dark.svg",
+  root + "logo.svg?v=2",
+  root + "logo-dark.svg?v=2",
   root + "i18n/index.js",
   root + "i18n/en.js",
   root + "i18n/zh.js",
   root + "i18n/ja.js",
-  root + "manifest.webmanifest",
-  root + "icon-192.png",
-  root + "icon-512.png",
+  root + "manifest.webmanifest?v=2",
+  root + "icon-192.png?v=2",
+  root + "icon-512.png?v=2",
 ];
 
 self.addEventListener("install", (event) => {
