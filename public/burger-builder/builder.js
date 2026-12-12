@@ -1068,7 +1068,7 @@ function setupPreviewControls() {
 
 const blockStyles = {
   bun: ["#f8bd65", "#de934a", "#ad5b31", 194],
-  patty: ["#956046", "#734530", "#502e25", 186],
+  patty: ["#b77b59", "#a36545", "#885338", 186],
   cheese: ["#ffe16a", "#f3b638", "#c98620", 204],
   cold: ["#fff19b", "#ffd45b", "#cf952c", 204],
   lettuce: ["#a2da61", "#67ad47", "#3d7c3c", 206],
