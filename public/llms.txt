@@ -1,0 +1,12 @@
+# Milifix
+
+> Personal website and home of Milifix Burger Builder, an unofficial menu customization and English order-ticket tool.
+
+## Burger Builder
+
+- [Builder](https://milifix.com/burger-builder/): Customize a burger, fries, and drinks in the browser.
+- [API and MCP getting started](https://milifix.com/agent-ready/): Endpoints, authentication, and copyable examples.
+- [Integration reference](https://milifix.com/burger-builder/integrations.html): Usage guide for HTTP and MCP clients.
+- [Recipe catalog and schema](https://milifix.com/api/burger-builder/v2): GET the latest choices and JSON Schema. POST a recipe or preset to the same URL. No API key required.
+- [Batch order catalog and schema](https://milifix.com/api/burger-builder/v2/orders): GET the batch request schema. POST items to format a combined order ticket. No API key required.
+- [MCP endpoint](https://milifix.com/mcp/burger-builder): Streamable HTTP, no authentication.

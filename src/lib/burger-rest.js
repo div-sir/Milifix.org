@@ -33,14 +33,14 @@ export function OPTIONS() {
   return new Response(null, { status: 204, headers: cors });
 }
 
-export function postRecipe(schema, analyze) {
+export function postRecipe(schema, analyze, invalidMessage = "Invalid recipe.") {
   return async function post(request) {
     try {
       const parsed = schema.safeParse(await readJson(request));
       if (!parsed.success) {
         return json(
           {
-            error: "Invalid recipe.",
+            error: invalidMessage,
             issues: parsed.error.issues.map((issue) => ({
               path: issue.path,
               message: issue.message,

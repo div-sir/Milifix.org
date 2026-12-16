@@ -264,3 +264,28 @@ describe("Burger Builder public integrations", () => {
     }
   });
 });
+
+describe("Burger Builder batch API", () => {
+  it("groups identical meals and leaves diner names out of the staff ticket and recipe URLs", async () => {
+    const { POST } = await import("../api/burger-builder/orders.js");
+    const response = await POST(request("https://milifix.com/api/burger-builder/v2/orders", JSON.stringify({
+      items: [
+        { name: " Amy ", preset: "animal-style", recipe: { fries: "Regular fries" } },
+        { name: "Sam", preset: "animal-style", recipe: { fries: "Regular fries" } },
+      ],
+    })));
+    expect(response.status).toBe(200);
+    const data = await response.json();
+    expect(data.englishTicket).toBe("2 × Double-Double, Animal Style\n2 × Regular fries");
+    expect(data.items.map((item: { dinerName: string }) => item.dinerName)).toEqual(["Amy", "Sam"]);
+    expect(data.items[0].builderUrl).not.toContain("Amy");
+    expect(data.calories.estimatedKcal).toBe(2040);
+  });
+
+  it("identifies which item has invalid data", async () => {
+    const { POST } = await import("../api/burger-builder/orders.js");
+    const response = await POST(request(apiUrl, '{"items":[{},{"recipe":{"patties":99}}]}'));
+    expect(response.status).toBe(422);
+    expect((await response.json()).issues[0].path).toEqual(["items", 1, "recipe", "patties"]);
+  });
+});

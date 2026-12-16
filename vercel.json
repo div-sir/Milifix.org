@@ -62,6 +62,11 @@
       ]
     }
   ],
+  "rewrites": [
+    { "source": "/api/burger-builder/v2/orders", "destination": "/api/burger-builder/orders" },
+    { "source": "/mcp/burger-builder", "destination": "/api/burger-builder/mcp-v2" },
+    { "source": "/mcp/burger-builder/", "destination": "/api/burger-builder/mcp-v2" }
+  ],
   "redirects": [
     { "source": "/traffic-dashboard", "destination": "/traffic-dashboard/", "permanent": true },
     { "source": "/ekispell", "destination": "/ekispell/", "permanent": true },

@@ -21,7 +21,7 @@ function result(data, text = JSON.stringify(data)) {
   return { content: [{ type: "text", text }], structuredContent: data };
 }
 
-function createServer({ catalog, recipeRequest, analyzeRecipe, version }) {
+function createServer({ catalog, recipeRequest, analyzeRecipe, version, batch }) {
   const server = new McpServer({ name: "milifix-burger-builder", version });
   server.registerTool(
     "list_burger_options",
@@ -76,6 +76,27 @@ function createServer({ catalog, recipeRequest, analyzeRecipe, version }) {
     "Estimate calories for the burger and supported sides. The result identifies items excluded from the estimate.",
     ({ calories }) => result(calories),
   );
+  if (batch) {
+    server.registerTool(
+      "format_group_burger_order",
+      {
+        title: "Format a group burger order",
+        description: "Combine multiple recipes into one English staff ticket. Item nicknames are omitted from the ticket.",
+        inputSchema: batch.schema,
+        annotations,
+        _meta: { securitySchemes },
+      },
+      (input) => {
+        try {
+          const order = batch.analyze(input);
+          return result(order, order.englishTicket);
+        } catch (error) {
+          if (!(error instanceof RangeError)) throw error;
+          return { isError: true, content: [{ type: "text", text: error.message }] };
+        }
+      },
+    );
+  }
   return server;
 }
 
