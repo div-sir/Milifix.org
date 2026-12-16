@@ -41,7 +41,32 @@
 <div class="workspace" id="builder"><div class="rail left" id="left"></div><section class="stage" aria-label="Burger preview"><button id="expand" type="button" aria-label="Show full-screen order" class="burger-button"><svg id="burger" viewBox="0 -80 360 470" role="img" aria-label="漢堡配料示意圖"></svg></button><h2 id="name"></h2><small id="ratio"></small><div id="mods" class="mods"></div><p id="previewEditStatus" class="muted" hidden></p><p id="previewNotice" class="field-note" role="status"></p><div id="qtySlot"></div><div class="preview-actions" id="previewActions"></div><p id="warning" class="muted"></p><p id="showOrder" class="show-order"></p><label class="calorie-toggle">
   <input type="checkbox" id="caloriesToggle" aria-controls="calorieEstimate">
   <span id="caloriesLabel">Show estimated calories</span>
-</label></section><div class="rail right" id="right"></div></div><div class="extras" id="extras"></div><div id="orderCounterAnchor"></div><section class="pos" id="orderCounter" aria-labelledby="ticketTitle">
+</label></section><div class="rail right" id="right"></div></div><div class="extras" id="extras"></div>
+<details class="group-room" id="groupRoom" hidden>
+  <summary data-room-label="heading"></summary>
+  <p data-room-label="privacy"></p>
+  <div class="actions">
+    <button type="button" data-room="create" data-room-label="create"></button>
+    <button type="button" data-room="join" data-room-label="join" hidden></button>
+  </div>
+  <div data-room="active" hidden>
+    <div class="actions">
+      <button type="button" data-room="invite" data-room-label="invite"></button>
+      <button type="button" data-room="leave" data-room-label="leave"></button>
+    </div>
+    <input data-room="inviteUrl" aria-label="Invite URL" type="url" readonly hidden>
+    <label><span data-room-label="nickname"></span><input data-room="name" type="text" maxlength="40" autocomplete="off"></label>
+    <div class="actions">
+      <button type="button" class="primary" data-room="save"></button>
+      <button type="button" data-room="remove" data-room-label="remove" hidden></button>
+    </div>
+    <p data-room="empty" data-room-label="empty"></p>
+    <ul data-room="items"></ul>
+    <button type="button" data-room="show" data-room-label="show"></button>
+  </div>
+  <p data-room="status" class="muted" role="status"></p>
+</details>
+<div id="orderCounterAnchor"></div><section class="pos" id="orderCounter" aria-labelledby="ticketTitle">
   <header class="pos-header"><h2 id="ticketTitle" tabindex="-1"></h2><span id="orderCount"></span></header>
   <section class="pos-panel" aria-labelledby="queueTitle">
     <h3 id="queueTitle"></h3><p id="emptyOrder" class="muted"></p><p class="field-note" id="namePrivacy" hidden></p><ol id="queue"></ol>
@@ -87,6 +112,13 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 </dialog>
 <dialog id="orderDialog" lang="en" aria-labelledby="bigName"><div class="dialog-top"><span class="tag">ORDER / FOR STAFF</span><button id="closeOrder" type="button">Close / 關閉 / 閉じる</button></div><svg id="bigBurger" viewBox="0 -80 360 470" aria-hidden="true"></svg><h2 id="bigName"></h2><p id="bigTotals" aria-live="polite" hidden></p><p id="bigRatio"></p><div id="bigMods" class="mods"></div><p id="bigTicket"></p><div id="bigQueue"></div><button id="copyReview" type="button" hidden></button><p id="reviewStatus" role="status"></p></dialog>
 <style>
+.group-room{margin:1.5rem 0;padding:1rem;border:1px solid var(--line);border-radius:.5rem;background:var(--panel)}
+.group-room summary{cursor:pointer;font-weight:700}
+.group-room input{max-width:100%;margin:.5rem 0}
+.group-room label{display:grid;margin:.75rem 0}
+.group-room-item-ticket{white-space:pre-wrap;font-size:.875rem}
+.group-room li+li{margin-top:.5rem}
+.group-room [role="status"]:empty{display:none}
 .builder-brand{display:flex;align-items:center;gap:clamp(8px,1.5vw,18px);min-width:0}
 .language-control{
   position:relative;display:grid;place-items:center;flex:none;
@@ -302,6 +334,13 @@ main{max-width:78rem;padding-inline:clamp(1rem,4vw,3rem)}
 @media(min-width:761px){#previewNotice:not(:empty) + #qtySlot{margin-top:.25rem}}
 </style>
 <style>
+.group-room{margin:1.5rem 0;padding:1rem;border:1px solid var(--line);border-radius:.5rem;background:var(--panel)}
+.group-room summary{cursor:pointer;font-weight:700}
+.group-room input{max-width:100%;margin:.5rem 0}
+.group-room label{display:grid;margin:.75rem 0}
+.group-room-item-ticket{white-space:pre-wrap;font-size:.875rem}
+.group-room li+li{margin-top:.5rem}
+.group-room [role="status"]:empty{display:none}
 .builder-brand .brand-dark,.theme-sun{display:none}
 @media(prefers-color-scheme:dark){
   html:not([data-theme]) .brand-light{display:none}
@@ -514,4 +553,4 @@ html[data-theme=dark] .brand-mark .brand-dark{opacity:1}
   }
 }
 </style>
-<script type="module" src="/burger-builder/builder.js?v=15"></script></body></html>
+<script type="module" src="/burger-builder/builder.js?v=16"></script></body></html>

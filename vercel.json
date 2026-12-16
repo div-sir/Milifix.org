@@ -63,6 +63,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/api/burger-builder/v2/rooms", "destination": "/api/burger-builder/rooms" },
     { "source": "/api/burger-builder/v2/orders", "destination": "/api/burger-builder/orders" },
     { "source": "/mcp/burger-builder", "destination": "/api/burger-builder/mcp-v2" },
     { "source": "/mcp/burger-builder/", "destination": "/api/burger-builder/mcp-v2" }

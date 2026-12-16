@@ -3,6 +3,7 @@ import { pendingOrderMessages } from "/burger-builder/i18n/pending-order.js";
 import { formatMessage, labels, localizedPhrase, translate } from "/burger-builder/i18n/index.js";
 import * as rules from "/burger-builder/recipe.js?v=7";
 import { createOrderStore } from "/burger-builder/order-store.js?v=5";
+import { mountGroupRoom } from "/burger-builder/group-room.js";
 
 const {
   sauceNames,
@@ -2708,7 +2709,15 @@ cancelEditPreview.onclick = cancelEditing;
 $("copyAll").onclick = async () => {
   if ((await readyToShowOrder()) && cart.some(canPrint)) await copy(staffOrderText());
 };
-$("copyReview").onclick = () => copy(staffOrderText());
+$("copyReview").onclick = async () => {
+  if (!groupStaffTicket) return copy(staffOrderText());
+  try {
+    await navigator.clipboard.writeText(groupStaffTicket);
+    $("reviewStatus").textContent = "Copied";
+  } catch {
+    $("reviewStatus").textContent = "Select the ticket text to copy it.";
+  }
+};
 async function clearCart() {
   return changeCart((snapshot) => {
     if (!snapshot.entries.length) return false;
@@ -2915,12 +2924,13 @@ bindWithIcon($("closeOrder"), "x", () => "Close");
 setupPreviewControls();
 applyLanguage();
 menuReady = true;
+let groupStaffTicket = "";
 function renderStaffOrder() {
-  const summary = orderSummary(true);
+  const summary = groupStaffTicket ? "" : orderSummary(true);
   $("bigTotals").textContent = summary ? "Total: " + summary : "";
   $("bigTotals").hidden = !summary;
   $("bigQueue").replaceChildren(
-    ...orderText()
+    ...(groupStaffTicket || orderText())
       .split("\n\n")
       .filter(Boolean)
       .map((group) => {
@@ -2936,7 +2946,8 @@ function renderStaffOrder() {
       }),
   );
 }
-function showOrder(review = false) {
+function showOrder(review = false, sharedTicket = "") {
+  groupStaffTicket = sharedTicket;
   const dialog = $("orderDialog"),
     preview = $("bigBurger");
   dialog.dataset.view = review ? "order" : "burger";
@@ -2976,6 +2987,12 @@ $("closeOrder").onclick = () => closeWithMotion($("orderDialog"));
 $("orderDialog").addEventListener("close", () => {
   if (document.fullscreenElement === $("orderDialog")) document.exitFullscreen().catch(() => {});
 });
+const renderGroupRoom = mountGroupRoom($("groupRoom"), {
+  getRecipe: () => rules.publicRecipe(draft),
+  getLanguage: () => lang,
+  showTicket: (ticket) => showOrder(true, ticket),
+});
+if (renderGroupRoom) localized.push(renderGroupRoom);
 initializeOrder();
 if ("serviceWorker" in navigator)
   navigator.serviceWorker.register("/burger-builder/sw.js").catch(() => {});
