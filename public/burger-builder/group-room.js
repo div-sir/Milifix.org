@@ -77,13 +77,14 @@ export function mountGroupRoom(root, { getRecipe, getLanguage, showTicket }) {
   let snapshot = null;
   let statusKey = "";
   let busy = false;
+  let queuedAction;
   let serviceAvailable = false;
 
   function render() {
     for (const el of root.querySelectorAll("[data-room-label]")) {
       el.textContent = translate(el.dataset.roomLabel);
     }
-    $("join").hidden = !invited || Boolean(snapshot);
+    $("join").hidden = !invited || invited === session?.room;
     $("create").hidden = Boolean(snapshot);
     $("active").hidden = !snapshot;
     const ownItem = snapshot?.items.some((item) => item.own);
@@ -134,18 +135,24 @@ export function mountGroupRoom(root, { getRecipe, getLanguage, showTicket }) {
   }
 
   async function sync(action = "read", target = session, item, show = false) {
-    if (!target || busy) return;
+    if (!target) return;
+    if (busy) {
+      if (action !== "read" || target !== session || show) {
+        queuedAction = () => sync(action, target, item, show);
+      }
+      return;
+    }
     busy = true;
     if (action !== "read" || show) render();
     try {
-      const previous = snapshot;
+      const entering = !snapshot || session !== target;
       snapshot = await api(target, action, item);
       if (session !== target) {
         session = target;
         stored = { ...session, active: true };
         keepSession(stored);
       }
-      if (!previous) {
+      if (entering) {
         nickname.value = snapshot.items.find((entry) => entry.own)?.name ?? "";
         clearInvitation();
       }
@@ -164,6 +171,9 @@ export function mountGroupRoom(root, { getRecipe, getLanguage, showTicket }) {
     } finally {
       busy = false;
       render();
+      const next = queuedAction;
+      queuedAction = undefined;
+      next?.();
     }
   }
 
@@ -172,7 +182,10 @@ export function mountGroupRoom(root, { getRecipe, getLanguage, showTicket }) {
     room: invited,
     member: stored?.room === invited ? stored.member : makeToken(),
   });
-  $("leave").onclick = leaveRoom;
+  $("leave").onclick = () => {
+    if (busy) queuedAction = leaveRoom;
+    else leaveRoom();
+  };
   $("save").onclick = () => {
     const name = nickname.value.trim();
     sync("save", session, { recipe: getRecipe(), ...(name && { name }) });
@@ -194,6 +207,16 @@ export function mountGroupRoom(root, { getRecipe, getLanguage, showTicket }) {
     }
     render();
   };
+  window.addEventListener("hashchange", () => {
+    const room = fragment().get("room");
+    invited = isToken(room) ? room : null;
+    if (invited) {
+      root.hidden = false;
+      root.open = true;
+      root.scrollIntoView({ block: "start" });
+    }
+    render();
+  });
   fetch(endpoint, { signal: AbortSignal.timeout(5000) })
     .then((response) => response.json())
     .then(({ available }) => {
@@ -201,6 +224,7 @@ export function mountGroupRoom(root, { getRecipe, getLanguage, showTicket }) {
       if (!serviceAvailable && !invited && !session) return;
       root.hidden = false;
       if (invited || session) root.open = true;
+      if (invited) root.scrollIntoView({ block: "start" });
       if (serviceAvailable) {
         sync();
         window.setInterval(() => {
