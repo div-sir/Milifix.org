@@ -1,4 +1,5 @@
 /* global DOMMatrixReadOnly, URL, URLSearchParams, cancelAnimationFrame, clearTimeout, crypto, document, getComputedStyle, history, localStorage, location, matchMedia, navigator, performance, requestAnimationFrame, sessionStorage, setTimeout, window */
+import { pendingOrderMessages } from "/burger-builder/i18n/pending-order.js";
 import { formatMessage, labels, localizedPhrase, translate } from "/burger-builder/i18n/index.js";
 import * as rules from "/burger-builder/recipe.js?v=7";
 import { createOrderStore } from "/burger-builder/order-store.js?v=5";
@@ -2303,8 +2304,10 @@ function renderOrder() {
   $("namePrivacy").hidden = !cart.length;
   $("clear").hidden = !cart.length;
   updateUndoButtons();
-  $("reviewOrder").hidden = !cart.some(canPrint) && !pendingSideKinds().length;
-  for (const id of ["copyAll", "ticketDetails"]) $(id).hidden = !cart.some(canPrint);
+  const canReview = cart.some(canPrint) || pendingSideKinds().length || pendingBurgerDraft();
+  $("reviewOrder").hidden = !canReview;
+  $("copyAll").hidden = !canReview;
+  $("ticketDetails").hidden = !cart.some(canPrint);
   $("ticket").value = staffOrderText();
   renderCart();
 }
@@ -2565,30 +2568,45 @@ function renderPendingSides() {
   }
 }
 
-async function addPendingSides() {
-  if (!orderReady || committing) return false;
-  const selected = pendingSideKinds().map((kind) => [kind, selectedRecipe(kind)]);
-  if (!selected.length) return true;
+function pendingBurgerDraft() {
+  if (!orderReady || editingEntry?.side) return false;
+  const current = selectedRecipe();
+  if (!editingEntry && !rules.hasBurgerIngredients(current)) return false;
+  const reference = editingEntry ? entryRecipe(editingEntry) : defaults;
+  return current.qty !== reference.qty || burgerLine(current) !== burgerLine(reference);
+}
+
+function clearAddedDraft(kind, recipe) {
+  if (JSON.stringify(recipe) !== JSON.stringify(selectedRecipe(kind))) return;
+  if (kind) {
+    Object.assign(draft, sideFields(kind, fresh()));
+    if (kind === "drink") lastShake.delete(draft);
+  } else {
+    draft = { ...fresh(), ...allSideFields(draft) };
+    clearRecipeParam();
+  }
+}
+
+async function addPendingSelections(kinds) {
+  if (!orderReady || committing || editingEntry) return false;
+  if (!kinds.length) return true;
+  const selected = kinds.map((kind) => [kind, selectedRecipe(kind)]);
   committing = true;
   $("resumeOrder").hidden = true;
   try {
     const result = await changeCart((snapshot) => {
       const staged = { ...snapshot, entries: snapshot.entries.map((entry) => ({ ...entry })) };
       for (const [kind, recipe] of selected) {
-        if (appendSelection(staged, kind, recipe) !== "added") return false;
+        const outcome = appendSelection(staged, kind, recipe);
+        if (outcome !== "added") return outcome;
       }
       Object.assign(snapshot, staged);
-      return true;
+      return "added";
     });
-    if (!result) {
-      if (result === false) setOrderError("maximum30");
-      return false;
-    }
-    for (const [kind, recipe] of selected) {
-      if (JSON.stringify(selectedRecipe(kind)) !== JSON.stringify(recipe)) continue;
-      Object.assign(draft, sideFields(kind, fresh()));
-      if (kind === "drink") lastShake.delete(draft);
-    }
+    if (result === "quantity") showQuantityLimit();
+    if (result === "full") setOrderError("maximum30");
+    if (result !== "added") return false;
+    for (const [kind, recipe] of selected) clearAddedDraft(kind, recipe);
     render();
     setStatus(...labels("addedToOrder"));
     return true;
@@ -2598,15 +2616,32 @@ async function addPendingSides() {
 }
 
 async function readyToShowOrder() {
-  if (!pendingSideKinds().length) return true;
+  const sides = pendingSideKinds();
+  const burger = pendingBurgerDraft();
+  if (!burger && !sides.length) return true;
+
+  const editingBurger = Boolean(editingEntry && burger);
+  const warning = editingBurger ? "editing" : burger ? (sides.length ? "both" : "burger") : null;
+  const canSave = !editingBurger || rules.hasBurgerIngredients(draft);
+  const change = !canSave
+    ? undefined
+    : editingBurger
+      ? message("saveChanges")
+      : burger && sides.length
+        ? tr(...pendingOrderMessages.addAll)
+        : message(burger ? "addBurger" : "addSelectedSides");
   const decision = await askDecision(
-    message("selectedSidesNotInOrder"),
-    message("addSidesBeforeTicket"),
-    message("showOrderAsIs"),
-    message("addSelectedSides"),
+    warning ? tr(...pendingOrderMessages[warning].title) : message("selectedSidesNotInOrder"),
+    warning ? tr(...pendingOrderMessages[warning].description) : message("addSidesBeforeTicket"),
+    message(cart.some(canPrint) ? "showOrderAsIs" : "keepEditing"),
+    change,
   );
-  if (decision === "change") return addPendingSides();
-  return decision === "keep";
+  if (decision !== "change") return decision === "keep" && cart.some(canPrint);
+  if (editingBurger) return (await commitSelection()) && readyToShowOrder();
+  const remainingSides = pendingSideKinds();
+  return addPendingSelections(
+    pendingBurgerDraft() ? [undefined, ...remainingSides] : remainingSides,
+  );
 }
 
 async function commitSelection(kind) {
@@ -2642,33 +2677,27 @@ async function commitSelection(kind) {
       finishEdit();
       render();
       setStatus(...labels("changesSaved"));
-    } else if (result === "added") {
-      if (JSON.stringify(recipe) === JSON.stringify(selectedRecipe(kind))) {
-        if (kind) {
-          Object.assign(draft, sideFields(kind, fresh()));
-          if (kind === "drink") lastShake.delete(draft);
-          render();
-        } else {
-          draft = { ...fresh(), ...allSideFields(draft) };
-          clearRecipeParam();
-          render();
-        }
-      }
-      setStatus(...labels("addedToOrder"));
-    } else if (result === "quantity") {
-      showQuantityLimit();
-    } else if (result === "full") {
-      setOrderError("maximum30");
-    } else if (result === "conflict") {
-      setOrderError("thatItemChangedInAnotherTabReopen");
+      return true;
     }
+    if (result === "added") {
+      clearAddedDraft(kind, recipe);
+      render();
+      setStatus(...labels("addedToOrder"));
+      return true;
+    }
+    if (result === "quantity") showQuantityLimit();
+    if (result === "full") setOrderError("maximum30");
+    if (result === "conflict") setOrderError("thatItemChangedInAnotherTabReopen");
+    return false;
   } finally {
     committing = false;
   }
 }
 previewAdd.onclick = () => commitSelection();
 $("quickAdd").onclick = () => commitSelection(editingEntry?.side);
-for (const id of ["quickSides", "previewSides", "orderSides"]) $(id).onclick = addPendingSides;
+for (const id of ["quickSides", "previewSides", "orderSides"]) {
+  $(id).onclick = () => addPendingSelections(pendingSideKinds());
+}
 $("quickCancel").onclick = cancelEditing;
 function cancelEditing() {
   finishEdit();
@@ -2677,7 +2706,7 @@ function cancelEditing() {
 }
 cancelEditPreview.onclick = cancelEditing;
 $("copyAll").onclick = async () => {
-  if (await readyToShowOrder()) await copy(staffOrderText());
+  if ((await readyToShowOrder()) && cart.some(canPrint)) await copy(staffOrderText());
 };
 $("copyReview").onclick = () => copy(staffOrderText());
 async function clearCart() {
