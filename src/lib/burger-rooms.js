@@ -48,9 +48,13 @@ return requests
 `;
 
 function settings() {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const key = process.env.UPSTASH_REDIS_REST_TOKEN;
-  return url && key ? { url, key } : null;
+  const env = process.env;
+  const pair = [
+    [env.BURGER_KV_REST_API_URL, env.BURGER_KV_REST_API_TOKEN],
+    [env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN],
+    [env.KV_REST_API_URL, env.KV_REST_API_TOKEN],
+  ].find(([url, key]) => url && key);
+  return pair ? { url: pair[0], key: pair[1] } : null;
 }
 
 async function redis(connection, ...command) {

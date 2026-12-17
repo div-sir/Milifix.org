@@ -126,8 +126,8 @@ const page  = await getPage('home')        // 頁面文案
 
 ### Burger Builder 多人點餐房間
 
-在 Vercel 專案的 Production 環境連接 Upstash Redis，設定
-`UPSTASH_REDIS_REST_URL`、`UPSTASH_REDIS_REST_TOKEN`，再部署。用
+在 Vercel 專案的 Production 環境連接 Upstash Redis，再部署。Marketplace 的
+`KV_REST_API_URL`、`KV_REST_API_TOKEN` 可直接使用。可加上 `BURGER_` 前綴，讓房間使用專用資料庫。手動設定可用 `UPSTASH_REDIS_REST_URL`、`UPSTASH_REDIS_REST_TOKEN`。用
 `GET /api/burger-builder/v2/rooms` 確認 `available: true`，然後從 Burger Builder 的
 「多人點餐」建立房間，用另一個瀏覽器工作階段測試邀請與同步。房間的資料由 Redis
 在建立後 24 小時清除。API 和 MCP 的配方驗證與批次點餐單可獨立使用。
