@@ -20,6 +20,7 @@
   var tokenClient = null;
   var fileId = null;  // cached Drive file id
   var pending = null; // { resolve, reject } for the in-flight token request
+  var authEpoch = 0;
 
   function now() { return Date.now(); }
 
@@ -40,6 +41,7 @@
     try {
       var t = JSON.parse(localStorage.getItem(TOKEN_CACHE_KEY) || "null");
       if (t && t.access_token && t.expires_at > now()) return t;
+      if (t) cacheToken(null);
     } catch (e) { /* corrupt cache — ignore */ }
     return null;
   }
@@ -98,11 +100,12 @@
   function ensureClient() {
     if (tokenClient) return tokenClient;
     if (!(window.google && window.google.accounts && window.google.accounts.oauth2)) return null;
+    var epoch = authEpoch;
     tokenClient = window.google.accounts.oauth2.initTokenClient({
       client_id: CLIENT_ID,
       scope: SCOPES,
       callback: function (resp) {
-        if (!pending) return;
+        if (epoch !== authEpoch || !pending) return;
         var p = pending; pending = null;
         if (resp && resp.access_token) {
           token = {
@@ -116,7 +119,7 @@
         }
       },
       error_callback: function (err) {
-        if (!pending) return;
+        if (epoch !== authEpoch || !pending) return;
         var p = pending; pending = null;
         p.reject(err || new Error("oauth-error"));
       },
@@ -127,7 +130,9 @@
   // interactive=true → may show account chooser / consent.
   // interactive=false → silent refresh (fails if interaction is required).
   async function requestToken(interactive) {
+    var epoch = authEpoch;
     await loadGis();
+    checkAuthEpoch(epoch);
     return new Promise(function (resolve, reject) {
       var client = ensureClient();
       if (!client) { reject(new Error("gis-not-loaded")); return; }
@@ -158,18 +163,41 @@
     }
   }
 
+  function checkAuthEpoch(epoch) {
+    if (epoch !== authEpoch) throw new Error("signed-out");
+  }
+
+  function signOut() {
+    authEpoch++;
+    token = null;
+    fileId = null;
+    tokenClient = null;
+    cacheToken(null);
+    if (pending) {
+      var request = pending;
+      pending = null;
+      request.reject(new Error("signed-out"));
+    }
+  }
+
   // fetch with a valid bearer token; on a 401 refresh once and retry.
   async function driveFetch(url, opts) {
     opts = opts || {};
+    var epoch = authEpoch;
     var at = await getToken();
+    checkAuthEpoch(epoch);
     var headers = Object.assign({}, opts.headers, { Authorization: "Bearer " + at });
     var r = await fetch(url, Object.assign({}, opts, { headers: headers }));
+    checkAuthEpoch(epoch);
     if (r.status !== 401) return r;
     token = null;
     cacheToken(null);
     var at2 = await getToken();
+    checkAuthEpoch(epoch);
     var h2 = Object.assign({}, opts.headers, { Authorization: "Bearer " + at2 });
-    return fetch(url, Object.assign({}, opts, { headers: h2 }));
+    var retry = await fetch(url, Object.assign({}, opts, { headers: h2 }));
+    checkAuthEpoch(epoch);
+    return retry;
   }
 
   async function findFile() {
@@ -230,13 +258,17 @@
 
   // Interactive sign-in: get a token (with Drive scope) + the profile.
   async function signIn() {
+    var epoch = authEpoch;
     var at = await requestToken(true);
+    checkAuthEpoch(epoch);
     var r = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
       headers: { Authorization: "Bearer " + at },
     });
     if (!r.ok) throw new Error("userinfo " + r.status);
-    return r.json();
+    var profile = await r.json();
+    checkAuthEpoch(epoch);
+    return profile;
   }
 
-  export const MeridielAuth = { enabled: !!CLIENT_ID, clientId: CLIENT_ID, signIn: signIn };
+  export const MeridielAuth = { enabled: !!CLIENT_ID, clientId: CLIENT_ID, signIn: signIn, signOut: signOut };
   export const MeridielStore = { load: load, save: save };

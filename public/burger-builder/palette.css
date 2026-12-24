@@ -1,0 +1,14 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #140f0e);
+  --accent: light-dark(#b60000, #ff6b5f);
+  --panel: light-dark(#f7f5f0, #221a18);
+  --ink: light-dark(#1a1414, #f7f2ea);
+  --sign-red: #e02a27;
+  --arrow-yellow: #ffcb05;
+  --on-yellow: #1a1414;
+  --muted: color-mix(in srgb, var(--ink) 72%, var(--bg));
+  --line: color-mix(in srgb, var(--ink) 28%, var(--panel));
+}
+html[data-theme="light"] { color-scheme: light; }
+html[data-theme="dark"] { color-scheme: dark; }

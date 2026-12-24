@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Burger Builder API &amp; MCP | Milifix</title>
+  <link rel="canonical" href="https://milifix.com/burger-builder/integrations.html">
+  <link rel="icon" href="/burger-builder/logo.svg?v=3" type="image/svg+xml" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="/burger-builder/logo-dark.svg?v=3" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="/burger-builder/palette.css">
+  <style>
+    body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}main{width:min(100% - 36px,720px);margin:48px auto}h1,h2{line-height:1.25;color:var(--accent)}h1{color:var(--sign-red)}section{margin-top:28px}a{overflow-wrap:anywhere;color:var(--accent)}pre{overflow:auto;padding:14px;border:1px solid var(--line);background:var(--panel);border-radius:8px;font-size:13px}kbd,code{font-family:ui-monospace,monospace}
+  </style>
+</head>
+<body>
+<main>
+  <a href="/burger-builder/">← Burger Builder</a>
+  <h1>Burger Builder API &amp; MCP</h1>
+  <p>查詢可選配料、驗證配方、估算熱量並產生英文點餐單。API 和 MCP 無需 API key 或登入。它們只處理傳入的資料，不存取瀏覽器點餐清單，也不會替你向餐廳下單。</p>
+
+  <section>
+    <h2>資料與分享連結</h2>
+    <p>網站上的點餐清單和姓名儲存在瀏覽器中。姓名不會加進英文點餐單、複製內容或配方連結。</p>
+    <p>API 和 MCP 會收到你主動送出的配方欄位。新配方連結只包含配料和數量，放在網址的 <code>#recipeV2=</code> 段，由瀏覽器讀取。收到連結的人可以看到其中的配方。</p>
+  </section>
+
+  <section>
+    <h2>HTTP API</h2>
+    <p><a href="/api/burger-builder/v2"><code>GET /api/burger-builder/v2</code></a> 回傳欄位、預設值、可用選項與 JSON Schema。</p>
+    <p><code>POST /api/burger-builder/v2</code> 接收含配方或預設組合的 JSON。省略的欄位會使用預設值。加量蔬菜與薯條配料會一併選入原配料，空漢堡或無效選項會回傳 <code>422</code>。</p>
+    <p>只要預設配方時，可以直接傳 <code>{"preset":"animal-style"}</code>，省略 <code>recipe</code>。也可使用 <code>protein-style</code> 或 <code>flying-dutchman</code>，並搭配 <code>recipe</code> 客製。<code>preset</code> 和 <code>recipe</code> 必須在同一層。</p>
+    <pre>curl --fail-with-body --max-time 60 https://milifix.com/api/burger-builder/v2 \
+  -H 'Content-Type: application/json' \
+  --data '{"preset":"animal-style","recipe":{"patties":2}}'</pre>
+    <p>v2 使用 <code>patties</code>、<code>burgerQuantity</code>、<code>fryToppings</code>、<code>fryCook</code>、<code>fryExtra</code> 和 <code>drinkQuantity</code>。使用番茄包或烤洋蔥包時，可用 <code>vegetablesOnSide</code> 指定另附的蔬菜。</p>
+    <p>既有的 v1 API 和原 MCP 網址仍可使用。v1 保留原有的公開欄位名稱，REST 仍接受舊版配方請求。兩代端點都只回傳公開欄位，舊版配方連結仍可開啟。</p>
+    <p>回應包含 <code>recipe</code>、<code>name</code>、<code>englishTicket</code>、<code>calories</code> 和可預載配方的 <code>builderUrl</code>。熱量為估算，<code>calories.excluded</code> 列出無法估算的品項。成功回應的節錄如下。</p>
+    <pre>{
+  "apiVersion": "2",
+  "name": "Double-Double, Animal Style",
+  "englishTicket": "1 × Double-Double, Animal Style",
+  "calories": {
+    "estimatedKcal": 660,
+    "exact": false,
+    "excluded": [],
+    "nutritionUrl": "https://www.in-n-out.com/menu/nutrition-info"
+  }
+}</pre>
+    <p>若配方預覽請求逾時，可以用相同內容重試。</p>
+  </section>
+
+  <section>
+    <h2>多人批次點餐</h2>
+    <p><a href="/api/burger-builder/v2/orders"><code>GET /api/burger-builder/v2/orders</code></a> 回傳批次請求的 Schema。同一路徑接受 <code>POST</code>，每筆 <code>items</code> 可含 <code>preset</code>、<code>recipe</code> 和可選的暱稱 <code>name</code>。回應的 <code>items[].dinerName</code> 可供你核對每人點的餐。店員單會合併相同餐點，只顯示出餐內容。批次呼叫會即時產生結果，無須建立訂單或登入。</p>
+    <pre>curl --fail-with-body --max-time 60 https://milifix.com/api/burger-builder/v2/orders \
+  -H 'Content-Type: application/json' \
+  --data '{"items":[{"name":"Amy","preset":"animal-style"},{"name":"Sam","recipe":{"patties":3}}]}'</pre>
+  </section>
+
+  <section>
+    <h2>跨手機點餐房間</h2>
+    <p>網站連上共享儲存服務後，就會顯示「多人點餐」。建立房間並把邀請連結給其他人，每人可以加入或更新一份餐點。前景頁面每 5 秒同步一次，房間在建立後 24 小時失效。</p>
+    <p>API 用戶端可先用 <code>GET /api/burger-builder/v2/rooms</code> 查詢是否啟用。啟用時，同一路徑接受 <code>POST</code>，JSON 包含 <code>action</code>（<code>create</code>、<code>read</code>、<code>save</code> 或 <code>remove</code>）、<code>room</code> 和 <code>member</code>。兩個識別碼都應由安全亂數分別產生，以 32 個小寫十六進位字元表示。<code>save</code> 另帶 <code>item</code>，格式同批次 API 的單一品項。</p>
+    <p>可用 <code>/burger-builder/#room=…</code> 邀請他人，並為每位用戶端各自產生 <code>member</code>。請保留個人的 <code>member</code>，因為它可以更新或移除該人的餐點。收到房間連結的人能看到房間內的暱稱。店員單只顯示出餐內容。</p>
+  </section>
+
+  <section>
+    <h2>MCP</h2>
+    <p>伺服器 URL 為 <code>https://milifix.com/mcp/burger-builder</code>，傳輸方式為 Streamable HTTP，無需 API key 或登入。直接發送 JSON-RPC 時請用 POST，帶上 <code>Content-Type: application/json</code> 和 <code>Accept: application/json, text/event-stream</code>。</p>
+    <ul>
+      <li><code>list_burger_options</code>：查詢可用選項與輸入欄位。</li>
+      <li><code>validate_burger_recipe</code>：驗證配方並取得可載入網站的網址。</li>
+      <li><code>format_burger_order</code>：產生給店員看的英文點餐單。</li>
+      <li><code>format_group_burger_order</code>：一次處理多人的配方並合併店員單。</li>
+      <li><code>estimate_burger_calories</code>：估算熱量並列出未計入的品項。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>ChatGPT Connector</h2>
+    <ol>
+      <li>在 ChatGPT 網頁版的 Plugins 選擇新增自訂 MCP 伺服器。</li>
+      <li>填入 <strong>Milifix Burger Builder</strong> 與上方 MCP URL，驗證方式選 <strong>No authentication</strong>。</li>
+      <li>安裝後在聊天選取外掛，試問「幫我配一個 Animal Style Double-Double，不加番茄，再加薯條，給我英文點餐單」。</li>
+    </ol>
+    <p>新增自訂外掛需使用支援的工作區與權限。<a href="https://developers.openai.com/plugins/deploy/connect-chatgpt">OpenAI 設定說明</a></p>
+  </section>
+
+  <section>
+    <h2>Claude 與其他 MCP 用戶端</h2>
+    <p>Claude 網頁版在 <strong>Customize → Connectors</strong> 選擇 <strong>Add custom connector</strong>，貼上上方 MCP URL。登入方式選 <strong>No sign-in</strong>，加入後在聊天內啟用。企業或團隊帳號可能需要管理員先設定。<a href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp">Claude 設定說明</a></p>
+    <p>Claude Code 可直接加入遠端伺服器。<a href="https://code.claude.com/docs/en/mcp">Claude Code MCP 文件</a></p>
+    <pre>claude mcp add --transport http milifix-burger-builder https://milifix.com/mcp/burger-builder</pre>
+    <p>Cursor 的 <code>mcp.json</code> 範例。</p>
+    <pre>{
+  "mcpServers": {
+    "milifix-burger-builder": {
+      "url": "https://milifix.com/mcp/burger-builder"
+    }
+  }
+}</pre>
+    <p>其他用戶端選擇 <strong>Streamable HTTP</strong>，填入同一個 URL，驗證選擇無需登入。</p>
+  </section>
+</main>
+</body>
+</html>

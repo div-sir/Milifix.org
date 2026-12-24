@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Burger Builder for API and MCP clients | Milifix</title>
+  <link rel="canonical" href="https://milifix.com/agent-ready/">
+  <link rel="stylesheet" href="/burger-builder/palette.css">
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, sans-serif; }
+    main { width: min(100% - 36px, 720px); margin: 48px auto; }
+    a { color: var(--accent); overflow-wrap: anywhere; }
+    pre { overflow: auto; padding: 14px; background: var(--panel); border: 1px solid var(--line); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Milifix Burger Builder for API and MCP clients</h1>
+    <p>Validate recipes, estimate calories, and format English order tickets. No API key or sign-in is required. The tools prepare a ticket you can show to restaurant staff.</p>
+    <h2>HTTP API</h2>
+    <p>GET the <a href="/api/burger-builder/v2">recipe catalog and schema</a> or the <a href="/api/burger-builder/v2/orders">batch order schema</a>. POST JSON to the same endpoints. If you use both <code>preset</code> and <code>recipe</code>, place them at the same level.</p>
+    <pre>curl --fail-with-body --max-time 60 https://milifix.com/api/burger-builder/v2 \
+  -H 'Content-Type: application/json' \
+  --data '{"preset":"animal-style","recipe":{"patties":2}}'</pre>
+    <p>A successful response includes <code>recipe</code>, <code>name</code>, <code>englishTicket</code>, <code>calories</code>, and a <code>builderUrl</code> for opening the recipe.</p>
+    <h2>MCP</h2>
+    <p>Use <code>https://milifix.com/mcp/burger-builder</code> with Streamable HTTP and no authentication. For raw JSON-RPC requests, send POST with <code>Content-Type: application/json</code> and <code>Accept: application/json, text/event-stream</code>.</p>
+    <p><a href="/burger-builder/integrations.html">Full integration guide</a> · <a href="/llms.txt">llms.txt</a> · <a href="/burger-builder/">Open Burger Builder</a></p>
+  </main>
+</body>
+</html>
