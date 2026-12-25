@@ -20,6 +20,9 @@ interface ShrinePoint {
   nearestStation: string;
   walkMinutes: number;
   threadsUrl: string | null;
+  kind: string;
+  themes: string[];
+  search: string;
   lat: number;
   lng: number;
 }
@@ -43,9 +46,7 @@ export function initShrineMapClient(): void {
     return;
   }
 
-  const cards = [...document.querySelectorAll<HTMLElement>('[data-shrine-card]')];
   const countEl = document.getElementById('shrine-count');
-  const emptyEl = document.getElementById('shrine-empty');
   const searchEl = document.getElementById('shrine-search') as HTMLInputElement | null;
 
   let activeCity = 'all';
@@ -60,20 +61,17 @@ export function initShrineMapClient(): void {
 
   const applyFilters = (): void => {
     let visible = 0;
-    for (const card of cards) {
-      const cityOk = activeCity === 'all' || card.dataset.city === activeCity;
-      const themes = (card.dataset.themes || '').split(' ');
-      const themeOk = activeTheme === 'all' || themes.includes(activeTheme);
-      const searchOk = !query || (card.dataset.search || '').includes(query);
-      const kindOk = activeKind === 'all' || card.dataset.kind === activeKind;
+    for (const point of points) {
+      const cityOk = activeCity === 'all' || point.city === activeCity;
+      const themeOk = activeTheme === 'all' || point.themes.includes(activeTheme);
+      const kindOk = activeKind === 'all' || point.kind === activeKind;
+      const searchOk = !query || point.search.includes(query);
       const show = cityOk && themeOk && kindOk && searchOk;
-      card.hidden = !show;
       if (show) visible += 1;
-      const marker = markerBySlug.get(card.dataset.slug || '');
+      const marker = markerBySlug.get(point.slug);
       if (marker) marker.classList.toggle('is-hidden', !show);
     }
     if (countEl) countEl.textContent = `${visible} 間`;
-    if (emptyEl) emptyEl.hidden = visible !== 0;
   };
 
   const wireChips = (selector: string, onPick: (value: string) => void): void => {
@@ -152,6 +150,13 @@ export function initShrineMapClient(): void {
       suggestEl.hidden = true;
     }
   });
+
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-recommend]')) {
+    btn.addEventListener('click', () => {
+      const point = points.find((pt) => pt.slug === btn.dataset.recommend);
+      if (point) selectPlace?.(point);
+    });
+  }
 
   applyFilters();
 

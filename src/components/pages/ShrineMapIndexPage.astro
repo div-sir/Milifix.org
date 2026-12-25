@@ -24,9 +24,24 @@ const mapData = SHRINES.map((s) => ({
   nearestStation: s.nearestStation,
   walkMinutes: s.walkMinutes,
   threadsUrl: s.threadsUrl ?? null,
+  kind: s.kind ?? 'shrine',
+  themes: s.themes,
+  search: `${s.nameZh} ${s.nameJa} ${s.reading} ${s.area}`.toLowerCase(),
   lat: s.lat,
   lng: s.lng,
 }));
+const RECOMMENDED = [
+  'fushimi-inari',
+  'kiyomizudera',
+  'meiji-jingu',
+  'hourinji-tokyo',
+  'kinkakuji',
+  'koami-jinja',
+  'yasaka-jinja',
+  'sumiyoshi-taisha',
+]
+  .map((slug) => shrineBySlug(slug))
+  .filter((s) => s !== undefined);
 ---
 
 <BaseLayout
@@ -55,8 +70,7 @@ const mapData = SHRINES.map((s) => ({
           <div class="shrine-hero__links">
             <a href={shrineEtiquettePath()}>參拜禮儀</a>
             <a href="#shrine-routes">一日路線</a>
-            <a href="#shrine-list">清單</a>
-          </div>
+                      </div>
         </header>
         <div class="shrine-filters">
       <div class="shrine-filters__row" role="group" aria-label="依城市篩選">
@@ -108,51 +122,30 @@ const mapData = SHRINES.map((s) => ({
       </div>
         </div>
       </div>
+            <aside class="shrine-recommend" aria-label="推薦地點">
+        <p class="shrine-recommend__title">推薦</p>
+        <div class="shrine-recommend__list">
+          {
+            RECOMMENDED.map((s) => (
+              <button type="button" class="shrine-recommend__card" data-recommend={s.slug}>
+                <span class={`shrine-recommend__thumb is-${s.city}`} aria-hidden="true">
+                  {s.nameJa.slice(0, 1)}
+                </span>
+                <span class="shrine-recommend__body">
+                  <span class="shrine-recommend__name">{s.nameZh}</span>
+                  <span class="shrine-recommend__meta">
+                    {CITY_LABELS[s.city]}・{KIND_LABELS[s.kind ?? 'shrine']}｜{s.area}
+                  </span>
+                </span>
+              </button>
+            ))
+          }
+        </div>
+      </aside>
       <div class="shrine-place-card" id="shrine-place-card" hidden></div>
-      <p class="shrine-map__note" id="shrine-map-note">地圖圖磚載入失敗，下方清單仍可正常使用。</p>
+      <p class="shrine-map__note" id="shrine-map-note">地圖圖磚載入失敗，請重新整理或稍後再試。</p>
     </section>
 
-    <div class="shrine-grid" id="shrine-list">
-      {
-        SHRINES.map((s) => (
-          <article
-            class="shrine-card"
-            data-shrine-card
-            data-slug={s.slug}
-            data-city={s.city}
-            data-kind={s.kind ?? 'shrine'}
-            data-themes={s.themes.join(' ')}
-            data-search={`${s.nameZh} ${s.nameJa} ${s.reading} ${s.area}`.toLowerCase()}
-          >
-            <div class="shrine-card__meta">
-              <span class="shrine-card__city">{CITY_LABELS[s.city]}・{KIND_LABELS[s.kind ?? 'shrine']}</span>
-              <span>{s.area}</span>
-            </div>
-            <h2 class="shrine-card__title">
-              <a href={shrinePath(s.slug)}>{s.nameZh}</a>
-            </h2>
-            <div class="shrine-card__ja">
-              {s.nameJa}（{s.reading}）
-            </div>
-            <p class="shrine-card__why">{s.whyGo}</p>
-            <div class="shrine-card__tags">
-              {s.themes.map((t) => (
-                <span class="shrine-tag">{THEME_LABELS[t]}</span>
-              ))}
-            </div>
-            <div class="shrine-card__foot">
-              <span>
-                {s.nearestStation} 步行約 {s.walkMinutes} 分
-              </span>
-              <span>
-                停留 {s.stayMinutes[0]}–{s.stayMinutes[1]} 分
-              </span>
-            </div>
-          </article>
-        ))
-      }
-    </div>
-    <p class="shrine-empty" id="shrine-empty" hidden>沒有符合條件的神社，換個主題或城市試試。</p>
 
     <section class="shrine-section" id="shrine-routes">
       <h2 class="shrine-section__title">一日路線</h2>
