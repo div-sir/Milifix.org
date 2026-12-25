@@ -84,9 +84,9 @@ describe('Meridiel loading strategy', () => {
     expect(data).toContain('LEGACY_REFERENCE_CACHE_KEYS.forEach((key) => localStorage.removeItem(key))');
   });
 
-  it('keeps the PNG renderer out of the initial document', async () => {
+  it('keeps the share and import tools out of the initial document', async () => {
     const html = await readFile(new URL('index.html', root), 'utf8');
-    expect(html).not.toMatch(/<script[^>]+src=["'][^"']*html2canvas/i);
+    expect(html).not.toMatch(/<script[^>]+src=["'][^"']*(html2canvas|tools\.bundle)/i);
     expect(html).toContain('class="boot-shell"');
   });
 
@@ -99,11 +99,25 @@ describe('Meridiel loading strategy', () => {
     expect(loader).toContain('Promise.all');
   });
 
-  it('loads the PNG renderer only from the share workflow', async () => {
-    const source = await readFile(new URL('app/modals.jsx', root), 'utf8');
-    expect(source).toContain('function loadHtml2Canvas()');
-    expect(source).toContain('vendor/html2canvas.min.js');
-    expect(source).toContain('await loadHtml2Canvas()');
+  it('loads the share and import tools on demand, versioned by content hash', async () => {
+    const [modals, loader, build, app] = await Promise.all([
+      readFile(new URL('app/modals.jsx', root), 'utf8'),
+      readFile(new URL('app/tools-loader.js', root), 'utf8'),
+      readFile(new URL('../../scripts/build-meridiel.mjs', root), 'utf8'),
+      readFile(new URL('app/app.jsx', root), 'utf8'),
+    ]);
+    expect(modals).toContain('loadTools(toolDeps())');
+    expect(modals).not.toMatch(/from "\.\/(csv-import|text-import|share-render)\.js"/);
+    expect(app).not.toMatch(/from "\.\/(csv-import|text-import|share-render|tools)\.jsx?"/);
+    expect(loader).toContain('compiled/tools.bundle.js?v=" + __TOOLS_VERSION__');
+    expect(build).toContain("__TOOLS_VERSION__: JSON.stringify(toolsHash)");
+  });
+
+  it('renders share images on a canvas instead of shipping html2canvas', async () => {
+    const tools = await readFile(new URL('app/tools.jsx', root), 'utf8');
+    expect(tools).toContain('drawCard(');
+    expect(tools).not.toContain('html2canvas');
+    await expect(readFile(new URL('vendor/html2canvas.min.js', root))).rejects.toThrow();
   });
 
   it('does not promise a share link it cannot deliver', async () => {
