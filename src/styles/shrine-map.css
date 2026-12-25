@@ -58,35 +58,6 @@ html[data-theme='light'] {
   color: var(--muted);
   margin: 0 0 1.25rem;
 }
-.shrine-detail__why {
-  font-size: 1.08rem;
-  line-height: 1.85;
-  border-left: 3px solid var(--shrine-vermillion);
-  padding-left: 1rem;
-  margin: 0 0 1.75rem;
-}
-.shrine-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 0.8rem;
-  margin: 0 0 1.75rem;
-}
-.shrine-fact {
-  border: 1px solid var(--line);
-  border-radius: 0.8rem;
-  background: var(--bg2);
-  padding: 0.85rem 1rem;
-}
-.shrine-fact dt {
-  color: var(--muted);
-  font-size: 0.8rem;
-  margin-bottom: 0.3rem;
-}
-.shrine-fact dd {
-  margin: 0;
-  font-weight: 600;
-  line-height: 1.55;
-}
 .shrine-detail h2 {
   font-size: 1.35rem;
   margin: 2rem 0 0.7rem;
@@ -130,24 +101,23 @@ html[data-theme='light'] {
 /* ── 地圖頁 ──
    桌機：左側一塊面板，其餘全是地圖。
    手機：上方搜尋與篩選、下方抽屜，中間留給地圖。 */
+html:has(.shrine--map) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
 body:has(.shrine--map) {
   margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 .shrine--map {
   max-width: none;
-  padding: 0 0 2rem;
-}
-.shrine--map .shrine-disclaimer {
-  max-width: 60rem;
-  margin: 1.5rem auto 0;
-  padding: 0 1.25rem;
-  border-top: 0;
+  padding: 0;
 }
 .shrine-map-panel {
   position: relative;
   height: 100vh;
   height: 100dvh;
-  min-height: 520px;
   overflow: hidden;
   color: var(--shrine-ink);
   background: var(--shrine-raised);
@@ -155,7 +125,7 @@ body:has(.shrine--map) {
 .shrine-map-panel [hidden] {
   display: none !important;
 }
-.shrine-map-panel :is(a, button, input):focus-visible {
+.shrine-map-panel :is(a, button, input, summary):focus-visible {
   outline: 2px solid var(--shrine-vermillion-text);
   outline-offset: 2px;
 }
@@ -163,19 +133,193 @@ body:has(.shrine--map) {
   position: absolute;
   inset: 0;
 }
-.shrine-map__note {
+.shrine-toast {
   position: absolute;
-  z-index: 3;
+  z-index: 6;
   top: 1rem;
-  right: 1rem;
-  max-width: 20rem;
+  left: calc(50% + 13rem);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(22rem, calc(100% - 38rem));
   margin: 0;
   padding: 0.6rem 0.9rem;
   border: 1px solid var(--shrine-edge);
   border-radius: 0.7rem;
   background: var(--shrine-surface);
-  font-size: 0.85rem;
+  box-shadow: 0 6px 20px rgb(40 20 15 / 0.2);
+  font-size: 0.9rem;
   line-height: 1.6;
+}
+
+/* ── 右側懸浮工具、附近順遊、設定 ── */
+.shrine-icon {
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.shrine-tools {
+  position: absolute;
+  z-index: 4;
+  top: 1rem;
+  right: 1rem;
+  width: 4rem;
+  border: 1px solid var(--shrine-edge);
+  border-radius: 0.9rem;
+  background: var(--shrine-surface);
+  box-shadow: 0 6px 20px rgb(40 20 15 / 0.2);
+  overflow: hidden;
+}
+.shrine-tools button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.15rem;
+  width: 100%;
+  min-height: 3.2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--shrine-ink);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+.shrine-tools button + button {
+  border-top: 1px solid var(--shrine-edge);
+}
+.shrine-tools button:hover {
+  background: var(--shrine-raised);
+}
+.shrine-tools button:focus-visible {
+  outline-offset: -3px;
+  border-radius: 0.9rem;
+}
+.shrine-tools button:is([aria-pressed='true'], [aria-expanded='true']) {
+  color: var(--shrine-vermillion-text);
+  font-weight: 700;
+}
+.shrine-tools .shrine-tools__zoom {
+  min-height: 2.6rem;
+}
+.shrine-nearby {
+  position: absolute;
+  z-index: 4;
+  right: 1rem;
+  bottom: 2.6rem;
+  width: 17rem;
+  box-sizing: border-box;
+  padding: 0.4rem 1rem 0.5rem;
+  border: 1px solid var(--shrine-edge);
+  border-radius: 1rem;
+  background: var(--shrine-surface);
+  box-shadow: 0 6px 20px rgb(40 20 15 / 0.2);
+}
+.shrine-nearby__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.shrine-nearby__head h2 {
+  margin: 0;
+  font-size: 0.98rem;
+}
+.shrine-nearby .shrine-item {
+  padding-block: 0.5rem;
+}
+.shrine-nearby .shrine-thumb {
+  width: 44px;
+  height: 44px;
+}
+.shrine-iconbtn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  box-sizing: border-box;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: none;
+  color: var(--shrine-ink);
+  cursor: pointer;
+}
+.shrine-iconbtn:hover {
+  background: var(--shrine-raised);
+}
+.shrine-iconbtn.is-primary {
+  background: var(--shrine-vermillion-solid);
+  color: #fff;
+}
+.shrine-nearby__head .shrine-iconbtn {
+  margin-right: -0.7rem;
+}
+.shrine-settings {
+  width: min(26rem, calc(100vw - 2rem));
+  max-height: min(40rem, calc(100dvh - 2rem));
+  box-sizing: border-box;
+  padding: 0.6rem 1.25rem 0.5rem;
+  border: 1px solid var(--shrine-edge);
+  border-radius: 1.1rem;
+  background: var(--shrine-surface);
+  color: var(--shrine-ink);
+  font-size: 0.92rem;
+  line-height: 1.7;
+}
+.shrine-settings::backdrop {
+  background: rgb(20 12 10 / 0.5);
+}
+.shrine-settings .shrine-segment {
+  margin: 0.4rem 0 0.6rem;
+}
+.shrine-settings__row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+.shrine-settings__row input {
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--shrine-vermillion-solid);
+}
+.shrine-settings h3 {
+  margin: 1rem 0 0.2rem;
+  font-size: 0.92rem;
+}
+.shrine-settings p {
+  margin: 0;
+}
+.shrine-settings a {
+  color: var(--shrine-vermillion-text);
+  text-underline-offset: 0.2em;
+}
+.shrine-settings .legal-links {
+  justify-content: flex-start;
+  padding: 1rem 0 0.6rem;
+}
+/* 車站小視窗 */
+.shrine-map .maplibregl-popup-content {
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.7rem;
+  background: var(--shrine-surface);
+  color: var(--shrine-ink);
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+.shrine-map .maplibregl-popup-tip {
+  display: none;
+}
+.shrine-station p {
+  margin: 0.2rem 0 0;
+  color: var(--shrine-ink-soft);
 }
 
 .shrine-panel {
@@ -187,48 +331,13 @@ body:has(.shrine--map) {
   width: 26.5rem;
   display: flex;
   flex-direction: column;
-  padding-top: 3.1rem;
+  padding-top: 1.1rem;
   border: 1px solid var(--shrine-edge);
   border-radius: 1.1rem;
   background: var(--shrine-surface);
   box-shadow: 0 12px 40px rgb(40 20 15 / 0.2);
   overflow: hidden;
 }
-/* 導覽是面板的頂列；DOM 放在面板外，手機才能獨立浮在地圖上 */
-.shrine-map-nav {
-  position: absolute;
-  z-index: 6;
-  top: 1rem;
-  left: 1rem;
-  width: 26.5rem;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 1.1rem;
-  height: 3.1rem;
-  padding: 0 1.25rem;
-  white-space: nowrap;
-}
-.shrine-map-nav a {
-  padding: 0.5rem 0;
-  color: var(--shrine-ink-soft);
-  font-size: 0.86rem;
-  text-decoration: none;
-}
-.shrine-map-nav a:hover {
-  color: var(--shrine-ink);
-}
-.shrine-map-nav a[aria-current='page'] {
-  color: var(--shrine-ink);
-  font-weight: 600;
-}
-.shrine-map-nav .shrine-map-nav__logo {
-  margin-right: auto;
-  font-family: var(--shrine-serif);
-  font-size: 0.95rem;
-  font-weight: 700;
-}
-
 .shrine-controls {
   flex: none;
   padding: 0 1.25rem;
@@ -400,7 +509,7 @@ html:not(.js) .shrine-tabs {
   font-size: 0.92rem;
   font-weight: 600;
 }
-.shrine-routes__title {
+.shrine-limited__title {
   padding: 0.9rem 0;
 }
 .shrine-textbtn {
@@ -442,8 +551,7 @@ html:not(.js) .shrine-tabs {
   color: inherit;
   text-decoration: none;
 }
-.shrine-item:hover,
-.shrine-routecard:hover {
+.shrine-item:hover {
   background: var(--shrine-raised);
 }
 .shrine-item__body {
@@ -472,23 +580,6 @@ html:not(.js) .shrine-tabs {
   width: 100%;
   margin-top: 0.75rem;
 }
-.shrine-routecard {
-  display: grid;
-  gap: 0.35rem;
-  margin: 0 -0.6rem;
-  padding: 0.9rem 0.6rem;
-  border-radius: 0.7rem;
-  color: inherit;
-  text-decoration: none;
-}
-.shrine-routecard__stops {
-  color: var(--shrine-ink-soft);
-  font-size: 0.82rem;
-}
-.shrine-routecard__stops > span + span::before {
-  content: ' → ';
-}
-
 /* ── 限定御守・御朱印 ── */
 .shrine-tabs button {
   white-space: nowrap;
@@ -556,8 +647,7 @@ html:not(.js) .shrine-tabs {
 }
 
 /* 神社／寺廟圖示：清單與圖釘共用，不必看文字也分得出來 */
-.shrine-glyph,
-.shrine-stopnum {
+.shrine-glyph {
   flex: none;
   display: grid;
   place-items: center;
@@ -584,14 +674,73 @@ html:not(.js) .shrine-tabs {
 .shrine-glyph.is-temple::before {
   --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 11c5 0 8-3 10-7 2 4 5 7 10 7M6 12v9M18 12v9M3 21h18'/%3E%3C/svg%3E");
 }
-.shrine-glyph.is-stop::before {
-  display: none;
+/* 縮圖：沒有照片時露出底下的圖示 */
+.shrine-thumb {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 0.6rem;
+  background: var(--shrine-raised);
+  overflow: hidden;
 }
-.shrine-glyph.is-stop {
-  background: var(--shrine-vermillion-solid);
+.shrine-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-/* ── 面板內的地點／路線介紹 ── */
+/* ── 面板內的地點介紹 ── */
+.shrine-place__bar {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0;
+  background: var(--shrine-surface);
+}
+.shrine-place__bar .shrine-place__back {
+  margin-right: auto;
+  min-height: 2.75rem;
+}
+.shrine-photo {
+  margin: 0 0 0.8rem;
+}
+.shrine-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 8 / 5;
+  object-fit: cover;
+  border-radius: 0.8rem;
+  background: var(--shrine-raised);
+}
+.shrine-photo figcaption {
+  margin-top: 0.3rem;
+  color: var(--shrine-ink-soft);
+  font-size: 0.74rem;
+  overflow-wrap: anywhere;
+}
+.shrine-photo a {
+  color: inherit;
+}
+.shrine-place__list {
+  margin: 0.3rem 0 0;
+  padding-left: 1.2rem;
+  line-height: 1.8;
+  font-size: 0.95rem;
+}
+.shrine-place__text {
+  margin: 0.3rem 0 0.5rem;
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
 .shrine-place__meta {
   margin: 0.2rem 0 0.3rem;
   color: var(--shrine-vermillion-text);
@@ -616,11 +765,6 @@ html:not(.js) .shrine-tabs {
   margin: 0.8rem 0 1rem;
   line-height: 1.7;
 }
-.shrine-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
 .shrine-btn {
   display: inline-flex;
   align-items: center;
@@ -639,15 +783,6 @@ html:not(.js) .shrine-tabs {
 }
 .shrine-btn:hover {
   border-color: var(--shrine-vermillion);
-}
-.shrine-btn.is-primary {
-  border-color: transparent;
-  background: var(--shrine-vermillion-solid);
-  color: #fff;
-  font-weight: 600;
-}
-.shrine-btn.is-primary:hover {
-  background: color-mix(in srgb, var(--shrine-vermillion-solid) 88%, #000);
 }
 .shrine-place__facts {
   display: grid;
@@ -684,20 +819,6 @@ html:not(.js) .shrine-tabs {
   max-width: 100% !important;
   margin: 0 !important;
 }
-.shrine-stops {
-  margin: 0.75rem 0 1rem;
-}
-.shrine-stops > li + li {
-  border-top: 0;
-}
-.shrine-stops__leg {
-  margin: 0 0 0 0.8rem;
-  padding: 0.35rem 0 0.35rem 1.4rem;
-  border-left: 2px dashed var(--shrine-vermillion);
-  color: var(--shrine-ink-soft);
-  font-size: 0.8rem;
-}
-
 /* ── 圖釘與徽章 ── */
 .shrine-pin,
 .shrine-badge {
@@ -739,6 +860,48 @@ html:not(.js) .shrine-tabs {
   font-weight: 600;
   white-space: nowrap;
   visibility: hidden;
+}
+/* 地圖上的照片：尺寸與程式裡的 PHOTO_RADIUS 一致 */
+.shrine-pin img {
+  display: none;
+}
+.shrine-map-panel .shrine-pin.has-photo {
+  width: 46px;
+  height: 46px;
+}
+.shrine-pin.has-photo img {
+  display: block;
+  width: 46px;
+  height: 46px;
+  box-sizing: border-box;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.45);
+  transition: transform 0.18s ease-out;
+}
+.shrine-pin.has-photo::after {
+  inset: 0;
+}
+.shrine-map-panel .shrine-pin.has-photo .shrine-glyph {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 20px;
+  height: 20px;
+  transform: none;
+}
+.shrine-map-panel .shrine-pin.has-photo .shrine-glyph::before {
+  display: block;
+  width: 10px;
+  height: 10px;
+}
+.shrine-pin.has-photo:is(.is-selected, .is-hover) img {
+  border-color: var(--shrine-vermillion-solid);
+  transform: scale(1.2);
+}
+.shrine-pin.has-photo.is-selected .shrine-pin__label {
+  margin: 0 0.5rem;
 }
 .shrine-pin.is-left .shrine-pin__label {
   left: auto;
@@ -799,34 +962,26 @@ html:not(.js) .shrine-tabs {
     --sheet-h: 14%;
   }
   .shrine-map-panel[data-sheet='full'] {
-    --sheet-h: calc(100% - 11.6rem - env(safe-area-inset-top));
+    --sheet-h: calc(100% - 8.7rem - env(safe-area-inset-top));
   }
   .shrine-map-panel.is-detail[data-sheet='full'] {
-    --sheet-h: calc(100% - 7rem - env(safe-area-inset-top));
+    --sheet-h: calc(100% - 4.8rem - env(safe-area-inset-top));
   }
   /* 面板拆成上下兩塊，中間的觸控直接落在地圖上 */
   .shrine-panel {
     display: contents;
   }
-  .shrine-map-nav {
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: calc(2.9rem + env(safe-area-inset-top));
-    padding: env(safe-area-inset-top) 1rem 0;
-    background: var(--shrine-surface);
-  }
   .shrine-controls {
     position: absolute;
     z-index: 5;
-    top: calc(2.9rem + env(safe-area-inset-top));
+    top: 0;
     left: 0;
     right: 0;
-    padding: 0 1rem 0.7rem;
+    padding: calc(0.7rem + env(safe-area-inset-top)) 1rem 0.7rem;
     background: var(--shrine-surface);
     border-bottom: 1px solid var(--shrine-edge);
   }
-  /* 導覽列已寫「神社地圖」；標題只留給輔助科技，空間讓給地圖 */
+  /* 標題只留給輔助科技，空間讓給地圖 */
   .shrine-controls__title {
     position: absolute;
     width: 1px;
@@ -909,12 +1064,35 @@ html:not(.js) .shrine-tabs {
   .shrine-tabs {
     padding: 0 1rem;
   }
-  .shrine-map__note {
-    top: 12.5rem;
+  .shrine-toast {
+    top: calc(9rem + env(safe-area-inset-top));
     left: 1rem;
-    max-width: none;
+    transform: none;
+    max-width: calc(100% - 7rem);
   }
-  /* 授權標示要露在抽屜上方；手機用雙指縮放，不放按鈕 */
+  .shrine-tools {
+    top: calc(9rem + env(safe-area-inset-top));
+    right: 0.6rem;
+    width: 3.6rem;
+  }
+  .is-detail .shrine-tools {
+    top: calc(5rem + env(safe-area-inset-top));
+  }
+  .shrine-tools button {
+    min-height: 2.9rem;
+    font-size: 0.68rem;
+  }
+  /* 手機用雙指縮放 */
+  .shrine-tools .shrine-tools__zoom {
+    display: none;
+  }
+  .shrine-nearby {
+    top: calc(5rem + env(safe-area-inset-top));
+    right: 4.7rem;
+    bottom: auto;
+    width: 13.5rem;
+  }
+  /* 授權標示要露在抽屜上方 */
   .shrine-map .maplibregl-ctrl-bottom-right {
     bottom: var(--sheet-h);
   }
@@ -922,14 +1100,11 @@ html:not(.js) .shrine-tabs {
     margin: 0 0.5rem 0.4rem;
     font-size: 0.65rem;
   }
-  .shrine-map .maplibregl-ctrl-group {
-    display: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .shrine-sheet,
-  .shrine-pin .shrine-glyph {
+  .shrine-pin :is(img, .shrine-glyph) {
     transition: none;
   }
 }

@@ -1,10 +1,22 @@
 // 神社地圖的純邏輯（篩選、網址狀態、距離、導航連結）。
 // 不碰 DOM 與 maplibre，方便單元測試；畫面在 src/scripts/shrine-map-client.ts。
 
+/** 照片來自 Wikimedia Commons；作者與授權必須顯示。 */
+export interface ShrinePhoto {
+  author: string;
+  license: string;
+  licenseUrl: string | null;
+  source: string;
+}
+
+export const shrinePhoto = (slug: string): string => `/shrine-map/photos/${slug}.webp`;
+export const shrineThumb = (slug: string): string => `/shrine-map/photos/thumb/${slug}.webp`;
+
 export interface ShrinePoint {
   slug: string;
   nameZh: string;
   nameJa: string;
+  reading: string;
   city: string;
   cityLabel: string;
   kind: string;
@@ -19,17 +31,10 @@ export interface ShrinePoint {
   officialUrl: string | null;
   threadsUrl: string | null;
   themes: string[];
+  photo: ShrinePhoto | null;
   search: string;
   lat: number;
   lng: number;
-}
-
-export interface MapRoute {
-  id: string;
-  title: string;
-  cityLabel: string;
-  description: string;
-  stops: string[];
 }
 
 export interface Filters {
@@ -39,12 +44,11 @@ export interface Filters {
   query: string;
 }
 
-export type MapViewName = 'places' | 'limited' | 'routes';
+export type MapViewName = 'places' | 'limited';
 
 export interface MapState extends Filters {
   view: MapViewName;
   place: string | null;
-  route: string | null;
 }
 
 export type FacetKey = 'city' | 'kind' | 'theme';
@@ -74,26 +78,22 @@ export interface KnownValues {
   kinds: string[];
   themes: string[];
   places: string[];
-  routes: string[];
 }
 
 /** 網址是外部輸入：不認得的值一律當沒有。 */
-export function parseState(search: string, hash: string, known: KnownValues): MapState {
+export function parseState(search: string, known: KnownValues): MapState {
   const params = new URLSearchParams(search);
   const pick = (key: string, allowed: string[]): string | null => {
     const value = params.get(key);
     return value !== null && allowed.includes(value) ? value : null;
   };
-  const route = pick('route', known.routes);
   return {
     city: pick('city', known.cities) ?? 'all',
     kind: pick('kind', known.kinds) ?? 'all',
     theme: pick('theme', known.themes) ?? 'all',
     query: (params.get('q') ?? '').slice(0, 60),
     place: pick('place', known.places),
-    route,
-    // #shrine-routes 是改版前的頁內錨點，舊連結仍要能到路線
-    view: route || hash === '#shrine-routes' ? 'routes' : ((pick('view', ['limited', 'routes']) ?? 'places') as MapViewName),
+    view: params.get('view') === 'limited' ? 'limited' : 'places',
   };
 }
 
@@ -103,8 +103,7 @@ export function serializeState(s: MapState): string {
   if (s.kind !== 'all') params.set('kind', s.kind);
   if (s.theme !== 'all') params.set('theme', s.theme);
   if (s.query.trim()) params.set('q', s.query.trim());
-  if (s.route) params.set('route', s.route);
-  else if (s.view !== 'places') params.set('view', s.view);
+  if (s.view !== 'places') params.set('view', s.view);
   if (s.place) params.set('place', s.place);
   const out = params.toString();
   return out ? `?${out}` : '';
@@ -136,13 +135,8 @@ export function nearest(points: ShrinePoint[], from: LatLng): { point: ShrinePoi
     .sort((a, b) => a.km - b.km);
 }
 
-const placeQuery = (p: ShrinePoint): string => `${p.nameJa} ${p.cityLabel}`;
-
-/** 一站：從使用者目前位置出發；多站：依序走完。 */
-export function directionsUrl(stops: ShrinePoint[]): string {
-  const params = new URLSearchParams({ api: '1' });
-  if (stops.length > 1) params.set('origin', placeQuery(stops[0]));
-  params.set('destination', placeQuery(stops[stops.length - 1]));
-  if (stops.length > 2) params.set('waypoints', stops.slice(1, -1).map(placeQuery).join('|'));
+/** 從使用者目前位置出發的 Google 地圖導航。 */
+export function directionsUrl(p: ShrinePoint): string {
+  const params = new URLSearchParams({ api: '1', destination: `${p.nameJa} ${p.cityLabel}` });
   return `https://www.google.com/maps/dir/?${params.toString()}`;
 }

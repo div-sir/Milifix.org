@@ -147,7 +147,7 @@ export function shrineMapPath(): string {
 }
 
 export function shrinePath(slug: string): string {
-  return `/zh/shrine-map/${slug}`;
+  return `/zh/shrine-map/?place=${slug}`;
 }
 
 export function shrineEtiquettePath(): string {

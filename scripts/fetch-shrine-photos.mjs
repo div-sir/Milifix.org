@@ -1,0 +1,145 @@
+#!/usr/bin/env node
+/**
+ * 替還沒有照片的神社／寺廟抓一張可自由使用的照片（Wikimedia Commons）。
+ *
+ *   npm run fetch:shrine-photos            # 只補缺的
+ *   npm run fetch:shrine-photos -- SLUG    # 重抓指定的
+ *
+ * 新增地點後執行一次即可。用 nameJa 找日文維基條目的代表圖；同名神社很多，
+ * 找不到或找錯時，在下面 TITLES 指定條目，或在 FILES 直接指定 Commons 檔名。
+ * 沒有照片的地點介面會改用圖示，不會壞掉。
+ *
+ * 作者與授權寫進 src/data/shrine-photos.json，介面一定會標示（CC 授權要求）。
+ * 另外會列出座標與維基相差 300 公尺以上的地點，方便檢查有沒有標錯。
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
+import { SHRINES } from '../src/data/shrines.ts';
+
+const TITLES = {
+  'hie-jinja': '日枝神社 (千代田区)',
+  'atago-jinja': '愛宕神社 (東京都港区)',
+  'imamiya-jinja-kyoto': '今宮神社 (京都市)',
+  'toyokuni-jinja-osaka': '豊國神社 (大阪市)',
+  'nogi-jinja': '乃木神社 (東京都港区)',
+  'suitengu-tokyo': '水天宮 (東京都中央区)',
+  'goryo-jinja-osaka': '御霊神社 (大阪市)',
+  'gojo-tenjinja': '五條天神社 (台東区)',
+  'akagi-jinja': '赤城神社 (新宿区)',
+  'ikune-jinja': '生根神社 (大阪市住吉区)',
+};
+/** slug → Commons 檔名（不含 File:） */
+const FILES = {};
+
+const HEADERS = { 'User-Agent': 'shrine-map-build/1.0 (static site image fetch)' };
+/** 條目代表圖若離現有座標太遠，多半是同名的另一間，不採用。 */
+const SAME_PLACE_KM = 3;
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const outDir = path.join(root, 'public/shrine-map/photos');
+const metaFile = path.join(root, 'src/data/shrine-photos.json');
+const meta = existsSync(metaFile) ? JSON.parse(readFileSync(metaFile, 'utf8')) : {};
+mkdirSync(path.join(outDir, 'thumb'), { recursive: true });
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** 被限流時照對方給的 Retry-After 等待。 */
+async function get(url) {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const res = await fetch(url, { headers: HEADERS }).catch((error) => {
+      throw new Error(`連不上 ${url}`, { cause: error });
+    });
+    if (res.ok) return res;
+    if (res.status !== 429 && res.status !== 503) throw new Error(`${url}: HTTP ${res.status}`);
+    await sleep((Number(res.headers.get('retry-after')) || 10) * 1000 + 1000);
+  }
+  throw new Error(`${url}: 持續被限流，請稍後再試`);
+}
+const api = async (host, params) => {
+  const query = new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', ...params });
+  return (await (await get(`https://${host}/w/api.php?${query}`)).json()).query;
+};
+const batches = (list, size) =>
+  Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
+/** 縮圖改走 upload.wikimedia.org，與原圖同一個主機。 */
+const thumbUrl = (image) => {
+  const url = new URL(image.thumburl);
+  return `https://upload.wikimedia.org${url.pathname}`;
+};
+const plain = (html) =>
+  (html ?? '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&(nbsp|#160);/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const only = process.argv.slice(2);
+const todo = SHRINES.filter((s) => (only.length ? only.includes(s.slug) : !meta[s.slug]));
+const files = new Map(todo.filter((s) => FILES[s.slug]).map((s) => [s.slug, FILES[s.slug]]));
+
+const titleOf = (s) => TITLES[s.slug] ?? s.nameJa.replace(/（.*/, '');
+for (const group of batches(todo, 45)) {
+  const { pages, normalized = [], redirects = [] } = await api('ja.wikipedia.org', {
+    titles: group.map(titleOf).join('|'),
+    prop: 'pageimages|coordinates',
+    piprop: 'name',
+    pilimit: '50',
+    colimit: 'max',
+    redirects: '1',
+  });
+  const follow = (title) => {
+    for (const step of [normalized, redirects]) title = step.find((x) => x.from === title)?.to ?? title;
+    return title;
+  };
+  for (const s of group) {
+    const page = pages.find((p) => p.title === follow(titleOf(s)));
+    const at = page?.coordinates?.[0];
+    const km = at ? Math.hypot((at.lat - s.lat) * 111, (at.lon - s.lng) * 91) : null;
+    if (km > 0.3) console.log(`座標請確認：${s.slug} 與維基差 ${km.toFixed(1)} 公里（維基 ${at.lat}, ${at.lon}）`);
+    if (page?.pageimage && km !== null && km < SAME_PLACE_KM && !files.has(s.slug)) files.set(s.slug, page.pageimage);
+  }
+}
+
+const info = new Map();
+for (const group of batches([...files.values()], 45)) {
+  const { pages, normalized = [] } = await api('commons.wikimedia.org', {
+    titles: group.map((f) => `File:${f}`).join('|'),
+    prop: 'imageinfo',
+    iiprop: 'url|extmetadata',
+    iiurlwidth: '960',
+    iiextmetadatafilter: 'Artist|LicenseShortName|LicenseUrl',
+  });
+  for (const file of group) {
+    const title = normalized.find((x) => x.from === `File:${file}`)?.to ?? `File:${file}`;
+    const image = pages.find((p) => p.title === title)?.imageinfo?.[0];
+    if (image) info.set(file, image);
+  }
+}
+
+for (const [slug, file] of files) {
+  const image = info.get(file);
+  const license = plain(image?.extmetadata?.LicenseShortName?.value);
+  // 不在 Commons、或授權不明的一律不用
+  if (!/^(CC|Public domain|PD|Attribution|GFDL|Copyrighted free use)/i.test(license)) {
+    console.log(`略過 ${slug}：${file}（授權：${license || '查無'}）`);
+    continue;
+  }
+  const source = sharp(Buffer.from(await (await get(thumbUrl(image))).arrayBuffer())).rotate();
+  const crop = { fit: 'cover', position: 'attention' };
+  await source.clone().resize(800, 500, crop).webp({ quality: 70 }).toFile(path.join(outDir, `${slug}.webp`));
+  await source.clone().resize(128, 128, crop).webp({ quality: 72 }).toFile(path.join(outDir, 'thumb', `${slug}.webp`));
+  meta[slug] = {
+    author: plain(image.extmetadata.Artist?.value).slice(0, 60) || '作者不詳',
+    license,
+    licenseUrl: (image.extmetadata.LicenseUrl?.value ?? '').replace(/^http:/, 'https:') || null,
+    source: image.descriptionurl,
+  };
+  const sorted = Object.fromEntries(SHRINES.filter((s) => meta[s.slug]).map((s) => [s.slug, meta[s.slug]]));
+  writeFileSync(metaFile, `${JSON.stringify(sorted, null, 2)}\n`);
+  await sleep(700);
+}
+const missing = SHRINES.filter((s) => !meta[s.slug]).map((s) => s.slug);
+console.log(`完成：${SHRINES.length - missing.length}/${SHRINES.length} 間有照片。沒有的：${missing.join('、') || '無'}`);

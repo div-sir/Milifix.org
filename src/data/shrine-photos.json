@@ -1,0 +1,56 @@
+{
+  "meiji-jingu": {
+    "author": "Tokuzo in Edomura",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Courtyard_of_Meiji_Shrine_20190717.jpg"
+  },
+  "asakusa-jinja": {
+    "author": "Kakidai",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Asakusa_shrine_2012.JPG"
+  },
+  "kanda-myojin": {
+    "author": "Kakidai",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kanda-Myojin_2012.JPG"
+  },
+  "hie-jinja": {
+    "author": "MaedaAkihiko",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Tokyo_Hie-Shrine_Gate.jpg"
+  },
+  "nezu-jinja": {
+    "author": "Wiiii",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Nezu_Shrine_2010.jpg"
+  },
+  "yushima-tenmangu": {
+    "author": "Saigen Jiro",
+    "license": "Public domain",
+    "licenseUrl": null,
+    "source": "https://commons.wikimedia.org/wiki/File:%E6%B9%AF%E5%B3%B6%E5%A4%A9%E6%BA%80%E5%AE%AE_%E6%8B%9D%E6%AE%BF.JPG"
+  },
+  "kameido-tenjin": {
+    "author": "掬茶 This photo was taken with Fujifilm FinePix F550EXR",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kameido_Tenjin_20130506e.jpg"
+  },
+  "tomioka-hachimangu": {
+    "author": "Akonnchiroll",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Tomioka_Hachiman_2022_2.jpg"
+  },
+  "tokyo-daijingu": {
+    "author": "江戸村のとくぞう",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Tokyo_Daijingu_2019e.jpg"
+  }
+}

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import photos from '../src/data/shrine-photos.json' with { type: 'json' };
 import { RECOMMENDED, SHRINES } from '../src/data/shrines';
 
 // 數量一律從資料算，新增地點不必改測試
@@ -51,20 +52,56 @@ test('opening a place moves focus and the back button closes it', async ({ page 
   await expect(page.locator('#shrine-detail')).not.toContainText(/null|undefined/);
   await expect(page.locator('#shrine-detail')).toContainText('不拍手');
 
-  await page.locator('#shrine-detail [data-place]').first().click();
-  await expect(title).not.toHaveText('清水寺');
-  await page.goBack();
-  await expect(title).toHaveText('清水寺');
   await page.keyboard.press('Escape');
   await expect(page.locator('#shrine-detail')).toBeHidden();
   await expect(page.locator('#shrine-list [data-place="kiyomizudera"]')).toBeFocused();
 });
 
-test('a shared route link opens with numbered stops', async ({ page }) => {
-  await open(page, '?route=kyoto-higashiyama');
-  await expect(page.locator('.shrine-pin:visible')).toHaveCount(3);
-  await expect(page.locator('.shrine-pin .is-stop')).toHaveText(['1', '2', '3'], { useInnerText: false });
-  await expect(page.locator('#shrine-detail .shrine-stops > li')).toHaveCount(3);
+test('nearby places float beside the map and open in place', async ({ page, isMobile }) => {
+  await open(page, '?place=kiyomizudera');
+  const nearby = page.locator('#shrine-nearby');
+  if (isMobile) {
+    await expect(nearby).toBeHidden();
+    await page.getByRole('button', { name: '附近順遊', exact: true }).click();
+  }
+  await expect(nearby.locator('li')).toHaveCount(3);
+  await nearby.locator('[data-place]').first().click();
+  await expect(page.locator('#shrine-detail h2')).not.toHaveText('清水寺');
+  if (isMobile) await expect(nearby).toBeHidden();
+});
+
+test('the page never scrolls and the notes live in settings', async ({ page }) => {
+  await open(page);
+  await page.mouse.wheel(0, 2000);
+  expect(await page.evaluate(() => [scrollY, document.documentElement.scrollHeight <= innerHeight])).toEqual([0, true]);
+  await page.getByRole('button', { name: '設定', exact: true }).click();
+  const settings = page.getByRole('dialog');
+  await expect(settings).toContainText('OpenStreetMap');
+  await settings.getByRole('button', { name: '深色' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeHidden();
+});
+
+test('photos appear on the map with credits in the panel, and can be turned off', async ({ page }) => {
+  await open(page, `?place=${Object.keys(photos)[0]}`);
+  const pin = page.locator('.shrine-pin.is-selected');
+  await expect(pin.locator('img')).toBeVisible();
+  await expect(page.locator('.shrine-photo figcaption a').first()).toHaveAttribute('href', /commons\.wikimedia\.org/);
+  await page.getByRole('button', { name: '設定', exact: true }).click();
+  await page.getByLabel('在地圖上顯示照片').uncheck();
+  await expect(pin.locator('img')).toBeHidden();
+});
+
+test('train lines load and the choice to hide them is remembered', async ({ page }) => {
+  const rail = page.waitForResponse('**/shrine-map/rail.json');
+  await open(page);
+  expect((await rail).ok()).toBe(true);
+  const toggle = page.getByRole('button', { name: '鐵路' });
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await toggle.click();
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('search needs no exact name and says when nothing matches', async ({ page }) => {
@@ -126,6 +163,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.locator('[data-view="places"]').click();
     await page.locator('#shrine-list [data-place="meiji-jingu"]').click();
     await expect(page.locator('#shrine-detail h2')).toBeVisible();
+    expect((await scan()).violations).toEqual([]);
+    await page.getByRole('button', { name: '設定', exact: true }).click();
     expect((await scan()).violations).toEqual([]);
   });
 }

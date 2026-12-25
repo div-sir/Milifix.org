@@ -17,6 +17,7 @@ const point = (over: Partial<ShrinePoint>): ShrinePoint => ({
   slug: 'a',
   nameZh: '甲神社',
   nameJa: '甲神社',
+  reading: 'こうじんじゃ',
   city: 'tokyo',
   cityLabel: '東京',
   kind: 'shrine',
@@ -31,6 +32,7 @@ const point = (over: Partial<ShrinePoint>): ShrinePoint => ({
   officialUrl: null,
   threadsUrl: null,
   themes: ['love'],
+  photo: null,
   search: '甲神社 東京 淺草站 戀愛・結緣',
   lat: 35.7,
   lng: 139.8,
@@ -44,9 +46,8 @@ const known: KnownValues = {
   kinds: ['shrine', 'temple'],
   themes: ['love', 'study'],
   places: ['a', 'b'],
-  routes: ['r1'],
 };
-const base: MapState = { ...EMPTY_FILTERS, view: 'places', place: null, route: null };
+const base: MapState = { ...EMPTY_FILTERS, view: 'places', place: null };
 
 describe('shrine map filters', () => {
   it('requires every search word to match', () => {
@@ -65,17 +66,15 @@ describe('shrine map filters', () => {
 describe('shrine map URL state', () => {
   it('round-trips', () => {
     const state: MapState = { ...base, city: 'kyoto', theme: 'study', query: '乙 寺', place: 'b' };
-    expect(parseState(serializeState(state), '', known)).toEqual(state);
-    const onRoute: MapState = { ...base, view: 'routes', route: 'r1', place: 'a' };
-    expect(parseState(serializeState(onRoute), '', known)).toEqual(onRoute);
+    expect(parseState(serializeState(state), known)).toEqual(state);
     const onLimited: MapState = { ...base, view: 'limited', place: 'a' };
-    expect(parseState(serializeState(onLimited), '', known)).toEqual(onLimited);
+    expect(parseState(serializeState(onLimited), known)).toEqual(onLimited);
     expect(serializeState(base)).toBe('');
   });
 
-  it('ignores unknown values and keeps the old #shrine-routes anchor working', () => {
-    expect(parseState('?city=nagoya&place=nope&route=x&theme=__proto__', '', known)).toEqual(base);
-    expect(parseState('', '#shrine-routes', known).view).toBe('routes');
+  it('ignores unknown values, including links to the removed routes tab', () => {
+    expect(parseState('?city=nagoya&place=nope&route=x&theme=__proto__', known)).toEqual(base);
+    expect(parseState('?view=routes&route=r1', known)).toEqual(base);
   });
 });
 
@@ -90,13 +89,10 @@ describe('shrine map distance and directions', () => {
     expect(nearest([a, b], { lat: 35, lng: 135.7 })[0].point.slug).toBe('b');
   });
 
-  it('starts single trips from the user and routes from the first stop', () => {
-    const one = new URL(directionsUrl([a])).searchParams;
-    expect(one.get('origin')).toBeNull();
-    expect(one.get('destination')).toBe('甲神社 東京');
-    const many = new URL(directionsUrl([a, b, a])).searchParams;
-    expect(many.get('origin')).toBe('甲神社 東京');
-    expect(many.get('waypoints')).toBe('乙寺 京都');
+  it('starts trips from wherever the user is', () => {
+    const params = new URL(directionsUrl(a)).searchParams;
+    expect(params.get('origin')).toBeNull();
+    expect(params.get('destination')).toBe('甲神社 東京');
   });
 });
 
@@ -109,5 +105,21 @@ it('allows geolocation on the shrine map only, otherwise 離我最近 is dead on
   expect(policy('/(.*)')).toContain('geolocation=()');
   for (const source of ['/shrine-map', '/shrine-map/(.*)', '/zh/shrine-map', '/zh/shrine-map/(.*)']) {
     expect(policy(source), source).toContain('geolocation=(self)');
+  }
+});
+
+it('sends old per-shrine pages to the map without catching the etiquette page', async () => {
+  const { redirects } = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8')) as {
+    redirects: { source: string; destination: string }[];
+  };
+  const slugRules = redirects.filter((r) => r.source.includes('shrine-map/:slug'));
+  expect(slugRules).toHaveLength(4);
+  for (const rule of slugRules) {
+    expect(rule.destination).toBe('/zh/shrine-map/?place=:slug');
+    const pattern = new RegExp(`^${rule.source.replace(/:slug(\(.*\))/, '$1')}$`);
+    const prefix = rule.source.split('/:slug')[0];
+    const slash = rule.source.endsWith('/') ? '/' : '';
+    expect(pattern.test(`${prefix}/kiyomizudera${slash}`), rule.source).toBe(true);
+    expect(pattern.test(`${prefix}/etiquette${slash}`), rule.source).toBe(false);
   }
 });

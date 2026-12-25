@@ -1,5 +1,5 @@
 ---
-import SiteNav from '../SiteNav.astro';
+import ShrineThemeInit from '../ShrineThemeInit.astro';
 import PageTransition from '../PageTransition.astro';
 import AmbientBackdrop from '../AmbientBackdrop.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
@@ -15,14 +15,8 @@ import '../../styles/shrine-map.css';
   description="第一次參拜日本神社也不慌：鳥居、手水舎、賽錢、二拜二拍手一拜、御朱印與御守的正確順序與常見禁忌，一頁看懂。"
   canonicalPath={`${shrineMapPath()}/etiquette`}
 >
+  <ShrineThemeInit slot="head" />
   <AmbientBackdrop />
-  <SiteNav
-    lang="zh"
-    variant="project"
-    pathname={Astro.url.pathname}
-    projectHref={shrineMapPath()}
-    projectLabel="神社地圖"
-  />
   <PageTransition />
 
   <main class="shrine" id="main-content" tabindex="-1">
