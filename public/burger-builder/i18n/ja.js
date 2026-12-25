@@ -37,6 +37,7 @@ export default {
     vanillaFlavor: "バニラ",
     chocolateFlavor: "チョコレート",
     strawberryFlavor: "いちご",
+    smallCup: "Sサイズ",
     regularCup: "Rサイズ",
     largeCup: "Lサイズ",
     extraLargeCup: "XLサイズ",

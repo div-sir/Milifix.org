@@ -152,6 +152,9 @@ export function analyzeLegacyRecipe({ recipe = {}, preset }) {
 
 /** @param {{ recipe?: object, preset?: string }} request */
 export function analyzeRecipe({ recipe = {}, preset }) {
+  if (recipe.size === "Small" && recipe.drink !== "Drink Cup") {
+    throw new RangeError("Small size is available for Drink Cup only.");
+  }
   if (recipe.rawOnionExplicit === undefined && recipe.onions?.includes("Raw whole onion")) {
     recipe = { ...recipe, rawOnionExplicit: true };
   }
