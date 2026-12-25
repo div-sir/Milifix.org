@@ -118,6 +118,8 @@ test('Meridiel greets an empty atlas and finds flights in pasted booking text', 
 });
 
 test('Meridiel share studio draws a story card and downloads it', async ({ page }) => {
+  // Draws full-size share canvases from the world map: slow on CI's software GL.
+  test.slow();
   await page.goto('/meridiel/');
   await page.getByRole('button', { name: 'Explore atlas' }).click();
   await page.getByRole('button', { name: 'Paste a booking email' }).click();
@@ -142,6 +144,8 @@ test('Meridiel share studio draws a story card and downloads it', async ({ page 
 });
 
 test('Meridiel creates a public link that carries only public fields', async ({ page }) => {
+  // Draws full-size share canvases from the world map: slow on CI's software GL.
+  test.slow();
   const sent: unknown[] = [];
   await page.route('**/api/meridiel/share', async (route) => {
     sent.push(route.request().postDataJSON());
