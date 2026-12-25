@@ -1,0 +1,23 @@
+---
+// 神社地圖各頁沒有 SiteNav（平常由它套用主題），要在首次繪製前自己套，
+// 否則淺色使用者會看到深色頁。放在 BaseLayout 的 head slot。
+---
+
+<script is:inline>
+  (function () {
+    var root = document.documentElement;
+    root.classList.add('js');
+    var saved = null;
+    try {
+      saved = localStorage.getItem('portfolio-theme');
+    } catch {
+      /* 無痕模式等情況讀不到，改跟隨系統 */
+    }
+    root.dataset.theme =
+      saved === 'light' || saved === 'dark'
+        ? saved
+        : matchMedia('(prefers-color-scheme: light)').matches
+          ? 'light'
+          : 'dark';
+  })();
+</script>

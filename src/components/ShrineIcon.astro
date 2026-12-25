@@ -1,0 +1,10 @@
+---
+import { SHRINE_ICONS } from '../lib/shrine-icons';
+import type { ShrineIconName } from '../lib/shrine-icons';
+
+interface Props {
+  name: ShrineIconName;
+}
+---
+
+<svg class="shrine-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={SHRINE_ICONS[Astro.props.name]}></path></svg>

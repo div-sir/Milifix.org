@@ -30,6 +30,8 @@ interface Props {
   ogType?: string;
   /** article:published_time（ISO 字串）。僅 ogType='article' 時有意義 */
   articlePublishedTime?: string;
+  /** 頁尾法律連結；全螢幕頁面自己找地方放時可關閉 */
+  legalLinks?: boolean;
 }
 
 const {
@@ -45,6 +47,7 @@ const {
   bodyAttrs = {},
   ogType = 'website',
   articlePublishedTime,
+  legalLinks = true,
 } = Astro.props;
 
 const htmlLang = HTML_LANG[lang];
@@ -138,6 +141,6 @@ const ogImageUrl = new URL(resolvedOgImage, Astro.site).href;
   </head>
   <body class={bodyClass} {...bodyAttrs}>
     <slot />
-    <LegalLinks lang={lang} />
+    {legalLinks && <LegalLinks lang={lang} />}
   </body>
 </html>

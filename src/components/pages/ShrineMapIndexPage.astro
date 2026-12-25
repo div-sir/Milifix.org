@@ -1,22 +1,26 @@
 ---
 import PageTransition from '../PageTransition.astro';
 import AmbientBackdrop from '../AmbientBackdrop.astro';
+import Icon from '../ShrineIcon.astro';
+import LegalLinks from '../LegalLinks.astro';
+import ShrineThemeInit from '../ShrineThemeInit.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import {
   CITY_LABELS,
   KIND_LABELS,
   RECOMMENDED,
   SHRINES,
-  SHRINE_ROUTES,
   THEME_LABELS,
   WISH_THEMES,
   shrineBySlug,
 } from '../../data/shrines';
 import type { ShrineTheme } from '../../data/shrines';
+import photoData from '../../data/shrine-photos.json';
 import { LIMITED_ITEMS, LIMITED_TYPE_LABELS } from '../../data/limited-items';
 import { currentItems, japanToday, periodText } from '../../lib/limited-items';
+import { shrineThumb } from '../../lib/shrine-map-state';
 import { shrineEtiquettePath, shrineMapPath, shrinePath } from '../../i18n/routes';
-import type { MapRoute, ShrinePoint } from '../../lib/shrine-map-state';
+import type { ShrinePhoto, ShrinePoint } from '../../lib/shrine-map-state';
 import '../../styles/theme.css';
 import '../../styles/portfolio-atmosphere.css';
 import '../../styles/shrine-map.css';
@@ -40,10 +44,12 @@ const ordered = [
   ...SHRINES.filter((s) => !RECOMMENDED.includes(s.slug)),
 ];
 
+const photos: Record<string, ShrinePhoto> = photoData;
 const places: ShrinePoint[] = ordered.map((s) => ({
   slug: s.slug,
   nameZh: s.nameZh,
   nameJa: s.nameJa,
+  reading: s.reading,
   city: s.city,
   cityLabel: CITY_LABELS[s.city],
   kind: s.kind ?? 'shrine',
@@ -58,6 +64,7 @@ const places: ShrinePoint[] = ordered.map((s) => ({
   officialUrl: s.officialUrl ?? null,
   threadsUrl: s.threadsUrl ?? null,
   themes: s.themes,
+  photo: photos[s.slug] ?? null,
   search: [
     s.nameZh,
     s.nameJa,
@@ -72,13 +79,6 @@ const places: ShrinePoint[] = ordered.map((s) => ({
     .toLowerCase(),
   lat: s.lat,
   lng: s.lng,
-}));
-const routes: MapRoute[] = SHRINE_ROUTES.map((r) => ({
-  id: r.id,
-  title: r.title,
-  cityLabel: CITY_LABELS[r.city],
-  description: r.description,
-  stops: r.stops,
 }));
 // 建置當天還有效的才輸出；之後過期的由瀏覽器隱藏
 const limited = currentItems(LIMITED_ITEMS, japanToday()).flatMap(({ item }) => {
@@ -96,47 +96,25 @@ const limitedData = limited.map(({ item }) => ({
   priceYen: item.priceYen,
   sourceUrl: item.sourceUrl,
 }));
-const mapData = { limited: limitedData, places, routes, recommended: RECOMMENDED, themeLabels: THEME_LABELS, wishThemes: WISH_THEMES };
+const mapData = { limited: limitedData, places, recommended: RECOMMENDED, themeLabels: THEME_LABELS, wishThemes: WISH_THEMES };
 ---
 
 <BaseLayout
   lang="zh"
   title={`日本神社地圖｜${cityNames.join('・')} ${SHRINES.length} 間神社・寺廟指南 — Milifix`}
-  description={`給遊客的日本神社指南：${cityNames.join('、')}共 ${SHRINES.length} 間神社與寺廟，地圖找位置、依戀愛／學業／財運等主題篩選，附參拜禮儀與一日路線。`}
+  description={`給遊客的日本神社指南：${cityNames.join('、')}共 ${SHRINES.length} 間神社與寺廟，地圖找位置、依戀愛／學業／財運等主題篩選，附照片、鐵路路線、限定御守御朱印與參拜禮儀。`}
   canonicalPath={shrineMapPath()}
+  legalLinks={false}
 >
-  {/* 本頁沒有 SiteNav（平常由它套用主題），要在首次繪製前自己套，否則淺色使用者會看到深色頁 */}
-  <script is:inline slot="head">
-    (function () {
-      var root = document.documentElement;
-      root.classList.add('js');
-      var saved = null;
-      try {
-        saved = localStorage.getItem('portfolio-theme');
-      } catch {
-        /* 無痕模式等情況讀不到，改跟隨系統 */
-      }
-      root.dataset.theme =
-        saved === 'light' || saved === 'dark'
-          ? saved
-          : matchMedia('(prefers-color-scheme: light)').matches
-            ? 'light'
-            : 'dark';
-    })();
-  </script>
+  <ShrineThemeInit slot="head" />
   <AmbientBackdrop />
   <PageTransition />
 
   <main class="shrine shrine--map" id="main-content" tabindex="-1">
     <section class="shrine-map-panel" id="shrine-map-panel" data-sheet="half" aria-label="神社地圖">
       <div class="shrine-map" id="shrine-map"></div>
-      <p class="shrine-map__note" id="shrine-map-note" role="status" hidden></p>
-
-      <nav class="shrine-map-nav" aria-label="網站導覽">
-        <a class="shrine-map-nav__logo" href="/zh/">Milifix</a>
-        <a href={shrineMapPath()} aria-current="page">神社地圖</a>
-        <a href={shrineEtiquettePath()}>參拜禮儀</a>
-      </nav>
+      <p class="shrine-toast" id="shrine-map-note" role="status" hidden></p>
+      <p class="shrine-toast" id="shrine-message" role="status" hidden></p>
 
       <div class="shrine-panel">
         <div class="shrine-controls">
@@ -201,7 +179,6 @@ const mapData = { limited: limitedData, places, routes, recommended: RECOMMENDED
             <button type="button" data-view="limited" aria-pressed="false">
               限定御守・御朱印 <span class="shrine-tabs__count" id="shrine-limited-count" />
             </button>
-            <button type="button" data-view="routes" aria-pressed="false">一日路線</button>
           </div>
 
           <div class="shrine-sheet__scroll" id="shrine-sheet-scroll">
@@ -209,15 +186,16 @@ const mapData = { limited: limitedData, places, routes, recommended: RECOMMENDED
               <div class="shrine-listhead">
                 <h2 class="shrine-listhead__title" id="shrine-count" role="status">{SHRINES.length} 間</h2>
                 <button type="button" class="shrine-textbtn" id="shrine-clear" hidden>清除條件</button>
-                <button type="button" class="shrine-textbtn" id="shrine-near">離我最近</button>
               </div>
-              <p class="shrine-message" id="shrine-message" role="status" hidden></p>
               <ul class="shrine-list" id="shrine-list">
                 {
                   places.map((p) => (
                     <li data-slug={p.slug}>
                       <a class="shrine-item" href={shrinePath(p.slug)} data-place={p.slug}>
-                        <span class={`shrine-glyph is-${p.kind}`} aria-hidden="true" />
+                        <span class="shrine-thumb" aria-hidden="true">
+                          <span class={`shrine-glyph is-${p.kind}`} />
+                          {p.photo && <img src={shrineThumb(p.slug)} alt="" width="64" height="64" loading="lazy" />}
+                        </span>
                         <span class="shrine-item__body">
                           <span class="shrine-item__name">{p.nameZh}</span>
                           <span class="shrine-item__why">{p.whyGo}</span>
@@ -237,7 +215,7 @@ const mapData = { limited: limitedData, places, routes, recommended: RECOMMENDED
             </div>
 
             <div id="shrine-limited">
-              <h2 class="shrine-listhead__title shrine-routes__title" id="shrine-limited-title">近期限定御守・御朱印</h2>
+              <h2 class="shrine-listhead__title shrine-limited__title" id="shrine-limited-title">近期限定御守・御朱印</h2>
               <p class="shrine-message" id="shrine-limited-empty" hidden>目前沒有進行中的限定品，之後再來看看。</p>
               <ul class="shrine-list" id="shrine-limited-list">
                 {
@@ -268,37 +246,66 @@ const mapData = { limited: limitedData, places, routes, recommended: RECOMMENDED
               <p class="shrine-place__note">數量與時間可能臨時變動，出發前請再看神社公告。日期皆為日本時間。</p>
             </div>
 
-            <div id="shrine-routes">
-              <h2 class="shrine-listhead__title shrine-routes__title">一日路線</h2>
-              <ul class="shrine-list">
-                {
-                  SHRINE_ROUTES.map((route) => (
-                    <li>
-                      <a class="shrine-routecard" href={`${shrineMapPath()}?route=${route.id}`} data-route={route.id}>
-                        <span class="shrine-item__name">{route.title}</span>
-                        <span class="shrine-item__why">{route.description}</span>
-                        <span class="shrine-routecard__stops">
-                          {route.stops.map((slug) => (
-                            <span>{shrineBySlug(slug)?.nameZh}</span>
-                          ))}
-                        </span>
-                      </a>
-                    </li>
-                  ))
-                }
-              </ul>
-            </div>
-
             <div class="shrine-place" id="shrine-detail" hidden></div>
           </div>
         </div>
       </div>
-    </section>
 
-    <p class="shrine-disclaimer">
-      祈願分類（戀愛、學業、財運等）是一般民間說法，不保證效果。開放時間、御朱印受付時間與金額、祭典日期可能變動，
-      出發前請以各神社官方網站與現場公告為準。地圖資料 © OpenStreetMap contributors（ODbL），圖磚由 OpenFreeMap 提供。
-    </p>
+      <div class="shrine-tools" id="shrine-tools" role="group" aria-label="地圖工具">
+        <button type="button" id="shrine-near" title="離我最近">
+          <Icon name="locate" /><span>離我最近</span>
+        </button>
+        <button type="button" id="shrine-nearby-toggle" aria-controls="shrine-nearby" aria-expanded="false" hidden>
+          <Icon name="nearby" /><span>附近順遊</span>
+        </button>
+        <button type="button" id="shrine-rail" aria-pressed="true">
+          <Icon name="train" /><span>鐵路</span>
+        </button>
+        <button type="button" id="shrine-settings-open" aria-haspopup="dialog">
+          <Icon name="settings" /><span>設定</span>
+        </button>
+        <button type="button" class="shrine-tools__zoom" id="shrine-zoom-in" aria-label="放大"><Icon name="plus" /></button>
+        <button type="button" class="shrine-tools__zoom" id="shrine-zoom-out" aria-label="縮小"><Icon name="minus" /></button>
+      </div>
+
+      <aside class="shrine-nearby" id="shrine-nearby" aria-labelledby="shrine-nearby-title" hidden>
+        <div class="shrine-nearby__head">
+          <h2 id="shrine-nearby-title">附近順遊</h2>
+          <button type="button" class="shrine-iconbtn" id="shrine-nearby-close" aria-label="關閉附近順遊">
+            <Icon name="close" />
+          </button>
+        </div>
+        <ul class="shrine-list" id="shrine-nearby-list"></ul>
+      </aside>
+
+      <dialog class="shrine-settings" id="shrine-settings" aria-labelledby="shrine-settings-title">
+        <div class="shrine-nearby__head">
+          <h2 id="shrine-settings-title">設定與說明</h2>
+          <button type="button" class="shrine-iconbtn" id="shrine-settings-close" aria-label="關閉設定">
+            <Icon name="close" />
+          </button>
+        </div>
+        <div class="shrine-segment" role="group" aria-label="外觀">
+          <button type="button" data-theme-value="light" aria-pressed="false">淺色</button>
+          <button type="button" data-theme-value="dark" aria-pressed="false">深色</button>
+        </div>
+        <label class="shrine-settings__row">
+          <input type="checkbox" id="shrine-photo-toggle" checked /> 在地圖上顯示照片
+        </label>
+        <p><a href={shrineEtiquettePath()}>第一次參拜？看參拜禮儀</a></p>
+        <h3>使用前請知道</h3>
+        <p>
+          祈願分類（戀愛、學業、財運等）是一般民間說法，不保證效果。開放時間、御朱印受付時間與金額、祭典日期可能變動，
+          出發前請以各神社官方網站與現場公告為準。
+        </p>
+        <h3>資料來源</h3>
+        <p>
+          地圖與鐵路線形 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors（ODbL），圖磚由
+          OpenFreeMap 提供。車站資料：TrainLCD StationAPI（MIT）。照片來自 Wikimedia Commons，作者與授權標示在各照片下方，圖片經裁切。
+        </p>
+        <LegalLinks lang="zh" />
+      </dialog>
+    </section>
   </main>
 
   <script

@@ -1,6 +1,8 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { RECOMMENDED, SHRINES, SHRINE_ROUTES, THEME_LABELS, shrineBySlug } from '../src/data/shrines';
+import { RECOMMENDED, SHRINES, THEME_LABELS, shrineBySlug } from '../src/data/shrines';
 import type { ShrineCity } from '../src/data/shrines';
+import photos from '../src/data/shrine-photos.json';
 
 // 各城市的粗略經緯度範圍，抓「座標填錯城市」等級的錯誤。
 const CITY_BOUNDS: Record<ShrineCity, { lat: [number, number]; lng: [number, number] }> = {
@@ -53,14 +55,14 @@ describe('shrines data', () => {
     }
   });
 
-  it('routes only reference existing shrines in the same city', () => {
-    for (const route of SHRINE_ROUTES) {
-      expect(route.stops.length, route.id).toBeGreaterThanOrEqual(2);
-      for (const slug of route.stops) {
-        const stop = shrineBySlug(slug);
-        expect(stop, `${route.id}:${slug}`).toBeTruthy();
-        expect(stop?.city, `${route.id}:${slug}`).toBe(route.city);
-      }
+  it('credits every photo and ships both sizes', () => {
+    for (const [slug, photo] of Object.entries(photos)) {
+      expect(shrineBySlug(slug), slug).toBeTruthy();
+      expect(photo.author, slug).toBeTruthy();
+      expect(photo.license, slug).toBeTruthy();
+      expect(photo.source, slug).toMatch(/^https:\/\/commons\.wikimedia\.org\//);
+      for (const size of ['', 'thumb/'])
+        expect(existsSync(`public/shrine-map/photos/${size}${slug}.webp`), `${size}${slug}`).toBe(true);
     }
   });
 });
