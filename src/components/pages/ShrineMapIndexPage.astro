@@ -15,7 +15,14 @@ const themes = Object.entries(THEME_LABELS) as [ShrineTheme, string][];
 const mapData = SHRINES.map((s) => ({
   slug: s.slug,
   nameZh: s.nameZh,
+  nameJa: s.nameJa,
   city: s.city,
+  cityLabel: CITY_LABELS[s.city],
+  kindLabel: KIND_LABELS[s.kind ?? 'shrine'],
+  area: s.area,
+  whyGo: s.whyGo,
+  nearestStation: s.nearestStation,
+  walkMinutes: s.walkMinutes,
   lat: s.lat,
   lng: s.lng,
 }));
@@ -38,25 +45,19 @@ const mapData = SHRINES.map((s) => ({
   <PageTransition />
 
   <main class="shrine" id="main-content" tabindex="-1">
-    <header class="shrine-hero">
-      <p class="shrine-hero__tag">Shrine Map · Japan</p>
-      <h1 class="shrine-hero__title">日本神社地圖</h1>
-      <p class="shrine-hero__desc">
-        東京、京都、大阪共 48 間神社與寺廟，專為第一次去、或想把行程排得更順的遊客而寫。
-        用地圖找位置，用主題挑神社，每間都有怎麼去、停留多久、看什麼。
-      </p>
-      <div class="shrine-hero__links">
-        <a href={shrineEtiquettePath()}>先看參拜禮儀</a>
-        <a href="#shrine-routes">一日路線</a>
-      </div>
-    </header>
-
     <section class="shrine-map-panel" aria-label="神社地圖">
       <div class="shrine-map" id="shrine-map"></div>
-      <p class="shrine-map__note" id="shrine-map-note">地圖圖磚載入失敗，下方清單仍可正常使用。</p>
-    </section>
-
-    <div class="shrine-filters">
+      <div class="shrine-map-overlay">
+        <header class="shrine-hero">
+          <h1 class="shrine-hero__title">日本神社地圖</h1>
+          <p class="shrine-hero__desc">東京・京都・大阪 48 間神社與寺廟，點圖釘看介紹。</p>
+          <div class="shrine-hero__links">
+            <a href={shrineEtiquettePath()}>參拜禮儀</a>
+            <a href="#shrine-routes">一日路線</a>
+            <a href="#shrine-list">清單</a>
+          </div>
+        </header>
+        <div class="shrine-filters">
       <div class="shrine-filters__row" role="group" aria-label="依城市篩選">
         <button type="button" class="shrine-chip is-active" data-city-chip data-value="all" aria-pressed="true">
           全部城市
@@ -100,9 +101,13 @@ const mapData = SHRINES.map((s) => ({
           ))
         }
       </div>
-    </div>
+        </div>
+      </div>
+      <div class="shrine-place-card" id="shrine-place-card" hidden></div>
+      <p class="shrine-map__note" id="shrine-map-note">地圖圖磚載入失敗，下方清單仍可正常使用。</p>
+    </section>
 
-    <div class="shrine-grid">
+    <div class="shrine-grid" id="shrine-list">
       {
         SHRINES.map((s) => (
           <article

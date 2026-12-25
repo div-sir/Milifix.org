@@ -59,19 +59,129 @@ html[data-theme='light'] {
   border-color: var(--shrine-vermillion);
 }
 
-/* ── 地圖 ── */
+/* ── 地圖（Google Maps 式：地圖就是主畫面）── */
 .shrine-map-panel {
   position: relative;
-  border: 1px solid var(--line2);
-  border-radius: 1rem;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-top: calc(-1 * clamp(5rem, 12vw, 8rem) + 4.5rem);
+  margin-bottom: 2.5rem;
   overflow: hidden;
   background: var(--bg2);
-  margin-bottom: 1.25rem;
 }
 .shrine-map {
-  height: min(62vh, 560px);
-  min-height: 360px;
+  height: calc(100dvh - 4.5rem);
+  min-height: 560px;
   width: 100%;
+}
+.shrine-map-overlay {
+  position: absolute;
+  z-index: 4;
+  top: 0.75rem;
+  left: 0.75rem;
+  width: min(24rem, calc(100vw - 5.5rem));
+  max-height: calc(100% - 1.5rem);
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line2);
+  border-radius: 1rem;
+  padding: 1rem;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
+}
+.shrine-map-overlay .shrine-hero {
+  text-align: left;
+  margin-bottom: 0.75rem;
+}
+.shrine-map-overlay .shrine-hero__title {
+  font-size: 1.5rem;
+  margin-bottom: 0.35rem;
+}
+.shrine-map-overlay .shrine-hero__desc {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+.shrine-map-overlay .shrine-hero__links {
+  justify-content: flex-start;
+  margin-top: 0.7rem;
+}
+.shrine-map-overlay .shrine-filters {
+  margin: 0;
+}
+.shrine-map-overlay .shrine-search {
+  flex: 1 1 100%;
+  order: -1;
+}
+.shrine-place-card {
+  position: absolute;
+  z-index: 4;
+  left: 0.75rem;
+  bottom: 2.5rem;
+  width: min(22rem, calc(100vw - 5.5rem));
+  background: var(--bg);
+  border: 1px solid var(--line2);
+  border-radius: 1rem;
+  padding: 1rem 1.1rem;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.3);
+}
+.shrine-place-card__close {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.6rem;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+.shrine-place-card__meta {
+  margin: 0 0 0.3rem;
+  font-size: 0.78rem;
+  color: var(--shrine-vermillion-text);
+}
+.shrine-place-card__title {
+  margin: 0;
+  font-size: 1.35rem;
+}
+.shrine-place-card__ja {
+  margin: 0.15rem 0 0.6rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.shrine-place-card__why {
+  margin: 0 0 0.5rem;
+  line-height: 1.6;
+}
+.shrine-place-card__access {
+  margin: 0 0 0.8rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.shrine-place-card__actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.shrine-place-card__actions a {
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+  padding: 0.4rem 0.9rem;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.88rem;
+  background: var(--bg2);
+}
+.shrine-place-card__actions a:hover {
+  border-color: var(--shrine-vermillion);
+}
+@media (max-width: 640px) {
+  .shrine-place-card {
+    left: 0.5rem;
+    right: 0.5rem;
+    width: auto;
+    bottom: 0.5rem;
+  }
 }
 .shrine-map__note {
   display: none;
@@ -391,4 +501,12 @@ html[data-theme='light'] {
   color: var(--muted-dim);
   font-size: 0.85rem;
   line-height: 1.75;
+}
+
+.shrine-marker.is-selected .shrine-marker__dot {
+  background: var(--text);
+  outline: 3px solid var(--shrine-vermillion);
+}
+.shrine-marker.is-selected .shrine-marker__label {
+  font-weight: 700;
 }
