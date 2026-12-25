@@ -34,6 +34,40 @@ const CITY_CENTERS: Record<string, { center: [number, number]; zoom: number }> =
   osaka: { center: [135.5, 34.68], zoom: 11 },
 };
 
+
+let threadsEmbedScript: Promise<void> | null = null;
+const loadThreadsEmbedScript = (): Promise<void> => {
+  threadsEmbedScript ??= new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://www.threads.com/embed.js';
+    script.onload = () => resolve();
+    script.onerror = () => resolve();
+    document.head.appendChild(script);
+  });
+  return threadsEmbedScript;
+};
+
+/** 用 Meta tokenless oEmbed 把熱門貼文直接嵌進地點卡；失敗保留連結。 */
+const embedThreadsPost = async (url: string, container: HTMLElement): Promise<void> => {
+  try {
+    const res = await fetch(
+      `https://graph.threads.com/v1.0/oembed?url=${encodeURIComponent(url)}&maxwidth=420`,
+    );
+    if (!res.ok) return;
+    const data = (await res.json()) as { html?: string };
+    if (!data.html || !container.isConnected) return;
+    const doc = new DOMParser().parseFromString(data.html, 'text/html');
+    for (const script of doc.querySelectorAll('script')) script.remove();
+    container.replaceChildren(...[...doc.body.childNodes].map((n) => document.importNode(n, true)));
+    await loadThreadsEmbedScript();
+    const w = window as unknown as { instgrm?: { Embeds?: { process?: () => void } } };
+    w.instgrm?.Embeds?.process?.();
+  } catch {
+    // 保留原本的 Threads 連結
+  }
+};
+
 export function initShrineMapClient(): void {
   const dataEl = document.getElementById('shrine-map-data');
   const mapEl = document.getElementById('shrine-map');
@@ -240,31 +274,22 @@ export function initShrineMapClient(): void {
       directions.rel = 'noopener noreferrer';
       directions.textContent = 'Google 地圖導航';
       actions.append(detail, directions);
-      const postsTitle = document.createElement('p');
-      postsTitle.className = 'shrine-place-card__posts-title';
-      postsTitle.textContent = '相關貼文';
-      const posts = document.createElement('div');
-      posts.className = 'shrine-place-card__posts';
+      placeCard.append(close, meta, title, ja, why, access, actions);
       if (point.threadsUrl) {
-        const curated = document.createElement('a');
-        curated.href = point.threadsUrl;
-        curated.target = '_blank';
-        curated.rel = 'noopener noreferrer';
-        curated.textContent = 'Threads 熱門貼文';
-        posts.appendChild(curated);
+        const postsTitle = document.createElement('p');
+        postsTitle.className = 'shrine-place-card__posts-title';
+        postsTitle.textContent = '熱門貼文';
+        const posts = document.createElement('div');
+        posts.className = 'shrine-place-card__embed';
+        const loading = document.createElement('a');
+        loading.href = point.threadsUrl;
+        loading.target = '_blank';
+        loading.rel = 'noopener noreferrer';
+        loading.textContent = '在 Threads 開啟熱門貼文';
+        posts.appendChild(loading);
+        placeCard.append(postsTitle, posts);
+        void embedThreadsPost(point.threadsUrl, posts);
       }
-      const threadsSearch = document.createElement('a');
-      threadsSearch.href = `https://www.threads.com/search?q=${encodeURIComponent(point.nameJa)}`;
-      threadsSearch.target = '_blank';
-      threadsSearch.rel = 'noopener noreferrer';
-      threadsSearch.textContent = 'Threads 搜尋';
-      const igSearch = document.createElement('a');
-      igSearch.href = `https://www.instagram.com/explore/search/keyword/?q=${encodeURIComponent(point.nameJa)}`;
-      igSearch.target = '_blank';
-      igSearch.rel = 'noopener noreferrer';
-      igSearch.textContent = 'Instagram 搜尋';
-      posts.append(threadsSearch, igSearch);
-      placeCard.append(close, meta, title, ja, why, access, actions, postsTitle, posts);
       placeCard.hidden = false;
     };
 
