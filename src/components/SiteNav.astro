@@ -9,6 +9,7 @@ import {
   homePath,
   konbiniPath,
   parseLocalizedPath,
+  shrineMapPath,
   spacePath,
 } from '../i18n/routes';
 
@@ -90,6 +91,10 @@ if (variant === 'platform') {
   // Konbini 僅 en + zh；其他語系（ja）退回 en，避免連到不存在的 /ja/konbini
   const konbiniLang = availableLangsForPath('/konbini').includes(lang) ? lang : 'en';
   navBlocks.push({ type: 'link', href: konbiniPath(konbiniLang), label: konbini(konbiniLang).navLabel });
+  // 神社地圖僅繁中；其他語系不顯示入口，避免導向不存在的語系版本
+  if (lang === 'zh') {
+    navBlocks.push({ type: 'link', href: shrineMapPath(), label: '神社地圖' });
+  }
 } else if (variant === 'space-home' && spaceId) {
   navBlocks.push({ type: 'link', href: homePath(lang), label: N.platform });
   if (workNavItems.length > 0) {

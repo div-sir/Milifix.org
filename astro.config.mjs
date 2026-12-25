@@ -72,8 +72,9 @@ export default defineConfig({
         'https://milifix.com/meridiel/',
         'https://milifix.com/traffic-dashboard/',
       ],
-      // linktree 為 noindex 頁，不納入 sitemap
-      filter: (page) => !/\/linktree\/?$/.test(page),
+      // linktree 為 noindex 頁，不納入 sitemap；/shrine-map/ 只是轉址到
+      // /zh/shrine-map/，同樣不納入（繁中正規頁會被收錄）
+      filter: (page) => !/\/linktree\/?$/.test(page) && !/milifix\.com\/shrine-map\/?$/.test(page),
     })
   ]
 });

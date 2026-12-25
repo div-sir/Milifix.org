@@ -1,0 +1,175 @@
+---
+import SiteNav from '../SiteNav.astro';
+import PageTransition from '../PageTransition.astro';
+import AmbientBackdrop from '../AmbientBackdrop.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { CITY_LABELS, SHRINES, SHRINE_ROUTES, THEME_LABELS, shrineBySlug } from '../../data/shrines';
+import type { ShrineCity, ShrineTheme } from '../../data/shrines';
+import { shrineEtiquettePath, shrineMapPath, shrinePath } from '../../i18n/routes';
+import '../../styles/theme.css';
+import '../../styles/portfolio-atmosphere.css';
+import '../../styles/shrine-map.css';
+
+const cities = Object.entries(CITY_LABELS) as [ShrineCity, string][];
+const themes = Object.entries(THEME_LABELS) as [ShrineTheme, string][];
+const mapData = SHRINES.map((s) => ({
+  slug: s.slug,
+  nameZh: s.nameZh,
+  city: s.city,
+  lat: s.lat,
+  lng: s.lng,
+}));
+---
+
+<BaseLayout
+  lang="zh"
+  title="日本神社地圖｜東京・京都・大阪 30 間神社指南 — Milifix"
+  description="給遊客的日本神社指南：東京、京都、大阪共 30 間神社，地圖找位置、依戀愛／學業／財運等主題篩選，附參拜禮儀與一日路線。"
+  canonicalPath={shrineMapPath()}
+>
+  <AmbientBackdrop />
+  <SiteNav
+    lang="zh"
+    variant="project"
+    pathname={Astro.url.pathname}
+    projectHref={shrineMapPath()}
+    projectLabel="神社地圖"
+  />
+  <PageTransition />
+
+  <main class="shrine" id="main-content" tabindex="-1">
+    <header class="shrine-hero">
+      <p class="shrine-hero__tag">Shrine Map · Japan</p>
+      <h1 class="shrine-hero__title">日本神社地圖</h1>
+      <p class="shrine-hero__desc">
+        東京、京都、大阪共 30 間神社，專為第一次去、或想把行程排得更順的遊客而寫。
+        用地圖找位置，用主題挑神社，每間都有怎麼去、停留多久、看什麼。
+      </p>
+      <div class="shrine-hero__links">
+        <a href={shrineEtiquettePath()}>先看參拜禮儀</a>
+        <a href="#shrine-routes">一日路線</a>
+      </div>
+    </header>
+
+    <section class="shrine-map-panel" aria-label="神社地圖">
+      <div class="shrine-map" id="shrine-map"></div>
+      <p class="shrine-map__note" id="shrine-map-note">地圖圖磚載入失敗，下方清單仍可正常使用。</p>
+    </section>
+
+    <div class="shrine-filters">
+      <div class="shrine-filters__row" role="group" aria-label="依城市篩選">
+        <button type="button" class="shrine-chip is-active" data-city-chip data-value="all" aria-pressed="true">
+          全部城市
+        </button>
+        {
+          cities.map(([value, label]) => (
+            <button type="button" class="shrine-chip" data-city-chip data-value={value} aria-pressed="false">
+              {label}
+            </button>
+          ))
+        }
+        <input
+          class="shrine-search"
+          id="shrine-search"
+          type="search"
+          placeholder="搜尋神社名稱…"
+          aria-label="搜尋神社名稱"
+        />
+        <span class="shrine-count" id="shrine-count">{SHRINES.length} 間</span>
+      </div>
+      <div class="shrine-filters__row" role="group" aria-label="依主題篩選">
+        <button type="button" class="shrine-chip is-active" data-theme-chip data-value="all" aria-pressed="true">
+          全部主題
+        </button>
+        {
+          themes.map(([value, label]) => (
+            <button type="button" class="shrine-chip" data-theme-chip data-value={value} aria-pressed="false">
+              {label}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="shrine-grid">
+      {
+        SHRINES.map((s) => (
+          <article
+            class="shrine-card"
+            data-shrine-card
+            data-slug={s.slug}
+            data-city={s.city}
+            data-themes={s.themes.join(' ')}
+            data-search={`${s.nameZh} ${s.nameJa} ${s.reading} ${s.area}`.toLowerCase()}
+          >
+            <div class="shrine-card__meta">
+              <span class="shrine-card__city">{CITY_LABELS[s.city]}</span>
+              <span>{s.area}</span>
+            </div>
+            <h2 class="shrine-card__title">
+              <a href={shrinePath(s.slug)}>{s.nameZh}</a>
+            </h2>
+            <div class="shrine-card__ja">
+              {s.nameJa}（{s.reading}）
+            </div>
+            <p class="shrine-card__why">{s.whyGo}</p>
+            <div class="shrine-card__tags">
+              {s.themes.map((t) => (
+                <span class="shrine-tag">{THEME_LABELS[t]}</span>
+              ))}
+            </div>
+            <div class="shrine-card__foot">
+              <span>
+                {s.nearestStation} 步行約 {s.walkMinutes} 分
+              </span>
+              <span>
+                停留 {s.stayMinutes[0]}–{s.stayMinutes[1]} 分
+              </span>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+    <p class="shrine-empty" id="shrine-empty" hidden>沒有符合條件的神社，換個主題或城市試試。</p>
+
+    <section class="shrine-section" id="shrine-routes">
+      <h2 class="shrine-section__title">一日路線</h2>
+      <p class="shrine-section__desc">
+        不用自己拼湊：這五條路線把同方向、好銜接的神社排在一起，照順序走就是半天到一天的行程。
+      </p>
+      <div class="shrine-routes">
+        {
+          SHRINE_ROUTES.map((route) => (
+            <article class="shrine-route">
+              <h3 class="shrine-route__title">
+                {CITY_LABELS[route.city]}｜{route.title}
+              </h3>
+              <p class="shrine-route__desc">{route.description}</p>
+              <ol class="shrine-route__stops">
+                {route.stops.map((slug) => {
+                  const stop = shrineBySlug(slug);
+                  return stop ? (
+                    <li>
+                      <a href={shrinePath(stop.slug)}>{stop.nameZh}</a>
+                    </li>
+                  ) : null;
+                })}
+              </ol>
+            </article>
+          ))
+        }
+      </div>
+    </section>
+
+    <p class="shrine-disclaimer">
+      祈願分類（戀愛、學業、財運等）是一般民間說法，不保證效果。開放時間、御朱印受付時間與金額、祭典日期可能變動，
+      出發前請以各神社官方網站與現場公告為準。地圖資料 © OpenStreetMap contributors（ODbL），圖磚由 OpenFreeMap 提供。
+    </p>
+  </main>
+
+  <script is:inline id="shrine-map-data" type="application/json" set:html={JSON.stringify(mapData)} />
+  <script>
+    import { initShrineMapClient } from '../../scripts/shrine-map-client';
+    initShrineMapClient();
+  </script>
+</BaseLayout>

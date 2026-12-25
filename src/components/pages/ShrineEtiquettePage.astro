@@ -1,0 +1,88 @@
+---
+import SiteNav from '../SiteNav.astro';
+import PageTransition from '../PageTransition.astro';
+import AmbientBackdrop from '../AmbientBackdrop.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { shrineMapPath } from '../../i18n/routes';
+import '../../styles/theme.css';
+import '../../styles/portfolio-atmosphere.css';
+import '../../styles/shrine-map.css';
+---
+
+<BaseLayout
+  lang="zh"
+  title="神社參拜禮儀｜鳥居、手水舎、二拜二拍手一拜 — 日本神社地圖"
+  description="第一次參拜日本神社也不慌：鳥居、手水舎、賽錢、二拜二拍手一拜、御朱印與御守的正確順序與常見禁忌，一頁看懂。"
+  canonicalPath={`${shrineMapPath()}/etiquette`}
+>
+  <AmbientBackdrop />
+  <SiteNav
+    lang="zh"
+    variant="project"
+    pathname={Astro.url.pathname}
+    projectHref={shrineMapPath()}
+    projectLabel="神社地圖"
+  />
+  <PageTransition />
+
+  <main class="shrine" id="main-content" tabindex="-1">
+    <article class="shrine-detail">
+      <a class="shrine-detail__back" href={shrineMapPath()}>← 回神社地圖</a>
+      <h1 class="shrine-detail__title">神社參拜禮儀</h1>
+      <p class="shrine-detail__ja">不用背得很完美，順序對、心意到，就很夠了。</p>
+
+      <h2>先分清楚：神社還是寺廟？</h2>
+      <p>
+        入口有<strong>鳥居</strong>的是神社，參拜要拍手；入口是山門、供奉佛像的是寺廟，合掌默禱、不拍手。
+        兩邊都可能有手水舎、御守與御朱印，拜法卻不同，進門先看入口就不會搞混。
+      </p>
+
+      <h2>參拜順序（神社）</h2>
+      <ol>
+        <li><strong>鳥居前輕鞠躬</strong>，參道靠邊走，正中央是神明走的路。</li>
+        <li>
+          <strong>手水舎淨身</strong>：右手拿勺洗左手、換手洗右手、用左手掌盛水漱口（勺子不碰嘴）、
+          再洗一次左手，最後把勺子立起來讓水流過握柄。用一勺水完成全部動作。
+        </li>
+        <li><strong>投賽錢</strong>：在賽錢箱前輕鞠躬，硬幣輕輕放入，不要遠遠用力丟。五日圓因諧音「緣」而受歡迎。</li>
+        <li><strong>搖鈴</strong>（若有）：拉動粗繩輕搖，告知神明有人來參拜。</li>
+        <li><strong>二拜、二拍手、一拜</strong>：深鞠躬兩次，拍手兩次，合掌默禱，最後再深鞠躬一次。</li>
+        <li><strong>離開時</strong>走出鳥居後，回頭向神社輕鞠躬。</li>
+      </ol>
+      <p>
+        少數神社作法不同（例如出雲大社是四拍手），本站 30 間以基本作法為準；
+        現場有告示或工作人員指示時，一律以現場為準。
+      </p>
+
+      <h2>御朱印：先參拜，再排隊</h2>
+      <ul>
+        <li>御朱印是手寫的參拜證明，不是紀念章；先完成參拜，再去社務所。</li>
+        <li>一般約 ¥300–500，準備好零錢；把御朱印帳翻到空白頁再遞出。</li>
+        <li>御朱印帳只放御朱印，不要拿來蓋車站或景點紀念章。</li>
+        <li>受付時間常比境內開放時間短，出發前查官網，別壓線抵達。</li>
+      </ul>
+
+      <h2>御守、神籤、繪馬</h2>
+      <ul>
+        <li>御守是隨身攜帶的護身符，選一個真正想要的就好，不必買齊全套。</li>
+        <li>神籤抽到不喜歡的結果，可以綁在境內指定處，把緣分留在神社。</li>
+        <li>繪馬寫下願望掛在繪馬掛上；個人資訊（全名、地址）不必寫太詳細。</li>
+      </ul>
+
+      <h2>拍照與禮貌</h2>
+      <ul>
+        <li>境內多數區域可拍照，但拜殿內部、神職人員與其他參拜者特寫，先看告示、能免則免。</li>
+        <li>降低音量、手機靜音；參道與鳥居下不要久站擺拍擋路。</li>
+        <li>不要跨越結界、不要觸摸神像與祭器、不要把垃圾留在境內。</li>
+      </ul>
+
+      <div class="shrine-detail__actions">
+        <a href={shrineMapPath()}>回地圖挑神社</a>
+      </div>
+
+      <p class="shrine-disclaimer">
+        本頁依日本政府觀光局（JNTO）與神社本廳公布的基本作法整理；各神社規定可能不同，以現場告示為準。
+      </p>
+    </article>
+  </main>
+</BaseLayout>
