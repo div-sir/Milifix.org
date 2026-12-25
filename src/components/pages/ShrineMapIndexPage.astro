@@ -57,16 +57,28 @@ const RECOMMENDED = [
       <div class="shrine-map" id="shrine-map"></div>
       <nav class="shrine-map-nav" aria-label="網站導覽">
         <a class="shrine-map-nav__logo" href="/zh/">Milifix</a>
-        <a href={shrineMapPath()} aria-current="page">神社地圖</a>
+        <a href={Astro.url.pathname} aria-current="page">神社地圖</a>
         <a href="#shrine-routes">一日路線</a>
         <a href={shrineEtiquettePath()}>參拜禮儀</a>
       </nav>
-      <div class="shrine-map-overlay">
+      <div class="shrine-map-overlay" id="shrine-map-overlay">
         <header class="shrine-hero">
-          <h1 class="shrine-hero__title">日本神社地圖</h1>
+          <div class="shrine-hero__bar">
+            <h1 class="shrine-hero__title">日本神社地圖</h1>
+            <button
+              type="button"
+              class="shrine-overlay-toggle"
+              id="shrine-overlay-toggle"
+              aria-expanded="true"
+              aria-controls="shrine-filters-panel"
+            >
+              <span id="shrine-overlay-toggle-label">收合篩選</span>
+              <span class="shrine-overlay-toggle__badge" id="shrine-active-filter-badge" hidden>0</span>
+            </button>
+          </div>
           <p class="shrine-hero__desc">東京・京都・大阪 60 間神社與寺廟，點圖釘看介紹。</p>
         </header>
-        <div class="shrine-filters">
+        <div class="shrine-filters" id="shrine-filters-panel">
       <div class="shrine-filters__row" role="group" aria-label="依城市篩選">
         <button type="button" class="shrine-chip is-active" data-city-chip data-value="all" aria-pressed="true">
           全部城市
@@ -114,14 +126,28 @@ const RECOMMENDED = [
           ))
         }
       </div>
+      <div class="shrine-empty-inline" id="shrine-empty-state" hidden>
+        <p class="shrine-empty-inline__text">沒有符合目前篩選條件的神社或寺廟。</p>
+        <button type="button" class="shrine-clear-btn" id="shrine-clear-filters">
+          清除所有篩選
+        </button>
+      </div>
         </div>
       </div>
-            <aside class="shrine-recommend" aria-label="推薦地點">
+      <aside class="shrine-recommend" id="shrine-recommend" aria-label="推薦地點">
         <p class="shrine-recommend__title">推薦</p>
-        <div class="shrine-recommend__list">
+        <div class="shrine-recommend__list" id="shrine-recommend-list">
           {
             RECOMMENDED.map((s) => (
-              <button type="button" class="shrine-recommend__card" data-recommend={s.slug}>
+              <button
+                type="button"
+                class="shrine-recommend__card"
+                data-recommend={s.slug}
+                data-city={s.city}
+                data-kind={s.kind ?? 'shrine'}
+                data-themes={s.themes.join(',')}
+                data-search={`${s.nameZh} ${s.nameJa} ${s.reading} ${s.area}`.toLowerCase()}
+              >
                 <span class={`shrine-recommend__thumb is-${s.city}`} aria-hidden="true">
                   {s.nameJa.slice(0, 1)}
                 </span>

@@ -29,11 +29,15 @@ interface ShrinePoint {
 
 const CITY_CENTERS: Record<string, { center: [number, number]; zoom: number }> = {
   all: { center: [137.2, 35.15], zoom: 6 },
-  tokyo: { center: [139.76, 35.69], zoom: 11 },
-  kyoto: { center: [135.74, 35.01], zoom: 11 },
-  osaka: { center: [135.5, 34.68], zoom: 11 },
+  tokyo: { center: [139.76, 35.69], zoom: 11.4 },
+  kyoto: { center: [135.74, 35.01], zoom: 11.5 },
+  osaka: { center: [135.5, 34.68], zoom: 11.5 },
 };
 
+const CLUSTER_SWITCH_ZOOM = 10.2;
+const SRC_CLUSTERS = 'shrines-cluster-src';
+const LAYER_CLUSTER_CIRCLE = 'shrines-cluster-circle';
+const LAYER_CLUSTER_COUNT = 'shrines-cluster-count';
 
 let threadsEmbedScript: Promise<void> | null = null;
 const loadThreadsEmbedScript = (): Promise<void> => {
@@ -52,7 +56,7 @@ const loadThreadsEmbedScript = (): Promise<void> => {
 const embedThreadsPost = async (url: string, container: HTMLElement): Promise<void> => {
   try {
     const res = await fetch(
-      `https://graph.threads.com/v1.0/oembed?url=${encodeURIComponent(url)}&maxwidth=420`,
+      `https://graph.threads.com/v1.0/oembed?url=${encodeURIComponent(url)}&maxwidth=380`,
     );
     if (!res.ok) return;
     const data = (await res.json()) as { html?: string };
@@ -68,6 +72,21 @@ const embedThreadsPost = async (url: string, container: HTMLElement): Promise<vo
   }
 };
 
+function currentTheme(): 'dark' | 'light' {
+  return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+}
+
+function toClusterGeoJson(list: ShrinePoint[]): GeoJSON.FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: list.map((pt) => ({
+      type: 'Feature',
+      properties: { slug: pt.slug, city: pt.city },
+      geometry: { type: 'Point', coordinates: [pt.lng, pt.lat] },
+    })),
+  };
+}
+
 export function initShrineMapClient(): void {
   const dataEl = document.getElementById('shrine-map-data');
   const mapEl = document.getElementById('shrine-map');
@@ -82,30 +101,93 @@ export function initShrineMapClient(): void {
 
   const countEl = document.getElementById('shrine-count');
   const searchEl = document.getElementById('shrine-search') as HTMLInputElement | null;
+  const emptyStateEl = document.getElementById('shrine-empty-state');
+  const clearFiltersBtn = document.getElementById('shrine-clear-filters');
+  const recommendAside = document.getElementById('shrine-recommend');
+  const recommendCards = [...document.querySelectorAll<HTMLButtonElement>('[data-recommend]')];
+  const overlayEl = document.getElementById('shrine-map-overlay');
+  const overlayToggle = document.getElementById('shrine-overlay-toggle') as HTMLButtonElement | null;
+  const overlayToggleLabel = document.getElementById('shrine-overlay-toggle-label');
+  const filterBadge = document.getElementById('shrine-active-filter-badge');
 
   let activeCity = 'all';
   let activeTheme = 'all';
   let activeKind = 'all';
   let query = '';
+  let selectedSlug: string | null = null;
+
+  // 手機寬度預設收合篩選面板，讓首屏優先展示地圖
+  const syncOverlayToggleLabel = (): void => {
+    const collapsed = overlayEl?.classList.contains('is-collapsed') ?? false;
+    if (overlayToggle) overlayToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    if (overlayToggleLabel) overlayToggleLabel.textContent = collapsed ? '篩選' : '收合';
+  };
+  if (window.matchMedia('(max-width: 900px)').matches) {
+    overlayEl?.classList.add('is-collapsed');
+  }
+  syncOverlayToggleLabel();
+  overlayToggle?.addEventListener('click', () => {
+    overlayEl?.classList.toggle('is-collapsed');
+    syncOverlayToggleLabel();
+  });
 
   // marker 元素由地圖建立後填入；篩選在地圖載入前也能先運作（只篩卡片）。
   const markerBySlug = new Map<string, HTMLElement>();
   let flyToCity: ((city: string) => void) | null = null;
   let selectPlace: ((point: ShrinePoint) => void) | null = null;
+  let syncMapClustersAndLabels: ((visiblePoints: ShrinePoint[]) => void) | null = null;
+  let closePlaceCard: (() => void) | null = null;
+
+  const matchesPoint = (point: ShrinePoint): boolean => {
+    const cityOk = activeCity === 'all' || point.city === activeCity;
+    const themeOk = activeTheme === 'all' || point.themes.includes(activeTheme);
+    const kindOk = activeKind === 'all' || point.kind === activeKind;
+    const searchOk = !query || point.search.includes(query);
+    return cityOk && themeOk && kindOk && searchOk;
+  };
+
+  const updateFilterBadge = (): void => {
+    let activeCount = 0;
+    if (activeCity !== 'all') activeCount += 1;
+    if (activeKind !== 'all') activeCount += 1;
+    if (activeTheme !== 'all') activeCount += 1;
+    if (query) activeCount += 1;
+    if (filterBadge) {
+      filterBadge.textContent = String(activeCount);
+      filterBadge.hidden = activeCount === 0;
+    }
+  };
 
   const applyFilters = (): void => {
-    let visible = 0;
+    const visiblePoints: ShrinePoint[] = [];
     for (const point of points) {
-      const cityOk = activeCity === 'all' || point.city === activeCity;
-      const themeOk = activeTheme === 'all' || point.themes.includes(activeTheme);
-      const kindOk = activeKind === 'all' || point.kind === activeKind;
-      const searchOk = !query || point.search.includes(query);
-      const show = cityOk && themeOk && kindOk && searchOk;
-      if (show) visible += 1;
+      const show = matchesPoint(point);
+      if (show) visiblePoints.push(point);
       const marker = markerBySlug.get(point.slug);
-      if (marker) marker.classList.toggle('is-hidden', !show);
+      if (marker) marker.classList.toggle('is-filtered-out', !show);
     }
-    if (countEl) countEl.textContent = `${visible} 間`;
+
+    // 同步篩選「推薦」卡片清單
+    let visibleRecs = 0;
+    for (const card of recommendCards) {
+      const city = card.dataset.city ?? '';
+      const kind = card.dataset.kind ?? 'shrine';
+      const themes = (card.dataset.themes ?? '').split(',').filter(Boolean);
+      const search = card.dataset.search ?? '';
+      const show =
+        (activeCity === 'all' || city === activeCity) &&
+        (activeKind === 'all' || kind === activeKind) &&
+        (activeTheme === 'all' || themes.includes(activeTheme)) &&
+        (!query || search.includes(query));
+      card.hidden = !show;
+      if (show) visibleRecs += 1;
+    }
+    if (recommendAside) recommendAside.hidden = visibleRecs === 0;
+
+    if (countEl) countEl.textContent = `${visiblePoints.length} 間`;
+    if (emptyStateEl) emptyStateEl.hidden = visiblePoints.length > 0;
+    updateFilterBadge();
+    syncMapClustersAndLabels?.(visiblePoints);
   };
 
   const wireChips = (selector: string, onPick: (value: string) => void): void => {
@@ -118,6 +200,15 @@ export function initShrineMapClient(): void {
         }
         onPick(chip.dataset.value || 'all');
       });
+    }
+  };
+
+  const resetChipGroup = (selector: string): void => {
+    const chips = [...document.querySelectorAll<HTMLButtonElement>(selector)];
+    for (const c of chips) {
+      const on = c.dataset.value === 'all';
+      c.classList.toggle('is-active', on);
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
   };
 
@@ -134,6 +225,20 @@ export function initShrineMapClient(): void {
     activeTheme = value;
     applyFilters();
   });
+
+  clearFiltersBtn?.addEventListener('click', () => {
+    activeCity = 'all';
+    activeKind = 'all';
+    activeTheme = 'all';
+    query = '';
+    if (searchEl) searchEl.value = '';
+    resetChipGroup('[data-city-chip]');
+    resetChipGroup('[data-kind-chip]');
+    resetChipGroup('[data-theme-chip]');
+    applyFilters();
+    flyToCity?.('all');
+  });
+
   const suggestEl = document.getElementById('shrine-suggest');
   const renderSuggest = (): void => {
     if (!suggestEl || !searchEl) return;
@@ -184,8 +289,16 @@ export function initShrineMapClient(): void {
       suggestEl.hidden = true;
     }
   });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (suggestEl && !suggestEl.hidden) {
+      suggestEl.hidden = true;
+      return;
+    }
+    closePlaceCard?.();
+  });
 
-  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-recommend]')) {
+  for (const btn of recommendCards) {
     btn.addEventListener('click', () => {
       const point = points.find((pt) => pt.slug === btn.dataset.recommend);
       if (point) selectPlace?.(point);
@@ -214,12 +327,15 @@ export function initShrineMapClient(): void {
     ]);
     maplibre.setWorkerUrl(maplibreWorkerUrl);
 
-    const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    let theme = currentTheme();
+    const initialSlug = new URLSearchParams(window.location.search).get('spot');
+    const initialPoint = initialSlug ? points.find((p) => p.slug === initialSlug) : undefined;
+
     const map = new maplibre.Map({
       container: mapEl as HTMLElement,
       style: STYLE_URL[theme],
-      center: CITY_CENTERS[activeCity].center,
-      zoom: CITY_CENTERS[activeCity].zoom,
+      center: initialPoint ? [initialPoint.lng, initialPoint.lat] : CITY_CENTERS[activeCity].center,
+      zoom: initialPoint ? 13.5 : CITY_CENTERS[activeCity].zoom,
       attributionControl: false,
       cooperativeGestures: false,
     });
@@ -236,27 +352,50 @@ export function initShrineMapClient(): void {
     map.on('error', () => noteEl?.classList.add('is-visible'));
 
     const placeCard = document.getElementById('shrine-place-card');
+    closePlaceCard = (): void => {
+      if (!placeCard) return;
+      placeCard.hidden = true;
+      selectedSlug = null;
+      for (const m of markerBySlug.values()) m.classList.remove('is-selected');
+      const url = new URL(window.location.href);
+      url.searchParams.delete('spot');
+      window.history.replaceState({}, '', url.toString());
+    };
+
     const showPlaceCard = (point: ShrinePoint): void => {
       if (!placeCard) return;
       placeCard.replaceChildren();
+
+      // 固定頂部列：避免往下滑動看 Threads 嵌入時，關閉鈕被捲出畫面
+      const head = document.createElement('div');
+      head.className = 'shrine-place-card__head';
+      const meta = document.createElement('p');
+      meta.className = 'shrine-place-card__meta';
+      meta.textContent = `${point.cityLabel}・${point.kindLabel}｜${point.area}`;
       const close = document.createElement('button');
       close.type = 'button';
       close.className = 'shrine-place-card__close';
       close.textContent = '×';
       close.setAttribute('aria-label', '關閉介紹');
-      close.addEventListener('click', () => {
-        placeCard.hidden = true;
-        for (const m of markerBySlug.values()) m.classList.remove('is-selected');
-      });
-      const meta = document.createElement('p');
-      meta.className = 'shrine-place-card__meta';
-      meta.textContent = `${point.cityLabel}・${point.kindLabel}｜${point.area}`;
+      close.addEventListener('click', () => closePlaceCard?.());
+      head.append(meta, close);
+
+      const body = document.createElement('div');
+      body.className = 'shrine-place-card__body';
+
       const title = document.createElement('h2');
       title.className = 'shrine-place-card__title';
       title.textContent = point.nameZh;
-      const ja = document.createElement('p');
-      ja.className = 'shrine-place-card__ja';
-      ja.textContent = point.nameJa;
+      body.appendChild(title);
+
+      // 日文名與中文名完全相同時（如「明治神宮」），不重複顯示副標
+      if (point.nameJa && point.nameJa.trim() !== point.nameZh.trim()) {
+        const ja = document.createElement('p');
+        ja.className = 'shrine-place-card__ja';
+        ja.textContent = point.nameJa;
+        body.appendChild(ja);
+      }
+
       const why = document.createElement('p');
       why.className = 'shrine-place-card__why';
       why.textContent = point.whyGo;
@@ -274,7 +413,9 @@ export function initShrineMapClient(): void {
       directions.rel = 'noopener noreferrer';
       directions.textContent = 'Google 地圖導航';
       actions.append(detail, directions);
-      placeCard.append(close, meta, title, ja, why, access, actions);
+
+      body.append(why, access, actions);
+
       if (point.threadsUrl) {
         const postsTitle = document.createElement('p');
         postsTitle.className = 'shrine-place-card__posts-title';
@@ -287,11 +428,86 @@ export function initShrineMapClient(): void {
         loading.rel = 'noopener noreferrer';
         loading.textContent = '在 Threads 開啟熱門貼文';
         posts.appendChild(loading);
-        placeCard.append(postsTitle, posts);
+        body.append(postsTitle, posts);
         void embedThreadsPost(point.threadsUrl, posts);
       }
+
+      placeCard.append(head, body);
       placeCard.hidden = false;
     };
+
+    // ── GeoJSON 叢集圖層（遠景縮小時將 60 間收合成城市／區域計數氣泡）──
+    const mountClusterLayers = (visiblePoints: ShrinePoint[]): void => {
+      if (!map.getSource(SRC_CLUSTERS)) {
+        map.addSource(SRC_CLUSTERS, {
+          type: 'geojson',
+          data: toClusterGeoJson(visiblePoints),
+          cluster: true,
+          clusterMaxZoom: 10,
+          clusterRadius: 52,
+        });
+      }
+      if (!map.getLayer(LAYER_CLUSTER_CIRCLE)) {
+        map.addLayer({
+          id: LAYER_CLUSTER_CIRCLE,
+          type: 'circle',
+          source: SRC_CLUSTERS,
+          paint: {
+            'circle-color': theme === 'light' ? '#b85c48' : '#c96f5a',
+            'circle-radius': ['step', ['get', 'point_count'], 18, 8, 22, 18, 28],
+            'circle-stroke-width': 3,
+            'circle-stroke-color': theme === 'light' ? '#faf5ec' : '#2b2320',
+            'circle-opacity': 0.94,
+          },
+        });
+      }
+      if (!map.getLayer(LAYER_CLUSTER_COUNT)) {
+        map.addLayer({
+          id: LAYER_CLUSTER_COUNT,
+          type: 'symbol',
+          source: SRC_CLUSTERS,
+          layout: {
+            'text-field': ['to-string', ['get', 'point_count']],
+            'text-size': 13,
+          },
+          paint: {
+            'text-color': '#fffdf7',
+          },
+        });
+      }
+    };
+
+    map.on('click', LAYER_CLUSTER_CIRCLE, (ev) => {
+      const feature = ev.features?.[0];
+      if (!feature || feature.geometry.type !== 'Point') return;
+      const coords = feature.geometry.coordinates as [number, number];
+      const clusterId = feature.properties?.cluster_id as number | undefined;
+      const src = map.getSource(SRC_CLUSTERS) as
+        | { getClusterExpansionZoom?: (id: number) => Promise<number> }
+        | undefined;
+      if (clusterId !== undefined && typeof src?.getClusterExpansionZoom === 'function') {
+        void src
+          .getClusterExpansionZoom(clusterId)
+          .then((zoom) => {
+            map.flyTo({
+              center: coords,
+              zoom: Math.max(zoom, CLUSTER_SWITCH_ZOOM + 0.8),
+              essential: true,
+            });
+          })
+          .catch(() => {
+            map.flyTo({ center: coords, zoom: 11.4, essential: true });
+          });
+      } else {
+        map.flyTo({ center: coords, zoom: 11.4, essential: true });
+      }
+    });
+    map.on('mouseenter', LAYER_CLUSTER_CIRCLE, () => {
+      map.getCanvas().style.cursor = 'pointer';
+    });
+    map.on('mouseleave', LAYER_CLUSTER_CIRCLE, () => {
+      map.getCanvas().style.cursor = '';
+    });
 
     for (const point of points) {
       const el = document.createElement('div');
@@ -313,11 +529,87 @@ export function initShrineMapClient(): void {
         .addTo(map);
     }
 
+    // 智慧標籤避讓：縮放時保留所有可點圓點，只隱藏互相重疊的名稱膠囊
+    const updateZoomDisplayAndCollisions = (): void => {
+      const zoom = map.getZoom();
+      const useClusters = zoom < CLUSTER_SWITCH_ZOOM;
+
+      if (map.getLayer(LAYER_CLUSTER_CIRCLE)) {
+        map.setLayoutProperty(LAYER_CLUSTER_CIRCLE, 'visibility', useClusters ? 'visible' : 'none');
+      }
+      if (map.getLayer(LAYER_CLUSTER_COUNT)) {
+        map.setLayoutProperty(LAYER_CLUSTER_COUNT, 'visibility', useClusters ? 'visible' : 'none');
+      }
+
+      for (const marker of markerBySlug.values()) {
+        const filteredOut = marker.classList.contains('is-filtered-out');
+        marker.classList.toggle('is-hidden', filteredOut || useClusters);
+      }
+      if (useClusters) return;
+
+      // 先顯示所有可見 marker 的標籤再做螢幕空間重疊檢查（選取中的優先保留）
+      const candidates: Array<{ slug: string; label: HTMLElement; rect: DOMRect }> = [];
+      for (const [slug, marker] of markerBySlug.entries()) {
+        const label = marker.querySelector<HTMLElement>('.shrine-marker__label');
+        if (!label) continue;
+        if (marker.classList.contains('is-hidden')) {
+          label.classList.remove('is-collided');
+          continue;
+        }
+        label.classList.remove('is-collided');
+        candidates.push({ slug, label, rect: label.getBoundingClientRect() });
+      }
+      // 選中項目排最前，確保標籤永遠不被別人擠掉
+      candidates.sort((a, b) => (a.slug === selectedSlug ? -1 : b.slug === selectedSlug ? 1 : 0));
+
+      const placed: DOMRect[] = [];
+      const pad = 4;
+      for (const item of candidates) {
+        const r = item.rect;
+        const collides = placed.some(
+          (p) =>
+            !(
+              r.right + pad < p.left ||
+              r.left - pad > p.right ||
+              r.bottom + pad < p.top ||
+              r.top - pad > p.bottom
+            ),
+        );
+        if (collides) {
+          item.label.classList.add('is-collided');
+        } else {
+          placed.push(r);
+        }
+      }
+    };
+
+    syncMapClustersAndLabels = (visiblePoints: ShrinePoint[]): void => {
+      const src = map.getSource(SRC_CLUSTERS) as { setData?: (d: GeoJSON.FeatureCollection) => void } | undefined;
+      src?.setData?.(toClusterGeoJson(visiblePoints));
+      updateZoomDisplayAndCollisions();
+    };
+
+    map.on('load', () => {
+      const visiblePoints = points.filter(matchesPoint);
+      mountClusterLayers(visiblePoints);
+      updateZoomDisplayAndCollisions();
+    });
+    map.on('zoomend', updateZoomDisplayAndCollisions);
+    map.on('moveend', updateZoomDisplayAndCollisions);
+
     selectPlace = (point: ShrinePoint): void => {
+      selectedSlug = point.slug;
       for (const m of markerBySlug.values()) m.classList.remove('is-selected');
       markerBySlug.get(point.slug)?.classList.add('is-selected');
-      map.flyTo({ center: [point.lng, point.lat], zoom: Math.max(map.getZoom(), 13), essential: true });
+      if (window.matchMedia('(max-width: 900px)').matches) {
+        overlayEl?.classList.add('is-collapsed');
+        syncOverlayToggleLabel();
+      }
+      map.flyTo({ center: [point.lng, point.lat], zoom: Math.max(map.getZoom(), 13.4), essential: true });
       showPlaceCard(point);
+      const url = new URL(window.location.href);
+      url.searchParams.set('spot', point.slug);
+      window.history.replaceState({}, '', url.toString());
     };
 
     flyToCity = (city: string): void => {
@@ -325,7 +617,28 @@ export function initShrineMapClient(): void {
       map.flyTo({ center: target.center, zoom: target.zoom, essential: true });
     };
 
-    // 地圖載入前使用者可能已經篩選過，同步一次 marker 顯示狀態。
-    applyFilters();
+    // 切換深淺主題時同步更新底圖樣式與叢集圈層
+    const themeObserver = new MutationObserver(() => {
+      const next = currentTheme();
+      if (next === theme) return;
+      theme = next;
+      map.setStyle(STYLE_URL[theme]);
+      map.once('styledata', () => {
+        const visiblePoints = points.filter(matchesPoint);
+        mountClusterLayers(visiblePoints);
+        updateZoomDisplayAndCollisions();
+      });
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+
+    // 若網址帶有 ?spot=<slug>，載入後自動展開該神社介紹
+    if (initialPoint) {
+      selectPlace(initialPoint);
+    } else {
+      applyFilters();
+    }
   }
 }
