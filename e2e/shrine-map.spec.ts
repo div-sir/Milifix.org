@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { RECOMMENDED, SHRINES } from '../src/data/shrines';
+
+// 數量一律從資料算，新增地點不必改測試
+const inCity = (city: string): number => SHRINES.filter((s) => s.city === city).length;
 
 // 底圖換成單色樣式：測互動，不依賴外部圖磚服務。
 const open = async (page: Page, query = ''): Promise<void> => {
@@ -15,15 +19,15 @@ const open = async (page: Page, query = ''): Promise<void> => {
   );
   await page.route(/threads\.com/, (route) => route.abort());
   await page.goto(`/zh/shrine-map/${query}`);
-  await expect(page.locator('.shrine-pin')).toHaveCount(60);
+  await expect(page.locator('.shrine-pin')).toHaveCount(SHRINES.length);
 };
 const items = (page: Page) => page.locator('#shrine-list li:visible');
 
 test('filters combine, show counts, and survive a reload', async ({ page }) => {
   await open(page);
-  await expect(items(page)).toHaveCount(8);
+  await expect(items(page)).toHaveCount(RECOMMENDED.length);
   await page.getByRole('button', { name: '京都', exact: true }).click();
-  await expect(items(page)).toHaveCount(22);
+  await expect(items(page)).toHaveCount(inCity('kyoto'));
 
   const temple = page.locator('[data-facet="kind"][data-value="temple"]');
   const promised = Number(await temple.locator('[data-count]').textContent());
@@ -34,7 +38,7 @@ test('filters combine, show counts, and survive a reload', async ({ page }) => {
   await page.reload();
   await expect(items(page)).toHaveCount(promised);
   await page.getByRole('button', { name: '清除條件' }).click();
-  await expect(items(page)).toHaveCount(8);
+  await expect(items(page)).toHaveCount(RECOMMENDED.length);
 });
 
 test('opening a place moves focus and the back button closes it', async ({ page }) => {
@@ -45,6 +49,7 @@ test('opening a place moves focus and the back button closes it', async ({ page 
   await expect(title).toBeFocused();
   await expect(page).toHaveURL(/place=kiyomizudera/);
   await expect(page.locator('#shrine-detail')).not.toContainText(/null|undefined/);
+  await expect(page.locator('#shrine-detail')).toContainText('不拍手');
 
   await page.locator('#shrine-detail [data-place]').first().click();
   await expect(title).not.toHaveText('清水寺');
@@ -95,15 +100,15 @@ test('nearby explains itself when used from Taipei', async ({ page, context }) =
   await open(page);
   await page.getByRole('button', { name: '離我最近' }).click();
   await expect(page.locator('#shrine-message')).toContainText('公里');
-  await expect(items(page)).toHaveCount(8);
+  await expect(items(page)).toHaveCount(RECOMMENDED.length);
 });
 
 test('zoomed out, cities are badges that lead into the city', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
   await expect(page.locator('.shrine-pin:visible')).toHaveCount(0);
-  await page.locator('.shrine-badge', { hasText: '大阪 16' }).click();
-  await expect(page.locator('.shrine-pin:visible')).toHaveCount(16);
+  await page.locator('.shrine-badge', { hasText: `大阪 ${inCity('osaka')}` }).click();
+  await expect(page.locator('.shrine-pin:visible')).toHaveCount(inCity('osaka'));
   await expect(page.locator('.shrine-badge:visible')).toHaveCount(0);
 });
 

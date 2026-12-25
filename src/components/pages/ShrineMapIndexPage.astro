@@ -2,7 +2,17 @@
 import PageTransition from '../PageTransition.astro';
 import AmbientBackdrop from '../AmbientBackdrop.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { CITY_LABELS, KIND_LABELS, SHRINES, SHRINE_ROUTES, THEME_LABELS, shrineBySlug } from '../../data/shrines';
+import {
+  CITY_LABELS,
+  KIND_LABELS,
+  RECOMMENDED,
+  SHRINES,
+  SHRINE_ROUTES,
+  THEME_LABELS,
+  WISH_THEMES,
+  shrineBySlug,
+} from '../../data/shrines';
+import type { ShrineTheme } from '../../data/shrines';
 import { shrineEtiquettePath, shrineMapPath, shrinePath } from '../../i18n/routes';
 import type { MapRoute, ShrinePoint } from '../../lib/shrine-map-state';
 import '../../styles/theme.css';
@@ -10,19 +20,18 @@ import '../../styles/portfolio-atmosphere.css';
 import '../../styles/shrine-map.css';
 
 const cities = Object.entries(CITY_LABELS);
-const kinds = Object.entries(KIND_LABELS);
-const themes = Object.entries(THEME_LABELS);
-
-const RECOMMENDED = [
-  'fushimi-inari',
-  'kiyomizudera',
-  'meiji-jingu',
-  'hourinji-tokyo',
-  'kinkakuji',
-  'koami-jinja',
-  'yasaka-jinja',
-  'sumiyoshi-taisha',
+const cityNames = Object.values(CITY_LABELS);
+// chip 只放主詞（「戀愛・結緣」→「戀愛」），一組一行才一眼看得完
+const themeChips = (wish: boolean) =>
+  (Object.entries(THEME_LABELS) as [ShrineTheme, string][])
+    .filter(([value]) => WISH_THEMES.includes(value) === wish)
+    .map(([value, label]) => ({ facet: 'theme', value, label: label.split('・')[0] }));
+const chipGroups = [
+  { label: '想求', chips: themeChips(true) },
+  { label: '想看', chips: themeChips(false) },
+  { label: '類型', chips: Object.entries(KIND_LABELS).map(([value, label]) => ({ facet: 'kind', value, label })) },
 ];
+
 // 推薦排最前面；沒有 JS 時整份清單都看得到，也讓每一間都有站內連結。
 const ordered = [
   ...RECOMMENDED.map((slug) => shrineBySlug(slug)).filter((s) => s !== undefined),
@@ -69,13 +78,13 @@ const routes: MapRoute[] = SHRINE_ROUTES.map((r) => ({
   description: r.description,
   stops: r.stops,
 }));
-const mapData = { places, routes, recommended: RECOMMENDED, themeLabels: THEME_LABELS };
+const mapData = { places, routes, recommended: RECOMMENDED, themeLabels: THEME_LABELS, wishThemes: WISH_THEMES };
 ---
 
 <BaseLayout
   lang="zh"
-  title={`日本神社地圖｜東京・京都・大阪 ${SHRINES.length} 間神社・寺廟指南 — Milifix`}
-  description={`給遊客的日本神社指南：東京、京都、大阪共 ${SHRINES.length} 間神社與寺廟，地圖找位置、依戀愛／學業／財運等主題篩選，附參拜禮儀與一日路線。`}
+  title={`日本神社地圖｜${cityNames.join('・')} ${SHRINES.length} 間神社・寺廟指南 — Milifix`}
+  description={`給遊客的日本神社指南：${cityNames.join('、')}共 ${SHRINES.length} 間神社與寺廟，地圖找位置、依戀愛／學業／財運等主題篩選，附參拜禮儀與一日路線。`}
   canonicalPath={shrineMapPath()}
 >
   {/* 本頁沒有 SiteNav（平常由它套用主題），要在首次繪製前自己套，否則淺色使用者會看到深色頁 */}
@@ -134,24 +143,30 @@ const mapData = { places, routes, recommended: RECOMMENDED, themeLabels: THEME_L
                 ))
               }
             </div>
-            <div class="shrine-chips__row" role="group" aria-label="類型與主題（再點一次取消）">
-              {
-                [...kinds.map((k) => ['kind', ...k]), ...themes.map((t) => ['theme', ...t])].map(
-                  ([facet, value, label]) => (
+            {
+              chipGroups.map((group) => (
+                <div class="shrine-chips__row" role="group" aria-label={`${group.label}（再點一次取消）`}>
+                  <span class="shrine-chips__label" aria-hidden="true">
+                    {group.label}
+                  </span>
+                  {group.chips.map((chip) => (
                     <button
                       type="button"
-                      class={`shrine-chip is-${facet}`}
-                      data-facet={facet}
-                      data-value={value}
+                      class="shrine-chip"
+                      data-facet={chip.facet}
+                      data-value={chip.value}
                       aria-pressed="false"
                     >
-                      {label}
+                      {chip.facet === 'kind' && (
+                        <span class={`shrine-glyph is-${chip.value}`} aria-hidden="true" />
+                      )}
+                      {chip.label}
                       <span class="shrine-chip__count" data-count />
                     </button>
-                  ),
-                )
-              }
-            </div>
+                  ))}
+                </div>
+              ))
+            }
           </div>
         </div>
 

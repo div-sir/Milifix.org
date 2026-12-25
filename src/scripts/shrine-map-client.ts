@@ -96,13 +96,14 @@ export function initShrineMapClient(): void {
     return el as T;
   };
 
-  const { places, routes, recommended, themeLabels } = JSON.parse(
+  const { places, routes, recommended, themeLabels, wishThemes } = JSON.parse(
     byId('shrine-map-data').textContent || '{}',
   ) as {
     places: ShrinePoint[];
     routes: MapRoute[];
     recommended: string[];
     themeLabels: Record<string, string>;
+    wishThemes: string[];
   };
   const bySlug = new Map(places.map((p) => [p.slug, p]));
   const stopsOf = (route: MapRoute): ShrinePoint[] =>
@@ -223,6 +224,12 @@ export function initShrineMapClient(): void {
       places.filter((o) => o.slug !== p.slug && o.city === p.city),
       p,
     ).slice(0, 3);
+    const themeText = (wish: boolean): string =>
+      p.themes
+        .filter((t) => wishThemes.includes(t) === wish)
+        .map((t) => themeLabels[t])
+        .join('、');
+    const fact = (term: string, text: string): Child[] => (text ? [h('dt', {}, term), h('dd', {}, text)] : []);
     const nearbyList = h('ul', { class: 'shrine-list' });
     for (const { point, km } of nearby) {
       nearbyList.append(h('li', {}, placeLink(point, glyph(point), `直線 ${formatKm(km)}・${point.area}`)));
@@ -245,14 +252,12 @@ export function initShrineMapClient(): void {
       h(
         'dl',
         { class: 'shrine-place__facts' },
-        h('dt', {}, '怎麼去'),
-        h('dd', {}, `${p.nearestStation}，步行約 ${p.walkMinutes} 分鐘`),
-        h('dt', {}, '留多久'),
-        h('dd', {}, `${p.stayMinutes[0]}–${p.stayMinutes[1]} 分鐘`),
-        h('dt', {}, '求什麼'),
-        h('dd', {}, p.themes.map((t) => themeLabels[t]).join('、')),
-        h('dt', {}, '看什麼'),
-        h('dd', {}, p.highlights.join('、')),
+        ...fact('怎麼去', `${p.nearestStation}，步行約 ${p.walkMinutes} 分鐘`),
+        ...fact('留多久', `${p.stayMinutes[0]}–${p.stayMinutes[1]} 分鐘`),
+        ...fact('求什麼', themeText(true)),
+        ...fact('特色', themeText(false)),
+        ...fact('看什麼', p.highlights.join('、')),
+        ...fact('怎麼拜', p.kind === 'temple' ? '合掌默禱，不拍手' : '二拜、二拍手、合掌祈願、一拜'),
       ),
       p.note && h('p', { class: 'shrine-place__note' }, p.note),
       p.officialUrl && externalLink(p.officialUrl, 'shrine-place__official', '官方網站（開放時間以此為準）'),

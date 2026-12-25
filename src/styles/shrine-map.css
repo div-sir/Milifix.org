@@ -184,7 +184,7 @@ body:has(.shrine--map) {
   top: 1rem;
   bottom: 1rem;
   left: 1rem;
-  width: 25rem;
+  width: 26.5rem;
   display: flex;
   flex-direction: column;
   padding-top: 3.1rem;
@@ -200,7 +200,7 @@ body:has(.shrine--map) {
   z-index: 6;
   top: 1rem;
   left: 1rem;
-  width: 25rem;
+  width: 26.5rem;
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -265,7 +265,8 @@ body:has(.shrine--map) {
 }
 .shrine-segment {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   padding: 0.2rem;
   border-radius: 0.7rem;
   background: var(--shrine-raised);
@@ -289,21 +290,35 @@ body:has(.shrine--map) {
 .shrine-chips__row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-top: 0.7rem;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.5rem;
+}
+.shrine-chips__label {
+  margin-right: 0.2rem;
+  color: var(--shrine-ink-soft);
+  font-size: 0.86rem;
+}
+.shrine-chip .shrine-glyph {
+  width: 18px;
+  height: 18px;
+}
+.shrine-chip .shrine-glyph::before {
+  width: 11px;
+  height: 11px;
 }
 .shrine-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  min-height: 2rem;
-  padding: 0 0.7rem;
+  gap: 0.25rem;
+  min-height: 2.1rem;
+  padding: 0 0.55rem;
   border: 1px solid var(--shrine-edge);
   border-radius: 999px;
   background: var(--shrine-surface);
   color: var(--shrine-ink);
   font: inherit;
-  font-size: 0.84rem;
+  font-size: 0.88rem;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -442,12 +457,13 @@ html:not(.js) .shrine-tabs {
   font-weight: 700;
 }
 .shrine-item__why {
-  font-size: 0.88rem;
+  text-wrap: balance;
+  font-size: 0.94rem;
   line-height: 1.55;
 }
 .shrine-item__meta {
   color: var(--shrine-ink-soft);
-  font-size: 0.8rem;
+  font-size: 0.86rem;
 }
 .shrine-item__km {
   color: var(--shrine-vermillion-text);
@@ -530,6 +546,7 @@ html:not(.js) .shrine-tabs {
   font-size: 0.88rem;
 }
 .shrine-place__why {
+  text-wrap: pretty;
   margin: 0.8rem 0 1rem;
   line-height: 1.7;
 }
@@ -571,7 +588,7 @@ html:not(.js) .shrine-tabs {
   grid-template-columns: auto 1fr;
   gap: 0.6rem 1rem;
   margin: 1.25rem 0;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   line-height: 1.6;
 }
 .shrine-place__facts dt {
@@ -585,7 +602,7 @@ html:not(.js) .shrine-tabs {
   padding: 0.7rem 0.9rem;
   border-radius: 0.7rem;
   background: var(--shrine-raised);
-  font-size: 0.86rem;
+  font-size: 0.92rem;
   line-height: 1.65;
 }
 .shrine-place__official {
@@ -771,15 +788,21 @@ html:not(.js) .shrine-tabs {
   }
   .shrine-segment {
     flex: none;
-    grid-template-columns: repeat(4, auto);
+    grid-auto-columns: auto;
   }
   .shrine-chips__row {
     flex: none;
     flex-wrap: nowrap;
     margin: 0;
-    padding-right: 2rem;
+  }
+  .shrine-chips__row:last-child {
+    padding-right: 2.5rem;
+  }
+  .shrine-chips__label {
+    margin-left: 0.4rem;
   }
   .shrine-chip {
+    padding: 0 0.75rem;
     min-height: 2.65rem;
   }
   .shrine-sheet {
