@@ -39,8 +39,10 @@ export interface Filters {
   query: string;
 }
 
+export type MapViewName = 'places' | 'limited' | 'routes';
+
 export interface MapState extends Filters {
-  view: 'places' | 'routes';
+  view: MapViewName;
   place: string | null;
   route: string | null;
 }
@@ -91,7 +93,7 @@ export function parseState(search: string, hash: string, known: KnownValues): Ma
     place: pick('place', known.places),
     route,
     // #shrine-routes 是改版前的頁內錨點，舊連結仍要能到路線
-    view: route || params.get('view') === 'routes' || hash === '#shrine-routes' ? 'routes' : 'places',
+    view: route || hash === '#shrine-routes' ? 'routes' : ((pick('view', ['limited', 'routes']) ?? 'places') as MapViewName),
   };
 }
 
@@ -102,7 +104,7 @@ export function serializeState(s: MapState): string {
   if (s.theme !== 'all') params.set('theme', s.theme);
   if (s.query.trim()) params.set('q', s.query.trim());
   if (s.route) params.set('route', s.route);
-  else if (s.view === 'routes') params.set('view', 'routes');
+  else if (s.view !== 'places') params.set('view', s.view);
   if (s.place) params.set('place', s.place);
   const out = params.toString();
   return out ? `?${out}` : '';

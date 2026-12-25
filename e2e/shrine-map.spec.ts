@@ -121,6 +121,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const scan = () =>
       new AxeBuilder({ page }).include('#shrine-map-panel').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     expect((await scan()).violations).toEqual([]);
+    await page.locator('[data-view="limited"]').click();
+    expect((await scan()).violations).toEqual([]);
+    await page.locator('[data-view="places"]').click();
     await page.locator('#shrine-list [data-place="meiji-jingu"]').click();
     await expect(page.locator('#shrine-detail h2')).toBeVisible();
     expect((await scan()).violations).toEqual([]);
@@ -162,4 +165,23 @@ test('the phone sheet can be dragged and tapped between heights', async ({ page,
   await expect(panel).toHaveAttribute('data-sheet', 'peek');
   await handle.click();
   await expect(panel).toHaveAttribute('data-sheet', 'half');
+});
+
+test('limited goshuin and omamori show status, and expired ones disappear', async ({ page }) => {
+  // 指定日期但讓時間照走：完全凍結會讓轉場動畫停住、蓋著整頁
+  await page.clock.install({ time: new Date('2027-01-20T03:00:00Z') });
+  await open(page);
+  const rows = page.locator('#shrine-limited-list li');
+  test.skip((await page.locator('#shrine-map-data').textContent())?.includes('hochigai-jinja-shogatsu-2027') !== true, '建置當天已過期');
+  await page.getByRole('button', { name: /限定御守/ }).click();
+  await expect(page).toHaveURL(/view=limited/);
+  await expect(page.locator('[data-limited="heian-jingu-shogatsu-2027"]')).toHaveCount(0);
+  const item = page.locator('[data-limited="hochigai-jinja-shogatsu-2027"]');
+  await expect(item).toContainText('授與中');
+  const slugs = await rows.locator('[data-place]').evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.place));
+  await expect(page.locator('.shrine-pin:not(.is-hidden)')).toHaveCount(new Set(slugs).size);
+  await item.locator('[data-place]').click();
+  await expect(page.locator('.shrine-place__limited')).toContainText('2/3');
+  await page.keyboard.press('Escape');
+  await expect(item.locator('[data-place]')).toBeFocused();
 });

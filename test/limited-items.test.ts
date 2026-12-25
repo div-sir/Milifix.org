@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { LIMITED_ITEMS } from '../src/data/limited-items';
+import { shrineBySlug } from '../src/data/shrines';
+import { currentItems, japanToday, limitedStatus, periodText } from '../src/lib/limited-items';
+
+describe('limited item status', () => {
+  const ranged = { start: '2027-01-01', end: '2027-01-15' };
+  it('follows the period day by day', () => {
+    expect(limitedStatus(ranged, '2026-12-25')).toEqual({ state: 'upcoming', label: '7 天後開始' });
+    expect(limitedStatus(ranged, '2026-12-31').label).toBe('明天開始');
+    expect(limitedStatus(ranged, '2027-01-01')).toEqual({ state: 'active', label: '授與中' });
+    expect(limitedStatus(ranged, '2027-01-12').label).toBe('剩 3 天');
+    expect(limitedStatus(ranged, '2027-01-15').label).toBe('今天最後一天');
+    expect(limitedStatus(ranged, '2027-01-16').state).toBe('ended');
+  });
+
+  it('retires open-ended items on their own', () => {
+    expect(limitedStatus({ start: '2026-12-05' }, '2027-02-03').state).toBe('active');
+    expect(limitedStatus({ start: '2026-12-05' }, '2027-02-04').state).toBe('ended');
+    expect(periodText({ start: '2026-12-05' })).toBe('12/5 起，送完為止');
+  });
+
+  it('uses the date in Japan and lists what can be received first', () => {
+    expect(japanToday(new Date('2026-12-31T15:30:00Z'))).toBe('2027-01-01');
+    const soon = { start: '2027-02-01', end: '2027-02-03' };
+    const open = { start: '2027-01-01' };
+    const gone = { start: '2026-11-01', end: '2026-11-30' };
+    expect(currentItems([soon, gone, open, ranged], '2027-01-05').map((x) => x.item)).toEqual([ranged, open, soon]);
+  });
+});
+
+describe('limited items data', () => {
+  it('is well-formed, sourced and points at real places', () => {
+    expect(new Set(LIMITED_ITEMS.map((i) => i.id)).size).toBe(LIMITED_ITEMS.length);
+    for (const item of LIMITED_ITEMS) {
+      expect(shrineBySlug(item.place), `${item.id} place`).toBeTruthy();
+      for (const date of [item.start, item.end ?? item.start, item.checkedAt]) {
+        expect(new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10), item.id).toBe(date);
+      }
+      expect((item.end ?? item.start) >= item.start, `${item.id} end`).toBe(true);
+      expect(item.sourceUrl, item.id).toMatch(/^https:\/\//);
+      expect([...item.summary].length, `${item.id} summary`).toBeLessThanOrEqual(40);
+    }
+  });
+});
