@@ -28,7 +28,7 @@ describe('Meridiel translations', () => {
   });
 
   it('references only keys that exist', async () => {
-    const files = ['app.jsx', 'components.jsx', 'panels.jsx', 'modals.jsx', 'login.jsx', 'tools.jsx'];
+    const files = ['app.jsx', 'components.jsx', 'panels.jsx', 'modals.jsx', 'login.jsx', 'tools.jsx', 'shared.jsx'];
     const sources = await Promise.all(files.map((f) => readFile(new URL(`../public/meridiel/app/${f}`, import.meta.url), 'utf8')));
     const used = new Set(sources.flatMap((src) => [...src.matchAll(/\bt\("([\w.]+)"/g)].map((m) => m[1])));
     const missing = [...used].filter((key) => !(key in messages.en));

@@ -6,6 +6,8 @@ import "./globe.jsx";
 import "./panels.jsx";
 import "./modals.jsx";
 import "./login.jsx";
+import "./shared.jsx";
+import { sharedIdFrom } from "./share-client.js";
 import { ATLAS } from "./data.js";
 import { MeridielData } from "./model.js";
 import { MeridielAuth, MeridielStore } from "./store.js";
@@ -579,4 +581,9 @@ function App() {
   );
 }
 
-ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+// milifix.com/meridiel/s/<id> (or ?s=<id>) opens someone's shared atlas
+// read-only; everything else is the visitor's own atlas.
+const sharedId = sharedIdFrom(window.location);
+ReactDOM.createRoot(document.getElementById("root")).render(
+  sharedId ? <UI.SharedAtlas id={sharedId} /> : <App />
+);
