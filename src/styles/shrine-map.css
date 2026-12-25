@@ -802,3 +802,7 @@ html[data-theme='light'] {
     top: 4rem;
   }
 }
+
+.shrine {
+  padding-top: 0;
+}

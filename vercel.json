@@ -3,89 +3,256 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://tiles.openfreemap.org https://accounts.google.com; font-src 'self'; worker-src 'self' blob:; frame-src https://accounts.google.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" }
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains; preload"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://tiles.openfreemap.org https://accounts.google.com; font-src 'self'; worker-src 'self' blob:; frame-src https://accounts.google.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/zh/shrine-map/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://www.threads.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://tiles.openfreemap.org https://accounts.google.com https://graph.threads.com; font-src 'self'; worker-src 'self' blob:; frame-src https://accounts.google.com https://www.threads.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/zh/shrine-map",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://www.threads.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://tiles.openfreemap.org https://accounts.google.com https://graph.threads.com; font-src 'self'; worker-src 'self' blob:; frame-src https://accounts.google.com https://www.threads.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/shrine-map/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://www.threads.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://tiles.openfreemap.org https://accounts.google.com https://graph.threads.com; font-src 'self'; worker-src 'self' blob:; frame-src https://accounts.google.com https://www.threads.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/shrine-map",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://www.threads.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://tiles.openfreemap.org https://accounts.google.com https://graph.threads.com; font-src 'self'; worker-src 'self' blob:; frame-src https://accounts.google.com https://www.threads.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+        }
       ]
     },
     {
       "source": "/burger-builder",
       "headers": [
-        { "key": "Referrer-Policy", "value": "no-referrer" },
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'" }
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'"
+        }
       ]
     },
     {
       "source": "/burger-builder/(.*)",
       "headers": [
-        { "key": "Referrer-Policy", "value": "no-referrer" },
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'" }
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'"
+        }
       ]
     },
     {
       "source": "/traffic-dashboard/(.*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline' data:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self'; font-src 'self' data:; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" }
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' data:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self'; font-src 'self' data:; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+        }
       ]
     },
     {
       "source": "/meridiel/(.*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' https://accounts.google.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://accounts.google.com https://www.googleapis.com; font-src 'self'; worker-src 'self' blob:; frame-src https://accounts.google.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; media-src 'none'; manifest-src 'self'; form-action 'self'; upgrade-insecure-requests" }
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' https://accounts.google.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://accounts.google.com https://www.googleapis.com; font-src 'self'; worker-src 'self' blob:; frame-src https://accounts.google.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; media-src 'none'; manifest-src 'self'; form-action 'self'; upgrade-insecure-requests"
+        }
       ]
     },
     {
       "source": "/meridiel/fonts/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
       ]
     },
     {
       "source": "/meridiel/data/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
       ]
     },
     {
       "source": "/meridiel/vendor/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
       ]
     },
     {
       "source": "/meridiel/app/compiled/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
       ]
     }
   ],
   "rewrites": [
-    { "source": "/api/burger-builder/v2/rooms", "destination": "/api/burger-builder/rooms" },
-    { "source": "/api/burger-builder/v2/orders", "destination": "/api/burger-builder/orders" },
-    { "source": "/mcp/burger-builder", "destination": "/api/burger-builder/mcp-v2" },
-    { "source": "/mcp/burger-builder/", "destination": "/api/burger-builder/mcp-v2" },
-    { "source": "/meridiel/s/:id", "destination": "/meridiel/index.html" }
+    {
+      "source": "/api/burger-builder/v2/rooms",
+      "destination": "/api/burger-builder/rooms"
+    },
+    {
+      "source": "/api/burger-builder/v2/orders",
+      "destination": "/api/burger-builder/orders"
+    },
+    {
+      "source": "/mcp/burger-builder",
+      "destination": "/api/burger-builder/mcp-v2"
+    },
+    {
+      "source": "/mcp/burger-builder/",
+      "destination": "/api/burger-builder/mcp-v2"
+    },
+    {
+      "source": "/meridiel/s/:id",
+      "destination": "/meridiel/index.html"
+    }
   ],
   "redirects": [
-    { "source": "/traffic-dashboard", "destination": "/traffic-dashboard/", "permanent": true },
-    { "source": "/ekispell", "destination": "/ekispell/", "permanent": true },
-    { "source": "/EkiSpell", "destination": "/ekispell/", "permanent": true },
-    { "source": "/meridiel", "destination": "/meridiel/", "permanent": true },
-    { "source": "/Meridiel", "destination": "/meridiel/", "permanent": true },
-    { "source": "/Meridiel/:path*", "destination": "/meridiel/:path*", "permanent": true },
-    { "source": "/zh/travel/reports", "destination": "/zh/reports", "permanent": true },
-    { "source": "/zh/travel/reports/:path*", "destination": "/zh/reports/:path*", "permanent": true },
-    { "source": "/travel", "destination": "/zh/travel", "permanent": true },
-    { "source": "/travel/:path*", "destination": "/zh/travel/:path*", "permanent": true },
-    { "source": "/zh/travel/cards", "destination": "/zh/travel#cards", "permanent": true },
-    { "source": "/zh/travel/lounges", "destination": "/zh/travel#lounges", "permanent": true },
-    { "source": "/zh/travel/airlines", "destination": "/zh/travel#airlines", "permanent": true },
-    { "source": "/zh/travel/programs", "destination": "/zh/travel#programs", "permanent": true },
-    { "source": "/zh/travel/matrix", "destination": "/zh/travel#cards", "permanent": true },
-    { "source": "/zh/travel/programs/hilton-honors-gold", "destination": "/zh/travel/programs/hilton-honors", "permanent": true },
-    { "source": "/zh/travel/programs/marriott-bonvoy-gold", "destination": "/zh/travel/programs/marriott-bonvoy", "permanent": true }
+    {
+      "source": "/traffic-dashboard",
+      "destination": "/traffic-dashboard/",
+      "permanent": true
+    },
+    {
+      "source": "/ekispell",
+      "destination": "/ekispell/",
+      "permanent": true
+    },
+    {
+      "source": "/EkiSpell",
+      "destination": "/ekispell/",
+      "permanent": true
+    },
+    {
+      "source": "/meridiel",
+      "destination": "/meridiel/",
+      "permanent": true
+    },
+    {
+      "source": "/Meridiel",
+      "destination": "/meridiel/",
+      "permanent": true
+    },
+    {
+      "source": "/Meridiel/:path*",
+      "destination": "/meridiel/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/zh/travel/reports",
+      "destination": "/zh/reports",
+      "permanent": true
+    },
+    {
+      "source": "/zh/travel/reports/:path*",
+      "destination": "/zh/reports/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/travel",
+      "destination": "/zh/travel",
+      "permanent": true
+    },
+    {
+      "source": "/travel/:path*",
+      "destination": "/zh/travel/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/zh/travel/cards",
+      "destination": "/zh/travel#cards",
+      "permanent": true
+    },
+    {
+      "source": "/zh/travel/lounges",
+      "destination": "/zh/travel#lounges",
+      "permanent": true
+    },
+    {
+      "source": "/zh/travel/airlines",
+      "destination": "/zh/travel#airlines",
+      "permanent": true
+    },
+    {
+      "source": "/zh/travel/programs",
+      "destination": "/zh/travel#programs",
+      "permanent": true
+    },
+    {
+      "source": "/zh/travel/matrix",
+      "destination": "/zh/travel#cards",
+      "permanent": true
+    },
+    {
+      "source": "/zh/travel/programs/hilton-honors-gold",
+      "destination": "/zh/travel/programs/hilton-honors",
+      "permanent": true
+    },
+    {
+      "source": "/zh/travel/programs/marriott-bonvoy-gold",
+      "destination": "/zh/travel/programs/marriott-bonvoy",
+      "permanent": true
+    }
   ]
 }
