@@ -74,6 +74,7 @@ export const SHRINES: Shrine[] = [
   // ── 東京（15）──────────────────────────────────────────────
   {
     slug: 'meiji-jingu',
+    threadsUrl: 'https://www.threads.com/@pedsvs/post/De1k6MQARwl',
     nameZh: '明治神宮',
     nameJa: '明治神宮',
     reading: 'めいじじんぐう',
@@ -92,6 +93,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'asakusa-jinja',
+    threadsUrl: 'https://www.threads.com/@ayuko.tsuda/post/DfFIux-E1zJ',
     nameZh: '淺草神社',
     nameJa: '浅草神社',
     reading: 'あさくさじんじゃ',
@@ -110,6 +112,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'kanda-myojin',
+    threadsUrl: 'https://www.threads.com/@ayuko.tsuda/post/DfFIux-E1zJ',
     nameZh: '神田明神',
     nameJa: '神田明神（神田神社）',
     reading: 'かんだみょうじん',
@@ -145,6 +148,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'nezu-jinja',
+    threadsUrl: 'https://www.threads.com/@ayuko.tsuda/post/DfFIux-E1zJ',
     nameZh: '根津神社',
     nameJa: '根津神社',
     reading: 'ねづじんじゃ',
@@ -162,6 +166,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'yushima-tenmangu',
+    threadsUrl: 'https://www.threads.com/@fuming_shrine/post/DS2TEPwEpl-',
     nameZh: '湯島天滿宮',
     nameJa: '湯島天満宮',
     reading: 'ゆしまてんまんぐう',
@@ -194,6 +199,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'tomioka-hachimangu',
+    threadsUrl: 'https://www.threads.com/@ayuko.tsuda/post/DfFIux-E1zJ',
     nameZh: '富岡八幡宮',
     nameJa: '富岡八幡宮',
     reading: 'とみおかはちまんぐう',
@@ -228,6 +234,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'atago-jinja',
+    threadsUrl: 'https://www.threads.com/@syr_1213/post/Dg8fkrAH45j',
     nameZh: '愛宕神社',
     nameJa: '愛宕神社',
     reading: 'あたごじんじゃ',
@@ -280,6 +287,7 @@ export const SHRINES: Shrine[] = [
 
   {
     slug: 'hebikubo-jinja',
+    threadsUrl: 'https://www.threads.com/@moriyume.jphouse/post/Dd256StCCY9',
     nameZh: '蛇窪神社',
     nameJa: '蛇窪神社',
     reading: 'へびくぼじんじゃ',
@@ -297,6 +305,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'ana-hachimangu',
+    threadsUrl: 'https://www.threads.com/@oppa5050/post/DhQ0Thwk6KP',
     nameZh: '穴八幡宮',
     nameJa: '穴八幡宮',
     reading: 'あなはちまんぐう',
@@ -314,6 +323,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'imado-jinja',
+    threadsUrl: 'https://www.threads.com/@ushio_v/post/Dgm2LMmmJ-9',
     nameZh: '今戶神社',
     nameJa: '今戸神社',
     reading: 'いまどじんじゃ',
@@ -332,6 +342,7 @@ export const SHRINES: Shrine[] = [
   // ── 京都（15）──────────────────────────────────────────────
   {
     slug: 'fushimi-inari',
+    threadsUrl: 'https://www.threads.com/@chi.y___/post/DghapgCH1iG',
     nameZh: '伏見稻荷大社',
     nameJa: '伏見稲荷大社',
     reading: 'ふしみいなりたいしゃ',
@@ -350,6 +361,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'yasaka-jinja',
+    threadsUrl: 'https://www.threads.com/@fattsai/post/DcikSHAiRkJ',
     nameZh: '八坂神社',
     nameJa: '八坂神社',
     reading: 'やさかじんじゃ',
@@ -367,6 +379,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'heian-jingu',
+    threadsUrl: 'https://www.threads.com/@fattsai/post/DcikSHAiRkJ',
     nameZh: '平安神宮',
     nameJa: '平安神宮',
     reading: 'へいあんじんぐう',
@@ -384,6 +397,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'kitano-tenmangu',
+    threadsUrl: 'https://www.threads.com/@sukidesukyoto/post/DhPB_nwEjPF',
     nameZh: '北野天滿宮',
     nameJa: '北野天満宮',
     reading: 'きたのてんまんぐう',
@@ -401,6 +415,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'shimogamo-jinja',
+    threadsUrl: 'https://www.threads.com/@ling.ying_2022/post/C57mT3NPWUl',
     nameZh: '下鴨神社',
     nameJa: '下鴨神社（賀茂御祖神社）',
     reading: 'しもがもじんじゃ',
@@ -418,6 +433,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'kamigamo-jinja',
+    threadsUrl: 'https://www.threads.com/@fattsai/post/DcikSHAiRkJ',
     nameZh: '上賀茂神社',
     nameJa: '上賀茂神社（賀茂別雷神社）',
     reading: 'かみがもじんじゃ',
@@ -435,6 +451,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'kurumazaki-jinja',
+    threadsUrl: 'https://www.threads.com/@pipiponpei/post/DflxRLmo1Cr',
     nameZh: '車折神社',
     nameJa: '車折神社',
     reading: 'くるまざきじんじゃ',
@@ -451,6 +468,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'nonomiya-jinja',
+    threadsUrl: 'https://www.threads.com/@fattsai/post/DcikSHAiRkJ',
     nameZh: '野宮神社',
     nameJa: '野宮神社',
     reading: 'ののみやじんじゃ',
@@ -468,6 +486,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'mikane-jinja',
+    threadsUrl: 'https://www.threads.com/@liz_dfif/post/DfZ1AdBmfls',
     nameZh: '御金神社',
     nameJa: '御金神社',
     reading: 'みかねじんじゃ',
@@ -485,6 +504,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'seimei-jinja',
+    threadsUrl: 'https://www.threads.com/@little149/post/DEBfuc8zZUj',
     nameZh: '晴明神社',
     nameJa: '晴明神社',
     reading: 'せいめいじんじゃ',
@@ -502,6 +522,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'kifune-jinja',
+    threadsUrl: 'https://www.threads.com/@xinnychung/post/DErFSBWvgR-',
     nameZh: '貴船神社',
     nameJa: '貴船神社',
     reading: 'きふねじんじゃ',
@@ -520,6 +541,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'matsuo-taisha',
+    threadsUrl: 'https://www.threads.com/@fattsai/post/DcikSHAiRkJ',
     nameZh: '松尾大社',
     nameJa: '松尾大社',
     reading: 'まつのおたいしゃ',
@@ -538,6 +560,7 @@ export const SHRINES: Shrine[] = [
 
   {
     slug: 'yasui-konpiragu',
+    threadsUrl: 'https://www.threads.com/@oo.rito/post/DYixw7ukrkF',
     nameZh: '安井金比羅宮',
     nameJa: '安井金比羅宮',
     reading: 'やすいこんぴらぐう',
@@ -555,6 +578,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'imamiya-jinja-kyoto',
+    threadsUrl: 'https://www.threads.com/@fattsai/post/DcikSHAiRkJ',
     nameZh: '今宮神社',
     nameJa: '今宮神社',
     reading: 'いまみやじんじゃ',
@@ -571,6 +595,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'okazaki-jinja',
+    threadsUrl: 'https://www.threads.com/@fattsai/post/DcikSHAiRkJ',
     nameZh: '岡崎神社',
     nameJa: '岡崎神社',
     reading: 'おかざきじんじゃ',
@@ -589,6 +614,7 @@ export const SHRINES: Shrine[] = [
   // ── 大阪（9）───────────────────────────────────────────────
   {
     slug: 'sumiyoshi-taisha',
+    threadsUrl: 'https://www.threads.com/@noriyuki_nakai/post/DhSgbd2kney',
     nameZh: '住吉大社',
     nameJa: '住吉大社',
     reading: 'すみよしたいしゃ',
@@ -607,6 +633,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'osaka-tenmangu',
+    threadsUrl: 'https://www.threads.com/@onigiripony/post/DU7txt6kkEF',
     nameZh: '大阪天滿宮',
     nameJa: '大阪天満宮',
     reading: 'おおさかてんまんぐう',
@@ -624,6 +651,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'imamiya-ebisu',
+    threadsUrl: 'https://www.threads.com/@ayuko.tsuda/post/DfMMH0Kk_pY',
     nameZh: '今宮戎神社',
     nameJa: '今宮戎神社',
     reading: 'いまみやえびすじんじゃ',
@@ -641,6 +669,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'namba-yasaka',
+    threadsUrl: 'https://www.threads.com/@zhijie_0712/post/DcsaOEWEUlm',
     nameZh: '難波八阪神社',
     nameJa: '難波八阪神社',
     reading: 'なんばやさかじんじゃ',
@@ -657,6 +686,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'tsuyu-tenjin',
+    threadsUrl: 'https://www.threads.com/@yuzuno_nikki/post/DRriyW1ErX5',
     nameZh: '露天神社（お初天神）',
     nameJa: '露天神社',
     reading: 'つゆのてんじんしゃ',
@@ -673,6 +703,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'horikoshi-jinja',
+    threadsUrl: 'https://www.threads.com/@ayuko.tsuda/post/DfMMH0Kk_pY',
     nameZh: '堀越神社',
     nameJa: '堀越神社',
     reading: 'ほりこしじんじゃ',
@@ -690,6 +721,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'samuhara-jinja',
+    threadsUrl: 'https://www.threads.com/@ohmygoq/post/DdLZ6xHn5is',
     nameZh: 'サムハラ神社',
     nameJa: 'サムハラ神社',
     reading: 'さむはらじんじゃ',
@@ -723,6 +755,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'abe-no-oji-jinja',
+    threadsUrl: 'https://www.threads.com/@fattsai/post/DeDgm79CSkT',
     nameZh: '阿倍王子神社',
     nameJa: '阿倍王子神社',
     reading: 'あべのおうじじんじゃ',
@@ -760,6 +793,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'sensoji',
+    threadsUrl: 'https://www.threads.com/@viviannn.chen/post/De1wBR1Gosh',
     kind: 'temple',
     nameZh: '淺草寺',
     nameJa: '浅草寺',
@@ -778,6 +812,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'zojoji',
+    threadsUrl: 'https://www.threads.com/@milk5066/post/DdfwwxUEU_B',
     kind: 'temple',
     nameZh: '增上寺',
     nameJa: '増上寺',
@@ -795,6 +830,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'kiyomizudera',
+    threadsUrl: 'https://www.threads.com/@real_huichenwang/post/DN-8G8Eku6f',
     kind: 'temple',
     nameZh: '清水寺',
     nameJa: '清水寺',
@@ -813,6 +849,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'kinkakuji',
+    threadsUrl: 'https://www.threads.com/@spoonsvegan/post/DZZ_Uf8j5xE',
     kind: 'temple',
     nameZh: '金閣寺',
     nameJa: '金閣寺',
@@ -830,6 +867,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'yasaka-koshindo',
+    threadsUrl: 'https://www.threads.com/@laugh_handmade/post/DhVh6qjE8Gl',
     kind: 'temple',
     nameZh: '八坂庚申堂',
     nameJa: '八坂庚申堂',
@@ -848,6 +886,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'shitennoji',
+    threadsUrl: 'https://www.threads.com/@osaka.host.mina/post/DdpzG9OE7Ed',
     kind: 'temple',
     nameZh: '四天王寺',
     nameJa: '四天王寺',
@@ -865,6 +904,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'hozenji',
+    threadsUrl: 'https://www.threads.com/@chi.y___/post/DgwWQiSn7Tc',
     kind: 'temple',
     nameZh: '法善寺',
     nameJa: '法善寺',
@@ -882,6 +922,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'isshinji',
+    threadsUrl: 'https://www.threads.com/@kouji_yano/post/DfbR1QVE7bx',
     kind: 'temple',
     nameZh: '一心寺',
     nameJa: '一心寺',
@@ -900,6 +941,7 @@ export const SHRINES: Shrine[] = [
   // ── 追加 12 間（Threads 榜單延伸，總數 60）────────────────
   {
     slug: 'akasaka-hikawa',
+    threadsUrl: 'https://www.threads.com/@ayuko.tsuda/post/DfFIux-E1zJ',
     nameZh: '赤坂冰川神社',
     nameJa: '赤坂氷川神社',
     reading: 'あかさかひかわじんじゃ',
@@ -911,6 +953,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'shiba-daijingu',
+    threadsUrl: 'https://www.threads.com/@mamikokuga_sns/post/Dg08Vi1BnvJ',
     nameZh: '芝大神宮',
     nameJa: '芝大神宮',
     reading: 'しばだいじんぐう',
@@ -933,6 +976,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'karasumori-jinja',
+    threadsUrl: 'https://www.threads.com/@te929/post/Dd1UC-Tn9Et',
     nameZh: '烏森神社',
     nameJa: '烏森神社',
     reading: 'からすもりじんじゃ',
@@ -944,6 +988,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'kawai-jinja',
+    threadsUrl: 'https://www.threads.com/@itravelbloger/post/DOJERncEs_x',
     nameZh: '河合神社',
     nameJa: '河合神社',
     reading: 'かわいじんじゃ',
@@ -955,6 +1000,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'ichihime-jinja',
+    threadsUrl: 'https://www.threads.com/@yuzuno_nikki/post/DTmcWxpksXc',
     nameZh: '市比賣神社',
     nameJa: '市比賣神社',
     reading: 'いちひめじんじゃ',
@@ -966,6 +1012,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'mikami-jinja',
+    threadsUrl: 'https://www.threads.com/@y05h1y/post/Dg9xIJFkmzl',
     nameZh: '御髪神社',
     nameJa: '御髪神社',
     reading: 'みかみじんじゃ',
@@ -977,6 +1024,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'yoshida-jinja',
+    threadsUrl: 'https://www.threads.com/@nanami_3588/post/DhDTbxbkgdK',
     nameZh: '吉田神社',
     nameJa: '吉田神社',
     reading: 'よしだじんじゃ',
@@ -988,6 +1036,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'hiraoka-jinja',
+    threadsUrl: 'https://www.threads.com/@ayuko.tsuda/post/DfMMH0Kk_pY',
     nameZh: '枚岡神社',
     nameJa: '枚岡神社',
     reading: 'ひらおかじんじゃ',
@@ -999,6 +1048,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'ishikiri-jinja',
+    threadsUrl: 'https://www.threads.com/@nagi.mind.japanese/post/De4TPJAHUDi',
     nameZh: '石切劔箭神社',
     nameJa: '石切劔箭神社',
     reading: 'いしきりつるぎやじんじゃ',
@@ -1010,6 +1060,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'hochigai-jinja',
+    threadsUrl: 'https://www.threads.com/@ayuko.tsuda/post/DfMMH0Kk_pY',
     nameZh: '方違神社',
     nameJa: '方違神社',
     reading: 'ほうちがいじんじゃ',
@@ -1021,6 +1072,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'ikasuri-jinja',
+    threadsUrl: 'https://www.threads.com/@emuemu0819/post/DVDcaJEjwc3',
     nameZh: '坐摩神社',
     nameJa: '坐摩神社',
     reading: 'いかすりじんじゃ',

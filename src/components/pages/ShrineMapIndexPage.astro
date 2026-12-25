@@ -1,5 +1,4 @@
 ---
-import SiteNav from '../SiteNav.astro';
 import PageTransition from '../PageTransition.astro';
 import AmbientBackdrop from '../AmbientBackdrop.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
@@ -51,26 +50,21 @@ const RECOMMENDED = [
   canonicalPath={shrineMapPath()}
 >
   <AmbientBackdrop />
-  <SiteNav
-    lang="zh"
-    variant="project"
-    pathname={Astro.url.pathname}
-    projectHref={shrineMapPath()}
-    projectLabel="神社地圖"
-  />
   <PageTransition />
 
   <main class="shrine" id="main-content" tabindex="-1">
     <section class="shrine-map-panel" aria-label="神社地圖">
       <div class="shrine-map" id="shrine-map"></div>
+      <nav class="shrine-map-nav" aria-label="網站導覽">
+        <a class="shrine-map-nav__logo" href="/zh/">Milifix</a>
+        <a href={shrineMapPath()} aria-current="page">神社地圖</a>
+        <a href="#shrine-routes">一日路線</a>
+        <a href={shrineEtiquettePath()}>參拜禮儀</a>
+      </nav>
       <div class="shrine-map-overlay">
         <header class="shrine-hero">
           <h1 class="shrine-hero__title">日本神社地圖</h1>
           <p class="shrine-hero__desc">東京・京都・大阪 60 間神社與寺廟，點圖釘看介紹。</p>
-          <div class="shrine-hero__links">
-            <a href={shrineEtiquettePath()}>參拜禮儀</a>
-            <a href="#shrine-routes">一日路線</a>
-                      </div>
         </header>
         <div class="shrine-filters">
       <div class="shrine-filters__row" role="group" aria-label="依城市篩選">

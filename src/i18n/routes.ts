@@ -143,13 +143,13 @@ export function konbiniNewProductPath(lang: Lang): string {
 // ── Shrine Map routes（日本神社指南，僅繁中）──────────────────
 
 export function shrineMapPath(): string {
-  return '/zh/shrine-map';
+  return '/shrine-map';
 }
 
 export function shrinePath(slug: string): string {
-  return `${shrineMapPath()}/${slug}`;
+  return `/zh/shrine-map/${slug}`;
 }
 
 export function shrineEtiquettePath(): string {
-  return `${shrineMapPath()}/etiquette`;
+  return '/zh/shrine-map/etiquette';
 }

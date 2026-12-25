@@ -733,3 +733,72 @@ html[data-theme='light'] {
     flex: 0 0 13.5rem;
   }
 }
+
+/* ── 導覽做進地圖：浮動膠囊，不另佔一列 ── */
+.shrine-map {
+  height: 100dvh;
+}
+.shrine-map-nav {
+  position: absolute;
+  z-index: 5;
+  top: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.35rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--shrine-cream) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--shrine-rose) 45%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 30px rgb(90 60 50 / 0.18);
+  white-space: nowrap;
+}
+.shrine-map-nav a {
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.88rem;
+  padding: 0.32rem 0.75rem;
+  border-radius: 999px;
+}
+.shrine-map-nav a:hover {
+  background: color-mix(in srgb, var(--shrine-rose) 22%, transparent);
+}
+.shrine-map-nav a[aria-current='page'] {
+  background: var(--shrine-sage);
+  color: #fffdf7;
+  font-weight: 600;
+}
+.shrine-map-nav__logo {
+  font-family: 'Noto Serif TC', 'Songti TC', serif;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.shrine-map-overlay {
+  top: 4.25rem;
+}
+.shrine-place-card {
+  max-height: calc(100% - 6rem);
+  overflow-y: auto;
+}
+.shrine-place-card__embed {
+  margin-top: 0.25rem;
+}
+.shrine-place-card__embed iframe,
+.shrine-place-card__embed blockquote {
+  max-width: 100% !important;
+  margin: 0 !important;
+}
+@media (max-width: 900px) {
+  .shrine-map-nav {
+    left: 0.5rem;
+    transform: none;
+    max-width: calc(100vw - 5rem);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .shrine-map-overlay {
+    top: 4rem;
+  }
+}
