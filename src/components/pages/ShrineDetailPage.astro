@@ -76,12 +76,23 @@ const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComp
       }
 
       <h2>參拜方式</h2>
-      <p>
-        基本作法是鳥居前輕鞠躬、手水舎洗手漱口、投賽錢、搖鈴（若有），然後
-        <strong>二拜、二拍手、合掌祈願、一拜</strong>。御朱印請先參拜再前往社務所，
-        一般約 ¥300–500，時間與金額以現場公告為準。完整說明見
-        <a href={shrineEtiquettePath()}>參拜禮儀頁</a>。
-      </p>
+      {
+        s.kind === 'temple' ? (
+          <p>
+            這裡是寺廟：山門前輕鞠躬、手水舎洗手漱口、投賽錢，然後
+            <strong>合掌默禱，不拍手</strong>。御朱印請先參拜再前往納經所，
+            一般約 ¥300–500，時間與金額以現場公告為準。完整說明見
+            <a href={shrineEtiquettePath()}>參拜禮儀頁</a>。
+          </p>
+        ) : (
+          <p>
+            基本作法是鳥居前輕鞠躬、手水舎洗手漱口、投賽錢、搖鈴（若有），然後
+            <strong>二拜、二拍手、合掌祈願、一拜</strong>。御朱印請先參拜再前往社務所，
+            一般約 ¥300–500，時間與金額以現場公告為準。完整說明見
+            <a href={shrineEtiquettePath()}>參拜禮儀頁</a>。
+          </p>
+        )
+      }
 
       <div class="shrine-detail__actions">
         <a href={mapsUrl} target="_blank" rel="noopener noreferrer">在 Google 地圖開啟</a>

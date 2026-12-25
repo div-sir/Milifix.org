@@ -3,7 +3,7 @@ import SiteNav from '../SiteNav.astro';
 import PageTransition from '../PageTransition.astro';
 import AmbientBackdrop from '../AmbientBackdrop.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { CITY_LABELS, SHRINES, SHRINE_ROUTES, THEME_LABELS, shrineBySlug } from '../../data/shrines';
+import { CITY_LABELS, KIND_LABELS, SHRINES, SHRINE_ROUTES, THEME_LABELS, shrineBySlug } from '../../data/shrines';
 import type { ShrineCity, ShrineTheme } from '../../data/shrines';
 import { shrineEtiquettePath, shrineMapPath, shrinePath } from '../../i18n/routes';
 import '../../styles/theme.css';
@@ -23,8 +23,8 @@ const mapData = SHRINES.map((s) => ({
 
 <BaseLayout
   lang="zh"
-  title="日本神社地圖｜東京・京都・大阪 39 間神社指南 — Milifix"
-  description="給遊客的日本神社指南：東京、京都、大阪共 39 間神社，地圖找位置、依戀愛／學業／財運等主題篩選，附參拜禮儀與一日路線。"
+  title="日本神社地圖｜東京・京都・大阪 48 間神社・寺廟指南 — Milifix"
+  description="給遊客的日本神社指南：東京、京都、大阪共 48 間神社與寺廟，地圖找位置、依戀愛／學業／財運等主題篩選，附參拜禮儀與一日路線。"
   canonicalPath={shrineMapPath()}
 >
   <AmbientBackdrop />
@@ -42,7 +42,7 @@ const mapData = SHRINES.map((s) => ({
       <p class="shrine-hero__tag">Shrine Map · Japan</p>
       <h1 class="shrine-hero__title">日本神社地圖</h1>
       <p class="shrine-hero__desc">
-        東京、京都、大阪共 39 間神社，專為第一次去、或想把行程排得更順的遊客而寫。
+        東京、京都、大阪共 48 間神社與寺廟，專為第一次去、或想把行程排得更順的遊客而寫。
         用地圖找位置，用主題挑神社，每間都有怎麼去、停留多久、看什麼。
       </p>
       <div class="shrine-hero__links">
@@ -77,6 +77,17 @@ const mapData = SHRINES.map((s) => ({
         />
         <span class="shrine-count" id="shrine-count">{SHRINES.length} 間</span>
       </div>
+      <div class="shrine-filters__row" role="group" aria-label="依分類篩選">
+        <button type="button" class="shrine-chip is-active" data-kind-chip data-value="all" aria-pressed="true">
+          全部
+        </button>
+        <button type="button" class="shrine-chip" data-kind-chip data-value="shrine" aria-pressed="false">
+          神社
+        </button>
+        <button type="button" class="shrine-chip" data-kind-chip data-value="temple" aria-pressed="false">
+          寺廟
+        </button>
+      </div>
       <div class="shrine-filters__row" role="group" aria-label="依主題篩選">
         <button type="button" class="shrine-chip is-active" data-theme-chip data-value="all" aria-pressed="true">
           全部主題
@@ -99,11 +110,12 @@ const mapData = SHRINES.map((s) => ({
             data-shrine-card
             data-slug={s.slug}
             data-city={s.city}
+            data-kind={s.kind ?? 'shrine'}
             data-themes={s.themes.join(' ')}
             data-search={`${s.nameZh} ${s.nameJa} ${s.reading} ${s.area}`.toLowerCase()}
           >
             <div class="shrine-card__meta">
-              <span class="shrine-card__city">{CITY_LABELS[s.city]}</span>
+              <span class="shrine-card__city">{CITY_LABELS[s.city]}・{KIND_LABELS[s.kind ?? 'shrine']}</span>
               <span>{s.area}</span>
             </div>
             <h2 class="shrine-card__title">

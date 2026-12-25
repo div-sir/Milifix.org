@@ -10,11 +10,13 @@ const CITY_BOUNDS: Record<ShrineCity, { lat: [number, number]; lng: [number, num
 };
 
 describe('shrines data', () => {
-  it('has exactly 39 shrines: 15 Tokyo, 15 Kyoto, 9 Osaka', () => {
-    expect(SHRINES).toHaveLength(39);
-    expect(SHRINES.filter((s) => s.city === 'tokyo')).toHaveLength(15);
-    expect(SHRINES.filter((s) => s.city === 'kyoto')).toHaveLength(15);
-    expect(SHRINES.filter((s) => s.city === 'osaka')).toHaveLength(9);
+  it('has exactly 48 places: 18 Tokyo, 18 Kyoto, 12 Osaka; 39 shrines, 9 temples', () => {
+    expect(SHRINES).toHaveLength(48);
+    expect(SHRINES.filter((s) => s.city === 'tokyo')).toHaveLength(18);
+    expect(SHRINES.filter((s) => s.city === 'kyoto')).toHaveLength(18);
+    expect(SHRINES.filter((s) => s.city === 'osaka')).toHaveLength(12);
+    expect(SHRINES.filter((s) => (s.kind ?? 'shrine') === 'shrine')).toHaveLength(39);
+    expect(SHRINES.filter((s) => s.kind === 'temple')).toHaveLength(9);
   });
 
   it('has unique slugs', () => {

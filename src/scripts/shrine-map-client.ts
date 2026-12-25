@@ -42,6 +42,7 @@ export function initShrineMapClient(): void {
 
   let activeCity = 'all';
   let activeTheme = 'all';
+  let activeKind = 'all';
   let query = '';
 
   // marker 元素由地圖建立後填入；篩選在地圖載入前也能先運作（只篩卡片）。
@@ -55,7 +56,8 @@ export function initShrineMapClient(): void {
       const themes = (card.dataset.themes || '').split(' ');
       const themeOk = activeTheme === 'all' || themes.includes(activeTheme);
       const searchOk = !query || (card.dataset.search || '').includes(query);
-      const show = cityOk && themeOk && searchOk;
+      const kindOk = activeKind === 'all' || card.dataset.kind === activeKind;
+      const show = cityOk && themeOk && kindOk && searchOk;
       card.hidden = !show;
       if (show) visible += 1;
       const marker = markerBySlug.get(card.dataset.slug || '');
@@ -82,6 +84,10 @@ export function initShrineMapClient(): void {
     activeCity = value;
     applyFilters();
     flyToCity?.(value);
+  });
+  wireChips('[data-kind-chip]', (value) => {
+    activeKind = value;
+    applyFilters();
   });
   wireChips('[data-theme-chip]', (value) => {
     activeTheme = value;
