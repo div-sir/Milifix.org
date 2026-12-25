@@ -1,8 +1,17 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
-import { detectLocale, LOCALES, MESSAGES, translate } from '../public/meridiel/app/i18n.js';
+import { addMessages, detectLocale, LOCALES, MESSAGES, translate } from '../public/meridiel/app/i18n.js';
+import { TOOL_MESSAGES } from '../public/meridiel/app/i18n-tools.js';
 
-const messages = MESSAGES as Record<string, Record<string, string>>;
+type Table = Record<string, Record<string, string>>;
+const core = structuredClone(MESSAGES) as Table;
+const tools = TOOL_MESSAGES as Table;
+// What the app has once the tools bundle has loaded.
+const messages: Table = Object.fromEntries(LOCALES.map((l) => [l, { ...core[l], ...tools[l] }]));
+const read = (f: string) => readFile(new URL(`../public/meridiel/app/${f}`, import.meta.url), 'utf8');
+const MAIN_FILES = ['app.jsx', 'components.jsx', 'panels.jsx', 'modals.jsx', 'login.jsx', 'shared.jsx', 'globe.jsx'];
+const TOOL_FILES = ['tools.jsx'];
+const keysIn = (src: string) => [...src.matchAll(/\bt\("([\w.]+)"/g)].map((m) => m[1]);
 const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe('Meridiel translations', () => {
@@ -28,14 +37,33 @@ describe('Meridiel translations', () => {
   });
 
   it('references only keys that exist', async () => {
-    const files = ['app.jsx', 'components.jsx', 'panels.jsx', 'modals.jsx', 'login.jsx', 'tools.jsx', 'shared.jsx'];
-    const sources = await Promise.all(files.map((f) => readFile(new URL(`../public/meridiel/app/${f}`, import.meta.url), 'utf8')));
-    const used = new Set(sources.flatMap((src) => [...src.matchAll(/\bt\("([\w.]+)"/g)].map((m) => m[1])));
+    const used = new Set((await Promise.all([...MAIN_FILES, ...TOOL_FILES].map(read))).flatMap(keysIn));
     const missing = [...used].filter((key) => !(key in messages.en));
     expect(missing).toEqual([]);
   });
 
+  it('keeps every string the first page load needs in the main bundle', async () => {
+    // Strings in i18n-tools.js only exist once the tools bundle has loaded.
+    const used = new Set((await Promise.all(MAIN_FILES.map(read))).flatMap(keysIn));
+    expect([...used].filter((key) => !(key in core.en))).toEqual([]);
+    expect(Object.keys(tools.en).filter((key) => key in core.en)).toEqual([]);
+  });
+
+  it('covers the codes the CSV importer reports', async () => {
+    const src = await read('csv-import.js');
+    const codes = new Set([...src.matchAll(/"((?:err|warn|dup)\.\w+)"/g)].map((m) => m[1]));
+    expect(codes.size).toBeGreaterThan(5);
+    expect([...codes].filter((code) => !(code in tools.en))).toEqual([]);
+  });
+
+  it('merges the tools strings when the tools bundle registers them', () => {
+    const key = Object.keys(tools.en)[0];
+    addMessages(TOOL_MESSAGES);
+    expect(translate('zh-Hant', key)).toBe(tools['zh-Hant'][key]);
+  });
+
   it('fills placeholders and falls back to English', () => {
+    addMessages(TOOL_MESSAGES); // import.done ships with the tools bundle
     expect(translate('zh-Hant', 'import.done', { count: 3 })).toBe('已匯入 3 筆航班 ✓');
     expect(translate('xx', 'import.done', { count: 3 })).toBe('Imported 3 flights ✓');
   });

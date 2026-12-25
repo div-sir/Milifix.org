@@ -212,7 +212,7 @@ function FlightDetail({ flight, onClose, onEdit, onDelete, onSetPhoto, syncing, 
           <div className="drow"><span className="k">{t("detail.aircraft")}</span><span className="vv">{f.craft}</span></div>
           {f.reg && <div className="drow"><span className="k">{t("detail.registration")}</span><span className="vv">{f.reg}</span></div>}
           <div className="drow"><span className="k">{t("detail.flightTime")}</span><span className="vv">{UI.fmtDur(f.dur)}</span></div>
-          <div className="drow"><span className="k">Distance</span><span className="vv">{UI.fmtNum(f.km)} {t("unit.km")} · {UI.fmtNum(f.miles)} {t("unit.mi")}</span></div>
+          <div className="drow"><span className="k">{t("detail.distance")}</span><span className="vv">{UI.fmtNum(f.km)} {t("unit.km")} · {UI.fmtNum(f.miles)} {t("unit.mi")}</span></div>
           <div className="drow"><span className="k">{t("detail.seat")}</span><span className="vv">{f.seat}</span></div>
           <div className="drow">
             <span className="k">{t("detail.route")}</span>

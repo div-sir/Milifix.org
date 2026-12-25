@@ -12,8 +12,11 @@ import { FORMATS, FONT_FAMILIES, drawCard, layoutFor, prepareScene } from "./sha
 import {
   createShare, deleteShare, loadShareRecord, newOwnerSecret, saveShareRecord, shareUrl, toSnapshot, updateShare,
 } from "./share-client.js";
+import { TOOL_MESSAGES } from "./i18n-tools.js";
 
-export function create({ UI, t, ATLAS, landUrl }) {
+export function create({ UI, t, addMessages, ATLAS, landUrl }) {
+// Register this bundle's strings before anything below can render them.
+addMessages(TOOL_MESSAGES);
 /* ---------- CSV import ----------
    Read → analyze → preview → commit. Parsing never mutates the log; only the
    confirm button hands every accepted row to onImport in one call, so a file
