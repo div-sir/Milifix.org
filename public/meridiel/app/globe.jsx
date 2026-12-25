@@ -29,7 +29,7 @@ function paletteFor(theme) {
   };
 }
 
-const COUNTRIES_URL = "data/ne_110m_admin_0_countries.geojson?v=20260716j";
+export const COUNTRIES_URL = "data/ne_110m_admin_0_countries.geojson?v=20260716j";
 
 function GlobeView({ flights, selectedId, onSelect, autoRotate = true, onReady, focusFlight = null, theme = "light", paused = false }) {
   // While a modal covers the stage there is nothing to see, so the WebGL loop

@@ -5,7 +5,8 @@
 // imports, compiles JSX, and emits one classic IIFE. This removes the fragile
 // six-script window.X component chain without mixing the persistence/data
 // migration into the same change.
-import { mkdir, rm } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
@@ -19,7 +20,7 @@ async function main() {
   await mkdir(OUT_DIR, { recursive: true });
   await Promise.all(LEGACY_OUTPUTS.map((name) => rm(path.join(OUT_DIR, name), { force: true })));
 
-  await build({
+  const common = {
     configFile: false,
     publicDir: false,
     logLevel: 'warn',
@@ -28,13 +29,12 @@ async function main() {
       jsxFactory: 'React.createElement',
       jsxFragment: 'React.Fragment',
     },
+  };
+  const libBuild = (entry, name, fileName, define) => build({
+    ...common,
+    define: define || {},
     build: {
-      lib: {
-        entry: path.join(APP_DIR, 'app.jsx'),
-        formats: ['iife'],
-        name: 'MeridielApp',
-        fileName: () => 'app.bundle.js',
-      },
+      lib: { entry: path.join(APP_DIR, entry), formats: ['iife'], name, fileName: () => fileName },
       outDir: OUT_DIR,
       emptyOutDir: false,
       minify: 'esbuild',
@@ -44,7 +44,16 @@ async function main() {
     },
   });
 
-  console.log('[build-meridiel] app.jsx + 5 component modules -> compiled/app.bundle.js');
+  // Import panels + share studio load on demand; build them first so the
+  // main bundle can carry their content hash as the cache-busting version.
+  await libBuild('tools.jsx', 'MeridielTools', 'tools.bundle.js');
+  const toolsHash = createHash('sha256')
+    .update(await readFile(path.join(OUT_DIR, 'tools.bundle.js')))
+    .digest('hex')
+    .slice(0, 12);
+  await libBuild('app.jsx', 'MeridielApp', 'app.bundle.js', { __TOOLS_VERSION__: JSON.stringify(toolsHash) });
+
+  console.log(`[build-meridiel] app.jsx -> compiled/app.bundle.js, tools.jsx -> compiled/tools.bundle.js (v=${toolsHash})`);
 }
 
 main().catch((error) => {

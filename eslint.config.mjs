@@ -82,8 +82,8 @@ export default defineConfig(
   },
 
   // public/meridiel/app/*.jsx|js：舊式「classic script + 全域變數」架構
-  // （見 scripts/build-meridiel.mjs 開頭註解）。React/gsap/globe.gl/
-  // html2canvas 由 vendor UMD 掛在 window 上，各檔案再互相用 window.X
+  // （見 scripts/build-meridiel.mjs 開頭註解）。React/gsap/globe.gl
+  // 由 vendor UMD 掛在 window 上，各檔案再互相用 window.X
   // 溝通，非 ES module，不做型別檢查（tsconfig 也排除了編譯後的版本；
   // 這裡對照的是手寫原始碼）。
   {

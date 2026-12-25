@@ -117,6 +117,30 @@ test('Meridiel greets an empty atlas and finds flights in pasted booking text', 
   await expect(page.getByRole('heading', { name: 'Your globe is waiting' })).toHaveCount(0);
 });
 
+test('Meridiel share studio draws a story card and downloads it', async ({ page }) => {
+  await page.goto('/meridiel/');
+  await page.getByRole('button', { name: 'Explore atlas' }).click();
+  await page.getByRole('button', { name: 'Paste a booking email' }).click();
+  await page.getByRole('textbox', { name: 'Booking text' }).fill([
+    '14 Mar 2025  CI 100  Taipei TPE → Tokyo NRT',
+    '20 Mar 2025  CI 101  Tokyo NRT → Taipei TPE',
+  ].join('\n'));
+  await page.getByRole('button', { name: 'Find flights' }).click();
+  await page.getByRole('button', { name: 'Import 2 flights' }).click();
+  await page.getByRole('button', { name: 'Open account menu' }).click();
+  await page.locator('.am-item', { hasText: 'Share atlas' }).click();
+  const preview = page.locator('.share-preview canvas');
+  await expect(preview).toBeVisible();
+  await expect.poll(() => preview.evaluate((c: HTMLCanvasElement) => c.height / c.width)).toBeCloseTo(16 / 9, 2);
+  await page.getByRole('button', { name: 'Post 4:5' }).click();
+  await expect.poll(() => preview.evaluate((c: HTMLCanvasElement) => c.height / c.width)).toBeCloseTo(5 / 4, 2);
+  await page.getByRole('button', { name: 'Story 9:16' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download image' }).click();
+  expect((await download).suggestedFilename()).toBe('meridiel-story.png');
+  await expect(page.getByRole('button', { name: 'Make video' })).toBeEnabled();
+});
+
 test('Meridiel switches to Traditional Chinese and remembers it', async ({ page }) => {
   await page.goto('/meridiel/');
   await page.getByRole('combobox', { name: 'Language' }).selectOption('zh-Hant');
