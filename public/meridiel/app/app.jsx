@@ -311,7 +311,7 @@ function App() {
   // keyboard
   useEffectA(() => {
     const onKey = (e) => {
-      if (e.key === "Escape") { setPresent(false); setModal(null); setSelectedId(null); setAcctMenu(false); }
+      if (e.key === "Escape" && !e.defaultPrevented) { setPresent(false); setModal(null); setSelectedId(null); setAcctMenu(false); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

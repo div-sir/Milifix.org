@@ -230,6 +230,7 @@
   position: fixed; inset: 0; z-index: 60; background: rgba(10,18,22,0.55);
   display: grid; place-items: center; padding: 24px; backdrop-filter: blur(2px);
 }
+.modal:focus { outline: none; }
 .modal { width: min(560px, 94vw); max-height: 90vh; border: 1.5px solid var(--ink); box-shadow: var(--shadow); border-radius: 4px; overflow: hidden; display: flex; flex-direction: column; animation: modalPop .28s cubic-bezier(.2,.8,.3,1.1); }
 /* transform-only pop — opacity stays 1 so the modal is visible even if the
    keyframe engine is paused (hidden/background tab). */

@@ -141,11 +141,13 @@ function SuggestField({ value, onCommit, getDisplay, search, placeholder, minCha
   };
 
   const onKeyDown = (e) => {
-    if (!open) { if (e.key === "Escape") finishEditing(); return; }
+    // Escape that only closes the suggestions (or ends editing) is marked
+    // handled, so the page-level Escape doesn't also close the dialog.
+    if (!open) { if (e.key === "Escape" && editing) { e.preventDefault(); finishEditing(); } return; }
     if (e.key === "ArrowDown") { e.preventDefault(); setActiveIdx((i) => Math.min(i + 1, results.length - 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setActiveIdx((i) => Math.max(i - 1, 0)); }
     else if (e.key === "Enter") { e.preventDefault(); const r = results[activeIdx]; if (r) commit(r.commit); else finishEditing(); }
-    else if (e.key === "Escape") { setEditing(false); setQuery(""); }
+    else if (e.key === "Escape") { e.preventDefault(); setEditing(false); setQuery(""); }
   };
 
   return (
@@ -210,7 +212,7 @@ function useToast() {
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 2600);
   };
   const node = (
-    <div className="toast-wrap">
+    <div className="toast-wrap" role="status" aria-live="polite">
       {toasts.map((t) => <div key={t.id} className="toast">{t.msg}</div>)}
     </div>
   );
@@ -255,3 +257,45 @@ function LanguageSelect({ onChange, className }) {
   );
 }
 UI.LanguageSelect = LanguageSelect;
+
+/* ---------- Dialog behaviour ----------
+   Shared by every modal: moves focus into the dialog when it opens, keeps
+   Tab inside it, hides the rest of the page from keyboard and screen
+   readers (`inert`), stops the page behind from scrolling, and hands focus
+   back to whatever opened it on close. The toast region stays live so
+   errors shown while the dialog is open are still read out. */
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function useDialog(dialogRef) {
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return undefined;
+    const opener = document.activeElement;
+    const layer = dialog.closest(".backdrop") || dialog;
+    const siblings = layer.parentElement ? [...layer.parentElement.children] : [];
+    const hidden = siblings.filter((el) => el !== layer && !el.inert && !el.classList.contains("toast-wrap"));
+    hidden.forEach((el) => { el.inert = true; });
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    if (!dialog.contains(document.activeElement)) dialog.focus({ preventScroll: true });
+
+    const onKeyDown = (e) => {
+      if (e.key !== "Tab") return;
+      const items = [...dialog.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null || el === document.activeElement);
+      if (!items.length) { e.preventDefault(); dialog.focus(); return; }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || active === dialog)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+    };
+    dialog.addEventListener("keydown", onKeyDown);
+    return () => {
+      dialog.removeEventListener("keydown", onKeyDown);
+      hidden.forEach((el) => { el.inert = false; });
+      document.body.style.overflow = prevOverflow;
+      if (opener && opener.isConnected && typeof opener.focus === "function") opener.focus({ preventScroll: true });
+    };
+  }, []);
+}
+UI.useDialog = useDialog;
