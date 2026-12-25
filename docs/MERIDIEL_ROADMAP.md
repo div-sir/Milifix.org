@@ -95,8 +95,8 @@
 ### 5. 修正日期欄位重複 wrapper
 
 - [x] 移除重複 wrapper（目前原始碼只剩單一 `.field-date`）
-- [ ] 點擊日期欄以外的 Airline／Aircraft 欄位不得開啟 date picker
-- [ ] 補一個回歸測試
+- [x] 點擊日期欄以外的 Airline／Aircraft 欄位不得開啟 date picker（移除重複 wrapper 後已不再發生）
+- [x] 補一個回歸測試（`e2e/site.spec.ts`：只有日期欄會呼叫 `showPicker`）
 
 ## P1：產品品質
 
@@ -119,11 +119,12 @@
 
 ### 7. Modal 鍵盤與螢幕閱讀器完整化
 
-- [ ] 加上 `role="dialog"`、`aria-modal` 與標題關聯
-- [ ] 開啟時把焦點移入 modal，Tab 不得逃到背景
-- [ ] 關閉後把焦點還給觸發按鈕
-- [ ] 鎖定背景捲動，並以 `inert` 隔離背景
-- [ ] Escape 關閉與錯誤提示需由螢幕閱讀器讀出
+- [x] 加上 `role="dialog"`、`aria-modal` 與標題關聯
+- [x] 開啟時把焦點移入 modal，Tab 不得逃到背景（`UI.useDialog`）
+- [x] 關閉後把焦點還給觸發按鈕
+- [x] 鎖定背景捲動，並以 `inert` 隔離背景（提示訊息區除外）
+- [x] Escape 關閉；在機場建議清單中按 Escape 只關清單、不會關掉整個表單
+- [x] 提示訊息（toast）加上 `role="status"`、`aria-live`，錯誤會被螢幕閱讀器讀出
 
 驗收：鍵盤可完整操作 Add/Edit/Share modal，axe 無 serious／critical dialog 違規。
 

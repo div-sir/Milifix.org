@@ -45,9 +45,11 @@ function LazyTool({ name, ...props }) {
 
 /* ---------- Share modal ---------- */
 function ShareModal({ flights, account, onClose, pushToast }) {
+  const dialogRef = React.useRef(null);
+  UI.useDialog(dialogRef);
   return (
     <div className="backdrop" onClick={onClose}>
-      <div className="modal paper-tex share-modal" role="dialog" aria-modal="true" aria-labelledby="meridiel-share-title" onClick={(e) => e.stopPropagation()}>
+      <div className="modal paper-tex share-modal" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="meridiel-share-title" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h2 id="meridiel-share-title">{t("share.title")}</h2>
           <button className="icon-btn" onClick={onClose} style={{ width: 32, height: 32 }} title={t("common.close")} aria-label={t("common.close")}><UI.Icon.x /></button>
@@ -121,6 +123,8 @@ function searchAirlines(query) {
 }
 
 function AddFlightModal({ onClose, onSubmit, onImport, existingFlights, pushToast, initial, initialTab, defaultOrigin }) {
+  const dialogRef = React.useRef(null);
+  UI.useDialog(dialogRef);
   const isEdit = !!initial;
   const [tab, setTab] = React.useState(initialTab || "manual");
   const [, setReferenceDataVersion] = React.useState(0);
@@ -162,7 +166,7 @@ function AddFlightModal({ onClose, onSubmit, onImport, existingFlights, pushToas
 
   return (
     <div className="backdrop" onClick={onClose}>
-      <div className="modal paper-tex" role="dialog" aria-modal="true" aria-labelledby="meridiel-flight-title" onClick={(e) => e.stopPropagation()} style={{ width: "min(520px, 94vw)" }}>
+      <div className="modal paper-tex" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="meridiel-flight-title" onClick={(e) => e.stopPropagation()} style={{ width: "min(520px, 94vw)" }}>
         <div className="modal-head">
           <h2 id="meridiel-flight-title">{isEdit ? t("add.titleEdit") : t("add.titleAdd")}</h2>
           <button className="icon-btn" onClick={onClose} style={{ width: 32, height: 32 }} title={t("common.close")} aria-label={t("common.close")}><UI.Icon.x /></button>

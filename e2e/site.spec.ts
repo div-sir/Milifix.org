@@ -350,3 +350,63 @@ test('primary public pages have no critical axe violations', async ({ page }) =>
     expect(results.violations.filter((violation) => violation.impact === 'critical'), path).toEqual([]);
   }
 });
+
+test('Meridiel opens the date picker only from the date field', async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { __pickerCalls: number }).__pickerCalls = 0;
+    HTMLInputElement.prototype.showPicker = function () {
+      (window as unknown as { __pickerCalls: number }).__pickerCalls += 1;
+    };
+  });
+  const pickerCalls = () => page.evaluate(() => (window as unknown as { __pickerCalls: number }).__pickerCalls);
+  await page.goto('/meridiel/');
+  await page.getByRole('button', { name: 'Explore atlas' }).click();
+  await page.getByRole('button', { name: 'Add flight' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add a flight' });
+  await expect(dialog).toBeVisible();
+
+  await dialog.getByPlaceholder('Name or IATA code').click();
+  await dialog.getByPlaceholder('e.g. CI 100').click();
+  await dialog.getByRole('button', { name: 'More details' }).click();
+  await dialog.getByPlaceholder('e.g. Boeing 787').click();
+  await dialog.getByPlaceholder('Type a city or code').first().click();
+  expect(await pickerCalls()).toBe(0);
+
+  await dialog.getByText('Date', { exact: true }).click();
+  expect(await pickerCalls()).toBe(1);
+});
+
+test('Meridiel dialogs keep keyboard focus and hand it back on close', async ({ page }) => {
+  await page.goto('/meridiel/');
+  await page.getByRole('button', { name: 'Explore atlas' }).click();
+  const opener = page.getByRole('button', { name: 'Add flight' });
+  await opener.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Add a flight' });
+  await expect(dialog).toBeVisible();
+
+  // Focus starts inside the dialog, Tab never leaves it, and the page
+  // behind is out of reach.
+  expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  for (let i = 0; i < 25; i += 1) {
+    await page.keyboard.press(i % 7 === 6 ? 'Shift+Tab' : 'Tab');
+    expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  }
+  await expect(page.locator('.topbar')).toHaveJSProperty('inert', true);
+  await expect(page.locator('.toast-wrap')).toHaveAttribute('aria-live', 'polite');
+
+  // Escape in an open suggestion list closes only the list.
+  const from = dialog.getByPlaceholder('Type a city or code').first();
+  await from.fill('Tok');
+  await expect(dialog.locator('.suggest-list')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog.locator('.suggest-list')).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+
+  // A second Escape closes the dialog and focus returns to the opener.
+  await dialog.getByRole('button', { name: 'More details' }).focus();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+  await expect(page.locator('.topbar')).toHaveJSProperty('inert', false);
+});
