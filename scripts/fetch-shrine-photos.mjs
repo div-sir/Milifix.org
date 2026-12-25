@@ -45,21 +45,27 @@ mkdirSync(path.join(outDir, 'thumb'), { recursive: true });
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** 被限流時照對方給的 Retry-After 等待。 */
+/** 被限流時照對方給的 Retry-After 等待；連線卡住 60 秒就放棄重試。 */
 async function get(url) {
+  let reason = '';
   for (let attempt = 0; attempt < 30; attempt += 1) {
-    const res = await fetch(url, { headers: HEADERS }).catch((error) => {
-      throw new Error(`連不上 ${url}`, { cause: error });
-    });
-    if (res.ok) return res;
-    if (res.status !== 429 && res.status !== 503) throw new Error(`${url}: HTTP ${res.status}`);
-    await sleep((Number(res.headers.get('retry-after')) || 10) * 1000 + 1000);
+    let wait = 10;
+    try {
+      const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(60_000) });
+      if (res.ok) return Buffer.from(await res.arrayBuffer());
+      reason = `HTTP ${res.status}`;
+      if (res.status !== 429 && res.status !== 503) break;
+      wait = Number(res.headers.get('retry-after')) || 10;
+    } catch (error) {
+      reason = String(error.cause ?? error);
+    }
+    await sleep(wait * 1000 + 1000);
   }
-  throw new Error(`${url}: 持續被限流，請稍後再試`);
+  throw new Error(`抓不到 ${url}：${reason}`);
 }
 const api = async (host, params) => {
   const query = new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', ...params });
-  return (await (await get(`https://${host}/w/api.php?${query}`)).json()).query;
+  return JSON.parse(await get(`https://${host}/w/api.php?${query}`)).query;
 };
 const batches = (list, size) =>
   Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
@@ -127,7 +133,7 @@ for (const [slug, file] of files) {
     console.log(`略過 ${slug}：${file}（授權：${license || '查無'}）`);
     continue;
   }
-  const source = sharp(Buffer.from(await (await get(thumbUrl(image))).arrayBuffer())).rotate();
+  const source = sharp(await get(thumbUrl(image))).rotate();
   const crop = { fit: 'cover', position: 'attention' };
   await source.clone().resize(800, 500, crop).webp({ quality: 70 }).toFile(path.join(outDir, `${slug}.webp`));
   await source.clone().resize(128, 128, crop).webp({ quality: 72 }).toFile(path.join(outDir, 'thumb', `${slug}.webp`));
@@ -139,6 +145,7 @@ for (const [slug, file] of files) {
   };
   const sorted = Object.fromEntries(SHRINES.filter((s) => meta[s.slug]).map((s) => [s.slug, meta[s.slug]]));
   writeFileSync(metaFile, `${JSON.stringify(sorted, null, 2)}\n`);
+  console.log(`✓ ${slug}`);
   await sleep(700);
 }
 const missing = SHRINES.filter((s) => !meta[s.slug]).map((s) => s.slug);
