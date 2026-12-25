@@ -1,0 +1,165 @@
+import { test, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { RECOMMENDED, SHRINES } from '../src/data/shrines';
+
+// 數量一律從資料算，新增地點不必改測試
+const inCity = (city: string): number => SHRINES.filter((s) => s.city === city).length;
+
+// 底圖換成單色樣式：測互動，不依賴外部圖磚服務。
+const open = async (page: Page, query = ''): Promise<void> => {
+  await page.route('https://tiles.openfreemap.org/**', (route) =>
+    route.fulfill({
+      json: {
+        version: 8,
+        sources: {},
+        layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#dde0dd' } }],
+      },
+    }),
+  );
+  await page.route(/threads\.com/, (route) => route.abort());
+  await page.goto(`/zh/shrine-map/${query}`);
+  await expect(page.locator('.shrine-pin')).toHaveCount(SHRINES.length);
+};
+const items = (page: Page) => page.locator('#shrine-list li:visible');
+
+test('filters combine, show counts, and survive a reload', async ({ page }) => {
+  await open(page);
+  await expect(items(page)).toHaveCount(RECOMMENDED.length);
+  await page.getByRole('button', { name: '京都', exact: true }).click();
+  await expect(items(page)).toHaveCount(inCity('kyoto'));
+
+  const temple = page.locator('[data-facet="kind"][data-value="temple"]');
+  const promised = Number(await temple.locator('[data-count]').textContent());
+  await temple.click();
+  await expect(items(page)).toHaveCount(promised);
+  await expect(page).toHaveURL(/city=kyoto&kind=temple/);
+
+  await page.reload();
+  await expect(items(page)).toHaveCount(promised);
+  await page.getByRole('button', { name: '清除條件' }).click();
+  await expect(items(page)).toHaveCount(RECOMMENDED.length);
+});
+
+test('opening a place moves focus and the back button closes it', async ({ page }) => {
+  await open(page);
+  await page.locator('#shrine-list [data-place="kiyomizudera"]').click();
+  const title = page.locator('#shrine-detail h2');
+  await expect(title).toHaveText('清水寺');
+  await expect(title).toBeFocused();
+  await expect(page).toHaveURL(/place=kiyomizudera/);
+  await expect(page.locator('#shrine-detail')).not.toContainText(/null|undefined/);
+  await expect(page.locator('#shrine-detail')).toContainText('不拍手');
+
+  await page.locator('#shrine-detail [data-place]').first().click();
+  await expect(title).not.toHaveText('清水寺');
+  await page.goBack();
+  await expect(title).toHaveText('清水寺');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#shrine-detail')).toBeHidden();
+  await expect(page.locator('#shrine-list [data-place="kiyomizudera"]')).toBeFocused();
+});
+
+test('a shared route link opens with numbered stops', async ({ page }) => {
+  await open(page, '?route=kyoto-higashiyama');
+  await expect(page.locator('.shrine-pin:visible')).toHaveCount(3);
+  await expect(page.locator('.shrine-pin .is-stop')).toHaveText(['1', '2', '3'], { useInnerText: false });
+  await expect(page.locator('#shrine-detail .shrine-stops > li')).toHaveCount(3);
+});
+
+test('search needs no exact name and says when nothing matches', async ({ page }) => {
+  await open(page);
+  const search = page.getByRole('searchbox');
+  await search.fill('大阪 學業');
+  await expect(items(page).filter({ hasText: '大阪天滿宮' })).toHaveCount(1);
+  await search.fill('不存在的地方');
+  await expect(page.locator('#shrine-count')).toHaveText('沒有符合的地點');
+});
+
+test('the list still works when the map cannot load', async ({ page }) => {
+  await page.route('**/vendor/maplibre-gl/**', (route) => route.abort());
+  await page.goto('/zh/shrine-map/');
+  await expect(page.locator('#shrine-map-note')).toBeVisible();
+  await page.locator('#shrine-list [data-place="meiji-jingu"]').click();
+  await expect(page.locator('#shrine-detail h2')).toHaveText('明治神宮');
+});
+
+test('nearby sorts by distance in Tokyo', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 35.7148, longitude: 139.7967 });
+  await open(page);
+  await page.getByRole('button', { name: '離我最近' }).click();
+  await expect(items(page).first()).toContainText('淺草寺');
+  await expect(items(page).nth(1)).toContainText('淺草神社');
+  await expect(page.locator('.shrine-user')).toBeVisible();
+});
+
+test('nearby explains itself when used from Taipei', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 25.034, longitude: 121.565 });
+  await open(page);
+  await page.getByRole('button', { name: '離我最近' }).click();
+  await expect(page.locator('#shrine-message')).toContainText('公里');
+  await expect(items(page)).toHaveCount(RECOMMENDED.length);
+});
+
+test('zoomed out, cities are badges that lead into the city', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  await expect(page.locator('.shrine-pin:visible')).toHaveCount(0);
+  await page.locator('.shrine-badge', { hasText: `大阪 ${inCity('osaka')}` }).click();
+  await expect(page.locator('.shrine-pin:visible')).toHaveCount(inCity('osaka'));
+  await expect(page.locator('.shrine-badge:visible')).toHaveCount(0);
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`has no accessibility violations (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await open(page);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+    await expect(page.locator('#page-transition')).toHaveCSS('pointer-events', 'none');
+    const scan = () =>
+      new AxeBuilder({ page }).include('#shrine-map-panel').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    expect((await scan()).violations).toEqual([]);
+    await page.locator('#shrine-list [data-place="meiji-jingu"]').click();
+    await expect(page.locator('#shrine-detail h2')).toBeVisible();
+    expect((await scan()).violations).toEqual([]);
+  });
+}
+
+test('on a phone the map keeps a usable share of the screen', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'mobile layout only');
+  await open(page);
+  const controls = await page.locator('.shrine-controls').boundingBox();
+  const sheet = await page.locator('.shrine-sheet').boundingBox();
+  const viewport = page.viewportSize();
+  if (!controls || !sheet || !viewport) throw new Error('layout missing');
+  expect(sheet.y - (controls.y + controls.height)).toBeGreaterThan(viewport.height * 0.3);
+});
+
+test('the selected place is not hidden behind the panel', async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, '?place=kiyomizudera');
+  const pin = await page.locator('.shrine-pin.is-selected').boundingBox();
+  const cover = await page.locator(isMobile ? '.shrine-sheet' : '.shrine-panel').boundingBox();
+  if (!pin || !cover) throw new Error('layout missing');
+  if (isMobile) expect(pin.y + pin.height + 40).toBeLessThan(cover.y);
+  else expect(pin.x).toBeGreaterThan(cover.x + cover.width + 200);
+});
+
+test('the phone sheet can be dragged and tapped between heights', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'mobile layout only');
+  await open(page);
+  const panel = page.locator('#shrine-map-panel');
+  await expect(page.locator('#page-transition')).toHaveCSS('pointer-events', 'none');
+  const handle = page.locator('#shrine-sheet-handle');
+  const box = await handle.boundingBox();
+  if (!box) throw new Error('handle missing');
+  await page.mouse.move(box.x + box.width / 2, box.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + 320, { steps: 6 });
+  await page.mouse.up();
+  await expect(panel).toHaveAttribute('data-sheet', 'peek');
+  await handle.click();
+  await expect(panel).toHaveAttribute('data-sheet', 'half');
+});

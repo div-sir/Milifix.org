@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHRINES, SHRINE_ROUTES, THEME_LABELS, shrineBySlug } from '../src/data/shrines';
+import { RECOMMENDED, SHRINES, SHRINE_ROUTES, THEME_LABELS, shrineBySlug } from '../src/data/shrines';
 import type { ShrineCity } from '../src/data/shrines';
 
 // 各城市的粗略經緯度範圍，抓「座標填錯城市」等級的錯誤。
@@ -10,13 +10,20 @@ const CITY_BOUNDS: Record<ShrineCity, { lat: [number, number]; lng: [number, num
 };
 
 describe('shrines data', () => {
-  it('has exactly 60 places: 22 Tokyo, 22 Kyoto, 16 Osaka; 51 shrines, 9 temples', () => {
-    expect(SHRINES).toHaveLength(60);
-    expect(SHRINES.filter((s) => s.city === 'tokyo')).toHaveLength(22);
-    expect(SHRINES.filter((s) => s.city === 'kyoto')).toHaveLength(22);
-    expect(SHRINES.filter((s) => s.city === 'osaka')).toHaveLength(16);
-    expect(SHRINES.filter((s) => (s.kind ?? 'shrine') === 'shrine')).toHaveLength(51);
-    expect(SHRINES.filter((s) => s.kind === 'temple')).toHaveLength(9);
+  // 不鎖定總數：新增地點是日常工作，不該每次都要改測試。
+  it('covers every city with both a usable list and a curated start', () => {
+    for (const city of Object.keys(CITY_BOUNDS)) {
+      expect(SHRINES.some((s) => s.city === city), city).toBe(true);
+    }
+    expect(new Set(RECOMMENDED).size).toBe(RECOMMENDED.length);
+    for (const slug of RECOMMENDED) expect(shrineBySlug(slug), slug).toBeTruthy();
+  });
+
+  it('keeps list copy short and slugs URL-safe', () => {
+    for (const s of SHRINES) {
+      expect(s.slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      expect([...s.whyGo].length, `${s.slug} whyGo`).toBeLessThanOrEqual(36);
+    }
   });
 
   it('has unique slugs', () => {

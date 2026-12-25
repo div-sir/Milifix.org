@@ -2,171 +2,243 @@
 import PageTransition from '../PageTransition.astro';
 import AmbientBackdrop from '../AmbientBackdrop.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { CITY_LABELS, KIND_LABELS, SHRINES, SHRINE_ROUTES, THEME_LABELS, shrineBySlug } from '../../data/shrines';
-import type { ShrineCity, ShrineTheme } from '../../data/shrines';
+import {
+  CITY_LABELS,
+  KIND_LABELS,
+  RECOMMENDED,
+  SHRINES,
+  SHRINE_ROUTES,
+  THEME_LABELS,
+  WISH_THEMES,
+  shrineBySlug,
+} from '../../data/shrines';
+import type { ShrineTheme } from '../../data/shrines';
 import { shrineEtiquettePath, shrineMapPath, shrinePath } from '../../i18n/routes';
+import type { MapRoute, ShrinePoint } from '../../lib/shrine-map-state';
 import '../../styles/theme.css';
 import '../../styles/portfolio-atmosphere.css';
 import '../../styles/shrine-map.css';
 
-const cities = Object.entries(CITY_LABELS) as [ShrineCity, string][];
-const themes = Object.entries(THEME_LABELS) as [ShrineTheme, string][];
-const mapData = SHRINES.map((s) => ({
+const cities = Object.entries(CITY_LABELS);
+const cityNames = Object.values(CITY_LABELS);
+// chip 只放主詞（「戀愛・結緣」→「戀愛」），一組一行才一眼看得完
+const themeChips = (wish: boolean) =>
+  (Object.entries(THEME_LABELS) as [ShrineTheme, string][])
+    .filter(([value]) => WISH_THEMES.includes(value) === wish)
+    .map(([value, label]) => ({ facet: 'theme', value, label: label.split('・')[0] }));
+const chipGroups = [
+  { label: '想求', chips: themeChips(true) },
+  { label: '想看', chips: themeChips(false) },
+  { label: '類型', chips: Object.entries(KIND_LABELS).map(([value, label]) => ({ facet: 'kind', value, label })) },
+];
+
+// 推薦排最前面；沒有 JS 時整份清單都看得到，也讓每一間都有站內連結。
+const ordered = [
+  ...RECOMMENDED.map((slug) => shrineBySlug(slug)).filter((s) => s !== undefined),
+  ...SHRINES.filter((s) => !RECOMMENDED.includes(s.slug)),
+];
+
+const places: ShrinePoint[] = ordered.map((s) => ({
   slug: s.slug,
   nameZh: s.nameZh,
   nameJa: s.nameJa,
   city: s.city,
   cityLabel: CITY_LABELS[s.city],
+  kind: s.kind ?? 'shrine',
   kindLabel: KIND_LABELS[s.kind ?? 'shrine'],
   area: s.area,
   whyGo: s.whyGo,
+  highlights: s.highlights,
+  note: s.note ?? null,
+  stayMinutes: s.stayMinutes,
   nearestStation: s.nearestStation,
   walkMinutes: s.walkMinutes,
+  officialUrl: s.officialUrl ?? null,
   threadsUrl: s.threadsUrl ?? null,
-  kind: s.kind ?? 'shrine',
   themes: s.themes,
-  search: `${s.nameZh} ${s.nameJa} ${s.reading} ${s.area}`.toLowerCase(),
+  search: [
+    s.nameZh,
+    s.nameJa,
+    s.reading,
+    s.area,
+    s.nearestStation,
+    CITY_LABELS[s.city],
+    KIND_LABELS[s.kind ?? 'shrine'],
+    ...s.themes.map((t) => THEME_LABELS[t]),
+  ]
+    .join(' ')
+    .toLowerCase(),
   lat: s.lat,
   lng: s.lng,
 }));
-const RECOMMENDED = [
-  'fushimi-inari',
-  'kiyomizudera',
-  'meiji-jingu',
-  'hourinji-tokyo',
-  'kinkakuji',
-  'koami-jinja',
-  'yasaka-jinja',
-  'sumiyoshi-taisha',
-]
-  .map((slug) => shrineBySlug(slug))
-  .filter((s) => s !== undefined);
+const routes: MapRoute[] = SHRINE_ROUTES.map((r) => ({
+  id: r.id,
+  title: r.title,
+  cityLabel: CITY_LABELS[r.city],
+  description: r.description,
+  stops: r.stops,
+}));
+const mapData = { places, routes, recommended: RECOMMENDED, themeLabels: THEME_LABELS, wishThemes: WISH_THEMES };
 ---
 
 <BaseLayout
   lang="zh"
-  title="日本神社地圖｜東京・京都・大阪 60 間神社・寺廟指南 — Milifix"
-  description="給遊客的日本神社指南：東京、京都、大阪共 60 間神社與寺廟，地圖找位置、依戀愛／學業／財運等主題篩選，附參拜禮儀與一日路線。"
+  title={`日本神社地圖｜${cityNames.join('・')} ${SHRINES.length} 間神社・寺廟指南 — Milifix`}
+  description={`給遊客的日本神社指南：${cityNames.join('、')}共 ${SHRINES.length} 間神社與寺廟，地圖找位置、依戀愛／學業／財運等主題篩選，附參拜禮儀與一日路線。`}
   canonicalPath={shrineMapPath()}
 >
+  {/* 本頁沒有 SiteNav（平常由它套用主題），要在首次繪製前自己套，否則淺色使用者會看到深色頁 */}
+  <script is:inline slot="head">
+    (function () {
+      var root = document.documentElement;
+      root.classList.add('js');
+      var saved = null;
+      try {
+        saved = localStorage.getItem('portfolio-theme');
+      } catch {
+        /* 無痕模式等情況讀不到，改跟隨系統 */
+      }
+      root.dataset.theme =
+        saved === 'light' || saved === 'dark'
+          ? saved
+          : matchMedia('(prefers-color-scheme: light)').matches
+            ? 'light'
+            : 'dark';
+    })();
+  </script>
   <AmbientBackdrop />
   <PageTransition />
 
-  <main class="shrine" id="main-content" tabindex="-1">
-    <section class="shrine-map-panel" aria-label="神社地圖">
+  <main class="shrine shrine--map" id="main-content" tabindex="-1">
+    <section class="shrine-map-panel" id="shrine-map-panel" data-sheet="half" aria-label="神社地圖">
       <div class="shrine-map" id="shrine-map"></div>
+      <p class="shrine-map__note" id="shrine-map-note" role="status" hidden></p>
+
       <nav class="shrine-map-nav" aria-label="網站導覽">
         <a class="shrine-map-nav__logo" href="/zh/">Milifix</a>
         <a href={shrineMapPath()} aria-current="page">神社地圖</a>
-        <a href="#shrine-routes">一日路線</a>
         <a href={shrineEtiquettePath()}>參拜禮儀</a>
       </nav>
-      <div class="shrine-map-overlay">
-        <header class="shrine-hero">
-          <h1 class="shrine-hero__title">日本神社地圖</h1>
-          <p class="shrine-hero__desc">東京・京都・大阪 60 間神社與寺廟，點圖釘看介紹。</p>
-        </header>
-        <div class="shrine-filters">
-      <div class="shrine-filters__row" role="group" aria-label="依城市篩選">
-        <button type="button" class="shrine-chip is-active" data-city-chip data-value="all" aria-pressed="true">
-          全部城市
-        </button>
-        {
-          cities.map(([value, label]) => (
-            <button type="button" class="shrine-chip" data-city-chip data-value={value} aria-pressed="false">
-              {label}
-            </button>
-          ))
-        }
-        <div class="shrine-search-wrap">
+
+      <div class="shrine-panel">
+        <div class="shrine-controls">
+          <h1 class="shrine-controls__title">日本神社地圖</h1>
           <input
             class="shrine-search"
             id="shrine-search"
             type="search"
-            placeholder="搜尋神社、寺廟、地區…"
-            aria-label="搜尋神社名稱"
+            placeholder="搜尋名稱、車站、願望"
+            aria-label="搜尋神社與寺廟"
             autocomplete="off"
+            enterkeyhint="search"
           />
-          <ul class="shrine-suggest" id="shrine-suggest" hidden></ul>
-        </div>
-        <span class="shrine-count" id="shrine-count">{SHRINES.length} 間</span>
-      </div>
-      <div class="shrine-filters__row" role="group" aria-label="依分類篩選">
-        <button type="button" class="shrine-chip is-active" data-kind-chip data-value="all" aria-pressed="true">
-          全部
-        </button>
-        <button type="button" class="shrine-chip" data-kind-chip data-value="shrine" aria-pressed="false">
-          神社
-        </button>
-        <button type="button" class="shrine-chip" data-kind-chip data-value="temple" aria-pressed="false">
-          寺廟
-        </button>
-      </div>
-      <div class="shrine-filters__row" role="group" aria-label="依主題篩選">
-        <button type="button" class="shrine-chip is-active" data-theme-chip data-value="all" aria-pressed="true">
-          全部主題
-        </button>
-        {
-          themes.map(([value, label]) => (
-            <button type="button" class="shrine-chip" data-theme-chip data-value={value} aria-pressed="false">
-              {label}
-            </button>
-          ))
-        }
-      </div>
-        </div>
-      </div>
-            <aside class="shrine-recommend" aria-label="推薦地點">
-        <p class="shrine-recommend__title">推薦</p>
-        <div class="shrine-recommend__list">
-          {
-            RECOMMENDED.map((s) => (
-              <button type="button" class="shrine-recommend__card" data-recommend={s.slug}>
-                <span class={`shrine-recommend__thumb is-${s.city}`} aria-hidden="true">
-                  {s.nameJa.slice(0, 1)}
-                </span>
-                <span class="shrine-recommend__body">
-                  <span class="shrine-recommend__name">{s.nameZh}</span>
-                  <span class="shrine-recommend__meta">
-                    {CITY_LABELS[s.city]}・{KIND_LABELS[s.kind ?? 'shrine']}｜{s.area}
+          <div class="shrine-chips" id="shrine-chips">
+            <div class="shrine-segment" role="group" aria-label="城市">
+              <button type="button" data-facet="city" data-value="all" aria-pressed="true">全部</button>
+              {
+                cities.map(([value, label]) => (
+                  <button type="button" data-facet="city" data-value={value} aria-pressed="false">
+                    {label}
+                  </button>
+                ))
+              }
+            </div>
+            {
+              chipGroups.map((group) => (
+                <div class="shrine-chips__row" role="group" aria-label={`${group.label}（再點一次取消）`}>
+                  <span class="shrine-chips__label" aria-hidden="true">
+                    {group.label}
                   </span>
-                </span>
-              </button>
-            ))
-          }
+                  {group.chips.map((chip) => (
+                    <button
+                      type="button"
+                      class="shrine-chip"
+                      data-facet={chip.facet}
+                      data-value={chip.value}
+                      aria-pressed="false"
+                    >
+                      {chip.facet === 'kind' && (
+                        <span class={`shrine-glyph is-${chip.value}`} aria-hidden="true" />
+                      )}
+                      {chip.label}
+                      <span class="shrine-chip__count" data-count />
+                    </button>
+                  ))}
+                </div>
+              ))
+            }
+          </div>
         </div>
-      </aside>
-      <div class="shrine-place-card" id="shrine-place-card" hidden></div>
-      <p class="shrine-map__note" id="shrine-map-note">地圖圖磚載入失敗，請重新整理或稍後再試。</p>
-    </section>
 
+        <div class="shrine-sheet">
+          <button
+            type="button"
+            class="shrine-sheet__handle"
+            id="shrine-sheet-handle"
+            aria-controls="shrine-sheet-scroll"
+            aria-expanded="true"
+            aria-label="展開或收合清單"></button>
+          <div class="shrine-tabs" id="shrine-tabs" role="group" aria-label="瀏覽方式">
+            <button type="button" data-view="places" aria-pressed="true">地點</button>
+            <button type="button" data-view="routes" aria-pressed="false">一日路線</button>
+          </div>
 
-    <section class="shrine-section" id="shrine-routes">
-      <h2 class="shrine-section__title">一日路線</h2>
-      <p class="shrine-section__desc">
-        不用自己拼湊：這五條路線把同方向、好銜接的神社排在一起，照順序走就是半天到一天的行程。
-      </p>
-      <div class="shrine-routes">
-        {
-          SHRINE_ROUTES.map((route) => (
-            <article class="shrine-route">
-              <h3 class="shrine-route__title">
-                {CITY_LABELS[route.city]}｜{route.title}
-              </h3>
-              <p class="shrine-route__desc">{route.description}</p>
-              <ol class="shrine-route__stops">
-                {route.stops.map((slug) => {
-                  const stop = shrineBySlug(slug);
-                  return stop ? (
-                    <li>
-                      <a href={shrinePath(stop.slug)}>{stop.nameZh}</a>
+          <div class="shrine-sheet__scroll" id="shrine-sheet-scroll">
+            <div id="shrine-places">
+              <div class="shrine-listhead">
+                <h2 class="shrine-listhead__title" id="shrine-count" role="status">{SHRINES.length} 間</h2>
+                <button type="button" class="shrine-textbtn" id="shrine-clear" hidden>清除條件</button>
+                <button type="button" class="shrine-textbtn" id="shrine-near">離我最近</button>
+              </div>
+              <p class="shrine-message" id="shrine-message" role="status" hidden></p>
+              <ul class="shrine-list" id="shrine-list">
+                {
+                  places.map((p) => (
+                    <li data-slug={p.slug}>
+                      <a class="shrine-item" href={shrinePath(p.slug)} data-place={p.slug}>
+                        <span class={`shrine-glyph is-${p.kind}`} aria-hidden="true" />
+                        <span class="shrine-item__body">
+                          <span class="shrine-item__name">{p.nameZh}</span>
+                          <span class="shrine-item__why">{p.whyGo}</span>
+                          <span class="shrine-item__meta">
+                            <span class="shrine-item__km" data-km />
+                            {p.cityLabel}・{p.area}・步行 {p.walkMinutes} 分
+                          </span>
+                        </span>
+                      </a>
                     </li>
-                  ) : null;
-                })}
-              </ol>
-            </article>
-          ))
-        }
+                  ))
+                }
+              </ul>
+              <button type="button" class="shrine-btn shrine-more" id="shrine-more" hidden>
+                顯示全部 {SHRINES.length} 間
+              </button>
+            </div>
+
+            <div id="shrine-routes">
+              <h2 class="shrine-listhead__title shrine-routes__title">一日路線</h2>
+              <ul class="shrine-list">
+                {
+                  SHRINE_ROUTES.map((route) => (
+                    <li>
+                      <a class="shrine-routecard" href={`${shrineMapPath()}?route=${route.id}`} data-route={route.id}>
+                        <span class="shrine-item__name">{route.title}</span>
+                        <span class="shrine-item__why">{route.description}</span>
+                        <span class="shrine-routecard__stops">
+                          {route.stops.map((slug) => (
+                            <span>{shrineBySlug(slug)?.nameZh}</span>
+                          ))}
+                        </span>
+                      </a>
+                    </li>
+                  ))
+                }
+              </ul>
+            </div>
+
+            <div class="shrine-place" id="shrine-detail" hidden></div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -176,7 +248,12 @@ const RECOMMENDED = [
     </p>
   </main>
 
-  <script is:inline id="shrine-map-data" type="application/json" set:html={JSON.stringify(mapData)} />
+  <script
+    is:inline
+    id="shrine-map-data"
+    type="application/json"
+    set:html={JSON.stringify(mapData).replaceAll('<', '\\u003c')}
+  />
   <script>
     import { initShrineMapClient } from '../../scripts/shrine-map-client';
     initShrineMapClient();

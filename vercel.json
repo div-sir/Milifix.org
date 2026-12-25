@@ -33,6 +33,10 @@
       "source": "/zh/shrine-map/(.*)",
       "headers": [
         {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(self)"
+        },
+        {
           "key": "Content-Security-Policy",
           "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://www.threads.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://tiles.openfreemap.org https://accounts.google.com https://graph.threads.com; font-src 'self'; worker-src 'self' blob:; frame-src https://accounts.google.com https://www.threads.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
         }
@@ -41,6 +45,10 @@
     {
       "source": "/zh/shrine-map",
       "headers": [
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(self)"
+        },
         {
           "key": "Content-Security-Policy",
           "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://www.threads.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://tiles.openfreemap.org https://accounts.google.com https://graph.threads.com; font-src 'self'; worker-src 'self' blob:; frame-src https://accounts.google.com https://www.threads.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
@@ -51,6 +59,10 @@
       "source": "/shrine-map/(.*)",
       "headers": [
         {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(self)"
+        },
+        {
           "key": "Content-Security-Policy",
           "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://www.threads.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://tiles.openfreemap.org https://accounts.google.com https://graph.threads.com; font-src 'self'; worker-src 'self' blob:; frame-src https://accounts.google.com https://www.threads.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
         }
@@ -59,6 +71,10 @@
     {
       "source": "/shrine-map",
       "headers": [
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(self)"
+        },
         {
           "key": "Content-Security-Policy",
           "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://www.threads.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://tiles.openfreemap.org https://accounts.google.com https://graph.threads.com; font-src 'self'; worker-src 'self' blob:; frame-src https://accounts.google.com https://www.threads.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"

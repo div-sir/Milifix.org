@@ -5,6 +5,13 @@
 // - 開放時間、御朱印受付時間與金額、祭典日期易變，這裡不硬寫；
 //   每間只給官方連結（有把握的才放），並在頁面提醒出發前查官網。
 // - 座標為境內約略位置（地圖圖釘用），不是測量級定位。
+//
+// 新增地點：
+// - 在 SHRINES 加一筆就好。清單、篩選數字、圖釘、單間頁、總數都會自動更新，
+//   不必改介面或測試。
+// - whyGo 寫一句「為什麼要來」，控制在 36 字內，手機清單才不會超過兩行。
+// - 想放進首頁「先看」清單，把 slug 加到 RECOMMENDED。
+// - npm test 會檢查座標、代號重複與文案長度。
 
 export type ShrineCity = 'tokyo' | 'kyoto' | 'osaka';
 
@@ -63,12 +70,27 @@ export const THEME_LABELS: Record<ShrineTheme, string> = {
   study: '學業・合格',
   health: '健康・厄除',
   fortune: '財運・開運',
-  business: '生意興隆',
+  business: '生意・興隆',
   heritage: '歷史・文化財',
   goshuin: '御朱印',
   nature: '自然・庭園',
   festival: '祭典',
 };
+
+/** 「想求什麼」；其餘主題屬於「想看什麼」。介面依此分組。 */
+export const WISH_THEMES: ShrineTheme[] = ['love', 'study', 'health', 'fortune', 'business'];
+
+/** 首頁「先看」清單，依顯示順序。 */
+export const RECOMMENDED: string[] = [
+  'fushimi-inari',
+  'kiyomizudera',
+  'meiji-jingu',
+  'hourinji-tokyo',
+  'kinkakuji',
+  'koami-jinja',
+  'yasaka-jinja',
+  'sumiyoshi-taisha',
+];
 
 export const SHRINES: Shrine[] = [
   // ── 東京（15）──────────────────────────────────────────────
