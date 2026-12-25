@@ -11,7 +11,14 @@ const STYLE_URL: Record<'dark' | 'light', string> = {
 interface ShrinePoint {
   slug: string;
   nameZh: string;
+  nameJa: string;
   city: string;
+  cityLabel: string;
+  kindLabel: string;
+  area: string;
+  whyGo: string;
+  nearestStation: string;
+  walkMinutes: number;
   lat: number;
   lng: number;
 }
@@ -127,21 +134,69 @@ export function initShrineMapClient(): void {
       center: CITY_CENTERS[activeCity].center,
       zoom: CITY_CENTERS[activeCity].zoom,
       attributionControl: false,
-      cooperativeGestures: true,
+      cooperativeGestures: false,
     });
     map.addControl(new maplibre.NavigationControl({ showCompass: false }), 'bottom-right');
+    map.addControl(new maplibre.FullscreenControl(), 'top-right');
+    map.addControl(
+      new maplibre.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: false }),
+      'bottom-right',
+    );
     // OSM／OpenFreeMap 授權標示（ODbL 要求），compact 小 ⓘ 呈現。
     map.addControl(new maplibre.AttributionControl({ compact: true }), 'bottom-left');
 
     const noteEl = document.getElementById('shrine-map-note');
     map.on('error', () => noteEl?.classList.add('is-visible'));
 
+    const placeCard = document.getElementById('shrine-place-card');
+    const showPlaceCard = (point: ShrinePoint): void => {
+      if (!placeCard) return;
+      placeCard.replaceChildren();
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'shrine-place-card__close';
+      close.textContent = '×';
+      close.setAttribute('aria-label', '關閉介紹');
+      close.addEventListener('click', () => {
+        placeCard.hidden = true;
+        for (const m of markerBySlug.values()) m.classList.remove('is-selected');
+      });
+      const meta = document.createElement('p');
+      meta.className = 'shrine-place-card__meta';
+      meta.textContent = `${point.cityLabel}・${point.kindLabel}｜${point.area}`;
+      const title = document.createElement('h2');
+      title.className = 'shrine-place-card__title';
+      title.textContent = point.nameZh;
+      const ja = document.createElement('p');
+      ja.className = 'shrine-place-card__ja';
+      ja.textContent = point.nameJa;
+      const why = document.createElement('p');
+      why.className = 'shrine-place-card__why';
+      why.textContent = point.whyGo;
+      const access = document.createElement('p');
+      access.className = 'shrine-place-card__access';
+      access.textContent = `${point.nearestStation} 步行約 ${point.walkMinutes} 分鐘`;
+      const actions = document.createElement('div');
+      actions.className = 'shrine-place-card__actions';
+      const detail = document.createElement('a');
+      detail.href = `/zh/shrine-map/${point.slug}/`;
+      detail.textContent = '看完整介紹';
+      const directions = document.createElement('a');
+      directions.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${point.nameJa} ${point.cityLabel}`)}`;
+      directions.target = '_blank';
+      directions.rel = 'noopener noreferrer';
+      directions.textContent = 'Google 地圖導航';
+      actions.append(detail, directions);
+      placeCard.append(close, meta, title, ja, why, access, actions);
+      placeCard.hidden = false;
+    };
+
     for (const point of points) {
       const el = document.createElement('div');
       const marker = document.createElement('button');
       marker.type = 'button';
       marker.className = 'shrine-marker';
-      marker.setAttribute('aria-label', `${point.nameZh}（開啟介紹）`);
+      marker.setAttribute('aria-label', `${point.nameZh}（查看介紹）`);
       const dot = document.createElement('span');
       dot.className = 'shrine-marker__dot';
       const label = document.createElement('span');
@@ -149,7 +204,10 @@ export function initShrineMapClient(): void {
       label.textContent = point.nameZh;
       marker.append(dot, label);
       marker.addEventListener('click', () => {
-        window.location.href = `/zh/shrine-map/${point.slug}/`;
+        for (const m of markerBySlug.values()) m.classList.remove('is-selected');
+        marker.classList.add('is-selected');
+        map.flyTo({ center: [point.lng, point.lat], zoom: Math.max(map.getZoom(), 13), essential: true });
+        showPlaceCard(point);
       });
       el.appendChild(marker);
       markerBySlug.set(point.slug, marker);
