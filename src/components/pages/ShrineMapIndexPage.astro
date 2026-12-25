@@ -23,6 +23,7 @@ const mapData = SHRINES.map((s) => ({
   whyGo: s.whyGo,
   nearestStation: s.nearestStation,
   walkMinutes: s.walkMinutes,
+  threadsUrl: s.threadsUrl ?? null,
   lat: s.lat,
   lng: s.lng,
 }));
@@ -30,8 +31,8 @@ const mapData = SHRINES.map((s) => ({
 
 <BaseLayout
   lang="zh"
-  title="日本神社地圖｜東京・京都・大阪 48 間神社・寺廟指南 — Milifix"
-  description="給遊客的日本神社指南：東京、京都、大阪共 48 間神社與寺廟，地圖找位置、依戀愛／學業／財運等主題篩選，附參拜禮儀與一日路線。"
+  title="日本神社地圖｜東京・京都・大阪 60 間神社・寺廟指南 — Milifix"
+  description="給遊客的日本神社指南：東京、京都、大阪共 60 間神社與寺廟，地圖找位置、依戀愛／學業／財運等主題篩選，附參拜禮儀與一日路線。"
   canonicalPath={shrineMapPath()}
 >
   <AmbientBackdrop />
@@ -50,7 +51,7 @@ const mapData = SHRINES.map((s) => ({
       <div class="shrine-map-overlay">
         <header class="shrine-hero">
           <h1 class="shrine-hero__title">日本神社地圖</h1>
-          <p class="shrine-hero__desc">東京・京都・大阪 48 間神社與寺廟，點圖釘看介紹。</p>
+          <p class="shrine-hero__desc">東京・京都・大阪 60 間神社與寺廟，點圖釘看介紹。</p>
           <div class="shrine-hero__links">
             <a href={shrineEtiquettePath()}>參拜禮儀</a>
             <a href="#shrine-routes">一日路線</a>
@@ -69,13 +70,17 @@ const mapData = SHRINES.map((s) => ({
             </button>
           ))
         }
-        <input
-          class="shrine-search"
-          id="shrine-search"
-          type="search"
-          placeholder="搜尋神社名稱…"
-          aria-label="搜尋神社名稱"
-        />
+        <div class="shrine-search-wrap">
+          <input
+            class="shrine-search"
+            id="shrine-search"
+            type="search"
+            placeholder="搜尋神社、寺廟、地區…"
+            aria-label="搜尋神社名稱"
+            autocomplete="off"
+          />
+          <ul class="shrine-suggest" id="shrine-suggest" hidden></ul>
+        </div>
         <span class="shrine-count" id="shrine-count">{SHRINES.length} 間</span>
       </div>
       <div class="shrine-filters__row" role="group" aria-label="依分類篩選">

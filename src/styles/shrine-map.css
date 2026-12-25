@@ -510,3 +510,115 @@ html[data-theme='light'] {
 .shrine-marker.is-selected .shrine-marker__label {
   font-weight: 700;
 }
+
+/* ── 文青網美配色：奶油、鼠尾草、乾燥玫瑰、陶土 ── */
+:root {
+  --shrine-vermillion: #c96f5a;
+  --shrine-vermillion-text: #e8a58f;
+  --shrine-cream: #2b2320;
+  --shrine-sage: #9caf88;
+  --shrine-rose: #d9a7a0;
+}
+html[data-theme='light'] {
+  --shrine-vermillion: #b85c48;
+  --shrine-vermillion-text: #a44a38;
+  --shrine-cream: #faf5ec;
+  --shrine-sage: #7d9271;
+  --shrine-rose: #c98a84;
+}
+.shrine-map-overlay,
+.shrine-place-card {
+  background: color-mix(in srgb, var(--shrine-cream) 94%, transparent);
+  border-color: color-mix(in srgb, var(--shrine-rose) 45%, transparent);
+  border-radius: 1.4rem;
+}
+.shrine-map-overlay .shrine-hero__title,
+.shrine-place-card__title {
+  font-family: 'Noto Serif TC', 'Songti TC', serif;
+  letter-spacing: 0.04em;
+}
+.shrine-chip {
+  background: color-mix(in srgb, var(--shrine-cream) 80%, transparent);
+  border-color: color-mix(in srgb, var(--shrine-sage) 55%, transparent);
+}
+.shrine-chip.is-active {
+  background: var(--shrine-sage);
+  border-color: var(--shrine-sage);
+  color: #fffdf7;
+}
+.shrine-search {
+  background: color-mix(in srgb, var(--shrine-cream) 85%, transparent);
+  border-color: color-mix(in srgb, var(--shrine-rose) 55%, transparent);
+}
+.shrine-search-wrap {
+  position: relative;
+  flex: 1 1 100%;
+  order: -1;
+}
+.shrine-search-wrap .shrine-search {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+}
+.shrine-suggest {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  background: var(--shrine-cream);
+  border: 1px solid color-mix(in srgb, var(--shrine-rose) 45%, transparent);
+  border-radius: 1rem;
+  box-shadow: 0 14px 36px rgb(90 60 50 / 0.22);
+  max-height: 16rem;
+  overflow-y: auto;
+}
+.shrine-suggest__item {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.7rem;
+  cursor: pointer;
+}
+.shrine-suggest__item:hover {
+  background: color-mix(in srgb, var(--shrine-rose) 22%, transparent);
+}
+.shrine-suggest__meta {
+  color: var(--muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.shrine-place-card__posts-title {
+  margin: 0.9rem 0 0.45rem;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.shrine-place-card__posts {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+.shrine-place-card__posts a {
+  border: 1px solid color-mix(in srgb, var(--shrine-sage) 60%, transparent);
+  border-radius: 999px;
+  padding: 0.32rem 0.8rem;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.84rem;
+  background: color-mix(in srgb, var(--shrine-sage) 16%, transparent);
+}
+.shrine-card {
+  border-top-color: var(--shrine-rose);
+  border-radius: 1.2rem;
+}
