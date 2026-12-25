@@ -19,6 +19,7 @@ interface ShrinePoint {
   whyGo: string;
   nearestStation: string;
   walkMinutes: number;
+  threadsUrl: string | null;
   lat: number;
   lng: number;
 }
@@ -55,6 +56,7 @@ export function initShrineMapClient(): void {
   // marker 元素由地圖建立後填入；篩選在地圖載入前也能先運作（只篩卡片）。
   const markerBySlug = new Map<string, HTMLElement>();
   let flyToCity: ((city: string) => void) | null = null;
+  let selectPlace: ((point: ShrinePoint) => void) | null = null;
 
   const applyFilters = (): void => {
     let visible = 0;
@@ -100,9 +102,55 @@ export function initShrineMapClient(): void {
     activeTheme = value;
     applyFilters();
   });
+  const suggestEl = document.getElementById('shrine-suggest');
+  const renderSuggest = (): void => {
+    if (!suggestEl || !searchEl) return;
+    const q = searchEl.value.trim().toLowerCase();
+    suggestEl.replaceChildren();
+    if (!q) {
+      suggestEl.hidden = true;
+      return;
+    }
+    const matches = points
+      .filter((pt) => `${pt.nameZh} ${pt.nameJa} ${pt.area} ${pt.cityLabel}`.toLowerCase().includes(q))
+      .slice(0, 8);
+    if (matches.length === 0) {
+      suggestEl.hidden = true;
+      return;
+    }
+    for (const pt of matches) {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'shrine-suggest__item';
+      const name = document.createElement('span');
+      name.textContent = pt.nameZh;
+      const meta = document.createElement('span');
+      meta.className = 'shrine-suggest__meta';
+      meta.textContent = `${pt.cityLabel}・${pt.kindLabel}｜${pt.area}`;
+      btn.append(name, meta);
+      btn.addEventListener('click', () => {
+        suggestEl.hidden = true;
+        searchEl.value = pt.nameZh;
+        query = pt.nameZh.toLowerCase();
+        applyFilters();
+        selectPlace?.(pt);
+      });
+      li.appendChild(btn);
+      suggestEl.appendChild(li);
+    }
+    suggestEl.hidden = false;
+  };
   searchEl?.addEventListener('input', () => {
     query = searchEl.value.trim().toLowerCase();
     applyFilters();
+    renderSuggest();
+  });
+  searchEl?.addEventListener('focus', renderSuggest);
+  document.addEventListener('click', (event) => {
+    if (suggestEl && !suggestEl.contains(event.target as Node) && event.target !== searchEl) {
+      suggestEl.hidden = true;
+    }
   });
 
   applyFilters();
@@ -187,7 +235,31 @@ export function initShrineMapClient(): void {
       directions.rel = 'noopener noreferrer';
       directions.textContent = 'Google 地圖導航';
       actions.append(detail, directions);
-      placeCard.append(close, meta, title, ja, why, access, actions);
+      const postsTitle = document.createElement('p');
+      postsTitle.className = 'shrine-place-card__posts-title';
+      postsTitle.textContent = '相關貼文';
+      const posts = document.createElement('div');
+      posts.className = 'shrine-place-card__posts';
+      if (point.threadsUrl) {
+        const curated = document.createElement('a');
+        curated.href = point.threadsUrl;
+        curated.target = '_blank';
+        curated.rel = 'noopener noreferrer';
+        curated.textContent = 'Threads 熱門貼文';
+        posts.appendChild(curated);
+      }
+      const threadsSearch = document.createElement('a');
+      threadsSearch.href = `https://www.threads.com/search?q=${encodeURIComponent(point.nameJa)}`;
+      threadsSearch.target = '_blank';
+      threadsSearch.rel = 'noopener noreferrer';
+      threadsSearch.textContent = 'Threads 搜尋';
+      const igSearch = document.createElement('a');
+      igSearch.href = `https://www.instagram.com/explore/search/keyword/?q=${encodeURIComponent(point.nameJa)}`;
+      igSearch.target = '_blank';
+      igSearch.rel = 'noopener noreferrer';
+      igSearch.textContent = 'Instagram 搜尋';
+      posts.append(threadsSearch, igSearch);
+      placeCard.append(close, meta, title, ja, why, access, actions, postsTitle, posts);
       placeCard.hidden = false;
     };
 
@@ -203,18 +275,20 @@ export function initShrineMapClient(): void {
       label.className = 'shrine-marker__label';
       label.textContent = point.nameZh;
       marker.append(dot, label);
-      marker.addEventListener('click', () => {
-        for (const m of markerBySlug.values()) m.classList.remove('is-selected');
-        marker.classList.add('is-selected');
-        map.flyTo({ center: [point.lng, point.lat], zoom: Math.max(map.getZoom(), 13), essential: true });
-        showPlaceCard(point);
-      });
+      marker.addEventListener('click', () => selectPlace?.(point));
       el.appendChild(marker);
       markerBySlug.set(point.slug, marker);
       new maplibre.Marker({ element: el, anchor: 'left' })
         .setLngLat([point.lng, point.lat])
         .addTo(map);
     }
+
+    selectPlace = (point: ShrinePoint): void => {
+      for (const m of markerBySlug.values()) m.classList.remove('is-selected');
+      markerBySlug.get(point.slug)?.classList.add('is-selected');
+      map.flyTo({ center: [point.lng, point.lat], zoom: Math.max(map.getZoom(), 13), essential: true });
+      showPlaceCard(point);
+    };
 
     flyToCity = (city: string): void => {
       const target = CITY_CENTERS[city] ?? CITY_CENTERS.all;

@@ -6,16 +6,16 @@ import type { ShrineCity } from '../src/data/shrines';
 const CITY_BOUNDS: Record<ShrineCity, { lat: [number, number]; lng: [number, number] }> = {
   tokyo: { lat: [35.5, 35.85], lng: [139.55, 139.95] },
   kyoto: { lat: [34.85, 35.2], lng: [135.55, 135.9] },
-  osaka: { lat: [34.55, 34.8], lng: [135.4, 135.65] },
+  osaka: { lat: [34.5, 34.8], lng: [135.4, 135.75] },
 };
 
 describe('shrines data', () => {
-  it('has exactly 48 places: 18 Tokyo, 18 Kyoto, 12 Osaka; 39 shrines, 9 temples', () => {
-    expect(SHRINES).toHaveLength(48);
-    expect(SHRINES.filter((s) => s.city === 'tokyo')).toHaveLength(18);
-    expect(SHRINES.filter((s) => s.city === 'kyoto')).toHaveLength(18);
-    expect(SHRINES.filter((s) => s.city === 'osaka')).toHaveLength(12);
-    expect(SHRINES.filter((s) => (s.kind ?? 'shrine') === 'shrine')).toHaveLength(39);
+  it('has exactly 60 places: 22 Tokyo, 22 Kyoto, 16 Osaka; 51 shrines, 9 temples', () => {
+    expect(SHRINES).toHaveLength(60);
+    expect(SHRINES.filter((s) => s.city === 'tokyo')).toHaveLength(22);
+    expect(SHRINES.filter((s) => s.city === 'kyoto')).toHaveLength(22);
+    expect(SHRINES.filter((s) => s.city === 'osaka')).toHaveLength(16);
+    expect(SHRINES.filter((s) => (s.kind ?? 'shrine') === 'shrine')).toHaveLength(51);
     expect(SHRINES.filter((s) => s.kind === 'temple')).toHaveLength(9);
   });
 
