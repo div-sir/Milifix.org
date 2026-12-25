@@ -3,7 +3,7 @@
    ============================================================ */
 import { UI } from "./ui-registry.js";
 import { ATLAS } from "./data.js";
-import { t } from "./i18n.js";
+import { addMessages, t } from "./i18n.js";
 import { AIRPORT_ALIASES } from "./airport-aliases.js";
 import { loadTools, peekTools } from "./tools-loader.js";
 import { COUNTRIES_URL } from "./globe.jsx";
@@ -12,7 +12,7 @@ import { COUNTRIES_URL } from "./globe.jsx";
 /* ---------- On-demand tools (import panels, share studio) ----------
    They live in compiled/tools.bundle.js; this wrapper loads it the first
    time one is shown and then renders the requested component. */
-const toolDeps = () => ({ UI, t, ATLAS, landUrl: COUNTRIES_URL });
+const toolDeps = () => ({ UI, t, addMessages, ATLAS, landUrl: COUNTRIES_URL });
 
 function LazyTool({ name, ...props }) {
   const [tools, setTools] = React.useState(peekTools);

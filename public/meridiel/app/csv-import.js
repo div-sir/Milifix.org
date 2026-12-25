@@ -4,7 +4,7 @@
    touches state: the caller previews the result and commits every
    accepted row in one update, so a bad file never leaves half an
    import behind. Issues are { code, params } so the UI can
-   translate them; see the err.* / warn.* / dup.* keys in i18n.js.
+   translate them; see the err.* / warn.* / dup.* keys in i18n-tools.js.
    ============================================================ */
 
 export const MAX_IMPORT_ROWS = 5000;
