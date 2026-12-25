@@ -583,7 +583,8 @@ export function initShrineMapClient(): void {
       if (!isMobile.matches) return { top: 90, right: 90, bottom: 60, left: 480 };
       // 抽屜高度有轉場，直接用目標比例算，不量動畫中的值
       const share = panel.dataset.sheet === 'peek' ? 0.14 : 0.46;
-      return { top: 185, right: 45, bottom: panel.offsetHeight * share + 25, left: 45 };
+      // 下緣多留一段給授權標示，否則它會蓋住最南邊的圖釘
+      return { top: 180, right: 45, bottom: panel.offsetHeight * share + 58, left: 45 };
     };
     const boundsOf = (points: LatLng[]): [[number, number], [number, number]] => {
       const lats = points.map((p) => p.lat);

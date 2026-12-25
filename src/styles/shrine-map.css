@@ -829,6 +829,10 @@ html:not(.js) .shrine-tabs {
   .shrine-map .maplibregl-ctrl-bottom-right {
     bottom: var(--sheet-h);
   }
+  .shrine-map .maplibregl-ctrl-attrib {
+    margin: 0 0.5rem 0.4rem;
+    font-size: 0.65rem;
+  }
   .shrine-map .maplibregl-ctrl-group {
     display: none;
   }
