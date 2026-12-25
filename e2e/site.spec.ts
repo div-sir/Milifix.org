@@ -185,6 +185,11 @@ test('Meridiel opens a shared atlas read-only', async ({ page }) => {
   await expect(page.getByText("Steven's flight atlas")).toBeVisible();
   await expect(page.getByRole('link', { name: 'Make your own' })).toHaveAttribute('href', '/meridiel/');
   await expect(page.locator('.log-row')).toHaveCount(2);
+  const star = page.locator('.alliance-row', { hasText: 'Star Alliance' });
+  await expect(star).toContainText('2 segments');
+  await expect(star).toContainText('100% of your segments');
+  // On phones the stats rail sits behind a tab, so check the link without requiring visibility.
+  await expect(star.locator('a')).toHaveAttribute('href', '/zh/travel/programs/star-alliance/');
   await expect(page.getByRole('button', { name: 'Add flight' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Explore atlas' })).toHaveCount(0);
 });

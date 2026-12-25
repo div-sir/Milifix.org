@@ -4,6 +4,7 @@
 import { UI } from "./ui-registry.js";
 import { ATLAS } from "./data.js";
 import { t } from "./i18n.js";
+import { ALLIANCES_CHECKED, allianceSummary, alliancePageUrl } from "./alliances.js";
 
 const { useMemo: useMemoP } = React;
 
@@ -57,6 +58,44 @@ function FlightLog({ flights, selectedId, onSelect, onAddFlight, syncing, classN
 }
 UI.FlightLog = FlightLog;
 
+/* ---------- Alliances: where the segments (and miles) went ---------- */
+function AllianceBreakdown({ flights }) {
+  const sum = useMemoP(() => allianceSummary(flights, ATLAS.AIRLINE_CODES), [flights]);
+  if (!sum.rows.length) return null;
+  const unsorted = sum.other + sum.unknown;
+  return (
+    <>
+      <div className="section-label">{t("alliance.title")}</div>
+      <ul className="alliance-list">
+        {sum.rows.map((r) => {
+          const pct = Math.round(r.share * 100);
+          return (
+            <li key={r.id} className={"alliance-row alliance-" + r.id}>
+              <div className="alliance-head">
+                <span className="alliance-name">{r.name}</span>
+                <span className="alliance-meta">
+                  {t("alliance.segments", { count: UI.fmtNum(r.segments) })} · {UI.fmtNum(r.miles)} {t("unit.mi")}
+                </span>
+              </div>
+              <div className="alliance-bar" role="img" aria-label={t("alliance.share", { pct })}>
+                <i style={{ width: Math.max(2, pct) + "%" }} />
+              </div>
+              <div className="alliance-foot">
+                <span>{t("alliance.share", { pct })}</span>
+                <a href={alliancePageUrl(r)} target="_blank" rel="noopener">{t("alliance.more")} ↗</a>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="alliance-note">
+        {unsorted > 0 && <>{t("alliance.unsorted", { count: UI.fmtNum(unsorted) })}<br /></>}
+        {t("alliance.checked", { date: ALLIANCES_CHECKED })}
+      </p>
+    </>
+  );
+}
+
 /* ---------- Stats + Flag wall (right rail) ---------- */
 function StatsRail({ flights, allFlights, className }) {
   const s = useMemoP(() => ATLAS.statsFor(flights), [flights]);
@@ -96,6 +135,8 @@ function StatsRail({ flights, allFlights, className }) {
             </div>
           </div>
         </div>
+
+        <AllianceBreakdown flights={flights} />
 
         <div className="section-label">{t("rail.passport", { count: countries.length })}</div>
         <div className="flagwall">
