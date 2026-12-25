@@ -118,6 +118,8 @@ test('Meridiel greets an empty atlas and finds flights in pasted booking text', 
 });
 
 test('Meridiel share studio draws a story card and downloads it', async ({ page }) => {
+  // Draws full-size share canvases from the world map: slow on CI's software GL.
+  test.slow();
   await page.goto('/meridiel/');
   await page.getByRole('button', { name: 'Explore atlas' }).click();
   await page.getByRole('button', { name: 'Paste a booking email' }).click();
@@ -139,6 +141,59 @@ test('Meridiel share studio draws a story card and downloads it', async ({ page 
   await page.getByRole('button', { name: 'Download image' }).click();
   expect((await download).suggestedFilename()).toBe('meridiel-story.png');
   await expect(page.getByRole('button', { name: 'Make video' })).toBeEnabled();
+});
+
+test('Meridiel creates a public link that carries only public fields', async ({ page }) => {
+  // Draws full-size share canvases from the world map: slow on CI's software GL.
+  test.slow();
+  const sent: unknown[] = [];
+  await page.route('**/api/meridiel/share', async (route) => {
+    sent.push(route.request().postDataJSON());
+    await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ id: 'abcdefgh23', expiresInDays: 400 }) });
+  });
+  await page.goto('/meridiel/');
+  await page.getByRole('button', { name: 'Explore atlas' }).click();
+  await page.getByRole('button', { name: 'Paste a booking email' }).click();
+  await page.getByRole('textbox', { name: 'Booking text' }).fill('14 Mar 2025  CI 100  Taipei TPE → Tokyo NRT');
+  await page.getByRole('button', { name: 'Find flights' }).click();
+  await page.getByRole('button', { name: 'Import 1 flights' }).click();
+  await page.getByRole('button', { name: 'Open account menu' }).click();
+  await page.locator('.am-item', { hasText: 'Share atlas' }).click();
+  await page.locator('.share-name').fill('Steven');
+  await page.getByRole('button', { name: 'Create public link' }).click();
+  await expect(page.getByRole('textbox', { name: 'Public link' })).toHaveValue(/\/meridiel\/s\/abcdefgh23$/);
+  await expect(page.getByRole('button', { name: 'Update link with current flights' })).toBeVisible();
+  const body = sent[0] as { action: string; name: string; owner: string; flights: Record<string, unknown>[] };
+  expect(body).toMatchObject({ action: 'create', name: 'Steven' });
+  expect(body.owner).toMatch(/^[a-f0-9]{32}$/);
+  expect(Object.keys(body.flights[0]).sort()).toEqual(['airline', 'from', 'month', 'to']);
+  expect(body.flights[0].month).toBe('2025-03');
+  expect(JSON.stringify(body)).not.toContain('CI 100');
+});
+
+test('Meridiel opens a shared atlas read-only', async ({ page }) => {
+  const TPE = { code: 'TPE', city: 'Taipei', country: 'Taiwan', cc: 'tw', lat: 25.08, lng: 121.23 };
+  const NRT = { code: 'NRT', city: 'Tokyo', country: 'Japan', cc: 'jp', lat: 35.77, lng: 140.39 };
+  await page.route('**/api/meridiel/share?id=abcdefgh23', (route) => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({ id: 'abcdefgh23', v: 1, name: 'Steven', createdAt: 1, updatedAt: 1, flights: [
+      { month: '2025-03', airline: 'EVA Air', from: TPE, to: NRT },
+      { month: '2025-03', airline: 'EVA Air', from: NRT, to: TPE },
+    ] }),
+  }));
+  await page.goto('/meridiel/?s=abcdefgh23');
+  await expect(page.getByText("Steven's flight atlas")).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Make your own' })).toHaveAttribute('href', '/meridiel/');
+  await expect(page.locator('.log-row')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Add flight' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Explore atlas' })).toHaveCount(0);
+});
+
+test('Meridiel explains an expired share link', async ({ page }) => {
+  await page.route('**/api/meridiel/share?id=abcdefgh24', (route) => route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"missing"}' }));
+  await page.goto('/meridiel/?s=abcdefgh24');
+  await expect(page.getByRole('alert')).toContainText('This link was removed or has expired.');
+  await expect(page.getByRole('link', { name: 'Make your own' })).toBeVisible();
 });
 
 test('Meridiel switches to Traditional Chinese and remembers it', async ({ page }) => {

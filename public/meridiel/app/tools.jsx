@@ -9,6 +9,9 @@
 import { analyzeCsv, analyzeDrafts, CSV_TEMPLATE } from "./csv-import.js";
 import { extractFlightsFromText, parseBoardingPass } from "./text-import.js";
 import { FORMATS, FONT_FAMILIES, drawCard, layoutFor, prepareScene } from "./share-render.js";
+import {
+  createShare, deleteShare, loadShareRecord, newOwnerSecret, saveShareRecord, shareUrl, toSnapshot, updateShare,
+} from "./share-client.js";
 
 export function create({ UI, t, ATLAS, landUrl }) {
 /* ---------- CSV import ----------
@@ -347,6 +350,94 @@ function pickVideoType() {
   return VIDEO_TYPES.find((type) => MediaRecorder.isTypeSupported(type)) || null;
 }
 
+
+/* ---------- Public share link ----------
+   One link per browser. The owner secret stays in localStorage; without it
+   nobody (including us) can change or remove the link. */
+const LINK_ERRORS = { rate: "link.rate", unavailable: "link.unavailable", input: "link.failed" };
+
+function ShareLinkPanel({ flights, account, pushToast }) {
+  const [record, setRecord] = React.useState(() => loadShareRecord(localStorage));
+  const [name, setName] = React.useState(() => (record && record.name) || (account && account.name) || "");
+  const [busy, setBusy] = React.useState(false);
+  const snapshot = React.useMemo(() => toSnapshot(flights), [flights]);
+  const url = record ? shareUrl(record.id, window.location.origin) : "";
+
+  const fail = (error) => {
+    console.error("Meridiel: share link failed —", error);
+    pushToast(t(LINK_ERRORS[error && error.code] || "link.failed"));
+  };
+
+  const publish = async () => {
+    const shown = name.trim().slice(0, 40);
+    if (!shown || !snapshot.length) return;
+    setBusy(true);
+    try {
+      if (record) {
+        try {
+          await updateShare(record.id, record.owner, shown, snapshot);
+          const next = { ...record, name: shown };
+          saveShareRecord(localStorage, next);
+          setRecord(next);
+          pushToast(t("link.saved"));
+          return;
+        } catch (error) {
+          if (error.code !== "missing") throw error;
+          // The link expired or was removed elsewhere: make a fresh one.
+        }
+      }
+      const owner = newOwnerSecret();
+      const { id } = await createShare(owner, shown, snapshot);
+      const next = { id, owner, name: shown };
+      saveShareRecord(localStorage, next);
+      setRecord(next);
+      pushToast(t("link.saved"));
+    } catch (error) { fail(error); } finally { setBusy(false); }
+  };
+
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(url); pushToast(t("link.copied")); }
+    catch (e) { pushToast(url); }
+  };
+
+  const remove = async () => {
+    if (!record || !window.confirm(t("link.confirmDelete"))) return;
+    setBusy(true);
+    try {
+      await deleteShare(record.id, record.owner).catch((error) => { if (error.code !== "missing") throw error; });
+      saveShareRecord(localStorage, null);
+      setRecord(null);
+      pushToast(t("link.deleted"));
+    } catch (error) { fail(error); } finally { setBusy(false); }
+  };
+
+  return (
+    <section className="share-link" aria-labelledby="meridiel-link-title">
+      <h3 id="meridiel-link-title">{t("link.title")}</h3>
+      <p className="hint">{t("link.intro")}</p>
+      <label className="share-control">
+        <span className="share-control-label">{t("link.name")}</span>
+        <input className="share-name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} disabled={busy} />
+      </label>
+      {record && (
+        <div className="share-url">
+          <input readOnly value={url} aria-label={t("link.title")} onFocus={(e) => e.target.select()} />
+          <button type="button" className="btn btn-ghost" onClick={copy}><UI.Icon.link /> {t("link.copy")}</button>
+        </div>
+      )}
+      <div className="import-actions">
+        <button type="button" className="btn btn-solid" onClick={publish} disabled={busy || !name.trim() || !snapshot.length}>
+          {busy ? <span className="spin spin-sm" /> : <UI.Icon.share />} {record ? t("link.update") : t("link.create")}
+        </button>
+        {record && (
+          <button type="button" className="btn btn-ghost" onClick={remove} disabled={busy}><UI.Icon.trash /> {t("link.delete")}</button>
+        )}
+      </div>
+      <p className="hint" style={{ marginTop: 8 }}>{t("link.expires", { days: 400 })}</p>
+    </section>
+  );
+}
+
 function ShareStudio({ flights, account, pushToast }) {
   const [format, setFormat] = React.useState("story");
   const [theme, setTheme] = React.useState("paper");
@@ -537,6 +628,7 @@ function ShareStudio({ flights, account, pushToast }) {
         )}
       </div>
       <p className="hint" style={{ marginTop: 12 }}>{t("share.hint")}</p>
+      {flights.length > 0 && <ShareLinkPanel flights={flights} account={account} pushToast={pushToast} />}
     </div>
   );
 }

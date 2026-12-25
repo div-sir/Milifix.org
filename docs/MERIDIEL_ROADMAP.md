@@ -29,7 +29,12 @@
   - 年度回顧：可選「全部」或單一年份，標題與統計跟著換
   - 15 秒內的動態影片：航線依日期一條條飛出、數字跳動，MediaRecorder 直接錄成 MP4（不支援時為 WebM）
   - 圖卡改用 canvas 直接繪製（`app/share-render.js`），移除 198 KB 的 html2canvas；圖片與影片共用同一套繪圖
-  - 支援 Web Share 的手機可直接「分享…」到 IG 等 App
+  - 支援 Web Share 的手機可直接「分享…」到 IG 等 App（PR #118）
+- [x] 第 3 階段「公開連結」：
+  - 分享工作室可建立公開連結 `milifix.com/meridiel/s/<id>`，訪客看到唯讀的地球、紀錄與統計，並有「製作我的飛行地圖」入口
+  - 只公開航線（機場、城市、國家、座標）、年月與航空公司；照片、備註、座位、航班編號、確切日期與帳號資料不離開裝置，伺服器 schema 嚴格拒絕其他欄位
+  - 不需帳號：建立的瀏覽器保存隨機 owner secret，Redis 只存其 SHA-256；更新、刪除都需要 secret
+  - 連結在最後一次更新後保留 400 天；建立每分鐘 5 次、讀取每分鐘 240 次的 IP 速率限制（`src/lib/meridiel-share.js`、`api/meridiel/share.js`）
 
 ## P0：功能或資料可靠性
 
@@ -48,10 +53,12 @@
 
 ### 2. 修正 Share link 的錯誤承諾
 
+> 第 3 階段已以伺服器快照實作真正的唯讀分享連結（見上方「已完成」）。
+
 - [x] 在完成前把按鈕與誤導文案移除（Copy link 與「reopens this exact atlas」已刪除，僅保留 PNG 下載）
-- [ ] 決定真正的唯讀分享模型：URL 壓縮快照、後端 snapshot，或取消此功能
-- [ ] 分享內容不得包含 Google access token、email、照片 EXIF 等私密資料
-- [ ] 設計 snapshot 版本與過期／刪除策略
+- [x] 決定真正的唯讀分享模型：後端 snapshot（Redis）
+- [x] 分享內容不得包含 Google access token、email、照片 EXIF 等私密資料
+- [x] 設計 snapshot 版本與過期／刪除策略（`v: 1`、400 天、owner 可刪除）
 
 驗收：無痕瀏覽器開啟分享 URL，可還原同一份唯讀 atlas；或產品介面已不再宣稱能分享資料。
 

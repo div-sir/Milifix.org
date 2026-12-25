@@ -40,10 +40,12 @@ function FlightLog({ flights, selectedId, onSelect, onAddFlight, syncing, classN
         ))}
         {/* Always-present closing CTA — gives a short log somewhere to land
             instead of trailing off into blank panel space. */}
-        <button className="log-add-hint" onClick={onAddFlight} disabled={syncing}>
-          <UI.Icon.plus />
-          {flights.length === 0 ? t("log.first") : t("log.next")}
-        </button>
+        {onAddFlight && (
+          <button className="log-add-hint" onClick={onAddFlight} disabled={syncing}>
+            <UI.Icon.plus />
+            {flights.length === 0 ? t("log.first") : t("log.next")}
+          </button>
+        )}
       </div>
       {syncing && (
         <div className="log-sync-veil">
@@ -121,12 +123,17 @@ function FlightDetail({ flight, onClose, onEdit, onDelete, onSetPhoto, syncing, 
       <div className="panel-head" style={{ background: "var(--paper-3)" }}>
         <h3>{t("detail.title")}</h3>
         <div style={{ display: "flex", gap: 6 }}>
-          <button className="icon-btn icon-btn-sm" onClick={() => onEdit(f)} title={t("detail.edit")} aria-label={t("detail.edit")} disabled={syncing}>
-            <UI.Icon.edit />
-          </button>
-          <button className="icon-btn icon-btn-sm" onClick={remove} title={t("detail.delete")} aria-label={t("detail.delete")} disabled={syncing}>
-            <UI.Icon.trash />
-          </button>
+          {/* A shared (read-only) atlas passes no edit handlers. */}
+          {onEdit && (
+            <button className="icon-btn icon-btn-sm" onClick={() => onEdit(f)} title={t("detail.edit")} aria-label={t("detail.edit")} disabled={syncing}>
+              <UI.Icon.edit />
+            </button>
+          )}
+          {onDelete && (
+            <button className="icon-btn icon-btn-sm" onClick={remove} title={t("detail.delete")} aria-label={t("detail.delete")} disabled={syncing}>
+              <UI.Icon.trash />
+            </button>
+          )}
           <button className="icon-btn icon-btn-sm" onClick={onClose} title={t("common.close")} aria-label={t("common.close")}>
             <UI.Icon.x />
           </button>
@@ -151,9 +158,11 @@ function FlightDetail({ flight, onClose, onEdit, onDelete, onSetPhoto, syncing, 
           </div>
         </div>
 
-        <figure className="detail-photo">
-          <UI.ImageSlotMaybe flight={f} onSetPhoto={onSetPhoto} disabled={syncing} />
-        </figure>
+        {onSetPhoto && (
+          <figure className="detail-photo">
+            <UI.ImageSlotMaybe flight={f} onSetPhoto={onSetPhoto} disabled={syncing} />
+          </figure>
+        )}
 
         <div className="detail-rows">
           <div className="drow"><span className="k">{t("detail.date")}</span><span className="vv">{UI.fmtDate(f.date)}</span></div>

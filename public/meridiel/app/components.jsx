@@ -224,6 +224,10 @@ UI.fmtDur = (min) => {
   return `${h}h ${String(m).padStart(2, "0")}m`;
 };
 UI.fmtDate = (iso) => {
+  // Shared atlases carry only the month ("YYYY-MM").
+  if (/^\d{4}-\d{2}$/.test(iso)) {
+    return new Date(iso + "-01T00:00:00").toLocaleDateString(intlLocale(), { month: "short", year: "numeric" });
+  }
   const d = new Date(iso + "T00:00:00");
   return d.toLocaleDateString(intlLocale(), { day: "2-digit", month: "short", year: "numeric" });
 };
