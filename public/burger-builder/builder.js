@@ -1,7 +1,7 @@
 /* global DOMMatrixReadOnly, URL, URLSearchParams, cancelAnimationFrame, clearTimeout, crypto, document, getComputedStyle, history, localStorage, location, matchMedia, navigator, performance, requestAnimationFrame, sessionStorage, setTimeout, window */
 import { pendingOrderMessages } from "/burger-builder/i18n/pending-order.js";
 import { formatMessage, labels, localizedPhrase, translate } from "/burger-builder/i18n/index.js";
-import * as rules from "/burger-builder/recipe.js?v=7";
+import * as rules from "/burger-builder/recipe.js?v=8";
 import { createOrderStore } from "/burger-builder/order-store.js?v=5";
 import { mountGroupRoom } from "/burger-builder/group-room.js";
 
@@ -586,6 +586,7 @@ function setupFries(parent) {
   parent.append(extras);
 }
 const drinkSizes = {
+  Small: labels("smallCup"),
   Regular: labels("regularCup"),
   Large: labels("largeCup"),
   "Extra large": labels("extraLargeCup"),
@@ -611,6 +612,7 @@ function setupDrinks(parent) {
       () => {
         if (isShake()) lastShake.set(draft, draft.drink);
         draft.drink = name === "Shake" ? (lastShake.get(draft) ?? "Vanilla Shake") : name;
+        if (draft.drink !== "Drink Cup" && draft.size === "Small") draft.size = defaults.size;
       },
     );
   }
@@ -653,7 +655,7 @@ function setupDrinks(parent) {
   });
   select(parent, "size", labels("size"));
 }
-function segmentControl(parent, key, title, items, art) {
+function segmentControl(parent, key, title, items, art, isAvailable = () => true) {
   const fieldset = el("fieldset"),
     legend = el("legend"),
     track = el("div"),
@@ -661,7 +663,6 @@ function segmentControl(parent, key, title, items, art) {
   fieldset.className = "segments";
   track.className = "segment-track";
   thumb.className = "segment-thumb";
-  track.style.setProperty("--segments", items.length);
   track.append(thumb);
   bindText(legend, title);
   const inputs = items.map(([value, text], index) => {
@@ -681,12 +682,17 @@ function segmentControl(parent, key, title, items, art) {
     track.append(label);
     return input;
   });
+  const availableInputs = () => inputs.filter((input) => isAvailable(input.value));
   function sync() {
-    const index = inputs.findIndex((input) => input.value === draft[key]);
-    inputs.forEach((input, i) => {
-      input.checked = i === index;
-    });
-    track.style.setProperty("--stop", index);
+    const visible = availableInputs();
+    for (const input of inputs) {
+      const available = visible.includes(input);
+      input.disabled = !available;
+      input.parentElement.hidden = !available;
+      input.checked = available && input.value === draft[key];
+    }
+    track.style.setProperty("--segments", visible.length);
+    track.style.setProperty("--stop", visible.findIndex((input) => input.checked));
   }
   let drag = null;
   track.addEventListener("pointerdown", (event) => {
@@ -695,10 +701,11 @@ function segmentControl(parent, key, title, items, art) {
   });
   function stopAt(event) {
     const box = track.getBoundingClientRect();
+    const count = availableInputs().length;
     return clamp(
-      Math.floor(((event.clientX - box.left) / box.width) * items.length),
+      Math.floor(((event.clientX - box.left) / box.width) * count),
       0,
-      items.length - 1,
+      count - 1,
     );
   }
   track.addEventListener("pointermove", (event) => {
@@ -715,7 +722,7 @@ function segmentControl(parent, key, title, items, art) {
     drag = null;
     delete track.dataset.dragging;
     if (moved && commit) {
-      const input = inputs[stopAt(event)];
+      const input = availableInputs()[stopAt(event)];
       input.focus({ preventScroll: true });
       draft[key] = input.value;
       changed();
@@ -751,6 +758,8 @@ function orderedOption(parent, key, title) {
     key,
     () => field(title),
     order[key].map(([value, names]) => [value, () => tr(...names)]),
+    undefined,
+    (value) => key !== "size" || value !== "Small" || draft.drink === "Drink Cup",
   );
   group.dataset.optionGroup = key;
   const proxy = el("select");
@@ -1733,7 +1742,7 @@ function render() {
     draft.cold ||
     draft.cook === "Well done meat" ||
     draft.drink === "Root Beer Float" ||
-    draft.size === "Extra large"
+    (draft.size === "Extra large" && draft.drink !== "Drink Cup")
       ? message("askStaffAboutSpecialRequests")
       : "";
   draw();

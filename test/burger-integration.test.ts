@@ -52,6 +52,21 @@ describe("Burger Builder HTTP API", () => {
     }
   });
 
+  it("accepts all four Drink Cup sizes and preserves Small in the ticket and shared draft", async () => {
+    const catalog = await getPublicCatalog().json();
+    expect(catalog.choices.size).toEqual(["Small", "Regular", "Large", "Extra large"]);
+
+    const body = JSON.stringify({ recipe: { drink: "Drink Cup", size: "Small", drinkQuantity: 2 } });
+    const response = await postPublicRecipe(request(apiUrl, body));
+    expect(response.status).toBe(200);
+    const result = await response.json();
+    expect(result.englishTicket).toContain("2 × Small Drink Cup");
+    expect(sharedDraft(result.builderUrl)).toMatchObject({ drink: "Drink Cup", size: "Small" });
+
+    const shake = JSON.stringify({ recipe: { drink: "Vanilla Shake", size: "Small" } });
+    expect((await postPublicRecipe(request(apiUrl, shake))).status).toBe(422);
+  });
+
   it("accepts old REST v1 requests and returns the public vegetable placement", async () => {
     const response = await postRecipe(request(apiUrl, JSON.stringify({
       recipe: { bun: "Tomato wrap", tomatoVegSide: ["Lettuce"], rawOnionExplicit: true },

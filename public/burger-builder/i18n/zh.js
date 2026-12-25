@@ -37,6 +37,7 @@ export default {
     vanillaFlavor: "香草",
     chocolateFlavor: "巧克力",
     strawberryFlavor: "草莓",
+    smallCup: "小杯",
     regularCup: "一般杯",
     largeCup: "大杯",
     extraLargeCup: "特大杯",

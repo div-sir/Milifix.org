@@ -37,6 +37,7 @@ export default {
     vanillaFlavor: "Vanilla",
     chocolateFlavor: "Chocolate",
     strawberryFlavor: "Strawberry",
+    smallCup: "Small",
     regularCup: "Regular",
     largeCup: "Large",
     extraLargeCup: "XL",

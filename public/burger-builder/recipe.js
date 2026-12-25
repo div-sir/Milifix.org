@@ -96,7 +96,7 @@ export const choices = {
     "Neapolitan Shake",
     "Root Beer Float",
   ],
-  size: ["Regular", "Large", "Extra large"],
+  size: ["Small", "Regular", "Large", "Extra large"],
 };
 export const fresh = () => JSON.parse(JSON.stringify(defaults));
 const extraVegetables = {
@@ -279,6 +279,7 @@ export function validate(x) {
     )
       v[k] = x[k];
   }
+  if (v.size === "Small" && v.drink !== "Drink Cup") v.size = defaults.size;
   includeExtraVegetables(v);
   keepLettuceWrap(v);
   if (v.fries !== "No fries") includeExtraFryToppings(v);
