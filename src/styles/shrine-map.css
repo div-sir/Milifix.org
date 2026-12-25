@@ -806,3 +806,6 @@ html[data-theme='light'] {
 .shrine {
   padding-top: 0;
 }
+.shrine-map-panel {
+  margin-top: 0;
+}
