@@ -1,5 +1,25 @@
+// 神社地圖的畫面與互動。狀態只有一份（MapState），網址是它的序列化結果；
+// 任何操作都走 update() → render()，清單、面板與地圖不會各說各話。
+//
+// 清單由 Astro 直接輸出，地圖載入失敗時搜尋、篩選與介紹仍可用。
+//
 // 與 trip-report 相同作法：maplibre-gl 從 public/vendor 載入（不進 bundle、
 // 不吃 performance budget），CSS 動態 import，樣式用 OpenFreeMap（免 key）。
+import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
+import {
+  EMPTY_FILTERS,
+  directionsUrl,
+  distanceKm,
+  facetCount,
+  formatKm,
+  hasFilters,
+  matches,
+  nearest,
+  parseState,
+  serializeState,
+} from '../lib/shrine-map-state';
+import type { FacetKey, KnownValues, LatLng, MapRoute, MapState, ShrinePoint } from '../lib/shrine-map-state';
+
 const maplibreModuleUrl = '/vendor/maplibre-gl/maplibre-gl.mjs';
 const maplibreWorkerUrl = '/vendor/maplibre-gl/maplibre-gl-worker.mjs';
 
@@ -8,32 +28,33 @@ const STYLE_URL: Record<'dark' | 'light', string> = {
   light: 'https://tiles.openfreemap.org/styles/positron',
 };
 
-interface ShrinePoint {
-  slug: string;
-  nameZh: string;
-  nameJa: string;
-  city: string;
-  cityLabel: string;
-  kindLabel: string;
-  area: string;
-  whyGo: string;
-  nearestStation: string;
-  walkMinutes: number;
-  threadsUrl: string | null;
-  kind: string;
-  themes: string[];
-  search: string;
-  lat: number;
-  lng: number;
-}
+/** 低於這個縮放層級，圖釘會疊成一團，改顯示城市徽章。 */
+const CITY_BADGE_ZOOM = 8.5;
+/** 超過這個距離，「離我最近」對行程沒有意義。 */
+const NEARBY_LIMIT_KM = 60;
+/** 低於這個層級圖釘縮成小圓點，整座城市才看得出分布。 */
+const SMALL_PIN_ZOOM = 11.3;
+const MOBILE_QUERY = '(max-width: 900px)';
 
-const CITY_CENTERS: Record<string, { center: [number, number]; zoom: number }> = {
-  all: { center: [137.2, 35.15], zoom: 6 },
-  tokyo: { center: [139.76, 35.69], zoom: 11 },
-  kyoto: { center: [135.74, 35.01], zoom: 11 },
-  osaka: { center: [135.5, 34.68], zoom: 11 },
+type Child = Node | string | null | undefined | false;
+
+/** 去掉條件式留下的 null／false，否則 DOM 會把它們印成文字。 */
+const present = (children: Child[]): (Node | string)[] =>
+  children.filter((c): c is Node | string => Boolean(c));
+
+const h = <K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string> = {},
+  ...children: Child[]
+): HTMLElementTagNameMap[K] => {
+  const el = document.createElement(tag);
+  for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
+  el.append(...present(children));
+  return el;
 };
 
+const externalLink = (href: string, className: string, text: string): HTMLAnchorElement =>
+  h('a', { href, class: className, target: '_blank', rel: 'noopener noreferrer' }, text);
 
 let threadsEmbedScript: Promise<void> | null = null;
 const loadThreadsEmbedScript = (): Promise<void> => {
@@ -48,7 +69,7 @@ const loadThreadsEmbedScript = (): Promise<void> => {
   return threadsEmbedScript;
 };
 
-/** 用 Meta tokenless oEmbed 把熱門貼文直接嵌進地點卡；失敗保留連結。 */
+/** 用 Meta tokenless oEmbed 把熱門貼文直接嵌進介紹；失敗保留連結。 */
 const embedThreadsPost = async (url: string, container: HTMLElement): Promise<void> => {
   try {
     const res = await fetch(
@@ -69,143 +90,486 @@ const embedThreadsPost = async (url: string, container: HTMLElement): Promise<vo
 };
 
 export function initShrineMapClient(): void {
-  const dataEl = document.getElementById('shrine-map-data');
-  const mapEl = document.getElementById('shrine-map');
-  if (!dataEl || !mapEl) return;
+  const byId = <T extends HTMLElement = HTMLElement>(id: string): T => {
+    const el = document.getElementById(id);
+    if (!el) throw new Error(`shrine map: missing #${id}`);
+    return el as T;
+  };
 
-  let points: ShrinePoint[] = [];
-  try {
-    points = JSON.parse(dataEl.textContent || '[]') as ShrinePoint[];
-  } catch {
-    return;
+  const { places, routes, recommended, themeLabels } = JSON.parse(
+    byId('shrine-map-data').textContent || '{}',
+  ) as {
+    places: ShrinePoint[];
+    routes: MapRoute[];
+    recommended: string[];
+    themeLabels: Record<string, string>;
+  };
+  const bySlug = new Map(places.map((p) => [p.slug, p]));
+  const stopsOf = (route: MapRoute): ShrinePoint[] =>
+    route.stops.map((slug) => bySlug.get(slug)).filter((p) => p !== undefined);
+
+  const panel = byId('shrine-map-panel');
+  const searchEl = byId<HTMLInputElement>('shrine-search');
+  const chipsEl = byId('shrine-chips');
+  const tabsEl = byId('shrine-tabs');
+  const placesEl = byId('shrine-places');
+  const routesEl = byId('shrine-routes');
+  const detailEl = byId('shrine-detail');
+  const scrollEl = byId('shrine-sheet-scroll');
+  const listEl = byId('shrine-list');
+  const countEl = byId('shrine-count');
+  const clearEl = byId('shrine-clear');
+  const nearEl = byId<HTMLButtonElement>('shrine-near');
+  const moreEl = byId('shrine-more');
+  const messageEl = byId('shrine-message');
+  const noteEl = byId('shrine-map-note');
+  const handleEl = byId('shrine-sheet-handle');
+  const facetButtons = [...chipsEl.querySelectorAll<HTMLButtonElement>('[data-facet]')];
+  const itemBySlug = new Map(
+    [...listEl.querySelectorAll<HTMLLIElement>('li')].map((li) => [li.dataset.slug ?? '', li]),
+  );
+  const isMobile = window.matchMedia(MOBILE_QUERY);
+
+  const known: KnownValues = {
+    cities: [...new Set(places.map((p) => p.city))],
+    kinds: [...new Set(places.map((p) => p.kind))],
+    themes: Object.keys(themeLabels),
+    places: places.map((p) => p.slug),
+    routes: routes.map((r) => r.id),
+  };
+
+  let state = parseState(location.search, location.hash, known);
+  let showAll = false;
+  let userAt: LatLng | null = null;
+  let mapView: MapView | null = null;
+
+  const visiblePlaces = (): ShrinePoint[] => places.filter((p) => matches(p, state));
+  const activeRoute = (): MapRoute | null => routes.find((r) => r.id === state.route) ?? null;
+
+  // ── 狀態更新 ────────────────────────────────────────────
+  /** push：開啟地點或路線，手機返回鍵要能關掉它。其他改動只更新網址。 */
+  const update = (patch: Partial<MapState>, push = false): void => {
+    const before = state;
+    state = { ...state, ...patch };
+    const url = `${location.pathname}${serializeState(state)}`;
+    const depth = (history.state as { shrineDepth?: number } | null)?.shrineDepth ?? 0;
+    if (push) history.pushState({ shrineDepth: depth + 1 }, '', url);
+    else history.replaceState(history.state, '', url);
+    render(before);
+  };
+
+  const openPlace = (slug: string): void => {
+    if (state.place !== slug) update({ place: slug }, true);
+  };
+  const goBack = (): void => {
+    const depth = (history.state as { shrineDepth?: number } | null)?.shrineDepth ?? 0;
+    if (depth > 0) history.back();
+    else update(state.place ? { place: null } : { route: null });
+  };
+
+  window.addEventListener('popstate', () => {
+    const before = state;
+    state = parseState(location.search, location.hash, known);
+    searchEl.value = state.query;
+    render(before);
+  });
+
+  // ── 面板內容 ────────────────────────────────────────────
+  const backButton = (): HTMLButtonElement => {
+    const btn = h('button', { type: 'button', class: 'shrine-textbtn shrine-place__back' }, '← 返回');
+    btn.addEventListener('click', goBack);
+    return btn;
+  };
+
+  const shareButton = (title: string): HTMLButtonElement => {
+    const btn = h('button', { type: 'button', class: 'shrine-btn' }, '分享');
+    btn.addEventListener('click', async () => {
+      const url = location.href;
+      try {
+        if (isMobile.matches && navigator.share) {
+          await navigator.share({ title, url });
+          return;
+        }
+        await navigator.clipboard.writeText(url);
+        btn.textContent = '已複製連結';
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        btn.textContent = '無法複製，請用網址列';
+      }
+      setTimeout(() => (btn.textContent = '分享'), 2000);
+    });
+    return btn;
+  };
+
+  /** 清單外的地點連結（附近、路線站點）：一般點擊留在地圖，開新分頁仍到單間頁。 */
+  const placeLink = (p: ShrinePoint, lead: Node, meta: string): HTMLAnchorElement =>
+    h(
+      'a',
+      { class: 'shrine-item', href: `/zh/shrine-map/${p.slug}`, 'data-place': p.slug },
+      lead,
+      h(
+        'span',
+        { class: 'shrine-item__body' },
+        h('span', { class: 'shrine-item__name' }, p.nameZh),
+        h('span', { class: 'shrine-item__meta' }, meta),
+      ),
+    );
+
+  const glyph = (p: ShrinePoint): HTMLElement =>
+    h('span', { class: `shrine-glyph is-${p.kind}`, 'aria-hidden': 'true' });
+
+  const renderPlace = (p: ShrinePoint): void => {
+    const nearby = nearest(
+      places.filter((o) => o.slug !== p.slug && o.city === p.city),
+      p,
+    ).slice(0, 3);
+    const nearbyList = h('ul', { class: 'shrine-list' });
+    for (const { point, km } of nearby) {
+      nearbyList.append(h('li', {}, placeLink(point, glyph(point), `直線 ${formatKm(km)}・${point.area}`)));
+    }
+
+    detailEl.replaceChildren(
+      ...present([
+      backButton(),
+      h('p', { class: 'shrine-place__meta' }, `${p.cityLabel}・${p.area}・${p.kindLabel}`),
+      h('h2', { class: 'shrine-place__title', tabindex: '-1' }, p.nameZh),
+      h('p', { class: 'shrine-place__ja', lang: 'ja' }, p.nameJa),
+      h('p', { class: 'shrine-place__why' }, p.whyGo),
+      h(
+        'div',
+        { class: 'shrine-actions' },
+        externalLink(directionsUrl([p]), 'shrine-btn is-primary', '帶我去'),
+        h('a', { class: 'shrine-btn', href: `/zh/shrine-map/${p.slug}` }, '完整介紹'),
+        shareButton(p.nameZh),
+      ),
+      h(
+        'dl',
+        { class: 'shrine-place__facts' },
+        h('dt', {}, '怎麼去'),
+        h('dd', {}, `${p.nearestStation}，步行約 ${p.walkMinutes} 分鐘`),
+        h('dt', {}, '留多久'),
+        h('dd', {}, `${p.stayMinutes[0]}–${p.stayMinutes[1]} 分鐘`),
+        h('dt', {}, '求什麼'),
+        h('dd', {}, p.themes.map((t) => themeLabels[t]).join('、')),
+        h('dt', {}, '看什麼'),
+        h('dd', {}, p.highlights.join('、')),
+      ),
+      p.note && h('p', { class: 'shrine-place__note' }, p.note),
+      p.officialUrl && externalLink(p.officialUrl, 'shrine-place__official', '官方網站（開放時間以此為準）'),
+      h('h3', { class: 'shrine-place__sub' }, '附近順遊'),
+      nearbyList,
+      ]),
+    );
+
+    if (p.threadsUrl) {
+      const url = p.threadsUrl;
+      const embed = h(
+        'div',
+        { class: 'shrine-place__embed' },
+        externalLink(url, 'shrine-place__official', '在 Threads 開啟熱門貼文'),
+      );
+      detailEl.append(h('h3', { class: 'shrine-place__sub' }, '熱門貼文'), embed);
+      // 捲到附近才向 Threads 要內容，只看介紹的人不必等第三方
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((e) => e.isIntersecting)) return;
+          observer.disconnect();
+          void embedThreadsPost(url, embed);
+        },
+        { root: scrollEl, rootMargin: '200px 0px' },
+      );
+      observer.observe(embed);
+    }
+  };
+
+  const renderRoute = (route: MapRoute): void => {
+    const stops = stopsOf(route);
+    const list = h('ol', { class: 'shrine-list shrine-stops' });
+    stops.forEach((p, i) => {
+      const next = stops[i + 1];
+      list.append(
+        h(
+          'li',
+          {},
+          placeLink(
+            p,
+            h('span', { class: 'shrine-stopnum', 'aria-hidden': 'true' }, String(i + 1)),
+            `${p.nearestStation}・停留 ${p.stayMinutes[0]}–${p.stayMinutes[1]} 分`,
+          ),
+          next && h('p', { class: 'shrine-stops__leg' }, `到下一站直線 ${formatKm(distanceKm(p, next))}`),
+        ),
+      );
+    });
+    detailEl.replaceChildren(
+      backButton(),
+      h('p', { class: 'shrine-place__meta' }, `${route.cityLabel}・${stops.length} 站`),
+      h('h2', { class: 'shrine-place__title', tabindex: '-1' }, route.title),
+      h('p', { class: 'shrine-place__why' }, route.description),
+      h(
+        'div',
+        { class: 'shrine-actions' },
+        externalLink(directionsUrl(stops), 'shrine-btn is-primary', '用 Google 地圖走這條'),
+        shareButton(route.title),
+      ),
+      list,
+      h('p', { class: 'shrine-place__note' }, '地圖虛線只表示順序，實際交通請看 Google 地圖。'),
+    );
+  };
+
+  const renderList = (): void => {
+    const visible = visiblePlaces();
+    const filtered = hasFilters(state);
+    const curated = !filtered && !showAll && !userAt;
+    const shown = new Set(curated ? recommended : visible.map((p) => p.slug));
+
+    // 有定位時依距離，否則維持編輯排序（推薦在前）
+    const order = userAt ? nearest(places, userAt) : places.map((point) => ({ point, km: null }));
+    const rows: HTMLElement[] = [];
+    for (const { point, km } of order) {
+      const li = itemBySlug.get(point.slug);
+      if (!li) continue;
+      li.hidden = !shown.has(point.slug);
+      const kmEl = li.querySelector('[data-km]');
+      if (kmEl) kmEl.textContent = km === null ? '' : `${formatKm(km)}・`;
+      rows.push(li);
+    }
+    listEl.append(...rows);
+
+    countEl.textContent = curated
+      ? `先看這 ${recommended.length} 間`
+      : visible.length
+        ? `${visible.length} 間${userAt ? '，由近到遠' : ''}`
+        : '沒有符合的地點';
+    moreEl.hidden = !curated;
+    clearEl.hidden = !filtered && !showAll && !userAt;
+
+    for (const btn of facetButtons) {
+      const facet = btn.dataset.facet as FacetKey;
+      const value = btn.dataset.value ?? 'all';
+      const active = state[facet] === value;
+      btn.setAttribute('aria-pressed', String(active));
+      const count = facetCount(places, state, facet, value);
+      btn.disabled = count === 0 && !active;
+      const countSlot = btn.querySelector('[data-count]');
+      if (countSlot) countSlot.textContent = String(count);
+    }
+  };
+
+  function render(before: MapState | null): void {
+    const place = state.place ? (bySlug.get(state.place) ?? null) : null;
+    const route = activeRoute();
+    const inDetail = Boolean(place || route);
+
+    renderList();
+    panel.classList.toggle('is-detail', inDetail);
+    chipsEl.hidden = inDetail || state.view === 'routes';
+    tabsEl.hidden = inDetail;
+    placesEl.hidden = inDetail || state.view !== 'places';
+    routesEl.hidden = inDetail || state.view !== 'routes';
+    detailEl.hidden = !inDetail;
+    for (const tab of tabsEl.querySelectorAll<HTMLButtonElement>('[data-view]')) {
+      tab.setAttribute('aria-pressed', String(tab.dataset.view === state.view));
+    }
+
+    const screenChanged =
+      !before || before.place !== state.place || before.route !== state.route || before.view !== state.view;
+    if (screenChanged) {
+      if (place) renderPlace(place);
+      else if (route) renderRoute(route);
+      else detailEl.replaceChildren();
+      scrollEl.scrollTop = 0;
+      if (before) {
+        if (inDetail) {
+          if (panel.dataset.sheet === 'peek' || isMobile.matches) setSheet('half');
+          detailEl.querySelector<HTMLElement>('.shrine-place__title')?.focus({ preventScroll: true });
+        } else {
+          // 回到清單時，把焦點與捲動位置還給剛才點的那一項
+          const from = before.place
+            ? itemBySlug.get(before.place)?.querySelector('a')
+            : routesEl.querySelector<HTMLElement>(`[data-route="${before.route}"]`);
+          if (from && from.offsetParent) {
+            from.focus({ preventScroll: true });
+            from.scrollIntoView({ block: 'nearest' });
+          }
+        }
+      }
+    }
+    mapView?.sync(before);
   }
 
-  const countEl = document.getElementById('shrine-count');
-  const searchEl = document.getElementById('shrine-search') as HTMLInputElement | null;
+  // ── 事件 ────────────────────────────────────────────────
+  const leaveDetail = { place: null, route: null } as const;
 
-  let activeCity = 'all';
-  let activeTheme = 'all';
-  let activeKind = 'all';
-  let query = '';
-
-  // marker 元素由地圖建立後填入；篩選在地圖載入前也能先運作（只篩卡片）。
-  const markerBySlug = new Map<string, HTMLElement>();
-  let flyToCity: ((city: string) => void) | null = null;
-  let selectPlace: ((point: ShrinePoint) => void) | null = null;
-
-  const applyFilters = (): void => {
-    let visible = 0;
-    for (const point of points) {
-      const cityOk = activeCity === 'all' || point.city === activeCity;
-      const themeOk = activeTheme === 'all' || point.themes.includes(activeTheme);
-      const kindOk = activeKind === 'all' || point.kind === activeKind;
-      const searchOk = !query || point.search.includes(query);
-      const show = cityOk && themeOk && kindOk && searchOk;
-      if (show) visible += 1;
-      const marker = markerBySlug.get(point.slug);
-      if (marker) marker.classList.toggle('is-hidden', !show);
-    }
-    if (countEl) countEl.textContent = `${visible} 間`;
-  };
-
-  const wireChips = (selector: string, onPick: (value: string) => void): void => {
-    const chips = [...document.querySelectorAll<HTMLButtonElement>(selector)];
-    for (const chip of chips) {
-      chip.addEventListener('click', () => {
-        for (const c of chips) {
-          c.classList.toggle('is-active', c === chip);
-          c.setAttribute('aria-pressed', c === chip ? 'true' : 'false');
-        }
-        onPick(chip.dataset.value || 'all');
-      });
-    }
-  };
-
-  wireChips('[data-city-chip]', (value) => {
-    activeCity = value;
-    applyFilters();
-    flyToCity?.(value);
-  });
-  wireChips('[data-kind-chip]', (value) => {
-    activeKind = value;
-    applyFilters();
-  });
-  wireChips('[data-theme-chip]', (value) => {
-    activeTheme = value;
-    applyFilters();
-  });
-  const suggestEl = document.getElementById('shrine-suggest');
-  const renderSuggest = (): void => {
-    if (!suggestEl || !searchEl) return;
-    const q = searchEl.value.trim().toLowerCase();
-    suggestEl.replaceChildren();
-    if (!q) {
-      suggestEl.hidden = true;
-      return;
-    }
-    const matches = points
-      .filter((pt) => `${pt.nameZh} ${pt.nameJa} ${pt.area} ${pt.cityLabel}`.toLowerCase().includes(q))
-      .slice(0, 8);
-    if (matches.length === 0) {
-      suggestEl.hidden = true;
-      return;
-    }
-    for (const pt of matches) {
-      const li = document.createElement('li');
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'shrine-suggest__item';
-      const name = document.createElement('span');
-      name.textContent = pt.nameZh;
-      const meta = document.createElement('span');
-      meta.className = 'shrine-suggest__meta';
-      meta.textContent = `${pt.cityLabel}・${pt.kindLabel}｜${pt.area}`;
-      btn.append(name, meta);
-      btn.addEventListener('click', () => {
-        suggestEl.hidden = true;
-        searchEl.value = pt.nameZh;
-        query = pt.nameZh.toLowerCase();
-        applyFilters();
-        selectPlace?.(pt);
-      });
-      li.appendChild(btn);
-      suggestEl.appendChild(li);
-    }
-    suggestEl.hidden = false;
-  };
-  searchEl?.addEventListener('input', () => {
-    query = searchEl.value.trim().toLowerCase();
-    applyFilters();
-    renderSuggest();
-  });
-  searchEl?.addEventListener('focus', renderSuggest);
-  document.addEventListener('click', (event) => {
-    if (suggestEl && !suggestEl.contains(event.target as Node) && event.target !== searchEl) {
-      suggestEl.hidden = true;
-    }
-  });
-
-  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-recommend]')) {
+  for (const btn of facetButtons) {
     btn.addEventListener('click', () => {
-      const point = points.find((pt) => pt.slug === btn.dataset.recommend);
-      if (point) selectPlace?.(point);
+      const facet = btn.dataset.facet as FacetKey;
+      const value = btn.dataset.value ?? 'all';
+      messageEl.hidden = true;
+      // 再點一次同一個 chip 就取消，不需要另外放「全部」
+      update({ [facet]: state[facet] === value ? 'all' : value });
     });
   }
 
-  applyFilters();
+  searchEl.value = state.query;
+  searchEl.addEventListener('input', () => {
+    messageEl.hidden = true;
+    update({ query: searchEl.value, view: 'places', ...leaveDetail });
+  });
+  searchEl.addEventListener('focus', () => {
+    if (isMobile.matches) setSheet('full');
+  });
+  searchEl.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    const first = listEl.querySelector<HTMLElement>('li:not([hidden]) [data-place]');
+    if (!state.query.trim() || !first?.dataset.place) return;
+    event.preventDefault();
+    searchEl.blur();
+    openPlace(first.dataset.place);
+  });
 
-  // 地圖在接近視口時才載入，不拖慢首屏（同 trip-report 作法）。
-  let started = false;
-  const observer = new IntersectionObserver(
-    (entries) => {
-      if (started || !entries.some((e) => e.isIntersecting)) return;
-      started = true;
-      observer.disconnect();
-      void loadMap();
-    },
-    { rootMargin: '100% 0px' },
-  );
-  observer.observe(mapEl);
+  tabsEl.addEventListener('click', (event) => {
+    const tab = (event.target as HTMLElement).closest<HTMLElement>('[data-view]');
+    if (tab) update({ view: tab.dataset.view === 'routes' ? 'routes' : 'places' });
+  });
+
+  scrollEl.addEventListener('click', (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = (event.target as HTMLElement).closest<HTMLElement>('[data-place], [data-route]');
+    if (!link) return;
+    event.preventDefault();
+    if (link.dataset.place) openPlace(link.dataset.place);
+    else if (link.dataset.route) update({ route: link.dataset.route, place: null }, true);
+  });
+
+  // 滑過或用鍵盤走到清單項目時，地圖上同一間會亮起來
+  const highlight = (event: Event): void => {
+    const link = (event.target as HTMLElement).closest<HTMLElement>('[data-place]');
+    mapView?.hover(link?.dataset.place ?? null);
+  };
+  scrollEl.addEventListener('pointerover', highlight);
+  scrollEl.addEventListener('focusin', highlight);
+  scrollEl.addEventListener('pointerleave', () => mapView?.hover(null));
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && (state.place || state.route)) goBack();
+  });
+
+  moreEl.addEventListener('click', () => {
+    showAll = true;
+    renderList();
+  });
+  clearEl.addEventListener('click', () => {
+    showAll = false;
+    userAt = null;
+    messageEl.hidden = true;
+    searchEl.value = '';
+    update({ ...EMPTY_FILTERS });
+    mapView?.showUser(null);
+    searchEl.focus({ preventScroll: true });
+  });
+
+  const say = (text: string): void => {
+    messageEl.textContent = text;
+    messageEl.hidden = false;
+  };
+  nearEl.addEventListener('click', () => {
+    if (!('geolocation' in navigator)) {
+      say('這個瀏覽器不支援定位，請改用城市或車站搜尋。');
+      return;
+    }
+    nearEl.disabled = true;
+    nearEl.textContent = '定位中…';
+    const done = (): void => {
+      nearEl.disabled = false;
+      nearEl.textContent = '離我最近';
+    };
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        done();
+        const at = { lat: coords.latitude, lng: coords.longitude };
+        const [closest] = nearest(places, at);
+        if (closest.km > NEARBY_LIMIT_KM) {
+          say(`最近的是${closest.point.nameZh}，離你約 ${formatKm(closest.km)}。到當地再用，現在先選城市。`);
+          return;
+        }
+        messageEl.hidden = true;
+        userAt = at;
+        update({ ...EMPTY_FILTERS, city: closest.point.city });
+        searchEl.value = '';
+        mapView?.showUser(at);
+      },
+      (error) => {
+        done();
+        say(
+          error.code === error.PERMISSION_DENIED
+            ? '沒有定位權限。可以在瀏覽器設定開啟，或直接搜尋車站名稱。'
+            : '暫時抓不到位置，請稍後再試，或直接搜尋車站名稱。',
+        );
+      },
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
+    );
+  });
+
+  // ── 手機抽屜：拖曳或點把手切換三段高度 ─────────────────
+  type Sheet = 'peek' | 'half' | 'full';
+  function setSheet(next: Sheet): void {
+    panel.dataset.sheet = next;
+    handleEl.setAttribute('aria-expanded', String(next !== 'peek'));
+  }
+  const sheetEl = handleEl.parentElement as HTMLElement;
+  let drag: { startY: number; startHeight: number; moved: boolean } | null = null;
+  handleEl.addEventListener('pointerdown', (event) => {
+    if (!isMobile.matches) return;
+    drag = { startY: event.clientY, startHeight: sheetEl.offsetHeight, moved: false };
+    handleEl.setPointerCapture(event.pointerId);
+  });
+  handleEl.addEventListener('pointermove', (event) => {
+    if (!drag) return;
+    const dy = drag.startY - event.clientY;
+    if (Math.abs(dy) > 6) drag.moved = true;
+    if (!drag.moved) return;
+    sheetEl.style.transition = 'none';
+    sheetEl.style.height = `${Math.max(72, drag.startHeight + dy)}px`;
+  });
+  let suppressClick = false;
+  const endDrag = (): void => {
+    if (drag?.moved) {
+      suppressClick = true;
+      const ratio = sheetEl.offsetHeight / panel.offsetHeight;
+      setSheet(ratio < 0.28 ? 'peek' : ratio < 0.6 ? 'half' : 'full');
+    }
+    sheetEl.style.removeProperty('transition');
+    sheetEl.style.removeProperty('height');
+    drag = null;
+  };
+  handleEl.addEventListener('pointerup', endDrag);
+  handleEl.addEventListener('pointercancel', () => {
+    endDrag();
+    suppressClick = false;
+  });
+  handleEl.addEventListener('click', () => {
+    if (suppressClick) {
+      suppressClick = false;
+      return;
+    }
+    const next: Record<string, Sheet> = { peek: 'half', half: 'full', full: 'peek' };
+    setSheet(next[panel.dataset.sheet ?? 'half'] ?? 'half');
+  });
+
+  // ── 地圖 ────────────────────────────────────────────────
+  interface MapView {
+    sync: (before: MapState | null) => void;
+    hover: (slug: string | null) => void;
+    showUser: (at: LatLng | null) => void;
+  }
+
+  const mapFailed = (): void => {
+    noteEl.textContent = '地圖底圖載入失敗。清單與介紹仍可使用，重新整理可再試一次。';
+    noteEl.hidden = false;
+  };
+
+  render(null);
+  loadMap().catch(mapFailed);
 
   async function loadMap(): Promise<void> {
     const [maplibre] = await Promise.all([
@@ -214,118 +578,223 @@ export function initShrineMapClient(): void {
     ]);
     maplibre.setWorkerUrl(maplibreWorkerUrl);
 
+    /** 面板遮住的範圍，讓目標落在看得見的地圖中央。 */
+    const padding = (): { top: number; right: number; bottom: number; left: number } => {
+      if (!isMobile.matches) return { top: 90, right: 90, bottom: 60, left: 480 };
+      // 抽屜高度有轉場，直接用目標比例算，不量動畫中的值
+      const share = panel.dataset.sheet === 'peek' ? 0.14 : 0.46;
+      return { top: 185, right: 45, bottom: panel.offsetHeight * share + 25, left: 45 };
+    };
+    const boundsOf = (points: LatLng[]): [[number, number], [number, number]] => {
+      const lats = points.map((p) => p.lat);
+      const lngs = points.map((p) => p.lng);
+      return [
+        [Math.min(...lngs), Math.min(...lats)],
+        [Math.max(...lngs), Math.max(...lats)],
+      ];
+    };
+
     const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
-    const map = new maplibre.Map({
-      container: mapEl as HTMLElement,
+    const map: MapLibreMap = new maplibre.Map({
+      container: 'shrine-map',
       style: STYLE_URL[theme],
-      center: CITY_CENTERS[activeCity].center,
-      zoom: CITY_CENTERS[activeCity].zoom,
+      bounds: boundsOf(places),
+      fitBoundsOptions: { padding: padding(), maxZoom: 13 },
       attributionControl: false,
-      cooperativeGestures: false,
+      dragRotate: false,
+      pitchWithRotate: false,
     });
+    map.touchZoomRotate.disableRotation();
+    // OSM／OpenFreeMap 授權標示（ODbL 要求）
+    map.addControl(new maplibre.AttributionControl({ compact: true }), 'bottom-right');
     map.addControl(new maplibre.NavigationControl({ showCompass: false }), 'bottom-right');
-    map.addControl(new maplibre.FullscreenControl(), 'top-right');
-    map.addControl(
-      new maplibre.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: false }),
-      'bottom-right',
-    );
-    // OSM／OpenFreeMap 授權標示（ODbL 要求），compact 小 ⓘ 呈現。
-    map.addControl(new maplibre.AttributionControl({ compact: true }), 'bottom-left');
 
-    const noteEl = document.getElementById('shrine-map-note');
-    map.on('error', () => noteEl?.classList.add('is-visible'));
+    let styleReady = false;
+    map.on('error', () => {
+      // 單張圖磚失敗不影響使用；只有整份底圖樣式載不到才提示
+      if (!styleReady) mapFailed();
+    });
 
-    const placeCard = document.getElementById('shrine-place-card');
-    const showPlaceCard = (point: ShrinePoint): void => {
-      if (!placeCard) return;
-      placeCard.replaceChildren();
-      const close = document.createElement('button');
-      close.type = 'button';
-      close.className = 'shrine-place-card__close';
-      close.textContent = '×';
-      close.setAttribute('aria-label', '關閉介紹');
-      close.addEventListener('click', () => {
-        placeCard.hidden = true;
-        for (const m of markerBySlug.values()) m.classList.remove('is-selected');
-      });
-      const meta = document.createElement('p');
-      meta.className = 'shrine-place-card__meta';
-      meta.textContent = `${point.cityLabel}・${point.kindLabel}｜${point.area}`;
-      const title = document.createElement('h2');
-      title.className = 'shrine-place-card__title';
-      title.textContent = point.nameZh;
-      const ja = document.createElement('p');
-      ja.className = 'shrine-place-card__ja';
-      ja.textContent = point.nameJa;
-      const why = document.createElement('p');
-      why.className = 'shrine-place-card__why';
-      why.textContent = point.whyGo;
-      const access = document.createElement('p');
-      access.className = 'shrine-place-card__access';
-      access.textContent = `${point.nearestStation} 步行約 ${point.walkMinutes} 分鐘`;
-      const actions = document.createElement('div');
-      actions.className = 'shrine-place-card__actions';
-      const detail = document.createElement('a');
-      detail.href = `/zh/shrine-map/${point.slug}/`;
-      detail.textContent = '看完整介紹';
-      const directions = document.createElement('a');
-      directions.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${point.nameJa} ${point.cityLabel}`)}`;
-      directions.target = '_blank';
-      directions.rel = 'noopener noreferrer';
-      directions.textContent = 'Google 地圖導航';
-      actions.append(detail, directions);
-      placeCard.append(close, meta, title, ja, why, access, actions);
-      if (point.threadsUrl) {
-        const postsTitle = document.createElement('p');
-        postsTitle.className = 'shrine-place-card__posts-title';
-        postsTitle.textContent = '熱門貼文';
-        const posts = document.createElement('div');
-        posts.className = 'shrine-place-card__embed';
-        const loading = document.createElement('a');
-        loading.href = point.threadsUrl;
-        loading.target = '_blank';
-        loading.rel = 'noopener noreferrer';
-        loading.textContent = '在 Threads 開啟熱門貼文';
-        posts.appendChild(loading);
-        placeCard.append(postsTitle, posts);
-        void embedThreadsPost(point.threadsUrl, posts);
-      }
-      placeCard.hidden = false;
-    };
-
-    for (const point of points) {
-      const el = document.createElement('div');
-      const marker = document.createElement('button');
-      marker.type = 'button';
-      marker.className = 'shrine-marker';
-      marker.setAttribute('aria-label', `${point.nameZh}（查看介紹）`);
-      const dot = document.createElement('span');
-      dot.className = 'shrine-marker__dot';
-      const label = document.createElement('span');
-      label.className = 'shrine-marker__label';
-      label.textContent = point.nameZh;
-      marker.append(dot, label);
-      marker.addEventListener('click', () => selectPlace?.(point));
-      el.appendChild(marker);
-      markerBySlug.set(point.slug, marker);
-      new maplibre.Marker({ element: el, anchor: 'left' })
-        .setLngLat([point.lng, point.lat])
+    // ── 城市徽章（拉遠時）
+    const badges = known.cities.map((city) => {
+      const inCity = places.filter((p) => p.city === city);
+      const el = h('button', { type: 'button', class: 'shrine-badge', tabindex: '-1' });
+      el.addEventListener('click', () => update({ city }));
+      // 京都與大阪在低縮放時很近，一個往上一個往下錯開
+      const anchor = city === 'kyoto' ? 'bottom' : city === 'osaka' ? 'top' : 'center';
+      new maplibre.Marker({ element: el, anchor })
+        .setLngLat([
+          inCity.reduce((sum, p) => sum + p.lng, 0) / inCity.length,
+          inCity.reduce((sum, p) => sum + p.lat, 0) / inCity.length,
+        ])
         .addTo(map);
-    }
+      return { city, label: inCity[0].cityLabel, el };
+    });
 
-    selectPlace = (point: ShrinePoint): void => {
-      for (const m of markerBySlug.values()) m.classList.remove('is-selected');
-      markerBySlug.get(point.slug)?.classList.add('is-selected');
-      map.flyTo({ center: [point.lng, point.lat], zoom: Math.max(map.getZoom(), 13), essential: true });
-      showPlaceCard(point);
+    // ── 圖釘。清單已提供等價的鍵盤操作，圖釘不再佔 60 個 Tab 停留點
+    const pins = places.map((point) => {
+      const pin = h('span', { class: `shrine-glyph is-${point.kind}` });
+      const label = h('span', { class: 'shrine-pin__label' }, point.nameZh);
+      const el = h(
+        'button',
+        { type: 'button', class: 'shrine-pin', tabindex: '-1', 'aria-label': point.nameZh },
+        pin,
+        label,
+      );
+      el.addEventListener('click', () => openPlace(point.slug));
+      new maplibre.Marker({ element: el, anchor: 'center' }).setLngLat([point.lng, point.lat]).addTo(map);
+      return { point, el, pin, label, width: 0 };
+    });
+
+    /** 標籤避讓：重要的先放，右邊放不下試左邊，都不行就只留圖釘。 */
+    const layoutLabels = (): void => {
+      const far = map.getZoom() < CITY_BADGE_ZOOM && !state.place && !state.route;
+      panel.classList.toggle('is-far', far);
+      if (far) return;
+      const small = map.getZoom() < SMALL_PIN_ZOOM && !state.place && !state.route;
+      panel.classList.toggle('is-small', small);
+      const r = small ? 8 : 13;
+      type Box = [number, number, number, number];
+      const boxes = new Map<string, Box>();
+      const active = pins.filter((p) => !p.el.classList.contains('is-hidden'));
+      for (const p of active) {
+        const { x, y } = map.project([p.point.lng, p.point.lat]);
+        boxes.set(p.point.slug, [x - r, y - r, x + r, y + r]);
+        p.width ||= p.label.offsetWidth;
+      }
+      const taken: { slug: string; box: Box }[] = [...boxes].map(([slug, box]) => ({ slug, box }));
+      const stops = activeRoute()?.stops ?? [];
+      const rank = (slug: string): number =>
+        slug === state.place ? 0 : stops.includes(slug) ? 1 : recommended.includes(slug) ? 2 : 3;
+      for (const p of [...active].sort((a, b) => rank(a.point.slug) - rank(b.point.slug))) {
+        const { slug } = p.point;
+        const [x0, y0] = boxes.get(slug) as Box;
+        const [x, y] = [x0 + r, y0 + r];
+        const right: Box = [x + 15, y - 10, x + 17 + p.width, y + 10];
+        const left: Box = [x - 17 - p.width, y - 10, x - 15, y + 10];
+        const spot = [right, left].find((b) =>
+          taken.every((t) => t.slug === slug || b[0] > t.box[2] || b[2] < t.box[0] || b[1] > t.box[3] || b[3] < t.box[1]),
+        );
+        p.el.classList.toggle('has-label', Boolean(spot) || slug === state.place);
+        p.el.classList.toggle('is-left', spot === left);
+        if (spot) taken.push({ slug: `${slug}:label`, box: spot });
+      }
+    };
+    map.on('moveend', layoutLabels);
+    // 縮放途中只切換徽章／圖釘，標籤等停下來再排
+    map.on('zoom', () => {
+      if (panel.classList.contains('is-far') !== map.getZoom() < CITY_BADGE_ZOOM) layoutLabels();
+    });
+
+    // ── 路線虛線
+    const drawRoute = (): void => {
+      if (!styleReady) return;
+      const route = activeRoute();
+      const data: Parameters<GeoJSONSource['setData']>[0] = {
+        type: 'Feature',
+        properties: {},
+        geometry: {
+          type: 'LineString',
+          coordinates: route ? stopsOf(route).map((p) => [p.lng, p.lat]) : [],
+        },
+      };
+      const source = map.getSource<GeoJSONSource>('shrine-route');
+      if (source) {
+        source.setData(data);
+        return;
+      }
+      map.addSource('shrine-route', { type: 'geojson', data });
+      map.addLayer({
+        id: 'shrine-route',
+        type: 'line',
+        source: 'shrine-route',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': theme === 'light' ? '#a94f3c' : '#e8a58f',
+          'line-width': 3,
+          'line-dasharray': [1, 2],
+        },
+      });
+    };
+    map.on('style.load', () => {
+      styleReady = true;
+      noteEl.hidden = true;
+      drawRoute();
+    });
+
+    // ── 鏡頭。不設 essential，系統開「減少動態」時會直接跳到定位
+    const fit = (points: LatLng[], maxZoom = 13.5): void => {
+      if (points.length) map.fitBounds(boundsOf(points), { padding: padding(), maxZoom, duration: 900 });
+    };
+    let searchTimer: ReturnType<typeof setTimeout> | undefined;
+    const moveCamera = (before: MapState | null): void => {
+      clearTimeout(searchTimer);
+      const place = state.place ? bySlug.get(state.place) : undefined;
+      const route = activeRoute();
+      if (place) {
+        if (before?.place === state.place) return;
+        // 用 fitBounds 而非 flyTo+offset：後者在「減少動態」下會忽略 offset，地點被面板蓋住
+        fit([place], Math.max(map.getZoom(), 14));
+        return;
+      }
+      if (route) {
+        fit(stopsOf(route));
+        return;
+      }
+      // 從介紹返回清單時保留目前視野，不把人甩回全景
+      if (before?.place) return;
+      const same =
+        before &&
+        before.route === state.route &&
+        before.city === state.city &&
+        before.kind === state.kind &&
+        before.theme === state.theme &&
+        before.query === state.query;
+      if (same) return;
+      const typing = before !== null && before.query !== state.query;
+      searchTimer = setTimeout(() => fit(visiblePlaces()), typing ? 350 : 0);
     };
 
-    flyToCity = (city: string): void => {
-      const target = CITY_CENTERS[city] ?? CITY_CENTERS.all;
-      map.flyTo({ center: target.center, zoom: target.zoom, essential: true });
+    const sync = (before: MapState | null): void => {
+      const stops = activeRoute()?.stops ?? null;
+      for (const { point, el, pin } of pins) {
+        const stop = stops ? stops.indexOf(point.slug) : -1;
+        const shown = stops ? stop >= 0 || point.slug === state.place : matches(point, state);
+        // 從「附近順遊」跳到不符篩選的地點時，選中的那一間仍要看得到
+        el.classList.toggle('is-hidden', !shown && point.slug !== state.place);
+        el.classList.toggle('is-selected', point.slug === state.place);
+        pin.classList.toggle('is-stop', stop >= 0);
+        pin.textContent = stop >= 0 ? String(stop + 1) : '';
+      }
+      for (const { city, label, el } of badges) {
+        const count = visiblePlaces().filter((p) => p.city === city).length;
+        el.textContent = `${label} ${count}`;
+        el.classList.toggle('is-hidden', count === 0);
+      }
+      drawRoute();
+      layoutLabels();
+      moveCamera(before);
     };
 
-    // 地圖載入前使用者可能已經篩選過，同步一次 marker 顯示狀態。
-    applyFilters();
+    const userEl = h('div', { class: 'shrine-user', role: 'img', 'aria-label': '你的位置' });
+    const userMarker = new maplibre.Marker({ element: userEl });
+
+    mapView = {
+      sync,
+      hover: (slug) => {
+        for (const { point, el } of pins) el.classList.toggle('is-hover', point.slug === slug);
+      },
+      showUser: (at) => {
+        if (!at) {
+          userMarker.remove();
+          return;
+        }
+        userMarker.setLngLat([at.lng, at.lat]).addTo(map);
+        fit([at, ...nearest(places, at).slice(0, 4).map((n) => n.point)], 15);
+      },
+    };
+    // 地圖載入前使用者可能已經篩選、或從分享連結直接開到某一間
+    sync(null);
+    if (userAt) mapView.showUser(userAt);
   }
 }

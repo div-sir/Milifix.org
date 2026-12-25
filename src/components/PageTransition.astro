@@ -41,6 +41,8 @@
         // （而不是整頁跳轉），這裡的動畫式頁面轉場要讓開，否則兩邊搶著
         // 處理同一次點擊，視窗才剛開就被這裡的 window.location.href 蓋掉。
         if (a.hasAttribute('data-product-slug')) return;
+        // 神社地圖的清單同理：一般點擊在面板內開介紹，不換頁。
+        if (a.hasAttribute('data-place') || a.hasAttribute('data-route')) return;
 
         let url;
         try {

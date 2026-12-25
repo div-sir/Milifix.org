@@ -35,7 +35,7 @@ const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComp
 
   <main class="shrine" id="main-content" tabindex="-1">
     <article class="shrine-detail">
-      <a class="shrine-detail__back" href={shrineMapPath()}>← 回神社地圖</a>
+      <a class="shrine-detail__back" href={`${shrineMapPath()}?place=${s.slug}`}>← 在神社地圖上看</a>
       <h1 class="shrine-detail__title">{s.nameZh}</h1>
       <p class="shrine-detail__ja">
         {s.nameJa}（{s.reading}）・{CITY_LABELS[s.city]} {s.area}
