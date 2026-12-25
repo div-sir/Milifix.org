@@ -1,0 +1,19 @@
+---
+import ShrineDetailPage from '../../../components/pages/ShrineDetailPage.astro';
+import { SHRINES } from '../../../data/shrines';
+import type { Shrine } from '../../../data/shrines';
+
+export function getStaticPaths() {
+  return SHRINES.map((shrine) => ({
+    params: { slug: shrine.slug },
+    props: { shrine },
+  }));
+}
+
+interface Props {
+  shrine: Shrine;
+}
+const { shrine } = Astro.props;
+---
+
+<ShrineDetailPage shrine={shrine} />

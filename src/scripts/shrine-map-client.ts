@@ -1,0 +1,169 @@
+// 與 trip-report 相同作法：maplibre-gl 從 public/vendor 載入（不進 bundle、
+// 不吃 performance budget），CSS 動態 import，樣式用 OpenFreeMap（免 key）。
+const maplibreModuleUrl = '/vendor/maplibre-gl/maplibre-gl.mjs';
+const maplibreWorkerUrl = '/vendor/maplibre-gl/maplibre-gl-worker.mjs';
+
+const STYLE_URL: Record<'dark' | 'light', string> = {
+  dark: 'https://tiles.openfreemap.org/styles/dark',
+  light: 'https://tiles.openfreemap.org/styles/positron',
+};
+
+interface ShrinePoint {
+  slug: string;
+  nameZh: string;
+  city: string;
+  lat: number;
+  lng: number;
+}
+
+const CITY_CENTERS: Record<string, { center: [number, number]; zoom: number }> = {
+  all: { center: [137.2, 35.15], zoom: 6 },
+  tokyo: { center: [139.76, 35.69], zoom: 11 },
+  kyoto: { center: [135.74, 35.01], zoom: 11 },
+  osaka: { center: [135.5, 34.68], zoom: 11 },
+};
+
+export function initShrineMapClient(): void {
+  const dataEl = document.getElementById('shrine-map-data');
+  const mapEl = document.getElementById('shrine-map');
+  if (!dataEl || !mapEl) return;
+
+  let points: ShrinePoint[] = [];
+  try {
+    points = JSON.parse(dataEl.textContent || '[]') as ShrinePoint[];
+  } catch {
+    return;
+  }
+
+  const cards = [...document.querySelectorAll<HTMLElement>('[data-shrine-card]')];
+  const countEl = document.getElementById('shrine-count');
+  const emptyEl = document.getElementById('shrine-empty');
+  const searchEl = document.getElementById('shrine-search') as HTMLInputElement | null;
+
+  let activeCity = 'all';
+  let activeTheme = 'all';
+  let activeKind = 'all';
+  let query = '';
+
+  // marker 元素由地圖建立後填入；篩選在地圖載入前也能先運作（只篩卡片）。
+  const markerBySlug = new Map<string, HTMLElement>();
+  let flyToCity: ((city: string) => void) | null = null;
+
+  const applyFilters = (): void => {
+    let visible = 0;
+    for (const card of cards) {
+      const cityOk = activeCity === 'all' || card.dataset.city === activeCity;
+      const themes = (card.dataset.themes || '').split(' ');
+      const themeOk = activeTheme === 'all' || themes.includes(activeTheme);
+      const searchOk = !query || (card.dataset.search || '').includes(query);
+      const kindOk = activeKind === 'all' || card.dataset.kind === activeKind;
+      const show = cityOk && themeOk && kindOk && searchOk;
+      card.hidden = !show;
+      if (show) visible += 1;
+      const marker = markerBySlug.get(card.dataset.slug || '');
+      if (marker) marker.classList.toggle('is-hidden', !show);
+    }
+    if (countEl) countEl.textContent = `${visible} 間`;
+    if (emptyEl) emptyEl.hidden = visible !== 0;
+  };
+
+  const wireChips = (selector: string, onPick: (value: string) => void): void => {
+    const chips = [...document.querySelectorAll<HTMLButtonElement>(selector)];
+    for (const chip of chips) {
+      chip.addEventListener('click', () => {
+        for (const c of chips) {
+          c.classList.toggle('is-active', c === chip);
+          c.setAttribute('aria-pressed', c === chip ? 'true' : 'false');
+        }
+        onPick(chip.dataset.value || 'all');
+      });
+    }
+  };
+
+  wireChips('[data-city-chip]', (value) => {
+    activeCity = value;
+    applyFilters();
+    flyToCity?.(value);
+  });
+  wireChips('[data-kind-chip]', (value) => {
+    activeKind = value;
+    applyFilters();
+  });
+  wireChips('[data-theme-chip]', (value) => {
+    activeTheme = value;
+    applyFilters();
+  });
+  searchEl?.addEventListener('input', () => {
+    query = searchEl.value.trim().toLowerCase();
+    applyFilters();
+  });
+
+  applyFilters();
+
+  // 地圖在接近視口時才載入，不拖慢首屏（同 trip-report 作法）。
+  let started = false;
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (started || !entries.some((e) => e.isIntersecting)) return;
+      started = true;
+      observer.disconnect();
+      void loadMap();
+    },
+    { rootMargin: '100% 0px' },
+  );
+  observer.observe(mapEl);
+
+  async function loadMap(): Promise<void> {
+    const [maplibre] = await Promise.all([
+      import(/* @vite-ignore */ maplibreModuleUrl) as Promise<typeof import('maplibre-gl')>,
+      import('maplibre-gl/dist/maplibre-gl.css'),
+    ]);
+    maplibre.setWorkerUrl(maplibreWorkerUrl);
+
+    const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    const map = new maplibre.Map({
+      container: mapEl as HTMLElement,
+      style: STYLE_URL[theme],
+      center: CITY_CENTERS[activeCity].center,
+      zoom: CITY_CENTERS[activeCity].zoom,
+      attributionControl: false,
+      cooperativeGestures: true,
+    });
+    map.addControl(new maplibre.NavigationControl({ showCompass: false }), 'bottom-right');
+    // OSM／OpenFreeMap 授權標示（ODbL 要求），compact 小 ⓘ 呈現。
+    map.addControl(new maplibre.AttributionControl({ compact: true }), 'bottom-left');
+
+    const noteEl = document.getElementById('shrine-map-note');
+    map.on('error', () => noteEl?.classList.add('is-visible'));
+
+    for (const point of points) {
+      const el = document.createElement('div');
+      const marker = document.createElement('button');
+      marker.type = 'button';
+      marker.className = 'shrine-marker';
+      marker.setAttribute('aria-label', `${point.nameZh}（開啟介紹）`);
+      const dot = document.createElement('span');
+      dot.className = 'shrine-marker__dot';
+      const label = document.createElement('span');
+      label.className = 'shrine-marker__label';
+      label.textContent = point.nameZh;
+      marker.append(dot, label);
+      marker.addEventListener('click', () => {
+        window.location.href = `/zh/shrine-map/${point.slug}/`;
+      });
+      el.appendChild(marker);
+      markerBySlug.set(point.slug, marker);
+      new maplibre.Marker({ element: el, anchor: 'left' })
+        .setLngLat([point.lng, point.lat])
+        .addTo(map);
+    }
+
+    flyToCity = (city: string): void => {
+      const target = CITY_CENTERS[city] ?? CITY_CENTERS.all;
+      map.flyTo({ center: target.center, zoom: target.zoom, essential: true });
+    };
+
+    // 地圖載入前使用者可能已經篩選過，同步一次 marker 顯示狀態。
+    applyFilters();
+  }
+}

@@ -1,0 +1,114 @@
+---
+import SiteNav from '../SiteNav.astro';
+import PageTransition from '../PageTransition.astro';
+import AmbientBackdrop from '../AmbientBackdrop.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { CITY_LABELS, THEME_LABELS } from '../../data/shrines';
+import type { Shrine } from '../../data/shrines';
+import { shrineEtiquettePath, shrineMapPath, shrinePath } from '../../i18n/routes';
+import '../../styles/theme.css';
+import '../../styles/portfolio-atmosphere.css';
+import '../../styles/shrine-map.css';
+
+interface Props {
+  shrine: Shrine;
+}
+const { shrine: s } = Astro.props;
+const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${s.nameJa} ${CITY_LABELS[s.city]}`)}`;
+---
+
+<BaseLayout
+  lang="zh"
+  title={`${s.nameZh}（${s.nameJa}）參拜指南 — 日本神社地圖`}
+  description={`${s.whyGo} ${CITY_LABELS[s.city]}・${s.area}，${s.nearestStation}步行約 ${s.walkMinutes} 分鐘，建議停留 ${s.stayMinutes[0]}–${s.stayMinutes[1]} 分鐘。`}
+  canonicalPath={shrinePath(s.slug)}
+>
+  <AmbientBackdrop />
+  <SiteNav
+    lang="zh"
+    variant="project"
+    pathname={Astro.url.pathname}
+    projectHref={shrineMapPath()}
+    projectLabel="神社地圖"
+  />
+  <PageTransition />
+
+  <main class="shrine" id="main-content" tabindex="-1">
+    <article class="shrine-detail">
+      <a class="shrine-detail__back" href={shrineMapPath()}>← 回神社地圖</a>
+      <h1 class="shrine-detail__title">{s.nameZh}</h1>
+      <p class="shrine-detail__ja">
+        {s.nameJa}（{s.reading}）・{CITY_LABELS[s.city]} {s.area}
+      </p>
+      <p class="shrine-detail__why">{s.whyGo}</p>
+
+      <dl class="shrine-facts">
+        <div class="shrine-fact">
+          <dt>最近車站</dt>
+          <dd>
+            {s.nearestStation}，步行約 {s.walkMinutes} 分鐘
+          </dd>
+        </div>
+        <div class="shrine-fact">
+          <dt>建議停留</dt>
+          <dd>
+            {s.stayMinutes[0]}–{s.stayMinutes[1]} 分鐘
+          </dd>
+        </div>
+        <div class="shrine-fact">
+          <dt>主題</dt>
+          <dd>{s.themes.map((t) => THEME_LABELS[t]).join('、')}</dd>
+        </div>
+      </dl>
+
+      <h2>看點</h2>
+      <ul>
+        {s.highlights.map((h) => <li>{h}</li>)}
+      </ul>
+
+      {
+        s.note && (
+          <>
+            <h2>造訪提醒</h2>
+            <p>{s.note}</p>
+          </>
+        )
+      }
+
+      <h2>參拜方式</h2>
+      {
+        s.kind === 'temple' ? (
+          <p>
+            這裡是寺廟：山門前輕鞠躬、手水舎洗手漱口、投賽錢，然後
+            <strong>合掌默禱，不拍手</strong>。御朱印請先參拜再前往納經所，
+            一般約 ¥300–500，時間與金額以現場公告為準。完整說明見
+            <a href={shrineEtiquettePath()}>參拜禮儀頁</a>。
+          </p>
+        ) : (
+          <p>
+            基本作法是鳥居前輕鞠躬、手水舎洗手漱口、投賽錢、搖鈴（若有），然後
+            <strong>二拜、二拍手、合掌祈願、一拜</strong>。御朱印請先參拜再前往社務所，
+            一般約 ¥300–500，時間與金額以現場公告為準。完整說明見
+            <a href={shrineEtiquettePath()}>參拜禮儀頁</a>。
+          </p>
+        )
+      }
+
+      <div class="shrine-detail__actions">
+        <a href={mapsUrl} target="_blank" rel="noopener noreferrer">在 Google 地圖開啟</a>
+        {
+          s.officialUrl && (
+            <a href={s.officialUrl} target="_blank" rel="noopener noreferrer">
+              官方網站
+            </a>
+          )
+        }
+        <a href={shrineMapPath()}>看其他神社</a>
+      </div>
+
+      <p class="shrine-disclaimer">
+        祈願分類是一般民間說法，不保證效果。開放時間、御朱印受付與祭典日期可能變動，出發前請以官方網站與現場公告為準。
+      </p>
+    </article>
+  </main>
+</BaseLayout>

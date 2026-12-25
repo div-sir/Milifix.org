@@ -10,3 +10,8 @@
 - [Recipe catalog and schema](https://milifix.com/api/burger-builder/v2): GET the latest choices and JSON Schema. POST a recipe or preset to the same URL. No API key required.
 - [Batch order catalog and schema](https://milifix.com/api/burger-builder/v2/orders): GET the batch request schema. POST items to format a combined order ticket. No API key required.
 - [MCP endpoint](https://milifix.com/mcp/burger-builder): Streamable HTTP, no authentication.
+
+## Shrine Map（日本神社地圖）
+
+- [神社地圖](https://milifix.com/zh/shrine-map/): A Traditional Chinese guide to 39 shrines and 9 temples in Tokyo, Kyoto, and Osaka, with a map, theme filters (love, study, fortune, goshuin), one-day routes, and per-shrine pages. Root path https://milifix.com/shrine-map/ redirects here.
+- [參拜禮儀](https://milifix.com/zh/shrine-map/etiquette/): How to visit a shrine — torii, temizuya, two bows / two claps / one bow, goshuin and omamori etiquette.

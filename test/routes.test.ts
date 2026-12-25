@@ -63,6 +63,11 @@ describe('availableLangsForPath', () => {
     expect(availableLangsForPath('/zh/travel/cards')).toEqual(['zh']);
   });
 
+  it('returns only zh for /shrine-map subpaths', () => {
+    expect(availableLangsForPath('/shrine-map')).toEqual(['zh']);
+    expect(availableLangsForPath('/zh/shrine-map/meiji-jingu')).toEqual(['zh']);
+  });
+
   it('returns en/zh/ja for other paths', () => {
     expect(availableLangsForPath('/solilium/foo')).toEqual(['en', 'zh', 'ja']);
     expect(availableLangsForPath('/')).toEqual(['en', 'zh', 'ja']);
