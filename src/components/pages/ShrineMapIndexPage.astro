@@ -13,6 +13,8 @@ import {
   shrineBySlug,
 } from '../../data/shrines';
 import type { ShrineTheme } from '../../data/shrines';
+import { LIMITED_ITEMS, LIMITED_TYPE_LABELS } from '../../data/limited-items';
+import { currentItems, japanToday, periodText } from '../../lib/limited-items';
 import { shrineEtiquettePath, shrineMapPath, shrinePath } from '../../i18n/routes';
 import type { MapRoute, ShrinePoint } from '../../lib/shrine-map-state';
 import '../../styles/theme.css';
@@ -78,7 +80,23 @@ const routes: MapRoute[] = SHRINE_ROUTES.map((r) => ({
   description: r.description,
   stops: r.stops,
 }));
-const mapData = { places, routes, recommended: RECOMMENDED, themeLabels: THEME_LABELS, wishThemes: WISH_THEMES };
+// 建置當天還有效的才輸出；之後過期的由瀏覽器隱藏
+const limited = currentItems(LIMITED_ITEMS, japanToday()).flatMap(({ item }) => {
+  const place = shrineBySlug(item.place);
+  return place ? [{ item, place }] : [];
+});
+const limitedData = limited.map(({ item }) => ({
+  id: item.id,
+  place: item.place,
+  typeLabel: LIMITED_TYPE_LABELS[item.type],
+  title: item.title,
+  summary: item.summary,
+  start: item.start,
+  end: item.end,
+  priceYen: item.priceYen,
+  sourceUrl: item.sourceUrl,
+}));
+const mapData = { limited: limitedData, places, routes, recommended: RECOMMENDED, themeLabels: THEME_LABELS, wishThemes: WISH_THEMES };
 ---
 
 <BaseLayout
@@ -180,6 +198,9 @@ const mapData = { places, routes, recommended: RECOMMENDED, themeLabels: THEME_L
             aria-label="展開或收合清單"></button>
           <div class="shrine-tabs" id="shrine-tabs" role="group" aria-label="瀏覽方式">
             <button type="button" data-view="places" aria-pressed="true">地點</button>
+            <button type="button" data-view="limited" aria-pressed="false">
+              限定御守・御朱印 <span class="shrine-tabs__count" id="shrine-limited-count" />
+            </button>
             <button type="button" data-view="routes" aria-pressed="false">一日路線</button>
           </div>
 
@@ -213,6 +234,38 @@ const mapData = { places, routes, recommended: RECOMMENDED, themeLabels: THEME_L
               <button type="button" class="shrine-btn shrine-more" id="shrine-more" hidden>
                 顯示全部 {SHRINES.length} 間
               </button>
+            </div>
+
+            <div id="shrine-limited">
+              <h2 class="shrine-listhead__title shrine-routes__title" id="shrine-limited-title">近期限定御守・御朱印</h2>
+              <p class="shrine-message" id="shrine-limited-empty" hidden>目前沒有進行中的限定品，之後再來看看。</p>
+              <ul class="shrine-list" id="shrine-limited-list">
+                {
+                  limited.map(({ item, place }) => (
+                    <li data-limited={item.id}>
+                      <a class="shrine-limited" href={shrinePath(place.slug)} data-place={place.slug}>
+                        <span class="shrine-limited__top">
+                          <span class={`shrine-limited__type is-${item.type}`}>{LIMITED_TYPE_LABELS[item.type]}</span>
+                          <span class="shrine-limited__status" data-status />
+                        </span>
+                        <span class="shrine-item__name">{item.title}</span>
+                        <span class="shrine-item__meta">
+                          {CITY_LABELS[place.city]}・{place.nameZh}
+                        </span>
+                        <span class="shrine-item__why">{item.summary}</span>
+                        <span class="shrine-limited__facts">
+                          {periodText(item)}
+                          {item.priceYen && `・¥${item.priceYen.toLocaleString('en-US')}`}
+                        </span>
+                      </a>
+                      <a class="shrine-limited__source" href={item.sourceUrl} target="_blank" rel="noopener noreferrer">
+                        來源：{item.sourceName}（{item.checkedAt.slice(5).replace('-', '/')} 核對）
+                      </a>
+                    </li>
+                  ))
+                }
+              </ul>
+              <p class="shrine-place__note">數量與時間可能臨時變動，出發前請再看神社公告。日期皆為日本時間。</p>
             </div>
 
             <div id="shrine-routes">

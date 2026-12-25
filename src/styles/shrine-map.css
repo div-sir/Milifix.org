@@ -489,6 +489,72 @@ html:not(.js) .shrine-tabs {
   content: ' → ';
 }
 
+/* ── 限定御守・御朱印 ── */
+.shrine-tabs button {
+  white-space: nowrap;
+}
+.shrine-tabs__count {
+  margin-left: 0.1rem;
+  color: var(--shrine-vermillion-text);
+  font-weight: 700;
+}
+.shrine-limited {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 -0.6rem;
+  padding: 0.9rem 0.6rem 0.4rem;
+  border-radius: 0.7rem;
+  color: inherit;
+  text-decoration: none;
+}
+.shrine-limited:hover {
+  background: var(--shrine-raised);
+}
+.shrine-limited__top {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.84rem;
+}
+.shrine-limited__type {
+  padding: 0.1rem 0.5rem;
+  border-radius: 0.35rem;
+  background: var(--shrine-vermillion-solid);
+  color: #fff;
+  font-weight: 600;
+}
+.shrine-limited__type.is-omamori {
+  background: var(--shrine-sage-solid);
+}
+.shrine-limited__status {
+  color: var(--shrine-ink-soft);
+}
+.shrine-limited__status.is-active {
+  color: var(--shrine-vermillion-text);
+  font-weight: 700;
+}
+.shrine-limited__facts {
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.shrine-limited__source {
+  display: inline-block;
+  padding: 0.35rem 0 0.8rem;
+  color: var(--shrine-ink-soft);
+  font-size: 0.84rem;
+  text-underline-offset: 0.2em;
+}
+.shrine-place__limited {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 1rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--shrine-vermillion);
+  border-radius: 0.7rem;
+  font-size: 0.94rem;
+  line-height: 1.6;
+}
+
 /* 神社／寺廟圖示：清單與圖釘共用，不必看文字也分得出來 */
 .shrine-glyph,
 .shrine-stopnum {

@@ -18,7 +18,8 @@ import {
   parseState,
   serializeState,
 } from '../lib/shrine-map-state';
-import type { FacetKey, KnownValues, LatLng, MapRoute, MapState, ShrinePoint } from '../lib/shrine-map-state';
+import { currentItems, japanToday, limitedStatus, periodText } from '../lib/limited-items';
+import type { FacetKey, KnownValues, LatLng, MapRoute, MapState, MapViewName, ShrinePoint } from '../lib/shrine-map-state';
 
 const maplibreModuleUrl = '/vendor/maplibre-gl/maplibre-gl.mjs';
 const maplibreWorkerUrl = '/vendor/maplibre-gl/maplibre-gl-worker.mjs';
@@ -35,6 +36,18 @@ const NEARBY_LIMIT_KM = 60;
 /** 低於這個層級圖釘縮成小圓點，整座城市才看得出分布。 */
 const SMALL_PIN_ZOOM = 11.3;
 const MOBILE_QUERY = '(max-width: 900px)';
+
+interface LimitedEntry {
+  id: string;
+  place: string;
+  typeLabel: string;
+  title: string;
+  summary: string;
+  start: string;
+  end?: string;
+  priceYen?: number;
+  sourceUrl: string;
+}
 
 type Child = Node | string | null | undefined | false;
 
@@ -96,9 +109,10 @@ export function initShrineMapClient(): void {
     return el as T;
   };
 
-  const { places, routes, recommended, themeLabels, wishThemes } = JSON.parse(
+  const { limited, places, routes, recommended, themeLabels, wishThemes } = JSON.parse(
     byId('shrine-map-data').textContent || '{}',
   ) as {
+    limited: LimitedEntry[];
     places: ShrinePoint[];
     routes: MapRoute[];
     recommended: string[];
@@ -114,6 +128,7 @@ export function initShrineMapClient(): void {
   const chipsEl = byId('shrine-chips');
   const tabsEl = byId('shrine-tabs');
   const placesEl = byId('shrine-places');
+  const limitedEl = byId('shrine-limited');
   const routesEl = byId('shrine-routes');
   const detailEl = byId('shrine-detail');
   const scrollEl = byId('shrine-sheet-scroll');
@@ -144,6 +159,39 @@ export function initShrineMapClient(): void {
   let userAt: LatLng | null = null;
   let mapView: MapView | null = null;
 
+  // 期限以日本當天計算；頁面久沒重新部署，過期的也會自己消失
+  const today = japanToday();
+  const current = currentItems(limited, today);
+  const limitedSlugs = new Set(current.map(({ item }) => item.place));
+  const limitedList = byId('shrine-limited-list');
+  const limitedRows = new Map(
+    [...limitedList.querySelectorAll<HTMLLIElement>('[data-limited]')].map((li) => [li.dataset.limited, li]),
+  );
+  limitedList.replaceChildren(
+    ...current.flatMap(({ item, status }) => {
+      const li = limitedRows.get(item.id);
+      const slot = li?.querySelector<HTMLElement>('[data-status]');
+      if (!li || !slot) return [];
+      slot.textContent = status.label;
+      slot.classList.toggle('is-active', status.state === 'active');
+      return [li];
+    }),
+  );
+  byId('shrine-limited-count').textContent = current.length ? String(current.length) : '';
+  byId('shrine-limited-empty').hidden = current.length > 0;
+  const activeCount = current.filter(({ status }) => status.state === 'active').length;
+  if (current.length) {
+    byId('shrine-limited-title').textContent = [
+      activeCount && `現在可領 ${activeCount} 項`,
+      current.length > activeCount && `即將開始 ${current.length - activeCount} 項`,
+    ]
+      .filter(Boolean)
+      .join('，');
+  }
+
+  /** 地圖上該出現的地點：限定分頁只看有限定品的，其餘依篩選。 */
+  const mapPlaces = (): ShrinePoint[] =>
+    state.view === 'limited' ? places.filter((p) => limitedSlugs.has(p.slug)) : visiblePlaces();
   const visiblePlaces = (): ShrinePoint[] => places.filter((p) => matches(p, state));
   const activeRoute = (): MapRoute | null => routes.find((r) => r.id === state.route) ?? null;
 
@@ -230,6 +278,22 @@ export function initShrineMapClient(): void {
         .map((t) => themeLabels[t])
         .join('、');
     const fact = (term: string, text: string): Child[] => (text ? [h('dt', {}, term), h('dd', {}, text)] : []);
+    const limitedHere = current
+      .filter(({ item }) => item.place === p.slug)
+      .map(({ item }) =>
+        h(
+          'div',
+          { class: 'shrine-place__limited' },
+          h('strong', {}, `${item.typeLabel}｜${item.title}`),
+          h('span', {}, item.summary),
+          h(
+            'span',
+            { class: 'shrine-item__meta' },
+            `${limitedStatus(item, today).label}・${periodText(item)}${item.priceYen ? `・¥${item.priceYen.toLocaleString('en-US')}` : ''}`,
+          ),
+          externalLink(item.sourceUrl, 'shrine-place__official', '看公告來源'),
+        ),
+      );
     const nearbyList = h('ul', { class: 'shrine-list' });
     for (const { point, km } of nearby) {
       nearbyList.append(h('li', {}, placeLink(point, glyph(point), `直線 ${formatKm(km)}・${point.area}`)));
@@ -249,6 +313,7 @@ export function initShrineMapClient(): void {
         h('a', { class: 'shrine-btn', href: `/zh/shrine-map/${p.slug}` }, '完整介紹'),
         shareButton(p.nameZh),
       ),
+      ...limitedHere,
       h(
         'dl',
         { class: 'shrine-place__facts' },
@@ -367,9 +432,10 @@ export function initShrineMapClient(): void {
 
     renderList();
     panel.classList.toggle('is-detail', inDetail);
-    chipsEl.hidden = inDetail || state.view === 'routes';
+    chipsEl.hidden = inDetail || state.view !== 'places';
     tabsEl.hidden = inDetail;
     placesEl.hidden = inDetail || state.view !== 'places';
+    limitedEl.hidden = inDetail || state.view !== 'limited';
     routesEl.hidden = inDetail || state.view !== 'routes';
     detailEl.hidden = !inDetail;
     for (const tab of tabsEl.querySelectorAll<HTMLButtonElement>('[data-view]')) {
@@ -390,7 +456,7 @@ export function initShrineMapClient(): void {
         } else {
           // 回到清單時，把焦點與捲動位置還給剛才點的那一項
           const from = before.place
-            ? itemBySlug.get(before.place)?.querySelector('a')
+            ? (state.view === 'limited' ? limitedList : listEl).querySelector<HTMLElement>(`[data-place="${before.place}"]`)
             : routesEl.querySelector<HTMLElement>(`[data-route="${before.route}"]`);
           if (from && from.offsetParent) {
             from.focus({ preventScroll: true });
@@ -434,7 +500,7 @@ export function initShrineMapClient(): void {
 
   tabsEl.addEventListener('click', (event) => {
     const tab = (event.target as HTMLElement).closest<HTMLElement>('[data-view]');
-    if (tab) update({ view: tab.dataset.view === 'routes' ? 'routes' : 'places' });
+    if (tab) update({ view: (tab.dataset.view ?? 'places') as MapViewName });
   });
 
   scrollEl.addEventListener('click', (event) => {
@@ -625,7 +691,11 @@ export function initShrineMapClient(): void {
     const badges = known.cities.map((city) => {
       const inCity = places.filter((p) => p.city === city);
       const el = h('button', { type: 'button', class: 'shrine-badge', tabindex: '-1' });
-      el.addEventListener('click', () => update({ city }));
+      el.addEventListener('click', () => {
+        // 限定分頁沒有城市篩選，點徽章只把鏡頭移過去
+        if (state.view === 'limited') fit(mapPlaces().filter((p) => p.city === city));
+        else update({ city });
+      });
       // 京都與大阪在低縮放時很近，一個往上一個往下錯開
       const anchor = city === 'kyoto' ? 'bottom' : city === 'osaka' ? 'top' : 'center';
       new maplibre.Marker({ element: el, anchor })
@@ -752,20 +822,22 @@ export function initShrineMapClient(): void {
       const same =
         before &&
         before.route === state.route &&
+        before.view === state.view &&
         before.city === state.city &&
         before.kind === state.kind &&
         before.theme === state.theme &&
         before.query === state.query;
       if (same) return;
       const typing = before !== null && before.query !== state.query;
-      searchTimer = setTimeout(() => fit(visiblePlaces()), typing ? 350 : 0);
+      searchTimer = setTimeout(() => fit(mapPlaces()), typing ? 350 : 0);
     };
 
     const sync = (before: MapState | null): void => {
       const stops = activeRoute()?.stops ?? null;
+      const onMap = mapPlaces();
       for (const { point, el, pin } of pins) {
         const stop = stops ? stops.indexOf(point.slug) : -1;
-        const shown = stops ? stop >= 0 || point.slug === state.place : matches(point, state);
+        const shown = stops ? stop >= 0 || point.slug === state.place : onMap.includes(point);
         // 從「附近順遊」跳到不符篩選的地點時，選中的那一間仍要看得到
         el.classList.toggle('is-hidden', !shown && point.slug !== state.place);
         el.classList.toggle('is-selected', point.slug === state.place);
@@ -773,7 +845,7 @@ export function initShrineMapClient(): void {
         pin.textContent = stop >= 0 ? String(stop + 1) : '';
       }
       for (const { city, label, el } of badges) {
-        const count = visiblePlaces().filter((p) => p.city === city).length;
+        const count = onMap.filter((p) => p.city === city).length;
         el.textContent = `${label} ${count}`;
         el.classList.toggle('is-hidden', count === 0);
       }

@@ -68,6 +68,8 @@ describe('shrine map URL state', () => {
     expect(parseState(serializeState(state), '', known)).toEqual(state);
     const onRoute: MapState = { ...base, view: 'routes', route: 'r1', place: 'a' };
     expect(parseState(serializeState(onRoute), '', known)).toEqual(onRoute);
+    const onLimited: MapState = { ...base, view: 'limited', place: 'a' };
+    expect(parseState(serializeState(onLimited), '', known)).toEqual(onLimited);
     expect(serializeState(base)).toBe('');
   });
 
