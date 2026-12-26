@@ -1163,12 +1163,51 @@ html:not(.js) .shrine-tabs {
   box-shadow: 0 0 0 6px rgb(47 111 222 / 0.25);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 500px) {
+  .shrine-chips {
+    display: flex;
+    gap: 0.4rem;
+    margin: 0.55rem -1rem 0;
+    padding: 0 1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* 右緣淡出，提示後面還有 */
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  }
+  .shrine-chips::-webkit-scrollbar {
+    display: none;
+  }
+  .shrine-segment {
+    flex: none;
+    grid-auto-columns: auto;
+  }
+  .shrine-chips__row {
+    flex: none;
+    flex-wrap: nowrap;
+    margin: 0;
+  }
+  .shrine-chips__row:last-child {
+    padding-right: 2.5rem;
+  }
+  .shrine-chips__label {
+    margin-left: 0.4rem;
+  }
+  .shrine-chip {
+    padding: 0 0.75rem;
+    min-height: 2.65rem;
+  }
+}
+
+@media (max-width: 900px) and (min-height: 501px), (max-width: 559px) {
   .shrine-map-panel {
-    --sheet-h: 46%;
+    /* 螢幕矮時抽屜讓出高度，右側按鈕才不會被蓋住 */
+    --sheet-h: max(30%, min(46%, calc(100% - 21.5rem - env(safe-area-inset-top))));
+  }
+  .shrine-map-panel.is-detail {
+    --sheet-h: max(30%, min(46%, calc(100% - 17.5rem - env(safe-area-inset-top))));
   }
   .shrine-map-panel[data-sheet='peek'] {
-    --sheet-h: 14%;
+    --sheet-h: max(14%, 5.2rem);
   }
   .shrine-map-panel[data-sheet='full'] {
     --sheet-h: calc(100% - 8.7rem - env(safe-area-inset-top));
@@ -1203,38 +1242,6 @@ html:not(.js) .shrine-tabs {
   .is-detail .shrine-controls__title {
     display: block;
   }
-  .shrine-chips {
-    display: flex;
-    gap: 0.4rem;
-    margin: 0.55rem -1rem 0;
-    padding: 0 1rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-    /* 右緣淡出，提示後面還有 */
-    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
-  }
-  .shrine-chips::-webkit-scrollbar {
-    display: none;
-  }
-  .shrine-segment {
-    flex: none;
-    grid-auto-columns: auto;
-  }
-  .shrine-chips__row {
-    flex: none;
-    flex-wrap: nowrap;
-    margin: 0;
-  }
-  .shrine-chips__row:last-child {
-    padding-right: 2.5rem;
-  }
-  .shrine-chips__label {
-    margin-left: 0.4rem;
-  }
-  .shrine-chip {
-    padding: 0 0.75rem;
-    min-height: 2.65rem;
-  }
   .shrine-sheet {
     position: absolute;
     z-index: 5;
@@ -1253,7 +1260,7 @@ html:not(.js) .shrine-tabs {
     display: grid;
     place-items: center;
     width: 100%;
-    height: 1.75rem;
+    height: 2.1rem;
     padding: 0;
     border: 0;
     background: none;
@@ -1300,11 +1307,14 @@ html:not(.js) .shrine-tabs {
     right: 4.7rem;
     bottom: auto;
     width: 13.5rem;
+    max-height: calc(100% - var(--sheet-h) - 5.5rem - env(safe-area-inset-top));
+    overflow-y: auto;
   }
   .shrine-picks {
     top: calc(9rem + env(safe-area-inset-top));
     width: min(17rem, calc(100vw - 5.3rem));
-    max-height: calc(86% - 10rem - env(safe-area-inset-top));
+    max-height: calc(100% - var(--sheet-h) - 9.5rem - env(safe-area-inset-top));
+    overflow-y: hidden;
     min-height: 0;
   }
   /* 授權標示要露在抽屜上方 */
@@ -1317,6 +1327,59 @@ html:not(.js) .shrine-tabs {
   }
 }
 
+/* 手機橫放：太矮放不下抽屜，沿用左側面板並縮小 */
+@media (min-width: 560px) and (max-height: 500px) {
+  .shrine-panel {
+    top: 0.5rem;
+    bottom: 0.5rem;
+    left: calc(0.5rem + env(safe-area-inset-left));
+    width: 20.5rem;
+    padding-top: 0.6rem;
+  }
+  .shrine-controls {
+    padding: 0 1rem;
+  }
+  /* 標題只留給輔助科技 */
+  .shrine-controls__title,
+  .is-detail .shrine-controls__title {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .shrine-sheet {
+    margin-top: 0.5rem;
+  }
+  .shrine-tabs,
+  .shrine-sheet__scroll {
+    padding-inline: 1rem;
+  }
+  .shrine-tools {
+    top: 0.5rem;
+    right: calc(0.5rem + env(safe-area-inset-right));
+  }
+  .shrine-tools .shrine-tools__zoom {
+    display: none;
+  }
+  .shrine-nearby,
+  .shrine-picks {
+    top: 0.5rem;
+    right: calc(5rem + env(safe-area-inset-right));
+    bottom: auto;
+    width: min(16rem, calc(100vw - 26.5rem));
+    min-height: 0;
+    max-height: calc(100% - 1rem);
+    overflow-y: auto;
+  }
+  .shrine-picks {
+    overflow-y: hidden;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .shrine-sheet,
   .shrine-pin :is(img, .shrine-glyph) {
@@ -1325,4 +1388,49 @@ html:not(.js) .shrine-tabs {
   .shrine-crest span {
     animation: none;
   }
+}
+
+/* ── 換深淺色 ── */
+.shrine-map .maplibregl-canvas {
+  transition: opacity 0.45s ease-out;
+}
+.shrine-map .maplibregl-canvas.is-changing {
+  opacity: 0;
+  transition: none;
+}
+.shrine-orb {
+  position: fixed;
+  width: 15rem;
+  height: 15rem;
+  margin: -7.5rem 0 0 -7.5rem;
+  pointer-events: none;
+  view-transition-name: shrine-orb;
+}
+.shrine-orb::before {
+  content: '';
+  position: absolute;
+  inset: 32%;
+  border-radius: 50%;
+}
+.shrine-orb.is-light {
+  background: radial-gradient(circle closest-side, rgb(240 120 80 / 0.55) 35%, transparent);
+}
+.shrine-orb.is-light::before {
+  background: #d8432b;
+}
+.shrine-orb.is-dark {
+  background: radial-gradient(circle closest-side, rgb(250 230 170 / 0.35) 30%, transparent);
+}
+/* 月牙：用陰影畫，本體透明 */
+.shrine-orb.is-dark::before {
+  box-shadow: inset -1.3rem -0.5rem 0 0 #f6e3a8;
+  rotate: 80deg;
+}
+.is-theme-switching::view-transition-group(*) {
+  animation: none;
+}
+.is-theme-switching::view-transition-old(root),
+.is-theme-switching::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }

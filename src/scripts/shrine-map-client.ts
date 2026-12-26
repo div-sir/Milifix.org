@@ -43,7 +43,10 @@ const SMALL_PIN_ZOOM = 11.3;
 /** 照片圖釘的半徑（px），與 .shrine-pin.has-photo 的尺寸一致。 */
 const PHOTO_RADIUS = 23;
 const RAIL_LAYERS = ['shrine-rail-line', 'shrine-rail-name', 'shrine-station', 'shrine-station-name'];
-const MOBILE_QUERY = '(max-width: 900px)';
+/** 下方抽屜版面；手機橫放太矮放不下抽屜，改用左側面板。要和 shrine-map.css 的條件一致。 */
+const MOBILE_QUERY = '(max-width: 900px) and (min-height: 501px), (max-width: 559px)';
+/** 空間小：懸浮窗預設收起，換頁時自動關閉。 */
+const COMPACT_QUERY = '(max-width: 900px), (max-height: 500px)';
 
 interface LimitedEntry {
   id: string;
@@ -74,7 +77,52 @@ type PickTab = 'latest' | 'popular' | 'omamori';
 /** 「最新限定」最多列幾項，其餘在左側的限定分頁。 */
 const LATEST_MAX = 6;
 /** 螢幕夠寬才預設打開「精選」，否則會擠到地圖。 */
-const PICKS_QUERY = '(min-width: 1200px)';
+const PICKS_QUERY = '(min-width: 1200px) and (min-height: 501px)';
+
+/** 換深淺色：新畫面從按下的按鈕以圓形展開，中間升起太陽或月亮。不支援或減少動態時直接切換。 */
+function switchTheme(from: HTMLElement, next: string, apply: () => void): void {
+  const root = document.documentElement;
+  if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    apply();
+    return;
+  }
+  const box = from.getBoundingClientRect();
+  const x = box.left + box.width / 2;
+  const y = box.top + box.height / 2;
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const orb = document.createElement('div');
+  orb.className = `shrine-orb is-${next}`;
+  orb.setAttribute('aria-hidden', 'true');
+  orb.style.left = `${x}px`;
+  orb.style.top = `${y}px`;
+  root.classList.add('is-theme-switching');
+  const transition = document.startViewTransition(() => {
+    // 快速連按時，前一次的還沒清掉；同名元素會讓特效失效
+    document.querySelectorAll('.shrine-orb').forEach((el) => el.remove());
+    document.body.append(orb);
+    apply();
+  });
+  transition.ready
+    .then(() => {
+      root.animate(
+        { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: 750, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'both', pseudoElement: '::view-transition-new(root)' },
+      );
+      root.animate(
+        [
+          { transform: 'translateY(45%) scale(0.3)', opacity: 0 },
+          { transform: 'none', opacity: 1, offset: 0.45 },
+          { transform: 'scale(1.5)', opacity: 0 },
+        ],
+        { duration: 750, easing: 'ease-out', fill: 'both', pseudoElement: '::view-transition-new(shrine-orb)' },
+      );
+    })
+    .catch(() => {});
+  void transition.finished.finally(() => {
+    orb.remove();
+    if (!document.querySelector('.shrine-orb')) root.classList.remove('is-theme-switching');
+  });
+}
 
 type Child = Node | string | null | undefined | false;
 
@@ -218,6 +266,7 @@ export function initShrineMapClient(): void {
     [...listEl.querySelectorAll<HTMLLIElement>('li')].map((li) => [li.dataset.slug ?? '', li]),
   );
   const isMobile = window.matchMedia(MOBILE_QUERY);
+  const isCompact = window.matchMedia(COMPACT_QUERY);
 
   const known: KnownValues = {
     cities: [...new Set(places.map((p) => p.city))],
@@ -234,10 +283,11 @@ export function initShrineMapClient(): void {
   let showRail = stored('shrine-rail') !== 'off';
   let showPhotos = stored('shrine-photos') !== 'off';
   // 手機畫面小，附近順遊預設收起
-  let nearbyOpen = !isMobile.matches;
+  let nearbyOpen = !isCompact.matches;
 
   const widePicks = window.matchMedia(PICKS_QUERY);
   let picksOpen = widePicks.matches && stored('shrine-picks') !== 'off';
+  let picksReturn = false;
   let pickTab: PickTab = 'latest';
 
   // 期限以日本當天計算；頁面久沒重新部署，過期的也會自己消失
@@ -316,7 +366,7 @@ export function initShrineMapClient(): void {
     btn.addEventListener('click', async () => {
       const url = location.href;
       try {
-        if (isMobile.matches && navigator.share) {
+        if (isCompact.matches && navigator.share) {
           await navigator.share({ title, url });
           return;
         }
@@ -660,9 +710,13 @@ export function initShrineMapClient(): void {
     if (screenChanged) {
       if (place) renderPlace(place);
       else detailEl.replaceChildren();
-      if (isMobile.matches) {
+      if (isCompact.matches) {
         nearbyOpen = false;
-        picksOpen = false;
+        // 從「精選」點進來的，返回時要回到「精選」
+        const returning = !place && picksReturn;
+        if (place && !before?.place) picksReturn = picksOpen;
+        if (!place) picksReturn = false;
+        picksOpen = returning;
       }
       renderNearby(place);
       renderPicks();
@@ -680,6 +734,7 @@ export function initShrineMapClient(): void {
             from.focus({ preventScroll: true });
             from.scrollIntoView({ block: 'nearest' });
           }
+          if (picksOpen && isMobile.matches) setSheet('peek');
         }
       }
     }
@@ -772,11 +827,17 @@ export function initShrineMapClient(): void {
     nearbyToggle.focus();
   });
 
+  let sheetBeforePicks: Sheet = 'half';
   const setPicks = (open: boolean): void => {
     picksOpen = open;
-    // 手機把抽屜收低，懸浮窗才放得下
-    if (open && isMobile.matches) setSheet('peek');
-    if (!isMobile.matches) store('shrine-picks', open ? 'on' : 'off');
+    // 手機把抽屜收低，懸浮窗才放得下；關掉時恢復原本高度
+    if (isMobile.matches) {
+      if (open) {
+        sheetBeforePicks = (panel.dataset.sheet ?? 'half') as Sheet;
+        setSheet('peek');
+      } else setSheet(sheetBeforePicks);
+    }
+    if (!isCompact.matches) store('shrine-picks', open ? 'on' : 'off');
     renderPicks();
   };
   picksToggle.addEventListener('click', () => setPicks(!picksOpen));
@@ -829,10 +890,12 @@ export function initShrineMapClient(): void {
     btn.addEventListener('click', () => {
       const next = btn.dataset.themeValue ?? 'light';
       if (next === document.documentElement.dataset.theme) return;
-      document.documentElement.dataset.theme = next;
-      store('portfolio-theme', next);
-      markTheme();
-      mapView?.setTheme();
+      switchTheme(btn, next, () => {
+        document.documentElement.dataset.theme = next;
+        store('portfolio-theme', next);
+        markTheme();
+        mapView?.setTheme();
+      });
     });
   }
   byId('shrine-settings-open').addEventListener('click', () => settingsEl.showModal());
@@ -891,6 +954,11 @@ export function initShrineMapClient(): void {
   function setSheet(next: Sheet): void {
     panel.dataset.sheet = next;
     handleEl.setAttribute('aria-expanded', String(next !== 'peek'));
+    // 抽屜拉高會蓋住「精選」，直接收掉，不留在底下
+    if (next !== 'peek' && isMobile.matches && picksOpen) {
+      picksOpen = false;
+      renderPicks();
+    }
   }
   const sheetEl = handleEl.parentElement as HTMLElement;
   let drag: { startY: number; startHeight: number; moved: boolean } | null = null;
@@ -959,11 +1027,18 @@ export function initShrineMapClient(): void {
 
     /** 面板遮住的範圍，讓目標落在看得見的地圖中央。 */
     const padding = (): { top: number; right: number; bottom: number; left: number } => {
+      // 橫放的手機：左側面板較窄，上下沒有多餘空間
+      if (!isMobile.matches && panel.offsetHeight <= 500) return { top: 60, right: 145, bottom: 50, left: 400 };
       if (!isMobile.matches) return { top: 90, right: picksEl.hidden || !widePicks.matches ? 180 : 310, bottom: 60, left: 520 };
       // 抽屜高度有轉場，直接用目標比例算，不量動畫中的值
       const share = panel.dataset.sheet === 'peek' ? 0.14 : 0.46;
       // 下緣多留一段給授權標示，否則它會蓋住最南邊的圖釘
-      return { top: 150, right: 100, bottom: panel.offsetHeight * share + 58, left: 45 };
+      const top = 150;
+      const bottom = panel.offsetHeight * share + 58;
+      // 螢幕很矮時等比縮小；留白超過畫面，地圖會退回世界全圖
+      const scale = Math.min(1, (panel.offsetHeight * 0.8) / (top + bottom));
+      // 左右要留到地區標記（以中心定位）的一半寬，才不會壓在按鈕底下
+      return { top: top * scale, right: 135, bottom: bottom * scale, left: 62 };
     };
     const boundsOf = (points: LatLng[]): [[number, number], [number, number]] => {
       const lats = points.map((p) => p.lat);
@@ -1261,6 +1336,12 @@ export function initShrineMapClient(): void {
       },
       setTheme: () => {
         styleReady = false;
+        // 新底圖載入前先藏起舊的，載好再淡入，避免閃一下
+        const canvas = map.getCanvas();
+        canvas.classList.add('is-changing');
+        const show = (): void => canvas.classList.remove('is-changing');
+        map.once('idle', show);
+        setTimeout(show, 2500);
         map.setStyle(STYLE_URL[theme()], { diff: false });
       },
       hover: (slug) => {
