@@ -2,6 +2,8 @@
 
 給負責新增地點、貼文與照片的人（muse）。資料都在 `src/data/`，介面不用動。
 
+改畫面前先看 [設計規範](shrine-map-design.md)。
+
 ## muse 的工作
 
 介面由 Claude 負責；下面這些資料由 muse 負責補上並持續更新：

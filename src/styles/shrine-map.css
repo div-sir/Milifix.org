@@ -8,24 +8,40 @@
   --shrine-vermillion-solid: #a94f3c;
   --shrine-sage: #9caf88;
   --shrine-sage-solid: #566b48;
+  --shrine-sage-text: #b4c5a2;
   --shrine-surface: #241e1b;
   --shrine-raised: #332a26;
+  --shrine-field: #2c2420;
   --shrine-edge: rgb(217 167 160 / 0.24);
   --shrine-ink: #f3ece4;
   --shrine-ink-soft: #bfb1a7;
-  --shrine-serif: 'Noto Serif TC', 'Songti TC', 'Hiragino Mincho ProN', serif;
+  --shrine-serif: 'Noto Serif TC', 'Noto Serif CJK TC', 'Songti TC', 'Hiragino Mincho ProN', serif;
+  /* 介面與內文一律黑體；襯線只給頁面標題與神社、物品的名字 */
+  --shrine-sans: -apple-system, 'Segoe UI', Roboto, 'PingFang TC', 'Noto Sans TC', 'Noto Sans CJK TC', 'Microsoft JhengHei', sans-serif;
+  /* 圓角三級：小元件、卡片與照片、面板；按鈕與篩選一律全圓 */
+  --shrine-r-sm: 0.5rem;
+  --shrine-r-md: 0.85rem;
+  --shrine-r-lg: 1.25rem;
+  /* 只有一種陰影：浮在地圖上的東西才用 */
+  --shrine-shadow: 0 0 0 1px var(--shrine-edge), 0 8px 24px rgb(0 0 0 / 0.5);
 }
 html[data-theme='light'] {
   --shrine-vermillion: #b85c48;
   --shrine-vermillion-text: #a04634;
   --shrine-sage: #7d9271;
+  --shrine-sage-text: #4a5f3d;
   --shrine-surface: #fdf9f2;
-  --shrine-raised: #f2eadf;
+  --shrine-raised: #f4ede3;
+  --shrine-field: #fff;
+  --shrine-shadow: 0 0 0 1px rgb(40 20 15 / 0.05), 0 2px 6px rgb(40 20 15 / 0.08), 0 8px 24px rgb(40 20 15 / 0.14);
   --shrine-edge: rgb(150 90 75 / 0.24);
   --shrine-ink: #2c2320;
   --shrine-ink-soft: #6b5c54;
 }
 
+body:has(.shrine, .shrine-cal) {
+  font-family: var(--shrine-sans);
+}
 .shrine {
   max-width: 1180px;
   margin: 0 auto;
@@ -50,6 +66,7 @@ html[data-theme='light'] {
   color: var(--shrine-vermillion-text);
 }
 .shrine-detail__title {
+  font-family: var(--shrine-serif);
   font-size: clamp(2rem, 6vw, 3rem);
   margin: 0.8rem 0 0.3rem;
   line-height: 1.15;
@@ -143,10 +160,9 @@ body:has(.shrine--map) {
   max-width: min(22rem, calc(100% - 38rem));
   margin: 0;
   padding: 0.6rem 0.9rem;
-  border: 1px solid var(--shrine-edge);
-  border-radius: 0.7rem;
+  border-radius: var(--shrine-r-md);
   background: var(--shrine-surface);
-  box-shadow: 0 6px 20px rgb(40 20 15 / 0.2);
+  box-shadow: var(--shrine-shadow);
   font-size: 0.9rem;
   line-height: 1.6;
 }
@@ -168,10 +184,9 @@ body:has(.shrine--map) {
   top: 1rem;
   right: 1rem;
   width: 4rem;
-  border: 1px solid var(--shrine-edge);
-  border-radius: 0.9rem;
+  border-radius: var(--shrine-r-md);
   background: var(--shrine-surface);
-  box-shadow: 0 6px 20px rgb(40 20 15 / 0.2);
+  box-shadow: var(--shrine-shadow);
   overflow: hidden;
 }
 .shrine-tools button {
@@ -214,10 +229,9 @@ body:has(.shrine--map) {
   width: 17rem;
   box-sizing: border-box;
   padding: 0.4rem 1rem 0.5rem;
-  border: 1px solid var(--shrine-edge);
-  border-radius: 1rem;
+  border-radius: var(--shrine-r-lg);
   background: var(--shrine-surface);
-  box-shadow: 0 6px 20px rgb(40 20 15 / 0.2);
+  box-shadow: var(--shrine-shadow);
 }
 .shrine-nearby__head {
   display: flex;
@@ -300,6 +314,10 @@ body:has(.shrine--map) {
   font-size: 0.88rem;
   font-weight: 700;
 }
+.shrine-picks__fact.is-unknown {
+  color: var(--shrine-ink-soft);
+  font-weight: 400;
+}
 .shrine-place__festivals {
   display: grid;
   gap: 0.8rem;
@@ -366,7 +384,7 @@ body:has(.shrine--map) {
   box-sizing: border-box;
   padding: 0.6rem 1.25rem 0.5rem;
   border: 1px solid var(--shrine-edge);
-  border-radius: 1.1rem;
+  border-radius: var(--shrine-r-lg);
   background: var(--shrine-surface);
   color: var(--shrine-ink);
   font-size: 0.92rem;
@@ -433,10 +451,9 @@ body:has(.shrine--map) {
   display: flex;
   flex-direction: column;
   padding-top: 1.1rem;
-  border: 1px solid var(--shrine-edge);
-  border-radius: 1.1rem;
+  border-radius: var(--shrine-r-lg);
   background: var(--shrine-surface);
-  box-shadow: 0 12px 40px rgb(40 20 15 / 0.2);
+  box-shadow: var(--shrine-shadow);
   overflow: hidden;
 }
 .shrine-controls {
@@ -465,15 +482,18 @@ body:has(.shrine--map) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
+  gap: 0.4rem;
   min-height: 2.75rem;
   padding: 0 0.9rem;
   box-sizing: border-box;
-  border: 1px solid var(--shrine-vermillion);
+  border: 1px solid var(--shrine-edge);
   border-radius: 999px;
-  color: var(--shrine-vermillion-text);
+  color: var(--shrine-ink);
   font-size: 0.9rem;
   text-decoration: none;
+}
+.shrine-calendar-link .shrine-icon {
+  color: var(--shrine-vermillion-text);
 }
 .shrine-calendar-link:hover {
   background: var(--shrine-raised);
@@ -481,18 +501,35 @@ body:has(.shrine--map) {
 .is-detail .shrine-controls__head {
   display: none;
 }
+.shrine-searchbox {
+  position: relative;
+  display: block;
+}
+.shrine-searchbox .shrine-icon {
+  position: absolute;
+  top: 50%;
+  left: 1rem;
+  transform: translateY(-50%);
+  color: var(--shrine-vermillion-text);
+  stroke-width: 2.2;
+  pointer-events: none;
+}
 .shrine-search {
   width: 100%;
   box-sizing: border-box;
-  height: 2.75rem;
-  padding: 0 1rem;
+  height: 3rem;
+  padding: 0 1rem 0 2.9rem;
   border: 1px solid var(--shrine-edge);
-  border-radius: 0.7rem;
-  background: var(--shrine-raised);
+  border-radius: 999px;
+  background: var(--shrine-field);
   color: var(--shrine-ink);
   /* 小於 16px 時 iOS 會自動放大頁面 */
   font: inherit;
   font-size: 1rem;
+}
+.shrine-map-panel .shrine-search:focus-visible {
+  outline: 2px solid var(--shrine-ink);
+  outline-offset: -1px;
 }
 .shrine-search::placeholder {
   color: var(--shrine-ink-soft);
@@ -532,8 +569,8 @@ body:has(.shrine--map) {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  padding: 0.2rem;
-  border-radius: 0.7rem;
+  padding: 0.25rem;
+  border-radius: 999px;
   background: var(--shrine-raised);
 }
 .shrine-segment button {
@@ -541,7 +578,7 @@ body:has(.shrine--map) {
   min-height: 2.25rem;
   padding: 0 0.6rem;
   border: 0;
-  border-radius: 0.55rem;
+  border-radius: 999px;
   background: none;
   color: var(--shrine-ink-soft);
   font: inherit;
@@ -549,9 +586,10 @@ body:has(.shrine--map) {
   cursor: pointer;
 }
 .shrine-segment button[aria-pressed='true'] {
-  background: var(--shrine-vermillion-solid);
-  color: #fff;
+  background: var(--shrine-surface);
+  color: var(--shrine-ink);
   font-weight: 600;
+  box-shadow: 0 1px 4px rgb(40 20 15 / 0.18);
 }
 .shrine-chips__row {
   display: flex;
@@ -577,8 +615,8 @@ body:has(.shrine--map) {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  min-height: 2.1rem;
-  padding: 0 0.55rem;
+  min-height: 2.15rem;
+  padding: 0 0.5rem;
   border: 1px solid var(--shrine-edge);
   border-radius: 999px;
   background: var(--shrine-surface);
@@ -589,12 +627,12 @@ body:has(.shrine--map) {
   cursor: pointer;
 }
 .shrine-chip:hover {
-  border-color: var(--shrine-vermillion);
+  border-color: var(--shrine-ink-soft);
 }
 .shrine-chip[aria-pressed='true'] {
   border-color: transparent;
-  background: var(--shrine-vermillion-solid);
-  color: #fff;
+  background: var(--shrine-ink);
+  color: var(--shrine-surface);
 }
 .shrine-chip:disabled,
 .shrine-segment button:disabled {
@@ -637,11 +675,11 @@ body:has(.shrine--map) {
   background: none;
   color: var(--shrine-ink-soft);
   font: inherit;
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   cursor: pointer;
 }
 .shrine-tabs button[aria-pressed='true'] {
-  border-color: var(--shrine-vermillion);
+  border-color: var(--shrine-ink);
   color: var(--shrine-ink);
   font-weight: 600;
 }
@@ -649,7 +687,8 @@ body:has(.shrine--map) {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0 1.25rem 1.5rem;
+  --pad: 1.25rem;
+  padding: 0 var(--pad) 1.5rem;
   scrollbar-width: thin;
 }
 html:not(.js) .shrine-tabs {
@@ -664,8 +703,8 @@ html:not(.js) .shrine-tabs {
 }
 .shrine-listhead__title {
   margin: 0 auto 0 0;
-  font-size: 0.92rem;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 700;
 }
 .shrine-limited__title {
   padding: 0.9rem 0;
@@ -697,15 +736,12 @@ html:not(.js) .shrine-tabs {
   padding: 0;
   list-style: none;
 }
-.shrine-list > li + li {
-  border-top: 1px solid var(--shrine-edge);
-}
 .shrine-item {
   display: flex;
-  gap: 0.8rem;
+  gap: 0.9rem;
   margin: 0 -0.6rem;
-  padding: 0.8rem 0.6rem;
-  border-radius: 0.7rem;
+  padding: 0.65rem 0.6rem;
+  border-radius: var(--shrine-r-md);
   color: inherit;
   text-decoration: none;
 }
@@ -714,22 +750,24 @@ html:not(.js) .shrine-tabs {
 }
 .shrine-item__body {
   display: grid;
-  gap: 0.2rem;
+  align-content: start;
+  gap: 0.15rem;
   min-width: 0;
 }
 .shrine-item__name {
   font-family: var(--shrine-serif);
-  font-size: 1.06rem;
+  font-size: 1.1rem;
+  line-height: 1.4;
   font-weight: 700;
 }
 .shrine-item__why {
-  text-wrap: balance;
-  font-size: 0.94rem;
+  text-wrap: pretty;
+  font-size: 0.92rem;
   line-height: 1.55;
 }
 .shrine-item__meta {
   color: var(--shrine-ink-soft);
-  font-size: 0.86rem;
+  font-size: 0.84rem;
 }
 .shrine-walk {
   white-space: nowrap;
@@ -770,7 +808,7 @@ html:not(.js) .shrine-tabs {
   gap: 0.25rem;
   margin: 0 -0.6rem;
   padding: 0.9rem 0.6rem 0.4rem;
-  border-radius: 0.7rem;
+  border-radius: var(--shrine-r-md);
   color: inherit;
   text-decoration: none;
 }
@@ -802,7 +840,7 @@ html:not(.js) .shrine-tabs {
   align-items: center;
   gap: 0.25rem;
   padding: 0.1rem 0.5rem;
-  border-radius: 0.35rem;
+  border-radius: var(--shrine-r-sm);
   background: var(--type);
   color: #fff;
   font-weight: 600;
@@ -829,13 +867,21 @@ html:not(.js) .shrine-tabs {
   font-size: 0.84rem;
   text-underline-offset: 0.2em;
 }
+.shrine-limited-list > li + li {
+  border-top: 1px solid var(--shrine-edge);
+}
+.shrine-place__limited strong {
+  font-family: var(--shrine-serif);
+  font-size: 1.06rem;
+}
 .shrine-place__limited {
   display: grid;
-  gap: 0.25rem;
-  margin-top: 1rem;
-  padding: 0.8rem 0.9rem;
-  border: 1px solid var(--shrine-vermillion);
-  border-radius: 0.7rem;
+  gap: 0.3rem;
+  margin-top: 0.75rem;
+  padding: 0.9rem 1rem 0.5rem;
+  border: 1px solid var(--shrine-edge);
+  border-radius: var(--shrine-r-md);
+  background: var(--shrine-field);
   font-size: 0.94rem;
   line-height: 1.6;
 }
@@ -874,9 +920,9 @@ html:not(.js) .shrine-tabs {
   flex: none;
   display: grid;
   place-items: center;
-  width: 60px;
-  height: 60px;
-  border-radius: 0.6rem;
+  width: 76px;
+  height: 76px;
+  border-radius: var(--shrine-r-md);
   background: var(--shrine-raised);
   overflow: hidden;
 }
@@ -886,6 +932,23 @@ html:not(.js) .shrine-tabs {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* 沒有照片：整塊淡色底加大圖示，不像壞掉的圖 */
+.shrine-thumb > .shrine-glyph {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--shrine-vermillion) 16%, var(--shrine-surface));
+  color: var(--shrine-vermillion-text);
+}
+.shrine-thumb > .shrine-glyph.is-temple {
+  background: color-mix(in srgb, var(--shrine-sage) 26%, var(--shrine-surface));
+  color: var(--shrine-sage-text);
+}
+.shrine-thumb > .shrine-glyph::before {
+  width: 42%;
+  height: 42%;
 }
 
 /* ── 紋章浮水印：墊在介紹文字後面，捲動時停在視窗中 ── */
@@ -931,8 +994,9 @@ html:not(.js) .shrine-tabs {
   margin-right: auto;
   min-height: 2.75rem;
 }
+/* 照片滿版，不留邊 */
 .shrine-photo {
-  margin: 0 0 0.8rem;
+  margin: 0 calc(-1 * var(--pad)) 1.1rem;
 }
 .shrine-photo img {
   display: block;
@@ -940,7 +1004,6 @@ html:not(.js) .shrine-tabs {
   height: auto;
   aspect-ratio: 8 / 5;
   object-fit: cover;
-  border-radius: 0.8rem;
   background: var(--shrine-raised);
 }
 .shrine-place__list {
@@ -962,7 +1025,7 @@ html:not(.js) .shrine-tabs {
 .shrine-place__title {
   margin: 0;
   font-family: var(--shrine-serif);
-  font-size: 1.7rem;
+  font-size: 1.85rem;
   line-height: 1.25;
 }
 .shrine-place__title:focus {
@@ -975,7 +1038,8 @@ html:not(.js) .shrine-tabs {
 }
 .shrine-place__why {
   text-wrap: pretty;
-  margin: 0.8rem 0 1rem;
+  margin: 0.9rem 0 1.1rem;
+  font-size: 1.05rem;
   line-height: 1.7;
 }
 .shrine-btn {
@@ -986,7 +1050,7 @@ html:not(.js) .shrine-tabs {
   min-height: 2.75rem;
   padding: 0 1rem;
   border: 1px solid var(--shrine-edge);
-  border-radius: 0.7rem;
+  border-radius: 999px;
   background: var(--shrine-surface);
   color: var(--shrine-ink);
   font: inherit;
@@ -995,18 +1059,26 @@ html:not(.js) .shrine-tabs {
   cursor: pointer;
 }
 .shrine-btn:hover {
-  border-color: var(--shrine-vermillion);
+  border-color: var(--shrine-ink-soft);
 }
 .shrine-place__facts {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0.6rem 1rem;
-  margin: 1.25rem 0;
+  gap: 0.75rem 1rem;
+  margin: 1.5rem 0 0;
+  padding: 1.25rem 0;
+  border-block: 1px solid var(--shrine-edge);
   font-size: 0.95rem;
   line-height: 1.6;
 }
 .shrine-place__facts dt {
+  display: flex;
+  gap: 0.55rem;
   color: var(--shrine-ink-soft);
+}
+.shrine-place__facts dt .shrine-icon {
+  margin-top: 0.1rem;
+  color: var(--shrine-ink);
 }
 .shrine-place__facts dd {
   margin: 0;
@@ -1014,7 +1086,7 @@ html:not(.js) .shrine-tabs {
 .shrine-place__note {
   margin: 0 0 0.75rem;
   padding: 0.7rem 0.9rem;
-  border-radius: 0.7rem;
+  border-radius: var(--shrine-r-md);
   background: var(--shrine-raised);
   font-size: 0.92rem;
   line-height: 1.65;
@@ -1025,15 +1097,16 @@ html:not(.js) .shrine-tabs {
   text-underline-offset: 0.2em;
 }
 .shrine-place__sub {
-  margin: 1.5rem 0 0.25rem;
-  font-size: 0.92rem;
+  margin: 1.75rem 0 0.5rem;
+  font-size: 1.12rem;
+  line-height: 1.4;
 }
 /* 參拜步驟自成一框，和景點介紹分開 */
 .shrine-place__worship {
-  margin: 1.5rem 0 1rem;
-  padding: 0.8rem 1rem 0.5rem;
+  margin: 1.75rem 0 1rem;
+  padding: 1rem 1.1rem 0.6rem;
   border: 1.5px solid var(--shrine-vermillion);
-  border-radius: 0.8rem;
+  border-radius: var(--shrine-r-md);
 }
 .shrine-place__worship .shrine-place__sub {
   margin: 0;
@@ -1099,7 +1172,7 @@ html:not(.js) .shrine-tabs {
   left: calc(100% + 2px);
   transform: translateY(-50%);
   padding: 0.1rem 0.4rem;
-  border-radius: 0.35rem;
+  border-radius: var(--shrine-r-sm);
   /* 與底圖明暗相反，才不會和街道、站名混在一起 */
   background: var(--shrine-ink);
   color: var(--shrine-surface);
@@ -1198,9 +1271,6 @@ html:not(.js) .shrine-tabs {
   border: 3px solid var(--level);
   border-radius: 50%;
 }
-.shrine-chip[aria-pressed='true'] .shrine-level {
-  background: #fff;
-}
 .has-levels .shrine-pin .shrine-glyph {
   border: 3px solid var(--level);
 }
@@ -1216,8 +1286,9 @@ html:not(.js) .shrine-tabs {
   content: '';
   position: absolute;
   inset: 0;
-  border: 3px solid var(--level);
+  border: 2.5px solid var(--level);
   border-radius: inherit;
+  box-shadow: inset 0 0 0 2px var(--shrine-surface);
 }
 .shrine-legend {
   margin: 0 0 0.4rem;
@@ -1227,14 +1298,13 @@ html:not(.js) .shrine-tabs {
 }
 .shrine-badge {
   min-height: 2.5rem;
-  padding: 0 1rem;
-  border: 2px solid #fff;
+  padding: 0 0.95rem;
   border-radius: 999px;
-  background: var(--shrine-vermillion-solid);
-  color: #fff;
+  background: var(--shrine-surface);
+  color: var(--shrine-ink);
   font-weight: 700;
   white-space: nowrap;
-  box-shadow: 0 2px 10px rgb(0 0 0 / 0.3);
+  box-shadow: var(--shrine-shadow);
 }
 .shrine-pin.is-hidden,
 .shrine-citypick {
@@ -1246,9 +1316,9 @@ html:not(.js) .shrine-tabs {
   width: max-content;
   box-sizing: border-box;
   padding: 0.6rem;
-  border-radius: 0.9rem;
+  border-radius: var(--shrine-r-lg);
   background: var(--shrine-surface);
-  box-shadow: 0 8px 28px rgb(40 20 15 / 0.35);
+  box-shadow: var(--shrine-shadow);
 }
 .shrine-citypick[hidden],
 .shrine-map-panel.is-far .shrine-cityhint__near,
@@ -1260,8 +1330,23 @@ html:not(.js) .shrine-tabs {
   padding: 0 0.9rem;
 }
 .shrine-badge.is-selected {
-  outline: 3px solid var(--shrine-ink);
-  outline-offset: 1px;
+  background: var(--shrine-vermillion-solid);
+  color: #fff;
+}
+.shrine-badge b {
+  margin-left: 0.2rem;
+  color: var(--shrine-vermillion-text);
+  font-variant-numeric: tabular-nums;
+}
+.shrine-badge.is-selected b {
+  color: inherit;
+}
+.shrine-badge:hover {
+  background: var(--shrine-ink);
+  color: var(--shrine-surface);
+}
+.shrine-badge:hover b {
+  color: inherit;
 }
 .shrine-badge.is-hidden,
 .is-far .shrine-pin,
@@ -1290,9 +1375,10 @@ html:not(.js) .shrine-tabs {
   }
   .shrine-calendar-link {
     grid-area: 1 / 2;
-    width: 2.75rem;
+    width: 3rem;
+    min-height: 3rem;
     padding: 0;
-    border-radius: 0.7rem;
+    border-radius: 50%;
   }
   .shrine-calendar-link span {
     position: absolute;
@@ -1301,7 +1387,7 @@ html:not(.js) .shrine-tabs {
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .shrine-search {
+  .shrine-searchbox {
     grid-area: 1 / 1;
   }
   .shrine-chips {
@@ -1394,7 +1480,7 @@ html:not(.js) .shrine-tabs {
     bottom: 0;
     height: var(--sheet-h);
     margin: 0;
-    border-radius: 1.1rem 1.1rem 0 0;
+    border-radius: var(--shrine-r-lg) var(--shrine-r-lg) 0 0;
     background: var(--shrine-surface);
     box-shadow: 0 -8px 30px rgb(40 20 15 / 0.2);
     transition: height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
@@ -1419,7 +1505,8 @@ html:not(.js) .shrine-tabs {
     background: var(--shrine-ink-soft);
   }
   .shrine-sheet__scroll {
-    padding: 0 1rem calc(1.5rem + env(safe-area-inset-bottom));
+    --pad: 1rem;
+    padding: 0 var(--pad) calc(1.5rem + env(safe-area-inset-bottom));
   }
   .shrine-tabs {
     padding: 0 1rem;
@@ -1500,6 +1587,7 @@ html:not(.js) .shrine-tabs {
   }
   .shrine-tabs,
   .shrine-sheet__scroll {
+    --pad: 1rem;
     padding-inline: 1rem;
   }
   .shrine-tools {

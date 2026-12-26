@@ -150,15 +150,18 @@ const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omam
               <Icon name="calendar" /><span>祭典・限定日曆</span>
             </a>
           </div>
-          <input
-            class="shrine-search"
-            id="shrine-search"
-            type="search"
-            placeholder="搜尋神社、車站、御守"
-            aria-label="搜尋神社、寺廟、御守與御朱印"
-            autocomplete="off"
-            enterkeyhint="search"
-          />
+          <label class="shrine-searchbox">
+            <Icon name="search" />
+            <input
+              class="shrine-search"
+              id="shrine-search"
+              type="search"
+              placeholder="搜尋神社、車站、御守"
+              aria-label="搜尋神社、寺廟、御守與御朱印"
+              autocomplete="off"
+              enterkeyhint="search"
+            />
+          </label>
           <div class="shrine-chips" id="shrine-chips">
             {/* 地區直接點地圖上的標記；這裡只顯示目前選了哪裡 */}
             <p class="shrine-cityhint" id="shrine-city-hint"><Icon name="place" /><span class="shrine-cityhint__far">點地圖上的標記選地區</span><span class="shrine-cityhint__near">縮小地圖可選地區</span></p>
@@ -244,7 +247,7 @@ const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omam
             <div id="shrine-limited">
               <h2 class="shrine-listhead__title shrine-limited__title" id="shrine-limited-title">近期限定御守・御朱印</h2>
               <p class="shrine-message" id="shrine-limited-empty" hidden>目前沒有進行中的限定品，之後再來看看。</p>
-              <ul class="shrine-list" id="shrine-limited-list">
+              <ul class="shrine-list shrine-limited-list" id="shrine-limited-list">
                 {
                   limited.map(({ item, place }) => (
                     <li data-limited={item.id}>

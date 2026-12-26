@@ -235,15 +235,19 @@ html:not(.js) .shrine-cal__fold {
   color: #fff;
 }
 .shrine-chip[aria-pressed='true']:has(.is-omamori) {
+  color: #fff;
   background: #3f6b4a;
 }
 .shrine-chip[aria-pressed='true']:has(.is-goshuin) {
+  color: #fff;
   background: #a5402c;
 }
 .shrine-chip[aria-pressed='true']:has(.is-goshuincho) {
+  color: #fff;
   background: #6b4a8a;
 }
 .shrine-chip[aria-pressed='true']:has(.is-festival) {
+  color: #fff;
   background: #2f4d80;
 }
 .shrine-cal__status {
@@ -279,9 +283,9 @@ html:not(.js) .shrine-cal__fold {
   align-items: center;
   min-height: 2.75rem;
   padding: 0 1rem;
-  border: 1px solid var(--shrine-vermillion);
+  border: 1px solid var(--shrine-edge);
   border-radius: 999px;
-  color: var(--shrine-vermillion-text);
+  color: var(--shrine-ink);
   font-size: 0.92rem;
   list-style: none;
   cursor: pointer;
@@ -302,7 +306,7 @@ html:not(.js) .shrine-cal__fold {
   border: 1px solid var(--shrine-edge);
   border-radius: 0.8rem;
   background: var(--shrine-surface);
-  box-shadow: 0 8px 24px rgb(40 20 15 / 0.25);
+  box-shadow: var(--shrine-shadow);
 }
 .shrine-cal__add div a {
   display: flex;
@@ -475,7 +479,7 @@ html.cal-chart {
 }
 .shrine-gantt__toggle small {
   display: none;
-  font-family: var(--shrine-sans, inherit);
+  font-family: var(--shrine-sans);
   font-size: 0.82rem;
   font-weight: 400;
 }
