@@ -98,6 +98,46 @@ html:not(.js) #festival-view {
   color: var(--shrine-ink-soft);
   font-size: 0.85rem;
 }
+.shrine-cal__jump {
+  display: flex;
+  align-items: center;
+  padding-left: 1.1rem;
+}
+.shrine-cal__jump nav {
+  flex: 1;
+  min-width: 0;
+  padding-left: 0.4rem;
+}
+.shrine-cal__fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0 0.7rem 0 0;
+  border: 0;
+  border-right: 1px solid var(--shrine-edge);
+  background: none;
+  color: var(--shrine-ink);
+  font: inherit;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+.shrine-cal__fold::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.shrine-cal__fold[aria-expanded='true']::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+html:not(.js) .shrine-cal__fold {
+  display: none;
+}
+
 /* ── 時間線 ── */
 .shrine-cal__month,
 .shrine-cal__month li {
@@ -404,15 +444,70 @@ html.cal-chart {
   font-family: var(--shrine-serif);
   font-size: 1.05rem;
 }
-.shrine-gantt__label span {
+.shrine-gantt__toggle {
   position: sticky;
-  top: 62px;
-  display: block;
+  top: 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 72px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.shrine-gantt__toggle::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.shrine-gantt__toggle span {
   width: 1em;
-  margin: 0 auto;
-  padding: 14px 0;
-  line-height: 1.35;
+  line-height: 1.3;
   word-break: break-all;
+}
+.shrine-gantt__toggle small {
+  display: none;
+  font-family: var(--shrine-sans, inherit);
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+.shrine-cal .shrine-gantt__toggle:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+/* 收起來：只剩一條橫的地區名稱 */
+.is-collapsed .shrine-gantt__lanes,
+.shrine-gantt__group:not(.is-collapsed) small {
+  display: none;
+}
+.is-collapsed {
+  background: var(--shrine-raised);
+}
+.is-collapsed .shrine-gantt__label {
+  width: max-content;
+}
+.is-collapsed .shrine-gantt__toggle {
+  flex-direction: row;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+}
+.is-collapsed .shrine-gantt__toggle::before {
+  transform: rotate(-45deg);
+}
+.is-collapsed .shrine-gantt__toggle span {
+  width: auto;
+}
+.is-collapsed .shrine-gantt__toggle small {
+  display: inline;
 }
 /* 每列一條斜紋底，橫幅蓋在上面 */
 .shrine-gantt__lanes {

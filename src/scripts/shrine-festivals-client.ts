@@ -8,6 +8,7 @@ const byId = <T extends HTMLElement>(id: string): T => document.getElementById(i
 const today = japanToday();
 const nowEl = byId('festival-now');
 const nowList = nowEl.querySelector('ol') as HTMLOListElement;
+const cityButtons = [...document.querySelectorAll<HTMLButtonElement>('#festival-cities [data-city]')];
 
 for (const li of document.querySelectorAll<HTMLLIElement>('.shrine-cal__month li')) {
   const { start = '', end = '', open, type } = li.dataset;
@@ -31,14 +32,18 @@ const items = [...document.querySelectorAll<HTMLLIElement>('.shrine-cal__month l
 const chart = initFestivalChart(items, today);
 const sections = [...document.querySelectorAll<HTMLElement>('.shrine-cal__month')];
 
-const filters = { type: 'all', city: 'all' };
-const chips = [...document.querySelectorAll<HTMLButtonElement>('#festival-types [data-type], #festival-cities [data-city]')];
-const chipOf = (btn: HTMLButtonElement): ['type' | 'city', string] =>
-  btn.dataset.type ? ['type', btn.dataset.type] : ['city', btn.dataset.city ?? 'all'];
+// 種類可以複選，空的代表全部；地區單選
+const typeButtons = [...document.querySelectorAll<HTMLButtonElement>('#festival-types [data-type]')];
+const allTypes = typeButtons.map((b) => b.dataset.type ?? '').filter((t) => t !== 'all');
+const params = new URLSearchParams(location.search);
+let types = allTypes.filter((t) => params.get('type')?.split(',').includes(t));
+let city = cityButtons.find((b) => b.dataset.city === params.get('city'))?.dataset.city ?? 'all';
 
+const foldButton = byId<HTMLButtonElement>('festival-fold');
 function show(): void {
-  const fits = (key: 'type' | 'city', value?: string): boolean => filters[key] === 'all' || filters[key] === value;
-  for (const li of items) li.hidden = !fits('type', li.dataset.type) || !fits('city', li.dataset.city);
+  for (const li of items)
+    li.hidden =
+      (types.length > 0 && !types.includes(li.dataset.type ?? '')) || (city !== 'all' && li.dataset.city !== city);
   let any = false;
   for (const section of sections) {
     const filled = [...section.querySelectorAll('li')].some((li) => !li.hidden);
@@ -50,26 +55,63 @@ function show(): void {
   byId('festival-empty').hidden = any;
   document.documentElement.classList.toggle('cal-empty', !any);
   chart.draw();
-  for (const btn of chips) {
-    const [key, value] = chipOf(btn);
-    btn.setAttribute('aria-pressed', String(filters[key] === value));
+  for (const btn of typeButtons) {
+    const { type = 'all' } = btn.dataset;
+    btn.setAttribute('aria-pressed', String(type === 'all' ? !types.length : types.includes(type)));
   }
+  for (const btn of cityButtons) btn.setAttribute('aria-pressed', String(btn.dataset.city === city));
+  // 篩選列收起來時，仍看得出有幾個條件在作用
+  const active = types.length + (city === 'all' ? 0 : 1);
+  byId('festival-fold-count').textContent = active ? `（${active}）` : '';
 }
-
-for (const btn of chips) {
-  const [key, value] = chipOf(btn);
-  if (new URLSearchParams(location.search).get(key) === value) filters[key] = value;
+function apply(): void {
+  show();
+  const url = new URL(location.href);
+  if (types.length) url.searchParams.set('type', types.join(','));
+  else url.searchParams.delete('type');
+  if (city === 'all') url.searchParams.delete('city');
+  else url.searchParams.set('city', city);
+  url.hash = '';
+  // 逗號不必編碼，網址才好讀
+  history.replaceState(null, '', url.href.replaceAll('%2C', ','));
+}
+for (const btn of typeButtons) {
   btn.addEventListener('click', () => {
-    filters[key] = value;
-    show();
-    const url = new URL(location.href);
-    if (value === 'all') url.searchParams.delete(key);
-    else url.searchParams.set(key, value);
-    url.hash = '';
-    history.replaceState(null, '', url);
+    const { type = 'all' } = btn.dataset;
+    const next = allTypes.filter((t) => (t === type) !== types.includes(t));
+    // 全部選起來就等於不篩選
+    types = type === 'all' || next.length === allTypes.length ? [] : next;
+    apply();
+  });
+}
+for (const btn of cityButtons) {
+  btn.addEventListener('click', () => {
+    city = btn.dataset.city ?? 'all';
+    apply();
   });
 }
 show();
+
+const FOLD_KEY = 'shrine-cal-filters';
+const fold = (open: boolean): void => {
+  byId('festival-filters').hidden = !open;
+  foldButton.setAttribute('aria-expanded', String(open));
+  chart.fit();
+};
+try {
+  if (localStorage.getItem(FOLD_KEY) === 'off') fold(false);
+} catch {
+  // 讀不到偏好就維持展開
+}
+foldButton.addEventListener('click', () => {
+  const open = foldButton.getAttribute('aria-expanded') !== 'true';
+  fold(open);
+  try {
+    localStorage.setItem(FOLD_KEY, open ? 'on' : 'off');
+  } catch {
+    // 存不了只在這次有效
+  }
+});
 
 // 「加到日曆」一次只開一個，點旁邊或按 Esc 就收起來
 const menus = [...document.querySelectorAll<HTMLDetailsElement>('.shrine-cal__add')];

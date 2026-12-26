@@ -54,7 +54,8 @@ const cities = Object.entries(CITY_LABELS).filter(([city]) => events.some((e) =>
     </header>
 
     <div class="shrine-cal__bar">
-      <div class="shrine-cal__row" role="group" aria-label="種類" id="festival-types">
+      <div id="festival-filters">
+      <div class="shrine-cal__row" role="group" aria-label="種類（可複選）" id="festival-types">
         <button type="button" class="shrine-chip" data-type="all" aria-pressed="true">全部種類</button>
         {Object.entries(LIMITED_TYPE_LABELS).map(([type, label]) => (
           <button type="button" class="shrine-chip" data-type={type} aria-pressed="false">{label}</button>
@@ -66,9 +67,13 @@ const cities = Object.entries(CITY_LABELS).filter(([city]) => events.some((e) =>
           <button type="button" class="shrine-chip" data-city={city} aria-pressed="false">{label}</button>
         ))}
       </div>
+      </div>
+      <div class="shrine-cal__jump">
+      <button type="button" class="shrine-cal__fold" id="festival-fold" aria-expanded="true" aria-controls="festival-filters">篩選<span id="festival-fold-count"></span></button>
       <nav class="shrine-cal__row shrine-cal__months" aria-label="跳到月份" id="festival-months">
         {months.map((m) => <a href={`#m-${m.key}`} data-month={m.key}>{m.label}</a>)}
       </nav>
+      </div>
     </div>
 
     <div class="shrine-gantt" id="festival-chart" role="region" aria-label="時間表，可左右捲動" tabindex="0"></div>

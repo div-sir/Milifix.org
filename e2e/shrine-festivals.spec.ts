@@ -54,6 +54,43 @@ test('limited goods sit on the chart by type, without a made-up end date', async
   await expect(page.locator('#festival-dialog')).not.toContainText('往年');
 });
 
+test('types can be combined, and areas and filters fold away', async ({ page }) => {
+  await page.goto(chartPath);
+  await expect(page.locator('.page-transition')).toBeHidden();
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const bars = page.locator('.shrine-gantt__bar');
+  const all = await bars.count();
+  await button('御守').click();
+  const omamori = await bars.count();
+  await button('祭典・活動').click();
+  await expect(page).toHaveURL(/type=omamori,festival/);
+  await expect(page.locator('.shrine-gantt__bar:not(.is-omamori, .is-festival)')).toHaveCount(0);
+  expect(await bars.count()).toBeGreaterThan(omamori);
+  await page.reload();
+  await expect(page.locator('.page-transition')).toBeHidden();
+  await expect(button('御守')).toHaveAttribute('aria-pressed', 'true');
+  await expect(button('祭典・活動')).toHaveAttribute('aria-pressed', 'true');
+
+  // 收起篩選列後仍看得到條件數
+  await page.locator('#festival-fold').click();
+  await expect(page.locator('#festival-types')).toBeHidden();
+  await expect(page.locator('#festival-fold')).toHaveText('篩選（2）');
+  await page.locator('#festival-fold').click();
+  await button('全部種類').click();
+  await expect(page).not.toHaveURL(/type=/);
+  await expect(bars).toHaveCount(all);
+
+  const kanto = page.locator('.shrine-gantt__group.is-kanto');
+  await kanto.getByRole('button', { name: /關東/ }).click();
+  await expect(kanto.locator('.shrine-gantt__bar').first()).toBeHidden();
+  await expect(kanto.locator('.shrine-gantt__toggle')).toHaveAttribute('aria-expanded', 'false');
+  // 換條件不會自己展開
+  await button('祭典・活動').click();
+  await expect(kanto.locator('.shrine-gantt__toggle')).toHaveAttribute('aria-expanded', 'false');
+  await kanto.locator('.shrine-gantt__toggle').click();
+  await expect(kanto.locator('.shrine-gantt__bar').first()).toBeVisible();
+});
+
 test('past festivals disappear and running ones move to the top', async ({ page }) => {
   await page.goto(path);
   const start = await page.locator('li[id^="gion-20"]').first().getAttribute('data-start');
@@ -103,7 +140,7 @@ test('the chart places banners by date, filters, and opens details', async ({ pa
 
   await page.getByRole('button', { name: '京都', exact: true }).click();
   expect(await bars.count()).toBeLessThan(all);
-  await expect(page.locator('.shrine-gantt__label')).toHaveText(['關西']);
+  await expect(page.locator('.shrine-gantt__label')).toContainText(['關西']);
   await page.getByRole('button', { name: '清單', exact: true }).click();
   await expect(page.locator('#festival-chart')).toBeHidden();
   await expect(page).toHaveURL(/view=list/);

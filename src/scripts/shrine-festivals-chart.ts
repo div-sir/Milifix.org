@@ -27,6 +27,8 @@ const text = (li: HTMLElement, selector: string): string => li.querySelector(sel
 export interface FestivalChart {
   /** 依清單目前顯示的項目重畫 */
   draw: () => void;
+  /** 版面高度改變後重新計算 */
+  fit: () => void;
   goTo: (date: string) => void;
   openFromHash: () => void;
 }
@@ -97,6 +99,9 @@ export function initFestivalChart(items: HTMLLIElement[], today: string): Festiv
     return bar;
   }
 
+  /** 收起來的地區；換篩選條件時保留 */
+  const collapsed = new Set<string>();
+
   function draw(): void {
     const rows = items.filter((li) => !li.hidden).sort((a, b) => (a.dataset.start ?? '').localeCompare(b.dataset.start ?? ''));
     fields.length = 0;
@@ -115,8 +120,23 @@ export function initFestivalChart(items: HTMLLIElement[], today: string): Festiv
       const lanes = packLanes(bars.map((b) => ({ left: b.left, width: b.width + 6 })));
       const group = el('section', `shrine-gantt__group is-${key}`);
       const title = el('h2', 'shrine-gantt__label');
-      title.append(el('span', '', name));
+      const toggle = el('button', 'shrine-gantt__toggle') as HTMLButtonElement;
+      toggle.type = 'button';
+      toggle.append(el('span', '', name), el('small', '', `${own.length} 項`));
+      title.append(toggle);
       const field = el('div', 'shrine-gantt__lanes');
+      field.id = `festival-lanes-${key}`;
+      toggle.setAttribute('aria-controls', field.id);
+      const mark = (): void => {
+        group.classList.toggle('is-collapsed', collapsed.has(key));
+        toggle.setAttribute('aria-expanded', String(!collapsed.has(key)));
+      };
+      mark();
+      toggle.addEventListener('click', () => {
+        if (!collapsed.delete(key)) collapsed.add(key);
+        mark();
+        fit();
+      });
       fields.push({ field, bars: bars.map((b, i) => ({ ...b, lane: lanes[i] })) });
       field.append(...own.map((li, i) => banner(li, bars[i].left, bars[i].width, bars[i].span, lanes[i])));
       group.append(title, field);
@@ -241,5 +261,5 @@ export function initFestivalChart(items: HTMLLIElement[], today: string): Festiv
     sync();
   }
 
-  return { draw, goTo, openFromHash };
+  return { draw, fit: () => fit(), goTo, openFromHash };
 }
