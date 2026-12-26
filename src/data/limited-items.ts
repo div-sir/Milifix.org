@@ -737,4 +737,29 @@ export const LIMITED_ITEMS: LimitedItem[] = [
     sourceName: '大聖院公式',
     checkedAt: '2026-12-26',
   },
+  {
+    id: 'wakeoe-goshuincho-2027', place: 'wakeoe-jinja', type: 'goshuin',
+    title: '新春限定壓克力龍神御朱印帳', summary: '限 500 冊，線上 50 冊，送完為止。',
+    start: '2027-01-01', priceYen: 3500,
+    sourceUrl: 'https://www.wakeoe.com/fcblog/196581.html', sourceName: '別小江神社官網', checkedAt: '2026-12-26',
+  },
+  {
+    id: 'toyokawa-goshuincho-eto-2027', place: 'toyokawa-inari-tokyo', type: 'goshuin',
+    title: '干支御朱印帳（未年）', summary: '新年授與品，數量限定，無郵送。',
+    start: '2026-12-22',
+    sourceUrl: 'https://toyokawainari-tokyo.jp/wp/', sourceName: '豐川稻荷東京別院官網', checkedAt: '2026-12-26',
+  },
+  {
+    id: 'toyokawa-goshuincho-140', place: 'toyokawa-inari-tokyo', type: 'goshuin',
+    title: '遷座 140 週年記念御朱印帳', summary: '1/1 0 時起頒布，數量限定，無郵送。',
+    start: '2027-01-01', priceYen: 2500,
+    sourceUrl: 'https://toyokawainari-tokyo.jp/wp/', sourceName: '豐川稻荷東京別院官網', checkedAt: '2026-12-26',
+  },
+  {
+    id: 'ueno-toshogu-tezuka-goshuincho', place: 'ueno-toshogu', type: 'goshuin',
+    title: '手塚治虫聯名木製御朱印帳', summary: '瑞光之花園，每人限 1 冊，附限定御朱印。',
+    start: '2026-12-15', priceYen: 3600,
+    sourceUrl: 'https://tezukaosamu.net/jp/mushi/tag.html?tag=TEZUKA%20OSAMU%20ORIGINAL', sourceName: '手塚治虫官方', checkedAt: '2026-12-26',
+  },
+
 ];
