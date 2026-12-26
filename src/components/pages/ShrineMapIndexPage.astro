@@ -165,7 +165,7 @@ const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omam
           </label>
           <div class="shrine-chips" id="shrine-chips">
             {/* 地區直接點地圖上的標記；這裡只顯示目前選了哪裡 */}
-            <p class="shrine-cityhint" id="shrine-city-hint"><Icon name="place" /><span class="shrine-cityhint__far">點地圖上的標記選地區</span><span class="shrine-cityhint__near">縮小地圖可選地區</span></p>
+            <p class="shrine-cityhint" id="shrine-city-hint"><Icon name="place" /><span class="shrine-cityhint__far">點地圖上的地名，移到那一區</span><span class="shrine-cityhint__near">縮小地圖可換地區</span></p>
             <button type="button" class="shrine-chip shrine-citychip" id="shrine-city" aria-pressed="true" hidden></button>
             {
               chipGroups.map((group) => (

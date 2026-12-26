@@ -1209,10 +1209,19 @@ export function initShrineMapClient(): void {
     });
 
     // ── 地區徽章（拉遠時）。擠在一起的地區先併成一個，點了放大再分開
-    const pickCity = (city: string): void => {
+    /** 剛點過的地區：鏡頭停在那裡時顯示圖釘而不是徽章 */
+    let focusCity: string | null = null;
+    /** 只移動地圖，不套用篩選。先前若篩選了別區，要解除才看得到這一區。 */
+    const goToCity = (city: string): void => {
       messageEl.hidden = true;
-      if (state.city === city) fit(mapPlaces());
-      else update({ city });
+      if (state.view === 'places' && state.city !== 'all' && state.city !== city) {
+        update({ city: 'all' });
+        clearTimeout(searchTimer);
+      }
+      fit(badgePlaces().filter((p) => p.city === city));
+      // 移動開始時會先結束上一段移動並清掉 focusCity，所以在這之後才設定
+      focusCity = city;
+      layoutLabels();
     };
     /** 併在一起的徽章：列出裡面的地區讓人選，不必先放大再找一次 */
     const cityMenu = h('div', { class: 'shrine-citypick', role: 'group', 'aria-label': '選地區' });
@@ -1232,7 +1241,7 @@ export function initShrineMapClient(): void {
             const btn = h('button', { type: 'button', class: 'shrine-chip' }, `${b.label} ${count}`);
             btn.addEventListener('click', () => {
               closeCities();
-              pickCity(b.city);
+              goToCity(b.city);
             });
             return btn;
           }),
@@ -1275,11 +1284,8 @@ export function initShrineMapClient(): void {
       const el = h('button', { type: 'button', class: 'shrine-badge' });
       const badge = { city, label: inCity[0].cityLabel, at, el, merged: [city] };
       el.addEventListener('click', () => {
-        // 限定分頁沒有地區篩選，只把鏡頭移過去
-        if (state.view === 'limited')
-          fit(badgePlaces().filter((p) => badge.merged.includes(p.city)));
-        else if (badge.merged.length > 1) chooseCity(el, badge.merged);
-        else pickCity(city);
+        if (badge.merged.length > 1) chooseCity(el, badge.merged);
+        else goToCity(city);
       });
       new maplibre.Marker({ element: el, anchor: 'center' }).setLngLat(at).addTo(map);
       return [badge];
@@ -1297,7 +1303,7 @@ export function initShrineMapClient(): void {
             `${badge.label}${badge.merged.length > 1 ? '一帶' : ''} `,
             h('b', {}, String(total(badge.merged))),
           );
-          badge.el.setAttribute('aria-label', `${badge.merged.length > 1 ? '選擇' : '只看'}${badge.el.textContent} 間`);
+          badge.el.setAttribute('aria-label', `${badge.merged.length > 1 ? '選擇' : '前往'}${badge.el.textContent} 間`);
           badge.el.classList.toggle('is-selected', state.view === 'places' && badge.merged.includes(state.city));
         }
         const boxes = groups.map((b) => ({ b, ...map.project(b.at), w: b.el.offsetWidth / 2, h: b.el.offsetHeight / 2 }));
@@ -1328,14 +1334,15 @@ export function initShrineMapClient(): void {
     });
 
     /**
-     * 要不要用地區徽章代替圖釘。選了地區後，一定要看得到那一區的地點（東北、北海道
+     * 要不要用地區徽章代替圖釘。點了或篩選了地區後，一定要看得到那一區的地點（東北、北海道
      * 很大，整區入鏡時仍低於門檻）；再縮得更遠才換回徽章，方便改點別區。
      */
     const isFar = (): boolean => {
       if (state.place) return false;
       const zoom = map.getZoom();
-      if (zoom >= CITY_BADGE_ZOOM || state.city === 'all') return zoom < CITY_BADGE_ZOOM;
-      const inCity = places.filter((p) => p.city === state.city);
+      const city = focusCity ?? (state.city === 'all' ? null : state.city);
+      if (zoom >= CITY_BADGE_ZOOM || !city) return zoom < CITY_BADGE_ZOOM;
+      const inCity = places.filter((p) => p.city === city);
       const whole = map.cameraForBounds(boundsOf(inCity), { padding: padding() })?.zoom ?? CITY_BADGE_ZOOM;
       return zoom < whole - 0.5;
     };
@@ -1390,7 +1397,10 @@ export function initShrineMapClient(): void {
         if (spot) taken.set(`${slug}:label`, spot);
       }
     };
-    map.on('moveend', layoutLabels);
+    map.on('moveend', () => {
+      layoutLabels();
+      if (panel.classList.contains('is-far')) focusCity = null;
+    });
     // 縮放途中只切換徽章／圖釘，標籤等停下來再排
     map.on('zoom', () => {
       if (panel.classList.contains('is-far') !== isFar()) layoutLabels();
@@ -1549,7 +1559,10 @@ export function initShrineMapClient(): void {
         before.query === state.query;
       if (same) return;
       const typing = before !== null && before.query !== state.query;
-      searchTimer = setTimeout(() => fit(overview()), typing ? 350 : 0);
+      searchTimer = setTimeout(() => {
+        focusCity = null;
+        fit(overview());
+      }, typing ? 350 : 0);
     };
 
     const sync = (before: MapState | null): void => {
