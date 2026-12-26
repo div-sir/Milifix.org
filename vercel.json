@@ -271,22 +271,22 @@
       "permanent": true
     },
     {
-      "source": "/zh/shrine-map/:slug((?!etiquette)[a-z0-9-]+)",
+      "source": "/zh/shrine-map/:slug((?!etiquette|festivals)[a-z0-9-]+)",
       "destination": "/zh/shrine-map/?place=:slug",
       "permanent": true
     },
     {
-      "source": "/shrine-map/:slug((?!etiquette)[a-z0-9-]+)",
+      "source": "/shrine-map/:slug((?!etiquette|festivals)[a-z0-9-]+)",
       "destination": "/zh/shrine-map/?place=:slug",
       "permanent": true
     },
     {
-      "source": "/zh/shrine-map/:slug((?!etiquette)[a-z0-9-]+)/",
+      "source": "/zh/shrine-map/:slug((?!etiquette|festivals)[a-z0-9-]+)/",
       "destination": "/zh/shrine-map/?place=:slug",
       "permanent": true
     },
     {
-      "source": "/shrine-map/:slug((?!etiquette)[a-z0-9-]+)/",
+      "source": "/shrine-map/:slug((?!etiquette|festivals)[a-z0-9-]+)/",
       "destination": "/zh/shrine-map/?place=:slug",
       "permanent": true
     }

@@ -300,6 +300,23 @@ body:has(.shrine--map) {
   font-size: 0.88rem;
   font-weight: 700;
 }
+.shrine-place__festivals {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shrine-place__festivals li {
+  display: grid;
+  gap: 0.1rem;
+}
+.shrine-place__festivals a {
+  justify-self: start;
+  color: var(--shrine-vermillion-text);
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
 .shrine-omamori {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -591,7 +608,17 @@ body:has(.shrine--map) {
   padding: 0 1.25rem;
   border-bottom: 1px solid var(--shrine-edge);
 }
+.shrine-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--shrine-vermillion-text);
+  font-size: 0.92rem;
+  white-space: nowrap;
+  text-decoration: none;
+}
 .shrine-tabs button {
+  white-space: nowrap;
   min-height: 2.75rem;
   padding: 0;
   border: 0;
@@ -1279,6 +1306,9 @@ html:not(.js) .shrine-tabs {
   }
   .shrine-tabs {
     padding: 0 1rem;
+  }
+  .shrine-tabs {
+    gap: clamp(0.7rem, 4vw, 1.4rem);
   }
   .shrine-toast {
     top: calc(9rem + env(safe-area-inset-top));
