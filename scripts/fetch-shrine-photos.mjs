@@ -51,6 +51,8 @@ const TITLES = {
 };
 /** slug → Commons 檔名（不含 File:） */
 const FILES = {};
+/** 條目代表圖拍的不是這一間，不自動採用；要補請在 FILES 指定。 */
+const WRONG = new Set(['musashino-reiwa-jinja', 'nihonbashi-hie-jinja']);
 
 const HEADERS = { 'User-Agent': 'shrine-map-build/1.0 (static site image fetch)' };
 /** 條目代表圖若離現有座標太遠，多半是同名的另一間，不採用。 */
@@ -138,7 +140,7 @@ for (const group of batches(todo, 45)) {
     const at = page?.coordinates?.[0];
     const km = at ? Math.hypot((at.lat - s.lat) * 111, (at.lon - s.lng) * 91) : null;
     if (km > 0.3) console.log(`座標請確認：${s.slug} 與維基差 ${km.toFixed(1)} 公里（維基 ${at.lat}, ${at.lon}）`);
-    if (page?.pageimage && km !== null && km < SAME_PLACE_KM && !files.has(s.slug)) files.set(s.slug, page.pageimage);
+    if (page?.pageimage && km !== null && km < SAME_PLACE_KM && !files.has(s.slug) && !WRONG.has(s.slug)) files.set(s.slug, page.pageimage);
   }
 }
 

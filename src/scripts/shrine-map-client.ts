@@ -1272,11 +1272,24 @@ export function initShrineMapClient(): void {
     });
 
     /**
+     * 要不要用地區徽章代替圖釘。選了地區後，一定要看得到那一區的地點（東北、北海道
+     * 很大，整區入鏡時仍低於門檻）；再縮得更遠才換回徽章，方便改點別區。
+     */
+    const isFar = (): boolean => {
+      if (state.place) return false;
+      const zoom = map.getZoom();
+      if (zoom >= CITY_BADGE_ZOOM || state.city === 'all') return zoom < CITY_BADGE_ZOOM;
+      const inCity = places.filter((p) => p.city === state.city);
+      const whole = map.cameraForBounds(boundsOf(inCity), { padding: padding() })?.zoom ?? CITY_BADGE_ZOOM;
+      return zoom < whole - 0.5;
+    };
+
+    /**
      * 照片與標籤避讓：重要的先放。照片放得下才換成照片，否則維持小圖釘；
      * 標籤右邊放不下試左邊，都不行就不顯示。拉近後自然會越來越多。
      */
     const layoutLabels = (): void => {
-      const far = map.getZoom() < CITY_BADGE_ZOOM && !state.place;
+      const far = isFar();
       panel.classList.toggle('is-far', far);
       if (far) {
         layoutBadges();
@@ -1324,7 +1337,7 @@ export function initShrineMapClient(): void {
     map.on('moveend', layoutLabels);
     // 縮放途中只切換徽章／圖釘，標籤等停下來再排
     map.on('zoom', () => {
-      if (panel.classList.contains('is-far') !== map.getZoom() < CITY_BADGE_ZOOM) layoutLabels();
+      if (panel.classList.contains('is-far') !== isFar()) layoutLabels();
       if (map.getZoom() >= RAIL_ZOOM && !map.getSource('shrine-rail')) drawRail();
     });
 

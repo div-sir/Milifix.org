@@ -1306,7 +1306,9 @@ html:not(.js) .shrine-tabs {
   white-space: nowrap;
   box-shadow: var(--shrine-shadow);
 }
-.shrine-pin.is-hidden,
+.shrine-pin.is-hidden {
+  display: none;
+}
 .shrine-citypick {
   position: absolute;
   z-index: 4;
