@@ -321,7 +321,7 @@ body:has(.shrine--map) {
   place-items: center;
   width: 100%;
   height: auto;
-  aspect-ratio: 1;
+  aspect-ratio: 3 / 4;
   margin-bottom: 0.3rem;
   border-radius: 0.7rem;
   background: var(--shrine-raised);
@@ -814,6 +814,44 @@ html:not(.js) .shrine-tabs {
   object-fit: cover;
 }
 
+/* ── 紋章浮水印：墊在介紹文字後面，捲動時停在視窗中 ── */
+.shrine-place {
+  position: relative;
+  isolation: isolate;
+}
+.shrine-crest {
+  position: sticky;
+  z-index: -1;
+  top: 5rem;
+  height: 0;
+}
+.shrine-crest span {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(19rem, 86%);
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  background: var(--shrine-vermillion-text);
+  mask: var(--crest) center / contain no-repeat;
+  opacity: 0.1;
+  animation: shrine-crest-in 0.9s ease-out;
+}
+@keyframes shrine-crest-in {
+  from {
+    opacity: 0;
+  }
+}
+.shrine-crest__credit {
+  margin: 1rem 0 0;
+  color: var(--shrine-ink-soft);
+  font-size: 0.78rem;
+}
+.shrine-crest__credit a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
 /* ── 面板內的地點介紹 ── */
 .shrine-place__bar {
   position: sticky;
@@ -1053,6 +1091,52 @@ html:not(.js) .shrine-tabs {
 .shrine-pin.is-selected .shrine-pin__label {
   margin: 0 0.3rem;
 }
+/* ── 難度框線：避開神社朱紅與寺廟綠，色弱也分得開 ── */
+[data-level='easy'] {
+  --level: #2b84cc;
+}
+[data-level='medium'] {
+  --level: #e3a008;
+}
+[data-level='hard'] {
+  --level: #8e44ad;
+}
+.shrine-level {
+  flex: none;
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  box-sizing: border-box;
+  border: 3px solid var(--level);
+  border-radius: 50%;
+}
+.shrine-chip[aria-pressed='true'] .shrine-level {
+  background: #fff;
+}
+.has-levels .shrine-pin .shrine-glyph {
+  border: 3px solid var(--level);
+}
+.has-levels .shrine-pin.has-photo img,
+.has-levels .shrine-pin.has-photo:is(.is-selected, .is-hover) img {
+  border: 4px solid var(--level);
+}
+/* 有照片時框線在照片上，角落的小圖示維持白邊 */
+.has-levels .shrine-pin.has-photo .shrine-glyph {
+  border: 2px solid #fff;
+}
+.has-levels .shrine-thumb[data-level]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--level);
+  border-radius: inherit;
+}
+.shrine-legend {
+  margin: 0 0 0.4rem;
+  padding: 0 0 0 1.8rem;
+  list-style: none;
+  font-size: 0.86rem;
+}
 .shrine-badge {
   min-height: 2.5rem;
   padding: 0 1rem;
@@ -1237,5 +1321,8 @@ html:not(.js) .shrine-tabs {
   .shrine-sheet,
   .shrine-pin :is(img, .shrine-glyph) {
     transition: none;
+  }
+  .shrine-crest span {
+    animation: none;
   }
 }

@@ -25,6 +25,11 @@ npm run fetch:shrine-photos -- SLUG    # 重抓指定的
 
 右側「精選」的「推薦」就是 `shrines.ts` 的 `RECOMMENDED`；「最新限定」依 `limited-items.ts` 的開始日自動排。
 
+## 紋章
+
+`src/data/shrine-crests.ts` 填神紋／寺紋與 Commons 檔名，再執行補照片的指令，打開介紹時就會出現浮水印。
+以官網或日文維基寫明的為準，不確定就不要加。
+
 ## 相關貼文
 
 `src/data/shrines.ts` 的 `threadsUrl` 可以填一篇或多篇，依序顯示：
@@ -37,6 +42,8 @@ threadsUrl: ['https://www.threads.com/@a/post/1', 'https://www.threads.com/@b/po
 ## 新增地點
 
 - 座標、步行時間以 Google 地圖與官網為準。
+- 難度（輕鬆／普通／費力）由 `nearestStation` 與 `walkMinutes` 自動推算；要搭車請寫「○○站轉公車」或「轉渡輪」。
+  參拜本身就要爬很多階梯或山路時，加上 `climb: true`。
 - 開頁面點 Google 地圖按鈕；若出現搜尋清單而不是地點頁，加上 `mapQuery` 填更精確的搜尋字。
 
 ## 新增地區

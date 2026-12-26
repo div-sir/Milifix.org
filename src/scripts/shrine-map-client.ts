@@ -17,6 +17,7 @@ import {
   omamoriPhoto,
   parseState,
   serializeState,
+  shrineCrest,
   shrinePhoto,
   shrineThumb,
 } from '../lib/shrine-map-state';
@@ -222,6 +223,7 @@ export function initShrineMapClient(): void {
     cities: [...new Set(places.map((p) => p.city))],
     kinds: [...new Set(places.map((p) => p.kind))],
     themes: Object.keys(themeLabels),
+    levels: [...new Set(places.map((p) => p.level))],
     places: places.map((p) => p.slug),
   };
 
@@ -331,7 +333,7 @@ export function initShrineMapClient(): void {
   const thumb = (p: ShrinePoint): HTMLElement =>
     h(
       'span',
-      { class: 'shrine-thumb', 'aria-hidden': 'true' },
+      { class: 'shrine-thumb', 'data-level': p.level, 'aria-hidden': 'true' },
       h('span', { class: `shrine-glyph is-${p.kind}` }),
       p.photo && h('img', { src: shrineThumb(p.slug), alt: '', width: '64', height: '64' }),
     );
@@ -456,7 +458,7 @@ export function initShrineMapClient(): void {
             'li',
             {},
             o.photo
-              ? h('img', { src: omamoriPhoto(o.id), alt: `${o.name}的照片`, width: '480', height: '480', loading: 'lazy' })
+              ? h('img', { src: omamoriPhoto(o.id), alt: `${o.name}的照片`, width: '480', height: '640', loading: 'lazy' })
               : h('span', { class: 'shrine-omamori__blank', 'aria-hidden': 'true' }, icon('omamori')),
             h('strong', {}, o.name),
             o.nameJa && h('span', { class: 'shrine-item__meta', lang: 'ja' }, o.nameJa),
@@ -471,8 +473,8 @@ export function initShrineMapClient(): void {
     ];
   };
 
-  const credit = ({ author, license, licenseUrl, source }: ShrinePhoto): (Node | string)[] => [
-    '照片：',
+  const credit = ({ author, license, licenseUrl, source }: ShrinePhoto, label = '照片'): (Node | string)[] => [
+    `${label}：`,
     externalLink(source, '', author),
     '・',
     licenseUrl ? externalLink(licenseUrl, '', license) : license,
@@ -519,10 +521,13 @@ export function initShrineMapClient(): void {
           externalLink(item.sourceUrl, 'shrine-place__official', '看公告來源'),
         ),
       );
+    const crest = p.crest && h('div', { class: 'shrine-crest', 'aria-hidden': 'true' }, h('span'));
+    crest?.style.setProperty('--crest', `url("${shrineCrest(p.slug)}")`);
     detailEl.replaceChildren(
       ...present([
       h('div', { class: 'shrine-place__bar' }, backButton(), placeInfoLink(p), shareButton(p.nameZh)),
       photoFigure(p),
+      crest,
       h('p', { class: 'shrine-place__meta' }, `${p.cityLabel}・${p.area}・${p.kindLabel}`),
       h('h2', { class: 'shrine-place__title', tabindex: '-1' }, p.nameZh),
       h('p', { class: 'shrine-place__ja', lang: 'ja' }, `${p.nameJa}（${p.reading}）`),
@@ -532,6 +537,7 @@ export function initShrineMapClient(): void {
         'dl',
         { class: 'shrine-place__facts' },
         ...fact('怎麼去', `${p.nearestStation}，步行約 ${p.walkMinutes} 分鐘`),
+        ...fact('難度', `${p.levelLabel}（${p.levelReason}）`),
         ...fact('留多久', `${p.stayMinutes[0]}–${p.stayMinutes[1]} 分鐘`),
         ...fact('求什麼', themeText(true)),
         ...fact('特色', themeText(false)),
@@ -554,6 +560,7 @@ export function initShrineMapClient(): void {
       ),
       p.note && h('p', { class: 'shrine-place__note' }, p.note),
       p.officialUrl && externalLink(p.officialUrl, 'shrine-place__official', '官方網站（開放時間以此為準）'),
+      p.crest && h('p', { class: 'shrine-crest__credit' }, `浮水印：${p.kind === 'temple' ? '寺紋' : '神紋'}「${p.crest.name}」。`, ...credit(p.crest, '圖')),
       ]),
     );
 
@@ -803,6 +810,15 @@ export function initShrineMapClient(): void {
     mapView?.refresh();
   });
 
+  // 框線只是樣式，切換 class 就好，不必重畫地圖
+  const levelToggle = byId<HTMLInputElement>('shrine-level-toggle');
+  levelToggle.checked = stored('shrine-levels') !== 'off';
+  panel.classList.toggle('has-levels', levelToggle.checked);
+  levelToggle.addEventListener('change', () => {
+    panel.classList.toggle('has-levels', levelToggle.checked);
+    store('shrine-levels', levelToggle.checked ? 'on' : 'off');
+  });
+
   const themeButtons = [...settingsEl.querySelectorAll<HTMLButtonElement>('[data-theme-value]')];
   const markTheme = (): void => {
     for (const btn of themeButtons)
@@ -1034,7 +1050,7 @@ export function initShrineMapClient(): void {
       const label = h('span', { class: 'shrine-pin__label' }, point.nameZh);
       const el = h(
         'button',
-        { type: 'button', class: 'shrine-pin', tabindex: '-1', 'aria-label': point.nameZh },
+        { type: 'button', class: 'shrine-pin', 'data-level': point.level, tabindex: '-1', 'aria-label': point.nameZh },
         pin,
         label,
       );

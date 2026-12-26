@@ -191,7 +191,7 @@ test('picks float on the right with goods, places and omamori prices', async ({ 
   expect(isMobile ? box.x + box.width <= tools.x : box.y >= tools.y + tools.height).toBe(true);
 
   await picks.getByRole('button', { name: '御守', exact: true }).click();
-  await picks.getByRole('link', { name: /學業守/ }).click();
+  await picks.getByRole('link', { name: /學業守.*北野天滿宮/ }).click();
   await expect(page.locator('#shrine-detail h2')).toHaveText('北野天滿宮');
   await expect(page.locator('.shrine-omamori')).toContainText('¥1,000');
   await expect(picks).toBeHidden();
@@ -200,6 +200,31 @@ test('picks float on the right with goods, places and omamori prices', async ({ 
   await expect(picks).toBeVisible();
   await page.getByRole('button', { name: '關閉精選' }).click();
   await expect(picks).toBeHidden();
+});
+
+test('difficulty filters the list and its coloured frames can be turned off', async ({ page }) => {
+  await open(page, '?city=tokyo');
+  await page.locator('.shrine-chip[data-value="hard"]').click();
+  await expect(page).toHaveURL(/level=hard/);
+  await expect(page.locator('#shrine-list li:visible')).toHaveCount(1);
+  await expect(page.locator('#shrine-list li:visible')).toContainText('愛宕神社');
+
+  const glyph = page.locator('.shrine-pin[aria-label="愛宕神社"] img');
+  await expect(glyph).toHaveCSS('border-top-color', 'rgb(142, 68, 173)');
+  await page.getByRole('button', { name: '設定', exact: true }).click();
+  await page.getByLabel('用框線顏色標示難度').uncheck();
+  await expect(glyph).toHaveCSS('border-top-color', 'rgb(255, 255, 255)');
+  await page.reload();
+  await expect(page.locator('#shrine-map-panel')).not.toHaveClass(/has-levels/);
+});
+
+test('a shrine with a crest shows it as a credited watermark', async ({ page }) => {
+  await open(page, '?place=kitano-tenmangu');
+  await expect(page.locator('.shrine-crest span')).toBeVisible();
+  await expect(page.locator('.shrine-crest__credit')).toContainText('神紋「星梅鉢」');
+  await open(page, '?place=nezu-jinja');
+  await expect(page.locator('#shrine-detail h2')).toHaveText('根津神社');
+  await expect(page.locator('.shrine-crest')).toHaveCount(0);
 });
 
 test('zoomed out, cities are badges that lead into the city', async ({ page }) => {

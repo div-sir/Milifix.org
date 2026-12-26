@@ -1,1 +1,56 @@
-{}
+{
+  "samuhara-ring": {
+    "author": "Hanabishi",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Samuhararing.jpg"
+  },
+  "kitano-kangaku": {
+    "author": "FlipTable",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Omamori_Kitano_Tenman-g%C5%AB_2.JPG"
+  },
+  "heian-koun": {
+    "author": "FlipTable",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Omamori_Heian_Shrine_1.JPG"
+  },
+  "heian-gakugyo": {
+    "author": "FlipTable",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Omamori_Heian_Shrine_2.JPG"
+  },
+  "kinkakuji-goshugo": {
+    "author": "FlipTable",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Omamori_Kinkaku-ji.JPG"
+  },
+  "meiji-kenzen": {
+    "author": "FlipTable",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Omamori_Meiji_Shrine.JPG"
+  },
+  "sensoji-kawaii": {
+    "author": "FlipTable",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Omamori_Sens%C5%8D-ji_1.JPG"
+  },
+  "sensoji-enmusubi": {
+    "author": "FlipTable",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Omamori_Sens%C5%8D-ji_2.JPG"
+  },
+  "kameido-usosuzu": {
+    "author": "yukop",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Usosuzu_-Kameido_Tenjin.jpg"
+  }
+}

@@ -14,6 +14,8 @@ export const shrineThumb = (slug: string): string => `/shrine-map/photos/thumb/$
 
 export const omamoriPhoto = (id: string): string => `/shrine-map/photos/omamori/${id}.webp`;
 
+export const shrineCrest = (slug: string): string => `/shrine-map/crests/${slug}.webp`;
+
 export interface ShrinePoint {
   slug: string;
   nameZh: string;
@@ -23,6 +25,9 @@ export interface ShrinePoint {
   cityLabel: string;
   kind: string;
   kindLabel: string;
+  level: string;
+  levelLabel: string;
+  levelReason: string;
   area: string;
   whyGo: string;
   highlights: string[];
@@ -35,6 +40,8 @@ export interface ShrinePoint {
   threadsUrls: string[];
   themes: string[];
   photo: ShrinePhoto | null;
+  /** 紋章浮水印；圖還沒抓到時為 null */
+  crest: (ShrinePhoto & { name: string }) | null;
   search: string;
   lat: number;
   lng: number;
@@ -44,6 +51,7 @@ export interface Filters {
   city: string;
   kind: string;
   theme: string;
+  level: string;
   query: string;
 }
 
@@ -54,18 +62,19 @@ export interface MapState extends Filters {
   place: string | null;
 }
 
-export type FacetKey = 'city' | 'kind' | 'theme';
+export type FacetKey = 'city' | 'kind' | 'theme' | 'level';
 
-export const EMPTY_FILTERS: Filters = { city: 'all', kind: 'all', theme: 'all', query: '' };
+export const EMPTY_FILTERS: Filters = { city: 'all', kind: 'all', theme: 'all', level: 'all', query: '' };
 
 export const hasFilters = (f: Filters): boolean =>
-  f.city !== 'all' || f.kind !== 'all' || f.theme !== 'all' || f.query.trim() !== '';
+  f.city !== 'all' || f.kind !== 'all' || f.theme !== 'all' || f.level !== 'all' || f.query.trim() !== '';
 
 /** 空白分隔的每個詞都要命中，所以「京都 學業」可以直接搜。 */
 export function matches(point: ShrinePoint, f: Filters): boolean {
   if (f.city !== 'all' && point.city !== f.city) return false;
   if (f.kind !== 'all' && point.kind !== f.kind) return false;
   if (f.theme !== 'all' && !point.themes.includes(f.theme)) return false;
+  if (f.level !== 'all' && point.level !== f.level) return false;
   const words = f.query.toLowerCase().split(/\s+/).filter(Boolean);
   return words.every((word) => point.search.includes(word));
 }
@@ -80,6 +89,7 @@ export interface KnownValues {
   cities: string[];
   kinds: string[];
   themes: string[];
+  levels: string[];
   places: string[];
 }
 
@@ -94,6 +104,7 @@ export function parseState(search: string, known: KnownValues): MapState {
     city: pick('city', known.cities) ?? 'all',
     kind: pick('kind', known.kinds) ?? 'all',
     theme: pick('theme', known.themes) ?? 'all',
+    level: pick('level', known.levels) ?? 'all',
     query: (params.get('q') ?? '').slice(0, 60),
     place: pick('place', known.places),
     view: params.get('view') === 'limited' ? 'limited' : 'places',
@@ -105,6 +116,7 @@ export function serializeState(s: MapState): string {
   if (s.city !== 'all') params.set('city', s.city);
   if (s.kind !== 'all') params.set('kind', s.kind);
   if (s.theme !== 'all') params.set('theme', s.theme);
+  if (s.level !== 'all') params.set('level', s.level);
   if (s.query.trim()) params.set('q', s.query.trim());
   if (s.view !== 'places') params.set('view', s.view);
   if (s.place) params.set('place', s.place);

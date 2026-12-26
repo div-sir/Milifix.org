@@ -8,15 +8,19 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import {
   CITY_LABELS,
   KIND_LABELS,
+  LEVEL_LABELS,
   MAIN_CITIES,
   RECOMMENDED,
   SHRINES,
   THEME_LABELS,
   WISH_THEMES,
+  levelOf,
   shrineBySlug,
 } from '../../data/shrines';
 import type { ShrineCity, ShrineTheme } from '../../data/shrines';
 import photoData from '../../data/shrine-photos.json';
+import crestCredits from '../../data/shrine-crest-credits.json';
+import { SHRINE_CRESTS } from '../../data/shrine-crests';
 import { LIMITED_ITEMS, LIMITED_TYPE_LABELS } from '../../data/limited-items';
 import { OMAMORI } from '../../data/omamori';
 import omamoriPhotoData from '../../data/omamori-photos.json';
@@ -42,6 +46,7 @@ const chipGroups = [
   { label: '想求', chips: themeChips(true) },
   { label: '想看', chips: themeChips(false) },
   { label: '類型', chips: Object.entries(KIND_LABELS).map(([value, label]) => ({ facet: 'kind', value, label })) },
+  { label: '難度', chips: Object.entries(LEVEL_LABELS).map(([value, label]) => ({ facet: 'level', value, label })) },
 ];
 
 // 推薦排最前面；沒有 JS 時整份清單都看得到，也讓每一間都有站內連結。
@@ -51,6 +56,7 @@ const ordered = [
 ];
 
 const photos: Record<string, ShrinePhoto> = photoData;
+const crests: Record<string, ShrinePhoto> = crestCredits;
 const places: ShrinePoint[] = ordered.map((s) => ({
   slug: s.slug,
   nameZh: s.nameZh,
@@ -60,6 +66,9 @@ const places: ShrinePoint[] = ordered.map((s) => ({
   cityLabel: CITY_LABELS[s.city],
   kind: s.kind ?? 'shrine',
   kindLabel: KIND_LABELS[s.kind ?? 'shrine'],
+  level: levelOf(s).level,
+  levelLabel: LEVEL_LABELS[levelOf(s).level],
+  levelReason: levelOf(s).reason,
   area: s.area,
   whyGo: s.whyGo,
   highlights: s.highlights,
@@ -72,6 +81,7 @@ const places: ShrinePoint[] = ordered.map((s) => ({
   threadsUrls: [s.threadsUrl ?? []].flat(),
   themes: s.themes,
   photo: photos[s.slug] ?? null,
+  crest: crests[s.slug] ? { ...crests[s.slug], name: SHRINE_CRESTS[s.slug].name } : null,
   search: [
     s.nameZh,
     s.nameJa,
@@ -173,6 +183,9 @@ const mapData = { limited: limitedData, omamori, places, recommended: RECOMMENDE
                       {chip.facet === 'kind' && (
                         <span class={`shrine-glyph is-${chip.value}`} aria-hidden="true" />
                       )}
+                      {chip.facet === 'level' && (
+                        <span class="shrine-level" data-level={chip.value} aria-hidden="true" />
+                      )}
                       {chip.label}
                       <span class="shrine-chip__count" data-count />
                     </button>
@@ -209,7 +222,7 @@ const mapData = { limited: limitedData, omamori, places, recommended: RECOMMENDE
                   places.map((p) => (
                     <li data-slug={p.slug}>
                       <a class="shrine-item" href={shrinePath(p.slug)} data-place={p.slug}>
-                        <span class="shrine-thumb" aria-hidden="true">
+                        <span class="shrine-thumb" data-level={p.level} aria-hidden="true">
                           <span class={`shrine-glyph is-${p.kind}`} />
                           {p.photo && <img src={shrineThumb(p.slug)} alt="" width="64" height="64" loading="lazy" />}
                         </span>
@@ -330,6 +343,14 @@ const mapData = { limited: limitedData, omamori, places, recommended: RECOMMENDE
         <label class="shrine-settings__row">
           <input type="checkbox" id="shrine-photo-toggle" checked /> 在地圖上顯示照片
         </label>
+        <label class="shrine-settings__row">
+          <input type="checkbox" id="shrine-level-toggle" checked /> 用框線顏色標示難度
+        </label>
+        <ul class="shrine-legend">
+          <li><span class="shrine-level" data-level="easy" /> 輕鬆：離車站走路 10 分鐘內</li>
+          <li><span class="shrine-level" data-level="medium" /> 普通：走 10–19 分鐘，或要搭公車</li>
+          <li><span class="shrine-level" data-level="hard" /> 費力：走 20 分鐘以上、要搭渡輪，或階梯山路多</li>
+        </ul>
         <p><a href={shrineEtiquettePath()}>第一次參拜？看參拜禮儀</a></p>
         <h3>使用前請知道</h3>
         <p>

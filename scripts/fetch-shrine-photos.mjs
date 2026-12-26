@@ -9,7 +9,8 @@
  * 找不到或找錯時，在下面 TITLES 指定條目，或在 FILES 直接指定 Commons 檔名。
  * 沒有照片的地點介面會改用圖示，不會壞掉。
  *
- * src/data/omamori.ts 填了 photoFile 的御守也會一起抓（SLUG 可填御守的 id）。
+ * src/data/omamori.ts 填了 photoFile 的御守也會一起抓（SLUG 可填御守的 id）；
+ * src/data/shrine-crests.ts 的紋章也是（填 crest:SLUG）。
  *
  * 作者與授權寫進 src/data/shrine-photos.json 與 omamori-photos.json，介面一定會標示（CC 授權要求）。
  * 另外會列出座標與維基相差 300 公尺以上的地點，方便檢查有沒有標錯。
@@ -19,6 +20,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { SHRINES } from '../src/data/shrines.ts';
+import { SHRINE_CRESTS } from '../src/data/shrine-crests.ts';
 import { OMAMORI } from '../src/data/omamori.ts';
 
 const TITLES = {
@@ -62,14 +64,19 @@ const meta = readMeta(metaFile);
 const omamoriDir = path.join(outDir, 'omamori');
 const omamoriMetaFile = path.join(root, 'src/data/omamori-photos.json');
 const omamoriMeta = readMeta(omamoriMetaFile);
+const crestDir = path.join(root, 'public/shrine-map/crests');
+const crestMetaFile = path.join(root, 'src/data/shrine-crest-credits.json');
+const crestMeta = readMeta(crestMetaFile);
+mkdirSync(crestDir, { recursive: true });
 for (const dir of ['thumb', 'omamori']) mkdirSync(path.join(outDir, dir), { recursive: true });
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** 被限流時照對方給的 Retry-After 等待；連線卡住 60 秒就放棄重試。 */
-async function get(url, tries = 60) {
+async function get(url, maxMinutes = 30) {
+  const deadline = Date.now() + maxMinutes * 60_000;
   let reason = '';
-  for (let attempt = 0; attempt < tries; attempt += 1) {
+  while (Date.now() < deadline) {
     let wait = 10;
     try {
       const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(60_000) });
@@ -107,6 +114,9 @@ const plain = (html) =>
 const only = process.argv.slice(2);
 const todo = SHRINES.filter((s) => (only.length ? only.includes(s.slug) : !meta[s.slug]));
 const omamoriTodo = OMAMORI.filter((o) => o.photoFile && (only.length ? only.includes(o.id) : !omamoriMeta[o.id]));
+const crestTodo = Object.entries(SHRINE_CRESTS).filter(([slug]) =>
+  only.length ? only.includes(`crest:${slug}`) : !crestMeta[slug],
+);
 const files = new Map(todo.filter((s) => FILES[s.slug]).map((s) => [s.slug, FILES[s.slug]]));
 
 const titleOf = (s) => TITLES[s.slug] ?? s.nameJa.replace(/（.*/, '');
@@ -133,11 +143,11 @@ for (const group of batches(todo, 45)) {
 }
 
 const info = new Map();
-for (const group of batches([...new Set([...files.values(), ...omamoriTodo.map((o) => o.photoFile)])], 45)) {
+for (const group of batches([...new Set([...files.values(), ...omamoriTodo.map((o) => o.photoFile), ...crestTodo.map(([, c]) => c.file)])], 45)) {
   const { pages, normalized = [] } = await api('commons.wikimedia.org', {
     titles: group.map((f) => `File:${f}`).join('|'),
     prop: 'imageinfo',
-    iiprop: 'url|extmetadata',
+    iiprop: 'url|user|extmetadata',
     iiurlwidth: '960',
     iiextmetadatafilter: 'Artist|LicenseShortName|LicenseUrl',
   });
@@ -158,13 +168,13 @@ async function fetchPhoto(slug, file) {
     return null;
   }
   // 一張抓不到就跳過，下次再補，不要讓其他間一起停住
-  const body = await get(thumbUrl(image), 3).catch((error) => console.log(`跳過 ${slug}：${error.message}`));
+  const body = await get(thumbUrl(image), 15).catch((error) => console.log(`跳過 ${slug}：${error.message}`));
   if (!body) return null;
   await sleep(700);
   return {
     source: sharp(body).rotate(),
     credit: {
-      author: plain(image.extmetadata.Artist?.value).slice(0, 60) || '作者不詳',
+      author: plain(image.extmetadata.Artist?.value).slice(0, 60) || image.user,
       license,
       licenseUrl: (image.extmetadata.LicenseUrl?.value ?? '').replace(/^http:/, 'https:') || null,
       source: image.descriptionurl,
@@ -184,11 +194,34 @@ for (const [slug, file] of files) {
   writeFileSync(metaFile, `${JSON.stringify(sorted, null, 2)}\n`);
   console.log(`✓ ${slug}`);
 }
+// 紋章只留形狀（深色處＝不透明），顏色與濃淡由 CSS 決定
+for (const [slug, crest] of crestTodo) {
+  const photo = await fetchPhoto(`crest:${slug}`, crest.file);
+  if (!photo) continue;
+  const flat = await photo.source.flatten({ background: '#fff' }).grayscale().toColourspace('b-w').png().toBuffer();
+  const [corner] = await sharp(flat).extract({ left: 2, top: 2, width: 1, height: 1 }).raw().toBuffer();
+  // 角落是深色代表黑底白圖；統一轉成「圖案亮、底色暗」當透明度
+  const shape = corner < 128 ? sharp(flat) : sharp(flat).negate();
+  const alpha = await shape
+    .normalise()
+    .resize(480, 480, { fit: 'contain', background: '#000' })
+    .toColourspace('b-w')
+    .raw()
+    .toBuffer();
+  await sharp({ create: { width: 480, height: 480, channels: 3, background: '#000' } })
+    .joinChannel(alpha, { raw: { width: 480, height: 480, channels: 1 } })
+    .webp({ quality: 60, alphaQuality: 80 })
+    .toFile(path.join(crestDir, `${slug}.webp`));
+  crestMeta[slug] = photo.credit;
+  const sorted = Object.fromEntries(Object.keys(SHRINE_CRESTS).filter((s) => crestMeta[s]).map((s) => [s, crestMeta[s]]));
+  writeFileSync(crestMetaFile, `${JSON.stringify(sorted, null, 2)}\n`);
+  console.log(`✓ 紋章 ${slug}`);
+}
 for (const { id, photoFile } of omamoriTodo) {
   const photo = await fetchPhoto(id, photoFile);
   if (!photo) continue;
   await photo.source
-    .resize(480, 480, { fit: 'cover', position: 'centre' })
+    .resize(480, 640, { fit: 'cover', position: 'centre' })
     .webp({ quality: 74 })
     .toFile(path.join(omamoriDir, `${id}.webp`));
   omamoriMeta[id] = photo.credit;

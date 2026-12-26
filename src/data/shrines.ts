@@ -48,6 +48,14 @@ export const KIND_LABELS: Record<ShrineKind, string> = {
   temple: '寺廟',
 };
 
+export type ShrineLevel = 'easy' | 'medium' | 'hard';
+
+export const LEVEL_LABELS: Record<ShrineLevel, string> = {
+  easy: '輕鬆',
+  medium: '普通',
+  hard: '費力',
+};
+
 export interface Shrine {
   slug: string;
   /** 神社或寺廟；省略時視為神社 */
@@ -67,6 +75,8 @@ export interface Shrine {
   stayMinutes: [number, number];
   nearestStation: string;
   walkMinutes: number;
+  /** 參拜本身就要爬很多階梯或山路；難度直接算「費力」 */
+  climb?: boolean;
   /** 參拜或造訪提醒（禮儀、階梯、人潮等） */
   note?: string;
   /** Google 地圖搜尋字；只有用「日文名＋城市」會變成搜尋清單時才填 */
@@ -74,6 +84,18 @@ export interface Shrine {
   officialUrl?: string;
   /** 相關 Threads 貼文（人工挑選的熱門貼文）；多篇時填陣列，依序顯示 */
   threadsUrl?: string | string[];
+}
+
+/** 造訪難度與原因。由交通與步行時間推算，新增地點不必另外填。 */
+export function levelOf(s: Shrine): { level: ShrineLevel; reason: string } {
+  const walk = `步行 ${s.walkMinutes} 分鐘`;
+  if (s.climb) return { level: 'hard', reason: '階梯或山路多' };
+  if (s.nearestStation.includes('渡輪')) return { level: 'hard', reason: `要搭渡輪，再${walk}` };
+  if (s.walkMinutes >= 20) return { level: 'hard', reason: walk };
+  if (s.nearestStation.includes('公車') || s.nearestStation.includes('巴士')) {
+    return { level: 'medium', reason: `要搭公車，再${walk}` };
+  }
+  return { level: s.walkMinutes >= 10 ? 'medium' : 'easy', reason: walk };
 }
 
 export const CITY_LABELS: Record<ShrineCity, string> = {
@@ -304,6 +326,7 @@ export const SHRINES: Shrine[] = [
     stayMinutes: [30, 60],
     nearestStation: '神谷町站／虎之門站',
     walkMinutes: 8,
+    climb: true,
     note: '石段陡峭，下山建議走緩坡車道；雨天石面濕滑。',
   },
   {
@@ -412,6 +435,7 @@ export const SHRINES: Shrine[] = [
     stayMinutes: [60, 180],
     nearestStation: 'JR 稻荷站',
     walkMinutes: 1,
+    climb: true,
     note: '清晨或傍晚人較少；登山全程多階梯，帶水並穿好走的鞋。',
     officialUrl: 'https://inari.jp/',
   },
@@ -1582,6 +1606,7 @@ export const SHRINES: Shrine[] = [
     whyGo: '世界遺產，陽明門與三猿、眠貓的極致雕刻。',
     highlights: ['陽明門', '三猿與眠貓', '奧宮（德川家康墓）'],
     stayMinutes: [90, 150], nearestStation: '東武日光站轉公車', walkMinutes: 5,
+    climb: true,
     note: '需購票參觀，社殿內要脫鞋。',
     officialUrl: 'https://www.toshogu.jp/',
   },

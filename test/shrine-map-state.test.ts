@@ -22,6 +22,9 @@ const point = (over: Partial<ShrinePoint>): ShrinePoint => ({
   cityLabel: '東京',
   kind: 'shrine',
   kindLabel: '神社',
+  level: 'easy',
+  levelLabel: '輕鬆',
+  levelReason: '步行 5 分鐘',
   area: '淺草',
   whyGo: '',
   highlights: [],
@@ -34,6 +37,7 @@ const point = (over: Partial<ShrinePoint>): ShrinePoint => ({
   threadsUrls: [],
   themes: ['love'],
   photo: null,
+  crest: null,
   search: '甲神社 東京 淺草站 戀愛・結緣',
   lat: 35.7,
   lng: 139.8,
@@ -46,6 +50,7 @@ const known: KnownValues = {
   cities: ['tokyo', 'kyoto'],
   kinds: ['shrine', 'temple'],
   themes: ['love', 'study'],
+  levels: ['easy', 'medium', 'hard'],
   places: ['a', 'b'],
 };
 const base: MapState = { ...EMPTY_FILTERS, view: 'places', place: null };
@@ -54,6 +59,11 @@ describe('shrine map filters', () => {
   it('requires every search word to match', () => {
     expect(matches(b, { ...EMPTY_FILTERS, query: '京都 學業' })).toBe(true);
     expect(matches(b, { ...EMPTY_FILTERS, query: '京都 戀愛' })).toBe(false);
+  });
+
+  it('filters by difficulty', () => {
+    expect(matches(a, { ...EMPTY_FILTERS, level: 'easy' })).toBe(true);
+    expect(matches(a, { ...EMPTY_FILTERS, level: 'hard' })).toBe(false);
   });
 
   it('counts what an option would leave, given the other filters', () => {
@@ -66,7 +76,7 @@ describe('shrine map filters', () => {
 
 describe('shrine map URL state', () => {
   it('round-trips', () => {
-    const state: MapState = { ...base, city: 'kyoto', theme: 'study', query: '乙 寺', place: 'b' };
+    const state: MapState = { ...base, city: 'kyoto', theme: 'study', level: 'hard', query: '乙 寺', place: 'b' };
     expect(parseState(serializeState(state), known)).toEqual(state);
     const onLimited: MapState = { ...base, view: 'limited', place: 'a' };
     expect(parseState(serializeState(onLimited), known)).toEqual(onLimited);
