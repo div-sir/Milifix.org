@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import {
   EMPTY_FILTERS,
-  directionsUrl,
+  placeInfoUrl,
   distanceKm,
   facetCount,
   formatKm,
@@ -29,6 +29,7 @@ const point = (over: Partial<ShrinePoint>): ShrinePoint => ({
   stayMinutes: [20, 40],
   nearestStation: '淺草站',
   walkMinutes: 5,
+  mapQuery: null,
   officialUrl: null,
   threadsUrl: null,
   themes: ['love'],
@@ -78,7 +79,7 @@ describe('shrine map URL state', () => {
   });
 });
 
-describe('shrine map distance and directions', () => {
+describe('shrine map distance and Google Maps link', () => {
   it('measures and formats distances', () => {
     const tokyoToKyoto = distanceKm({ lat: 35.6812, lng: 139.7671 }, { lat: 34.9858, lng: 135.7588 });
     expect(tokyoToKyoto).toBeGreaterThan(360);
@@ -89,10 +90,11 @@ describe('shrine map distance and directions', () => {
     expect(nearest([a, b], { lat: 35, lng: 135.7 })[0].point.slug).toBe('b');
   });
 
-  it('starts trips from wherever the user is', () => {
-    const params = new URL(directionsUrl(a)).searchParams;
-    expect(params.get('origin')).toBeNull();
-    expect(params.get('destination')).toBe('甲神社 東京');
+  it('opens the place details on Google Maps, not navigation', () => {
+    const url = new URL(placeInfoUrl(a));
+    expect(url.pathname).toBe('/maps/search/');
+    expect(url.searchParams.get('query')).toBe('甲神社 東京');
+    expect(new URL(placeInfoUrl({ ...a, mapQuery: '甲神社 一丁目' })).searchParams.get('query')).toBe('甲神社 一丁目');
   });
 });
 

@@ -1,4 +1,4 @@
-// 神社地圖的純邏輯（篩選、網址狀態、距離、導航連結）。
+// 神社地圖的純邏輯（篩選、網址狀態、距離、Google 地圖連結）。
 // 不碰 DOM 與 maplibre，方便單元測試；畫面在 src/scripts/shrine-map-client.ts。
 
 /** 照片來自 Wikimedia Commons；作者與授權必須顯示。 */
@@ -28,6 +28,7 @@ export interface ShrinePoint {
   stayMinutes: [number, number];
   nearestStation: string;
   walkMinutes: number;
+  mapQuery: string | null;
   officialUrl: string | null;
   threadsUrl: string | null;
   themes: string[];
@@ -135,8 +136,8 @@ export function nearest(points: ShrinePoint[], from: LatLng): { point: ShrinePoi
     .sort((a, b) => a.km - b.km);
 }
 
-/** 從使用者目前位置出發的 Google 地圖導航。 */
-export function directionsUrl(p: ShrinePoint): string {
-  const params = new URLSearchParams({ api: '1', destination: `${p.nameJa} ${p.cityLabel}` });
-  return `https://www.google.com/maps/dir/?${params.toString()}`;
+/** Google 地圖的地點詳細資訊（評論、營業時間、照片），不直接開始導航。 */
+export function placeInfoUrl(p: ShrinePoint): string {
+  const params = new URLSearchParams({ api: '1', query: p.mapQuery ?? `${p.nameJa.replace(/（.*/, '')} ${p.cityLabel}` });
+  return `https://www.google.com/maps/search/?${params.toString()}`;
 }
