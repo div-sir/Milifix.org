@@ -2448,6 +2448,27 @@ export const SHRINES: Shrine[] = [
     officialUrl: 'https://www.wakeoe.com/',
   },
 
+
+  {
+    slug: 'toyokawa-inari-tokyo',
+    threadsUrl: 'https://www.threads.com/@rinn_b9921/post/DfW54kpgWxV', nameZh: '豐川稻荷東京別院', nameJa: '豊川稲荷東京別院', reading: 'とよかわいなりとうきょうべついん',
+    city: 'tokyo', area: '赤坂', lat: 35.6767, lng: 139.7286, kind: 'temple',
+    themes: ['fortune', 'business', 'goshuin'],
+    whyGo: '赤坂的狐仙聖地，融通金與七福神巡禮。',
+    highlights: ['融通金', '靈狐塚', '七福神'],
+    stayMinutes: [30, 60], nearestStation: '赤坂見附站', walkMinutes: 5,
+  },
+  {
+    slug: 'ueno-toshogu',
+    threadsUrl: 'https://www.threads.com/@wed_alice/post/DhK7hskHxfO', nameZh: '上野東照宮', nameJa: '上野東照宮', reading: 'うえのとうしょうぐう',
+    city: 'tokyo', area: '上野公園', lat: 35.7148, lng: 139.7697,
+    themes: ['heritage', 'goshuin', 'nature'],
+    whyGo: '金色殿與五重塔，上野公園內的德川家康廟。',
+    highlights: ['金色殿', '五重塔', '牡丹苑'],
+    stayMinutes: [30, 60], nearestStation: '上野站', walkMinutes: 10,
+    officialUrl: 'https://www.uenotoshogu.com/',
+  },
+
 ];
 
 export function shrineBySlug(slug: string): Shrine | undefined {
