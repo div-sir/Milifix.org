@@ -87,7 +87,10 @@ export function initFestivalChart(items: HTMLLIElement[], today: string): Festiv
     const body = el('span', 'shrine-gantt__text');
     const where = el('span', 'shrine-gantt__place', `${text(li, '.shrine-cal__place a')}${announced === undefined ? '・往年日期' : ''}`);
     if (type !== 'festival') where.prepend(el('b', '', text(li, '.shrine-cal__type')));
-    body.append(el('span', 'shrine-gantt__title', text(li, 'h3')), where);
+    const title = el('span', 'shrine-gantt__title', text(li, 'h3'));
+    const mark = li.querySelector('.shrine-cal__type svg')?.cloneNode(true);
+    if (mark) title.prepend(mark);
+    body.append(title, where);
     const run = el('span', 'shrine-gantt__run');
     run.style.width = `${span}px`;
     bar.append(

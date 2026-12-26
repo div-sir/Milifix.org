@@ -250,7 +250,7 @@ const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omam
                     <li data-limited={item.id}>
                       <a class="shrine-limited" href={shrinePath(place.slug)} data-place={place.slug}>
                         <span class="shrine-limited__top">
-                          <span class={`shrine-limited__type is-${item.type}`}>{LIMITED_TYPE_LABELS[item.type]}</span>
+                          <span class={`shrine-limited__type is-${item.type}`}><Icon name={item.type} />{LIMITED_TYPE_LABELS[item.type]}</span>
                           <span class="shrine-limited__status" data-status />
                         </span>
                         <span class="shrine-item__name">{item.title}</span>

@@ -8,6 +8,7 @@ import photos from '../../data/shrine-photos.json';
 import { CITY_LABELS } from '../../data/shrines';
 import { shrineFestivalsPath, shrineMapPath, shrinePath } from '../../i18n/routes';
 import { LIMITED_TYPE_LABELS } from '../../data/limited-items';
+import type { LimitedType } from '../../data/limited-items';
 import { calendarPath, fullTimeline } from '../../lib/festival-list';
 import { googleCalendarUrl, weekday } from '../../lib/festivals';
 import { japanToday } from '../../lib/limited-items';
@@ -58,7 +59,7 @@ const cities = Object.entries(CITY_LABELS).filter(([city]) => events.some((e) =>
       <div class="shrine-cal__row" role="group" aria-label="種類（可複選）" id="festival-types">
         <button type="button" class="shrine-chip" data-type="all" aria-pressed="true">全部種類</button>
         {Object.entries(LIMITED_TYPE_LABELS).map(([type, label]) => (
-          <button type="button" class="shrine-chip" data-type={type} aria-pressed="false">{label}</button>
+          <button type="button" class="shrine-chip" data-type={type} aria-pressed="false"><span class={`shrine-typeicon is-${type}`}><Icon name={type as LimitedType} /></span>{label}</button>
         ))}
       </div>
       <div class="shrine-cal__row" role="group" aria-label="地區" id="festival-cities">
@@ -99,7 +100,7 @@ const cities = Object.entries(CITY_LABELS).filter(([city]) => events.some((e) =>
                 </time>
                 <div class="shrine-cal__body">
                   <p class="shrine-cal__when">
-                    <span class={`shrine-cal__type is-${e.type}`}>{e.typeLabel}</span>
+                    <span class={`shrine-cal__type is-${e.type}`}><Icon name={e.type} />{e.typeLabel}</span>
                     <span class="shrine-cal__date">{e.when}</span>
                     <span class="shrine-cal__status" hidden />
                     {!e.announced && <span class="shrine-cal__usual">往年日期</span>}

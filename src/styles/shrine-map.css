@@ -783,18 +783,33 @@ html:not(.js) .shrine-tabs {
   gap: 0.6rem;
   font-size: 0.84rem;
 }
-.shrine-limited__type {
+/* 種類的顏色：地圖的限定分頁與日曆共用 */
+.is-omamori {
+  --type: #3f6b4a;
+}
+.is-goshuin {
+  --type: #a5402c;
+}
+.is-goshuincho {
+  --type: #6b4a8a;
+}
+.is-festival {
+  --type: #2f4d80;
+}
+.shrine-limited__type,
+.shrine-cal__type {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
   padding: 0.1rem 0.5rem;
   border-radius: 0.35rem;
-  background: var(--shrine-vermillion-solid);
+  background: var(--type);
   color: #fff;
   font-weight: 600;
 }
-.shrine-limited__type.is-omamori {
-  background: var(--shrine-sage-solid);
-}
-.shrine-limited__type.is-goshuincho {
-  background: #6b4a8a;
+:is(.shrine-limited__type, .shrine-cal__type, .shrine-typeicon) .shrine-icon {
+  width: 1rem;
+  height: 1rem;
 }
 .shrine-limited__status {
   color: var(--shrine-ink-soft);

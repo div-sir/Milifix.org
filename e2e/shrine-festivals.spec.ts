@@ -62,6 +62,9 @@ test('types can be combined, and areas and filters fold away', async ({ page }) 
   const all = await bars.count();
   await button('御守').click();
   const omamori = await bars.count();
+  // 橫幅和篩選鈕同色、同圖示
+  await expect(button('御守')).toHaveCSS('background-color', 'rgb(63, 107, 74)');
+  await expect(page.locator('.shrine-gantt__title:not(:has(svg))')).toHaveCount(0);
   await button('祭典・活動').click();
   await expect(page).toHaveURL(/type=omamori,festival/);
   await expect(page.locator('.shrine-gantt__bar:not(.is-omamori, .is-festival)')).toHaveCount(0);
