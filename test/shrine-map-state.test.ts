@@ -6,6 +6,8 @@ import {
   distanceKm,
   facetCount,
   formatKm,
+  instagramEmbedUrl,
+  instagramHeight,
   matchedItems,
   matches,
   nearest,
@@ -36,6 +38,7 @@ const point = (over: Partial<ShrinePoint>): ShrinePoint => ({
   mapQuery: null,
   officialUrl: null,
   threadsUrls: [],
+  instagramUrls: [],
   themes: ['love'],
   photo: null,
   crest: null,
@@ -155,4 +158,24 @@ it('sends old per-shrine pages to the map without catching the etiquette and fes
       expect(pattern.test(`${prefix}/${page}${slash}`), rule.source).toBe(false);
     }
   }
+});
+
+describe('Instagram embeds', () => {
+  it('turns post and reel links into the embed page, and nothing else', () => {
+    expect(instagramEmbedUrl('https://www.instagram.com/p/DXF3uwFk2BQ/')).toBe('https://www.instagram.com/p/DXF3uwFk2BQ/embed/');
+    expect(instagramEmbedUrl('https://www.instagram.com/reel/DSaK0-fCUsy/?igsh=abc')).toBe('https://www.instagram.com/reel/DSaK0-fCUsy/embed/');
+    expect(instagramEmbedUrl('https://www.instagram.com/some_account/')).toBeNull();
+    expect(instagramEmbedUrl('https://evil.example/p/DXF3uwFk2BQ/')).toBeNull();
+  });
+
+  it('only takes a sane height from the embed page', () => {
+    const measure = (height: unknown): string => JSON.stringify({ type: 'MEASURE', details: { height } });
+    expect(instagramHeight(measure(712.4))).toBe(713);
+    expect(instagramHeight(measure(99999))).toBeNull();
+    expect(instagramHeight(measure('x'))).toBeNull();
+    expect(instagramHeight(JSON.stringify({ type: 'LOADING' }))).toBeNull();
+    expect(instagramHeight('null')).toBeNull();
+    expect(instagramHeight('not json')).toBeNull();
+    expect(instagramHeight({ type: 'MEASURE' })).toBeNull();
+  });
 });

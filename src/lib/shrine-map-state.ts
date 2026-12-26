@@ -176,3 +176,21 @@ export function placeInfoUrl(p: ShrinePoint): string {
   const params = new URLSearchParams({ api: '1', query: p.mapQuery ?? `${p.nameJa.replace(/（.*/, '')} ${p.cityLabel}` });
   return `https://www.google.com/maps/search/?${params.toString()}`;
 }
+
+/** Instagram 貼文／連續短片網址 → 官方嵌入頁；不是貼文網址就回傳 null。 */
+export function instagramEmbedUrl(url: string): string | null {
+  const match = /^https:\/\/www\.instagram\.com\/(p|reel)\/([\w-]+)\/?(?:\?.*)?$/.exec(url);
+  return match ? `https://www.instagram.com/${match[1]}/${match[2]}/embed/` : null;
+}
+
+/** 嵌入頁回報的高度（JSON 字串）；其他訊息或不合理的值回傳 null。 */
+export function instagramHeight(data: unknown): number | null {
+  if (typeof data !== 'string') return null;
+  try {
+    const message = JSON.parse(data) as { type?: string; details?: { height?: unknown } } | null;
+    const height = message?.type === 'MEASURE' ? Number(message.details?.height) : NaN;
+    return height >= 200 && height <= 2000 ? Math.ceil(height) : null;
+  } catch {
+    return null;
+  }
+}

@@ -18,7 +18,7 @@ const open = async (page: Page, query = ''): Promise<void> => {
       },
     }),
   );
-  await page.route(/threads\.com/, (route) => route.abort());
+  await page.route(/(threads|instagram)\.com/, (route) => route.abort());
   await page.goto(`/zh/shrine-map/${query}`);
   await expect(page.locator('.shrine-pin')).toHaveCount(SHRINES.length);
 };
@@ -140,6 +140,26 @@ test('a place can show several related posts', async ({ page }) => {
   await open(page, '?place=kiyomizudera');
   await expect(page.locator('#shrine-detail')).toContainText('相關貼文（2 篇）');
   await expect(page.locator('.shrine-place__embed a')).toHaveCount(2);
+});
+
+test('an Instagram post is embedded, sized by its page, and keeps a link', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => (/Content Security Policy/.test(m.text()) ? errors.push(m.text()) : null));
+  await open(page);
+  await page.route('https://www.instagram.com/**', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<p>post</p><script>parent.postMessage(JSON.stringify({ type: 'MEASURE', details: { height: 432 } }), '*')</script>`,
+    }),
+  );
+  await page.goto('/zh/shrine-map/?place=kasuga-taisha');
+  const slot = page.locator('.shrine-place__embed');
+  await slot.scrollIntoViewIfNeeded();
+  const frame = slot.locator('iframe');
+  await expect(frame).toHaveAttribute('src', /^https:\/\/www\.instagram\.com\/(p|reel)\/[\w-]+\/embed\/$/);
+  await expect(frame).toHaveCSS('height', '432px');
+  await expect(slot.getByRole('link', { name: '在 Instagram 開啟貼文' })).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test('nearby places float beside the map and open in place', async ({ page, isMobile }) => {
