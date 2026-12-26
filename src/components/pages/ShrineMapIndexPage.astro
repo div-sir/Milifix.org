@@ -105,7 +105,7 @@ const mapData = { limited: limitedData, places, recommended: RECOMMENDED, themeL
 
 <BaseLayout
   lang="zh"
-  title={`日本神社地圖｜${cityNames.join('・')} ${SHRINES.length} 間神社・寺廟指南 — Milifix`}
+  title={`日本神社地圖｜${mainCities.map(([, label]) => label).join('・')}等 ${cities.length} 個地區 ${SHRINES.length} 間神社・寺廟 — Milifix`}
   description={`給遊客的日本神社指南：${cityNames.join('、')}共 ${SHRINES.length} 間神社與寺廟，地圖找位置、依戀愛／學業／財運等主題篩選，附照片、鐵路路線、限定御守御朱印與參拜禮儀。`}
   canonicalPath={shrineMapPath()}
   legalLinks={false}
