@@ -96,7 +96,7 @@ export const OMAMORI: Omamori[] = [
   { id: 'shimogamo-jinja-23', place: 'shimogamo-jinja', name: '蕾絲御守', nameJa: 'レース御守', wish: '開運招福', sourceUrl: 'https://www.shimogamo-jinja.or.jp/omamori', checkedAt: '2026-12-26' },
   { id: 'shimogamo-jinja-24', place: 'shimogamo-jinja', name: '結緣守（卡片型）', nameJa: 'むすびまもり', wish: '結緣', sourceUrl: 'https://www.shimogamo-jinja.or.jp/omamori', checkedAt: '2026-12-26' },
   { id: 'kurumazaki-jinja-25', place: 'kurumazaki-jinja', name: '祈念神石御守', nameJa: '祈念神石（おまもり型）', wish: '心願成就', priceYen: 800, sourceUrl: 'https://www.kurumazakijinja.or.jp/kinensinseki2.html', checkedAt: '2026-12-26' },
-  { id: 'kurumazaki-jinja-26', place: 'kurumazaki-jinja', name: '競技練達守', nameJa: '競技練達お守り', wish: '競技精進、勝運', priceYen: 800, sourceUrl: 'http://www.kurumazakijinja.or.jp/kyogirentathu-omamori.html', checkedAt: '2026-12-26' },
+  { id: 'kurumazaki-jinja-26', place: 'kurumazaki-jinja', name: '競技練達守', nameJa: '競技練達お守り', wish: '競技精進、勝運', priceYen: 800, sourceUrl: 'https://www.kurumazakijinja.or.jp/kyogirentathu-omamori.html', checkedAt: '2026-12-26' },
   { id: 'sumiyoshi-taisha-27', place: 'sumiyoshi-taisha', name: '五大力石守', nameJa: '五大力石守', wish: '心願成就', sourceUrl: 'https://sumiyoshitaisha.net/charm/omamori.html', checkedAt: '2026-12-26' },
   { id: 'sumiyoshi-taisha-28', place: 'sumiyoshi-taisha', name: '招福貓', nameJa: '招福猫', wish: '招人招財、家內安全', sourceUrl: 'https://sumiyoshitaisha.net/charm/omamori.html', checkedAt: '2026-12-26' },
   { id: 'sumiyoshi-taisha-29', place: 'sumiyoshi-taisha', name: '潮滿珠潮干珠守', nameJa: '潮満珠潮干珠守', wish: '心願成就、把握時機', sourceUrl: 'https://sumiyoshitaisha.net/charm/omamori.html', checkedAt: '2026-12-26' },
