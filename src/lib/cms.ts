@@ -43,61 +43,78 @@ class CmsFetchError extends Error {
  */
 const requestCache = new Map<string, Promise<PayloadResponse<unknown>>>()
 
-// 逐次逾時與重試上限。Render 免費方案的 CMS 會休眠，冷啟動可能先回 5xx 或
-// 讓連線久候；因此對「網路錯誤 / 408 / 429 / 5xx」等暫時性失敗做退避重試，
-// 只有連續失敗到上限才視為真失敗（在 build 觸發 fail-fast）。4xx（非 408/429）
+// 逐次逾時與重試時間預算。Render 免費方案的 CMS 會休眠，冷啟動期間可能先回
+// 429／5xx 或讓連線久候；因此對「網路錯誤 / 408 / 429 / 5xx」等暫時性失敗做退避
+// 重試，預算用完仍失敗才視為真失敗（在 build 觸發 fail-fast）。4xx（非 408/429）
 // 屬確定性錯誤，不重試。
+//
+// 上限用「經過時間」而非次數：不論 CMS 是立刻回 429 還是讓連線卡到逾時，都能撐過
+// 同樣長的冷啟動（實測約 65 秒），而 CMS 真的掛掉時最久也只等
+// RETRY_BUDGET_MS + REQUEST_TIMEOUT_MS。
 const REQUEST_TIMEOUT_MS = 30_000
-const MAX_ATTEMPTS = 4
-const RETRY_BASE_DELAY_MS = 1_500
+const RETRY_BUDGET_MS = 90_000
+const RETRY_BASE_DELAY_MS = 2_000
+const RETRY_MAX_DELAY_MS = 20_000
+const RETRY_AFTER_MAX_MS = 30_000
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 export const isRetryableStatus = (s: number) => s === 408 || s === 429 || s >= 500
+
+/** 解析 Retry-After（秒數或 HTTP 日期）為毫秒；缺漏或無法解析回 0。 */
+function retryAfterMs(res: Response): number {
+  const value = res.headers.get('retry-after')?.trim()
+  if (!value) return 0
+  const ms = /^\d+$/.test(value) ? Number(value) * 1000 : Date.parse(value) - Date.now()
+  return ms > 0 ? ms : 0
+}
+
+/**
+ * 第 attempt 次失敗後的等待：指數退避（2、4、8、16、20、20…秒）。伺服器給的
+ * Retry-After 較長時以它為準（有上限），較短時仍維持退避，避免 0 秒連續重打。
+ */
+function retryDelayMs(attempt: number, retryAfter: number): number {
+  const backoff = Math.min(RETRY_BASE_DELAY_MS * 2 ** (attempt - 1), RETRY_MAX_DELAY_MS)
+  return Math.max(backoff, Math.min(retryAfter, RETRY_AFTER_MAX_MS))
+}
 
 async function requestJson<T>(
   collection: string,
   url: string,
 ): Promise<PayloadResponse<T>> {
-  let lastErr: CmsFetchError | null = null
   // 只有真正的 build（fail-fast）才需要為冷啟動重試；dev / CMS_ALLOW_EMPTY
   // 反正會 fallback 空值，單次嘗試即可，避免無謂拖慢。
-  const attempts = isFailFast() ? MAX_ATTEMPTS : 1
+  const deadline = Date.now() + (isFailFast() ? RETRY_BUDGET_MS : 0)
 
-  for (let attempt = 1; attempt <= attempts; attempt++) {
+  for (let attempt = 1; ; attempt++) {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
-    let res: Response
+    let res: Response | null = null
+    let error: CmsFetchError
     try {
       res = await fetch(url, { signal: controller.signal })
+      error = new CmsFetchError(collection, res.status)
     } catch (err) {
       // 網路錯誤或逾時（abort）——暫時性，可重試
-      lastErr = new CmsFetchError(
+      error = new CmsFetchError(
         collection,
         null,
         err instanceof Error ? err.message : String(err),
       )
-      if (attempt < attempts) {
-        await sleep(RETRY_BASE_DELAY_MS * attempt)
-        continue
-      }
-      throw lastErr
     } finally {
       clearTimeout(timer)
     }
 
-    if (res.ok) return (await res.json()) as PayloadResponse<T>
-
+    if (res?.ok) return (await res.json()) as PayloadResponse<T>
     // 非 2xx：暫時性狀態才重試，其餘立即拋出
-    if (isRetryableStatus(res.status) && attempt < attempts) {
-      lastErr = new CmsFetchError(collection, res.status)
-      await sleep(RETRY_BASE_DELAY_MS * attempt)
-      continue
-    }
-    throw new CmsFetchError(collection, res.status)
-  }
+    if (res && !isRetryableStatus(res.status)) throw error
 
-  // 迴圈理論上必在上面 return/throw；保底
-  throw lastErr ?? new CmsFetchError(collection, null, 'unknown')
+    const remaining = deadline - Date.now()
+    if (remaining <= 0) throw error
+    // 截到剩餘預算，讓最後一次嘗試剛好落在期限上
+    const delay = Math.min(retryDelayMs(attempt, res ? retryAfterMs(res) : 0), remaining)
+    console.warn(`${error.message} — attempt ${attempt}, retrying in ${Math.round(delay / 1000)}s`)
+    await sleep(delay)
+  }
 }
 
 function fetchJson<T>(
