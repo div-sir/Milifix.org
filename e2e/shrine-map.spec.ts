@@ -30,6 +30,20 @@ const pickCity = async (page: Page, name: string): Promise<void> => {
   await badge.click();
   if (merged) await page.locator('.shrine-citypick').getByRole('button', { name }).click();
 };
+/** 拉遠到點得到指定地區的標記；已經點得到就不動 */
+const zoomOutTo = async (page: Page, name: string): Promise<void> => {
+  const badge = page.locator('.shrine-badge:visible', { hasText: name });
+  const tappable = (el: Element): boolean => {
+    const { x, y, width, height } = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  };
+  await expect(async () => {
+    if ((await badge.count()) && (await badge.evaluate(tappable))) return;
+    await page.locator('#shrine-zoom-out').evaluate((el: HTMLElement) => el.click());
+    await page.waitForTimeout(150);
+    expect((await badge.count()) > 0 && (await badge.evaluate(tappable))).toBe(true);
+  }).toPass({ timeout: 10_000 });
+};
 const items = (page: Page) => page.locator('#shrine-list li:visible');
 
 test('the interface uses the sans font; only names use the serif', async ({ page }) => {
@@ -82,26 +96,36 @@ test('going back after hopping between places on the map returns to the list', a
   await expect(page).toHaveURL(/shrine-map\/\?city=kyoto$/);
 });
 
-test('regions are picked on the map, and another one is a tap away after zooming out', async ({ page }) => {
+test('tapping a region name moves the map without setting a filter', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
   await expect(page.locator('#shrine-city-hint')).toBeVisible();
   await expect(page.locator('#shrine-chips select, #shrine-chips [data-facet="city"]')).toHaveCount(0);
-  await pickCity(page, '京都');
-  await expect(page).toHaveURL(/city=kyoto/);
+  for (const [name, place] of [['京都', '北野天滿宮'], ['東北', '大崎八幡宮']]) {
+    await zoomOutTo(page, name);
+    await pickCity(page, name);
+    await expect(page.locator(`.shrine-pin[aria-label="${place}"]`)).toBeInViewport();
+    await expect(page.locator('.shrine-badge:visible')).toHaveCount(0);
+    await expect(page).toHaveURL(/shrine-map\/$/);
+    await expect(page.locator('#shrine-city')).toBeHidden();
+    await expect(items(page)).toHaveCount(RECOMMENDED.length);
+  }
+});
+
+test('tapping another region releases a region filter that came with the link', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, '?city=kyoto&kind=temple');
+  await expect(page.getByRole('button', { name: '取消地區：京都' })).toBeVisible();
+  await zoomOutTo(page, '東京');
+  await pickCity(page, '東京');
+  await expect(page).toHaveURL(/shrine-map\/\?kind=temple$/);
+  await expect(page.locator('.shrine-pin[aria-label="淺草寺"]')).toBeInViewport();
+
+  await open(page, '?city=kyoto');
   await expect(items(page)).toHaveCount(inCity('kyoto'));
-  const chip = page.getByRole('button', { name: '取消地區：京都' });
-  await expect(chip).toBeVisible();
-  // 拉遠後其他地區的標記仍在
-  const panel = page.locator('#shrine-map-panel');
-  await expect(async () => {
-    if (!(await panel.getAttribute('class'))?.includes('is-far')) await page.locator('#shrine-zoom-out').evaluate((el: HTMLElement) => el.click());
-    await expect(panel).toHaveClass(/is-far/, { timeout: 400 });
-  }).toPass();
-  await expect(page.locator('.shrine-badge:not(.is-hidden)', { hasText: '東京' })).toHaveCount(1);
-  await chip.click();
+  await page.getByRole('button', { name: '取消地區：京都' }).click();
   await expect(page).toHaveURL(/shrine-map\/$/);
-  await expect(items(page)).toHaveCount(RECOMMENDED.length);
+  await expect(page.locator('#shrine-city')).toBeHidden();
 });
 
 test('a place can show several related posts', async ({ page }) => {
@@ -354,7 +378,6 @@ test('zoomed out, cities are badges that lead into the city', async ({ page }) =
   const tokyo = page.locator('.shrine-badge:visible', { hasText: '東京' });
   await expect(tokyo).toBeVisible();
   await pickCity(page, '東京');
-  await expect(page).toHaveURL(/city=tokyo/);
   await expect(page.locator('.shrine-pin[aria-label="淺草寺"]')).toBeVisible();
   await expect(page.locator('.shrine-badge:visible')).toHaveCount(0);
 });
