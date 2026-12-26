@@ -762,4 +762,10 @@ export const LIMITED_ITEMS: LimitedItem[] = [
     sourceUrl: 'https://tezukaosamu.net/jp/mushi/tag.html?tag=TEZUKA%20OSAMU%20ORIGINAL', sourceName: '手塚治虫官方', checkedAt: '2026-12-26',
   },
 
+  { id: 'namiyoke-inari-g1', place: 'namiyoke-inari', type: 'goshuin', title: '新春特別朱印', summary: '本殿與攝社 2 枚組，各日數量限定', start: '2027-01-01', end: '2027-01-10', priceYen: 1000, sourceUrl: 'https://www.namiyoke.or.jp/info/view/37', sourceName: '築地・波除神社公式', checkedAt: '2026-12-26' },
+  { id: 'namiyoke-inari-g2', place: 'namiyoke-inari', type: 'goshuin', title: '人日節句・七草神事限定朱印', summary: '1/7 單日限定，數量限定', start: '2027-01-07', end: '2027-01-07', priceYen: 500, sourceUrl: 'https://www.namiyoke.or.jp/info/view/37', sourceName: '築地・波除神社公式', checkedAt: '2026-12-26' },
+  { id: 'ana-hachimangu-g3', place: 'ana-hachimangu', type: 'omamori', title: '一陽來復御守', summary: '金銀融通御守，冬至至節分頒布', start: '2026-12-22', end: '2027-02-03', sourceUrl: 'https://www.anahachimanguu.jp/ichiyouraifuku/', sourceName: '穴八幡宮公式', checkedAt: '2026-12-26' },
+  { id: 'otori-taisha-g4', place: 'otori-taisha', type: 'goshuin', title: '新春限定御朱印', summary: '期間中不寫入御朱印帳', start: '2027-01-01', end: '2027-02-03', sourceUrl: 'https://www.ootoritaisha.jp/tag/限定御朱印/', sourceName: '大鳥大社公式', checkedAt: '2026-12-26' },
+  { id: 'kasuga-taisha-g5', place: 'kasuga-taisha', type: 'goshuin', title: '阪神近鐵沿線御朱印巡禮特別御朱印', summary: '沿線神社寺廟巡禮企劃', start: '2026-11-07', end: '2027-03-31', priceYen: 1000, sourceUrl: 'https://www.kasugataisha.or.jp/news/', sourceName: '春日大社公式', checkedAt: '2026-12-26' },
+  { id: 'hokkaido-jingu-g6', place: 'hokkaido-jingu', type: 'omamori', title: '正月授與品', summary: '破魔矢、熊手、繪馬等，干支鈴元旦起', start: '2026-12-01', sourceUrl: 'https://www.hokkaidojingu.or.jp/', sourceName: '北海道神宮公式', checkedAt: '2026-12-26' },
 ];
