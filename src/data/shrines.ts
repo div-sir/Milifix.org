@@ -2396,6 +2396,58 @@ export const SHRINES: Shrine[] = [
     stayMinutes: [20, 45], nearestStation: '阪急御影站', walkMinutes: 5,
   },
 
+  // ── 巡檢追加 5 間（總數 170）──────────────────────────
+  {
+    slug: 'okunitama-jinja',
+    threadsUrl: 'https://www.threads.com/@tamago_1928/post/DIvTcZWStu0', nameZh: '大國魂神社', nameJa: '大國魂神社', reading: 'おおくにたまじんじゃ',
+    city: 'tokyo', area: '府中', lat: 35.6675, lng: 139.4789,
+    themes: ['health', 'festival', 'heritage'],
+    whyGo: '武藏國總社，暗闇祭與櫸樹參道的東京五社。',
+    highlights: ['くらやみ祭り', '櫸樹參道', '東京五社'],
+    stayMinutes: [45, 90], nearestStation: '府中站', walkMinutes: 5,
+    officialUrl: 'https://www.ookunitamajinja.or.jp/',
+  },
+  {
+    slug: 'yoyogi-hachimangu',
+    threadsUrl: 'https://www.threads.com/@ayuko.tsuda/post/DghpjqukwcW', nameZh: '代代木八幡宮', nameJa: '代々木八幡宮', reading: 'よよぎはちまんぐう',
+    city: 'tokyo', area: '代代木', lat: 35.6719, lng: 139.6889,
+    themes: ['health', 'fortune', 'heritage'],
+    whyGo: '代代木鎮守，境內藏繩文時代住居遺跡。',
+    highlights: ['出世稻荷社', '繩文住居遺跡', '金魚守'],
+    stayMinutes: [30, 60], nearestStation: '代代木八幡站', walkMinutes: 5,
+    officialUrl: 'https://www.yoyogihachimangu.or.jp/',
+  },
+  {
+    slug: 'byodoin',
+    threadsUrl: 'https://www.threads.com/@kyc0413/post/DgBl5hgD4Y3', nameZh: '平等院', nameJa: '平等院', reading: 'びょうどういん',
+    city: 'kyoto', area: '宇治', lat: 34.8893, lng: 135.8077, kind: 'temple',
+    themes: ['heritage', 'nature', 'goshuin'],
+    whyGo: '鳳凰堂倒映池面，十日圓硬幣上的世界遺產。',
+    highlights: ['鳳凰堂', '鳳翔館', '宇治川順遊'],
+    stayMinutes: [60, 120], nearestStation: '宇治站', walkMinutes: 10,
+    officialUrl: 'https://www.byodoin.or.jp/',
+  },
+  {
+    slug: 'hokokuji-kamakura',
+    threadsUrl: 'https://www.threads.com/@maetch_spot/post/CudO4n0SoFA', nameZh: '報國寺', nameJa: '報国寺', reading: 'ほうこくじ',
+    city: 'kamakura', area: '淨明寺', lat: 35.3199, lng: 139.5693, kind: 'temple',
+    themes: ['nature', 'goshuin', 'heritage'],
+    whyGo: '竹寺之名，兩千本孟宗竹庭裡喝抹茶。',
+    highlights: ['竹之庭', '休耕庵抹茶', '季節御朱印'],
+    stayMinutes: [45, 90], nearestStation: '鎌倉站轉公車', walkMinutes: 3,
+    officialUrl: 'https://www.houkokuji.or.jp/',
+  },
+  {
+    slug: 'wakeoe-jinja',
+    threadsUrl: 'https://www.threads.com/@faye.where/post/DeCM5Akj_KT', nameZh: '別小江神社', nameJa: '別小江神社', reading: 'わけおえじんじゃ',
+    city: 'nagoya', area: '北區', lat: 35.2104, lng: 136.921,
+    themes: ['goshuin', 'fortune', 'love'],
+    whyGo: '每月換圖的彩色限定御朱印，和傘花手水。',
+    highlights: ['限定御朱印', '和傘裝飾', '花手水'],
+    stayMinutes: [30, 60], nearestStation: '黑川站轉公車', walkMinutes: 5,
+    officialUrl: 'https://www.wakeoe.com/',
+  },
+
 ];
 
 export function shrineBySlug(slug: string): Shrine | undefined {
