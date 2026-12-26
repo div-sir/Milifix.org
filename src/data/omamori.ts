@@ -154,4 +154,8 @@ export const OMAMORI: Omamori[] = [
   { id: 'hokkaido-jingu-s3-22', place: 'hokkaido-jingu', name: '健康守', nameJa: '健康守り', wish: '健康', priceYen: 1000, sourceUrl: 'https://www.hokkaidojingu.or.jp/charm.html', checkedAt: '2026-12-26' },
   { id: 'hokkaido-jingu-s3-23', place: 'hokkaido-jingu', name: '厄除守', nameJa: '厄除守り', wish: '厄除', priceYen: 1000, sourceUrl: 'https://www.hokkaidojingu.or.jp/charm.html', checkedAt: '2026-12-26' },
   { id: 'hokkaido-jingu-s3-24', place: 'hokkaido-jingu', name: '金運守', nameJa: '金運守り', wish: '金運', priceYen: 1000, sourceUrl: 'https://www.hokkaidojingu.or.jp/charm.html', checkedAt: '2026-12-26' },
+  { id: 'tsurugaoka-gokaku', place: 'tsurugaoka-hachimangu', name: '合格守', nameJa: '合格守', wish: '考試、就職合格', priceYen: 800, sourceUrl: 'https://www.hachimangu.or.jp/pray/omamori.html', checkedAt: '2026-12-26' },
+  { id: 'tsurugaoka-enmusubi', place: 'tsurugaoka-hachimangu', name: '結緣守', nameJa: '縁結守', wish: '戀愛良緣', priceYen: 1000, sourceUrl: 'https://www.hachimangu.or.jp/pray/omamori.html', checkedAt: '2026-12-26' },
+  { id: 'tsurugaoka-hana', place: 'tsurugaoka-hachimangu', name: '花守', nameJa: '花守', wish: '開運開花', priceYen: 800, sourceUrl: 'https://www.hachimangu.or.jp/pray/omamori.html', checkedAt: '2026-12-26' },
+  { id: 'tsurugaoka-orizuru', place: 'tsurugaoka-hachimangu', name: '折鶴守', nameJa: '折鶴守', wish: '心願成就', priceYen: 1000, sourceUrl: 'https://www.hachimangu.or.jp/pray/omamori.html', checkedAt: '2026-12-26' },
 ];
