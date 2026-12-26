@@ -195,6 +195,38 @@ const embedThreadsPost = async (url: string, container: HTMLElement): Promise<vo
   }
 };
 
+let instagramEmbedScript: Promise<void> | null = null;
+const loadInstagramEmbedScript = (): Promise<void> => {
+  instagramEmbedScript ??= new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://www.instagram.com/embed.js';
+    script.onload = () => resolve();
+    script.onerror = () => resolve();
+    document.head.appendChild(script);
+  });
+  return instagramEmbedScript;
+};
+
+/** IG 官方 embed.js + blockquote 嵌入；失敗保留連結。 */
+const embedInstagramPost = async (url: string, container: HTMLElement): Promise<void> => {
+  try {
+    if (!container.isConnected) return;
+    const quote = document.createElement('blockquote');
+    quote.className = 'instagram-media';
+    quote.dataset.instgrmPermalink = url;
+    quote.dataset.instgrmVersion = '14';
+    quote.style.cssText = 'margin:0 auto;max-width:420px;width:100%';
+    container.replaceChildren(quote);
+    const w = window as unknown as { instgrm?: { Embeds?: { process?: () => void } } };
+    if (instagramEmbedScript && !w.instgrm?.Embeds?.process) instagramEmbedScript = null;
+    await loadInstagramEmbedScript();
+    w.instgrm?.Embeds?.process?.();
+  } catch {
+    // 保留原本的 Instagram 連結
+  }
+};
+
 export function initShrineMapClient(): void {
   const byId = <T extends HTMLElement = HTMLElement>(id: string): T => {
     const el = document.getElementById(id);
@@ -698,6 +730,30 @@ export function initShrineMapClient(): void {
         { root: scrollEl, rootMargin: '200px 0px' },
       );
       for (const slot of slots) observer.observe(slot);
+    }
+    const igPosts = p.instagramUrls ?? [];
+    if (igPosts.length) {
+      const igSlots = igPosts.map((url, i) =>
+        h(
+          'div',
+          { class: 'shrine-place__embed' },
+          externalLink(url, 'shrine-place__official', `在 Instagram 開啟貼文${igPosts.length > 1 ? ` ${i + 1}` : ''}`),
+        ),
+      );
+      if (!posts.length) detailEl.append(h('h3', { class: 'shrine-place__sub' }, '相關貼文'));
+      detailEl.append(...igSlots);
+      const igObserver = new IntersectionObserver(
+        (entries) => {
+          for (const { isIntersecting, target } of entries) {
+            const index = igSlots.indexOf(target as HTMLDivElement);
+            if (!isIntersecting || index < 0) continue;
+            igObserver.unobserve(target);
+            void embedInstagramPost(igPosts[index], igSlots[index]);
+          }
+        },
+        { root: scrollEl, rootMargin: '200px 0px' },
+      );
+      for (const slot of igSlots) igObserver.observe(slot);
     }
     const credits = creditsBlock(p);
     if (credits) detailEl.append(credits);

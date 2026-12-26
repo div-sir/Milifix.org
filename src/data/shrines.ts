@@ -87,6 +87,8 @@ export interface Shrine {
   officialUrl?: string;
   /** 相關 Threads 貼文（人工挑選的熱門貼文）；多篇時填陣列，依序顯示 */
   threadsUrl?: string | string[];
+  /** 相關 Instagram 貼文（Threads 找不到時用）；多篇時填陣列 */
+  instagramUrl?: string | string[];
 }
 
 /** 造訪難度與原因。由交通與步行時間推算，新增地點不必另外填。 */
@@ -267,6 +269,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'kameido-tenjin',
+    instagramUrl: 'https://www.instagram.com/p/DXF3uwFk2BQ/',
     nameZh: '龜戶天神社',
     nameJa: '亀戸天神社',
     reading: 'かめいどてんじんしゃ',
@@ -1402,6 +1405,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'takanawa-jinja',
+    instagramUrl: 'https://www.instagram.com/p/DGcteJEzzlA/',
     nameZh: '高輪神社',
     nameJa: '高輪神社',
     reading: 'たかなわじんじゃ',
@@ -1450,6 +1454,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'daishogun-hachi',
+    instagramUrl: 'https://www.instagram.com/p/DErzfhHzgH9/',
     nameZh: '大將軍八神社',
     nameJa: '大将軍八神社',
     reading: 'だいしょうぐんはちじんじゃ',
@@ -1644,6 +1649,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'zeniarai-benten',
+    instagramUrl: 'https://www.instagram.com/reel/DWTdZTAE2Xo/',
     nameZh: '錢洗弁財天',
     nameJa: '銭洗弁財天宇賀福神社',
     reading: 'ぜにあらいべんざいてんうがふくじんじゃ',
@@ -1831,6 +1837,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'kasuga-taisha',
+    instagramUrl: 'https://www.instagram.com/p/DRigc17kup3/',
     nameZh: '春日大社',
     nameJa: '春日大社',
     reading: 'かすがたいしゃ',
@@ -1872,6 +1879,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'himuro-jinja',
+    instagramUrl: 'https://www.instagram.com/p/DM4xWVuB45p/',
     mapQuery: 'Himuro Shrine Nara',
     nameZh: '冰室神社',
     nameJa: '氷室神社',
@@ -2030,6 +2038,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'kushida-jinja',
+    instagramUrl: 'https://www.instagram.com/p/DQJlkbtD5DI/',
     nameZh: '櫛田神社',
     nameJa: '櫛田神社',
     reading: 'くしだじんじゃ',
@@ -2287,7 +2296,8 @@ export const SHRINES: Shrine[] = [
     officialUrl: 'https://www.engakuji.or.jp/',
   },
   {
-    slug: 'kenchoji', nameZh: '建長寺', nameJa: '建長寺', reading: 'けんちょうじ',
+    slug: 'kenchoji',
+    instagramUrl: 'https://www.instagram.com/p/DYRsdiAiTan/', nameZh: '建長寺', nameJa: '建長寺', reading: 'けんちょうじ',
     city: 'kamakura', area: '北鎌倉・山之內', lat: 35.3317, lng: 139.5553, kind: 'temple',
     themes: ['heritage', 'nature', 'goshuin'],
     whyGo: '鎌倉五山第一，半僧坊天狗與相模灣展望。',
@@ -2314,7 +2324,8 @@ export const SHRINES: Shrine[] = [
     stayMinutes: [30, 60], nearestStation: '東武日光站轉公車', walkMinutes: 15,
   },
   {
-    slug: 'banshoji', nameZh: '萬松寺', nameJa: '万松寺', reading: 'ばんしょうじ',
+    slug: 'banshoji',
+    instagramUrl: 'https://www.instagram.com/p/DEb8Mt9vhNh/', nameZh: '萬松寺', nameJa: '万松寺', reading: 'ばんしょうじ',
     city: 'nagoya', area: '大須', lat: 35.1597, lng: 136.9053, kind: 'temple',
     themes: ['goshuin', 'fortune', 'festival'],
     whyGo: '大須商店街裡的寺，白龍與限定御朱印很紅。',
@@ -2341,7 +2352,8 @@ export const SHRINES: Shrine[] = [
     stayMinutes: [60, 120], nearestStation: '朝熊站轉公車', walkMinutes: 15,
   },
   {
-    slug: 'tsukiyomi-ise', nameZh: '月讀宮', nameJa: '月読宮', reading: 'つきよみのみや',
+    slug: 'tsukiyomi-ise',
+    instagramUrl: 'https://www.instagram.com/p/DFGvVDph7-m/', nameZh: '月讀宮', nameJa: '月読宮', reading: 'つきよみのみや',
     city: 'ise', area: '中村町', lat: 34.4772, lng: 136.7156,
     themes: ['nature', 'heritage', 'goshuin'],
     whyGo: '內宮別宮，四宮並立的靜謐杉木林參道。',
@@ -2349,7 +2361,8 @@ export const SHRINES: Shrine[] = [
     stayMinutes: [20, 45], nearestStation: '五十鈴川站', walkMinutes: 10,
   },
   {
-    slug: 'yakushiji', nameZh: '藥師寺', nameJa: '薬師寺', reading: 'やくしじ',
+    slug: 'yakushiji',
+    instagramUrl: 'https://www.instagram.com/p/DRCQxkjAV2Z/', nameZh: '藥師寺', nameJa: '薬師寺', reading: 'やくしじ',
     city: 'nara', area: '西之京', lat: 34.6686, lng: 135.7847, kind: 'temple',
     themes: ['heritage', 'goshuin', 'health'],
     whyGo: '東西雙塔與藥師三尊，白鳳文化的代表。',
@@ -2396,7 +2409,8 @@ export const SHRINES: Shrine[] = [
     stayMinutes: [30, 60], nearestStation: '段原一丁目電停', walkMinutes: 10,
   },
   {
-    slug: 'nigitsu-jinja', nameZh: '饒津神社', nameJa: '饒津神社', reading: 'にぎつじんじゃ',
+    slug: 'nigitsu-jinja',
+    instagramUrl: 'https://www.instagram.com/p/DOMown8ErpW/', nameZh: '饒津神社', nameJa: '饒津神社', reading: 'にぎつじんじゃ',
     city: 'hiroshima', area: '二葉之里', lat: 34.4025, lng: 132.4697,
     themes: ['heritage', 'nature', 'goshuin'],
     whyGo: '淺野家ゆかり，二葉山麓的紅葉與靜謐。',
@@ -2769,6 +2783,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'kushiro-itsukushima-jinja',
+    instagramUrl: 'https://www.instagram.com/p/DP5vs-XEmXu/',
     nameZh: '釧路嚴島神社',
     nameJa: '厳島神社',
     reading: 'いつくしまじんじゃ',
@@ -2785,6 +2800,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'tarumaesan-jinja',
+    instagramUrl: 'https://www.instagram.com/p/DLmtqRnTYed/',
     officialUrl: 'https://www.tarumaesanjinja.net/',
     nameZh: '樽前山神社',
     nameJa: '樽前山神社',
@@ -2877,6 +2893,7 @@ export const SHRINES: Shrine[] = [
   {
     kind: 'temple',
     slug: 'zentsuji',
+    instagramUrl: 'https://www.instagram.com/p/DEbv9sxPdtD/',
     officialUrl: 'https://zentsuji.com/',
     nameZh: '善通寺',
     nameJa: '善通寺',
@@ -2923,7 +2940,8 @@ export const SHRINES: Shrine[] = [
     note: '需購票參觀；西院・大寶藏院・東院三區共通券。',
   },
   {
-    slug: 'chuzenji-nikko', kind: 'temple', officialUrl: 'https://www.rinnoji.or.jp/',
+    slug: 'chuzenji-nikko',
+    instagramUrl: 'https://www.instagram.com/p/DP_JD58AaNA/', kind: 'temple', officialUrl: 'https://www.rinnoji.or.jp/',
     nameZh: '中禪寺（立木觀音）', nameJa: '中禅寺', reading: 'ちゅうぜんじ',
     city: 'nikko', area: '中禪寺湖', lat: 36.7309, lng: 139.4917,
     themes: ['heritage', 'nature', 'goshuin'],
@@ -2965,7 +2983,8 @@ export const SHRINES: Shrine[] = [
     note: '官方明言非觀光地，參拜服裝有規定，出發前查官網；涅槃像距車站步行約 10 分。',
   },
   {
-    slug: 'watatsumi-jinja-kobe', officialUrl: 'https://kaijinjya.main.jp/',
+    slug: 'watatsumi-jinja-kobe',
+    instagramUrl: 'https://www.instagram.com/p/DPV1uE-Cc-I/', officialUrl: 'https://kaijinjya.main.jp/',
     nameZh: '海神社', nameJa: '海神社', reading: 'わたつみじんじゃ',
     city: 'kobe', area: '垂水', lat: 34.6287, lng: 135.0543,
     themes: ['heritage', 'health', 'goshuin'],
@@ -3104,6 +3123,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'goryo-jinja-kyoto',
+    instagramUrl: 'https://www.instagram.com/reel/DOddqUFkkCl/',
     nameZh: '御靈神社（京都）',
     nameJa: '御霊神社',
     reading: 'ごりょうじんじゃ',
@@ -3356,6 +3376,7 @@ export const SHRINES: Shrine[] = [
   {
     kind: 'temple',
     slug: 'gotokuji',
+    instagramUrl: 'https://www.instagram.com/p/DFzIMSWy5Tx/',
     officialUrl: 'https://gotokuji.jp/',
     nameZh: '豪徳寺',
     nameJa: '豪徳寺',
@@ -3392,6 +3413,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'asagaya-shinmeigu',
+    instagramUrl: 'https://www.instagram.com/reel/DaEcJuzTFz9/',
     officialUrl: 'https://shinmeiguu.com/',
     nameZh: '阿佐ヶ谷神明宮',
     nameJa: '阿佐ヶ谷神明宮',
@@ -3409,6 +3431,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'komagome-myogi-jinja',
+    instagramUrl: 'https://www.instagram.com/reel/DSaK0-fCUsy/',
     officialUrl: 'https://myogi.tokyo/',
     nameZh: '妙義神社',
     nameJa: '妙義神社',
@@ -3480,6 +3503,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'shoin-jinja-tokyo',
+    instagramUrl: 'https://www.instagram.com/reel/DQ0eIo3kyug/',
     officialUrl: 'https://www.shoinjinja.org/',
     nameZh: '松陰神社',
     nameJa: '松陰神社',
@@ -3497,6 +3521,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'otori-jinja-asakusa',
+    instagramUrl: 'https://www.instagram.com/reel/DRZ5VF4E7mA/',
     officialUrl: 'https://otorisama.or.jp/',
     nameZh: '鷲神社',
     nameJa: '鷲神社',
@@ -3533,6 +3558,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'sakuragi-jinja-noda',
+    instagramUrl: 'https://www.instagram.com/p/DFhLkaqzMzt/',
     officialUrl: 'https://sakuragi.info/',
     nameZh: '櫻木神社',
     nameJa: '櫻木神社',
@@ -3567,6 +3593,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'ikebukuro-hikawa-jinja',
+    instagramUrl: 'https://www.instagram.com/p/DQBxq--EyZd/',
     officialUrl: 'https://ikebukurohikawa.org/',
     nameZh: '池袋氷川神社',
     nameJa: '池袋氷川神社',
