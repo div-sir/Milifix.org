@@ -120,7 +120,7 @@ it('allows geolocation on the shrine map only, otherwise 離我最近 is dead on
   }
 });
 
-it('sends old per-shrine pages to the map without catching the etiquette page', async () => {
+it('sends old per-shrine pages to the map without catching the etiquette and festival pages', async () => {
   const { redirects } = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8')) as {
     redirects: { source: string; destination: string }[];
   };
@@ -132,6 +132,8 @@ it('sends old per-shrine pages to the map without catching the etiquette page', 
     const prefix = rule.source.split('/:slug')[0];
     const slash = rule.source.endsWith('/') ? '/' : '';
     expect(pattern.test(`${prefix}/kiyomizudera${slash}`), rule.source).toBe(true);
-    expect(pattern.test(`${prefix}/etiquette${slash}`), rule.source).toBe(false);
+    for (const page of ['etiquette', 'festivals']) {
+      expect(pattern.test(`${prefix}/${page}${slash}`), rule.source).toBe(false);
+    }
   }
 });

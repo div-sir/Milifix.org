@@ -25,6 +25,18 @@ npm run fetch:shrine-photos -- SLUG    # 重抓指定的
 
 右側「精選」的「推薦」就是 `shrines.ts` 的 `RECOMMENDED`；「最新限定」依 `limited-items.ts` 的開始日自動排。
 
+## 祭典日曆
+
+`/zh/shrine-map/festivals/` 合併兩份資料，也會產生可加入或訂閱的日曆檔：
+
+- `src/data/festivals.ts`：每年固定舉辦的祭典，填日期規則，之後每年自動推算。介面標示「往年日期」。
+- `src/data/limited-items.ts` 的 `type: 'festival'`：神社公告的單次活動，或固定祭典當年的正式日期。
+  同一間、同一天開始的，會以公告為準；正式日期和推算不同天時，兩筆會並存，請先改 `festivals.ts` 的規則。
+
+依農曆或每年另行公告的祭典（例如嚴島管絃祭、神田祭），等公布後加到 `limited-items.ts`。
+
+日曆與「加到日曆」的檔案在部署時產生，網站至少每幾個月要部署一次，往後的日期才會補上。
+
 ## 紋章
 
 `src/data/shrine-crests.ts` 填神紋／寺紋與 Commons 檔名，再執行補照片的指令，打開介紹時就會出現浮水印。

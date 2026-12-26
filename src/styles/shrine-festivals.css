@@ -1,0 +1,278 @@
+/* 祭典日曆（時間線）。顏色沿用 shrine-map.css 的 token。 */
+
+html:has(.shrine-cal),
+body:has(.shrine-cal) {
+  background: var(--shrine-surface);
+}
+body:has(.shrine-cal) {
+  margin: 0;
+}
+.shrine-cal {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: calc(1rem + env(safe-area-inset-top)) 1.1rem 5rem;
+  color: var(--shrine-ink);
+  line-height: 1.6;
+}
+.shrine-cal [hidden] {
+  display: none !important;
+}
+.shrine-cal a {
+  color: var(--shrine-vermillion-text);
+  text-underline-offset: 0.2em;
+}
+.shrine-cal :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--shrine-vermillion-text);
+  outline-offset: 2px;
+}
+.shrine-cal__back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-decoration: none;
+}
+.shrine-cal__head h1 {
+  margin: 0.2rem 0 0.3rem;
+  font-family: var(--shrine-serif);
+  font-size: 2rem;
+  line-height: 1.2;
+}
+.shrine-cal__head p {
+  margin: 0 0 0.6rem;
+  color: var(--shrine-ink-soft);
+}
+
+/* ── 地區與月份，捲動時留在上方 ── */
+.shrine-cal__bar {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  margin: 0 -1.1rem;
+  padding: 0.5rem 0 0;
+  background: var(--shrine-surface);
+  border-bottom: 1px solid var(--shrine-edge);
+}
+.shrine-cal__row {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.15rem 1.1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+.shrine-cal__row::after {
+  content: '';
+  flex: 0 0 1.4rem;
+}
+.shrine-cal__row .shrine-chip {
+  flex: none;
+  min-height: 2.65rem;
+  padding: 0 0.9rem;
+}
+.shrine-cal__months a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.6rem;
+  font-size: 0.92rem;
+  text-decoration: none;
+}
+
+/* ── 訂閱 ── */
+.shrine-cal__subscribe {
+  margin: 1rem 0 0;
+  padding: 0 1rem;
+  border: 1px solid var(--shrine-edge);
+  border-radius: 0.9rem;
+  background: var(--shrine-raised);
+}
+.shrine-cal__subscribe summary {
+  min-height: 2.9rem;
+  align-content: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+.shrine-cal__subscribe p {
+  margin: 0 0 0.7rem;
+}
+.shrine-cal__hint {
+  color: var(--shrine-ink-soft);
+  font-size: 0.85rem;
+}
+.shrine-cal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 0.7rem;
+}
+.shrine-cal__actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border-radius: 999px;
+  background: var(--shrine-vermillion-solid);
+  color: #fff;
+  text-decoration: none;
+}
+
+/* ── 時間線 ── */
+.shrine-cal__month,
+.shrine-cal__month li {
+  scroll-margin-top: 7.5rem;
+}
+.shrine-cal__month h2 {
+  margin: 1.8rem 0 0.4rem;
+  font-family: var(--shrine-serif);
+  font-size: 1.4rem;
+}
+.shrine-cal__month h2 small {
+  color: var(--shrine-ink-soft);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+.shrine-cal__month ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shrine-cal__month li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 1.7rem;
+  padding: 0.8rem 0;
+}
+/* 日期與內容之間的線與節點 */
+.shrine-cal__month li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3.8rem;
+  width: 2px;
+  background: var(--shrine-edge);
+}
+.shrine-cal__month li::after {
+  content: '';
+  position: absolute;
+  top: 1.35rem;
+  left: calc(3.8rem - 5px);
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid var(--shrine-vermillion);
+  border-radius: 50%;
+  background: var(--shrine-surface);
+}
+.shrine-cal__month li.is-now::after,
+.shrine-cal__month li:target::after {
+  background: var(--shrine-vermillion);
+}
+.shrine-cal__month time {
+  text-align: center;
+  line-height: 1.2;
+}
+.shrine-cal__month time strong {
+  display: block;
+  font-size: 1.7rem;
+  font-variant-numeric: tabular-nums;
+}
+.shrine-cal__month time span {
+  color: var(--shrine-ink-soft);
+  font-size: 0.82rem;
+}
+.shrine-cal__body p {
+  margin: 0.15rem 0;
+}
+.shrine-cal__body h3 {
+  margin: 0.1rem 0;
+  font-size: 1.15rem;
+  line-height: 1.4;
+}
+.shrine-cal__when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.6rem;
+  color: var(--shrine-ink-soft);
+  font-size: 0.88rem;
+}
+.shrine-cal__status {
+  color: var(--shrine-vermillion-text);
+  font-weight: 700;
+}
+.shrine-cal__usual {
+  padding: 0 0.5rem;
+  border: 1px solid var(--shrine-edge);
+  border-radius: 999px;
+  font-size: 0.78rem;
+}
+.shrine-cal__place {
+  color: var(--shrine-ink-soft);
+  font-size: 0.92rem;
+}
+.shrine-cal__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 1rem;
+  margin-top: 0.4rem;
+}
+.shrine-cal .shrine-cal__source {
+  color: var(--shrine-ink-soft);
+  font-size: 0.8rem;
+}
+.shrine-cal__add {
+  position: relative;
+}
+.shrine-cal__add summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--shrine-vermillion);
+  border-radius: 999px;
+  color: var(--shrine-vermillion-text);
+  font-size: 0.92rem;
+  list-style: none;
+  cursor: pointer;
+}
+.shrine-cal__add summary::-webkit-details-marker {
+  display: none;
+}
+.shrine-cal__add[open] summary {
+  background: var(--shrine-raised);
+}
+.shrine-cal__add div {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 0.3rem);
+  left: 0;
+  width: max-content;
+  overflow: hidden;
+  border: 1px solid var(--shrine-edge);
+  border-radius: 0.8rem;
+  background: var(--shrine-surface);
+  box-shadow: 0 8px 24px rgb(40 20 15 / 0.25);
+}
+.shrine-cal__add div a {
+  display: flex;
+  align-items: center;
+  min-height: 2.9rem;
+  padding: 0 1.2rem;
+  color: var(--shrine-ink);
+  text-decoration: none;
+}
+.shrine-cal__add div a + a {
+  border-top: 1px solid var(--shrine-edge);
+}
+.shrine-cal__add div a:hover {
+  background: var(--shrine-raised);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.shrine-cal) {
+    scroll-behavior: smooth;
+  }
+}

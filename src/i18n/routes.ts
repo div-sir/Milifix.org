@@ -150,6 +150,10 @@ export function shrinePath(slug: string): string {
   return `/zh/shrine-map/?place=${slug}`;
 }
 
+export function shrineFestivalsPath(): string {
+  return '/zh/shrine-map/festivals';
+}
+
 export function shrineEtiquettePath(): string {
   return '/zh/shrine-map/etiquette';
 }

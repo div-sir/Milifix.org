@@ -48,6 +48,15 @@ const MOBILE_QUERY = '(max-width: 900px) and (min-height: 501px), (max-width: 55
 /** 空間小：懸浮窗預設收起，換頁時自動關閉。 */
 const COMPACT_QUERY = '(max-width: 900px), (max-height: 500px)';
 
+interface FestivalEntry {
+  id: string;
+  place: string;
+  title: string;
+  summary: string;
+  end: string;
+  when: string;
+}
+
 interface LimitedEntry {
   id: string;
   place: string;
@@ -214,9 +223,10 @@ export function initShrineMapClient(): void {
     return el as T;
   };
 
-  const { limited, omamori, places, recommended, themeLabels, wishThemes } = JSON.parse(
+  const { festivals, limited, omamori, places, recommended, themeLabels, wishThemes } = JSON.parse(
     byId('shrine-map-data').textContent || '{}',
   ) as {
+    festivals: FestivalEntry[];
     limited: LimitedEntry[];
     omamori: OmamoriEntry[];
     places: ShrinePoint[];
@@ -495,6 +505,27 @@ export function initShrineMapClient(): void {
     for (const btn of pickTabs) if (btn.dataset.pick === 'latest') btn.hidden = true;
   }
 
+  const festivalSection = (p: ShrinePoint): Child[] => {
+    const items = festivals.filter((f) => f.place === p.slug && f.end >= today);
+    if (!items.length) return [];
+    return [
+      h('h3', { class: 'shrine-place__sub' }, '每年祭典'),
+      h(
+        'ul',
+        { class: 'shrine-place__festivals' },
+        ...items.map((f) =>
+          h(
+            'li',
+            {},
+            h('a', { href: `/zh/shrine-map/festivals/#${f.id}` }, f.title),
+            h('span', { class: 'shrine-item__meta' }, `${f.when}・往年日期`),
+            h('span', {}, f.summary),
+          ),
+        ),
+      ),
+    ];
+  };
+
   const omamoriSection = (p: ShrinePoint): Child[] => {
     const items = omamori.filter((o) => o.place === p.slug);
     if (!items.length) return [];
@@ -594,6 +625,7 @@ export function initShrineMapClient(): void {
       ),
       h('h3', { class: 'shrine-place__sub' }, '看什麼'),
       h('ul', { class: 'shrine-place__list' }, ...p.highlights.map((text) => h('li', {}, text))),
+      ...festivalSection(p),
       ...omamoriSection(p),
       h('h3', { class: 'shrine-place__sub' }, '怎麼拜'),
       h(
@@ -886,10 +918,13 @@ export function initShrineMapClient(): void {
       btn.setAttribute('aria-pressed', String(btn.dataset.themeValue === document.documentElement.dataset.theme));
   };
   markTheme();
+  let chosenTheme = document.documentElement.dataset.theme;
   for (const btn of themeButtons) {
     btn.addEventListener('click', () => {
       const next = btn.dataset.themeValue ?? 'light';
-      if (next === document.documentElement.dataset.theme) return;
+      // 特效是非同步套用的，要和「最後選的」比，不能看畫面目前的狀態，否則連按時最後一下會被忽略
+      if (next === chosenTheme) return;
+      chosenTheme = next;
       switchTheme(btn, next, () => {
         document.documentElement.dataset.theme = next;
         store('portfolio-theme', next);
