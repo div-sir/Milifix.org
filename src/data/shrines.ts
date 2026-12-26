@@ -114,7 +114,7 @@ export const CITY_LABELS: Record<ShrineCity, string> = {
   okinawa: '沖繩',
 };
 
-/** 直接放成按鈕的地區；其餘收在「更多地區」選單。 */
+/** 剛打開地圖時鏡頭對準的地區；其他地區縮小地圖就看得到。 */
 export const MAIN_CITIES: ShrineCity[] = ['tokyo', 'kyoto', 'osaka'];
 
 export const THEME_LABELS: Record<ShrineTheme, string> = {

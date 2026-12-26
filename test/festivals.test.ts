@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FESTIVALS } from '../src/data/festivals';
 import { shrineBySlug } from '../src/data/shrines';
-import { festivalTimeline } from '../src/lib/festival-list';
+import { festivalTimeline, fullTimeline } from '../src/lib/festival-list';
 import { dateText, foldLine, googleCalendarUrl, occurrenceStatus, packLanes, ruleDates, toIcs } from '../src/lib/festivals';
 
 describe('festival dates', () => {
@@ -58,6 +58,25 @@ describe('festival data', () => {
     const ebisu = festivalTimeline('2026-12-26').filter((e) => e.place === 'imamiya-ebisu' && e.start === '2027-01-09');
     expect(ebisu).toHaveLength(1);
     expect(ebisu[0].announced).toBe(true);
+  });
+});
+
+describe('limited goods on the timeline', () => {
+  const goods = (today: string) => fullTimeline(today).filter((e) => e.type !== 'festival');
+
+  it('shows real end dates, and never invents one', () => {
+    const list = goods('2026-12-26');
+    const ranged = list.find((e) => e.id === 'heian-jingu-shogatsu-2027');
+    expect(ranged).toMatchObject({ typeLabel: '御朱印', openEnded: false, when: '1/1（五）–1/15（五）', details: '初穗料 ¥500' });
+    const open = list.find((e) => e.id === 'shiba-daijingu-kyoun-2027');
+    expect(open).toMatchObject({ openEnded: true, start: '2026-12-05', end: '2026-12-05', when: '12/5（六）起，送完為止' });
+    expect(toIcs([open!], '2026-12-26').replaceAll('\r\n ', '')).toContain('送完為止');
+    expect(goods('2027-03-15').some((e) => e.id === 'shiba-daijingu-kyoun-2027')).toBe(false);
+  });
+
+  it('keeps ids unique across festivals and goods', () => {
+    const ids = fullTimeline('2026-12-26').map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });
 

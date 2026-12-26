@@ -81,6 +81,8 @@ export function occurrenceStatus(o: { start: string; end: string }, today: strin
 export interface CalendarEvent extends Occurrence {
   placeName: string;
   location: string;
+  /** 御守、御朱印的金額與期限；寫進日曆備註 */
+  details?: string;
   /** 站上介紹頁的完整網址 */
   url: string;
 }
@@ -90,6 +92,7 @@ const compact = (date: string): string => date.replaceAll('-', '');
 export const eventDescription = (e: CalendarEvent): string =>
   [
     e.summary,
+    ...(e.details ? [e.details] : []),
     e.announced ? '日期依公告，出發前請再看官網。' : '日期依往年慣例推算，可能更動，出發前請看官網。',
     `介紹：${e.url}`,
     `日期來源：${e.sourceName} ${e.sourceUrl}`,

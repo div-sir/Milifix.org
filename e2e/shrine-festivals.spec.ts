@@ -5,17 +5,20 @@ import { expect, test } from '@playwright/test';
 const path = '/zh/shrine-map/festivals/?view=list';
 const chartPath = '/zh/shrine-map/festivals/';
 
-test('the timeline filters by area, and the subscription follows', async ({ page }) => {
+test('the timeline filters by type and area', async ({ page }) => {
   await page.goto(path);
-  await expect(page.getByRole('heading', { name: '祭典日曆', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '祭典・限定日曆', level: 1 })).toBeVisible();
   const visible = page.locator('.shrine-cal__month li:visible');
   const all = await visible.count();
   await page.getByRole('button', { name: '京都', exact: true }).click();
   await expect(page).toHaveURL(/city=kyoto/);
   expect(await visible.count()).toBeLessThan(all);
   await expect(page.locator('.shrine-cal__month li:visible:not([data-city=kyoto])')).toHaveCount(0);
-  await expect(page.locator('#festival-feed-name')).toHaveText('京都的祭典');
-  await expect(page.locator('#festival-feed-apple')).toHaveAttribute('href', /festivals-kyoto\.ics$/);
+  await page.getByRole('button', { name: '祭典・活動', exact: true }).click();
+  await expect(page).toHaveURL(/city=kyoto&type=festival/);
+  expect(await visible.count()).toBeGreaterThan(0);
+  await expect(page.locator('.shrine-cal__month li:visible:not([data-type=festival])')).toHaveCount(0);
+  await expect(page.getByText('訂閱')).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('button', { name: '京都', exact: true })).toHaveAttribute('aria-pressed', 'true');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -37,6 +40,60 @@ test('a festival can be added to a calendar', async ({ page, request }) => {
   expect(feed.match(/BEGIN:VEVENT/g)?.length).toBeGreaterThan(40);
 });
 
+test('limited goods sit on the chart by type, without a made-up end date', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-27T03:00:00Z') });
+  await page.goto(`${chartPath}?type=omamori`);
+  test.skip((await page.locator('#shiba-daijingu-kyoun-2027').count()) === 0, '建置當天已過期');
+  await expect(page.getByRole('button', { name: '御守', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.shrine-gantt__bar:not(.is-omamori)')).toHaveCount(0);
+  const open = page.locator('[data-id="shiba-daijingu-kyoun-2027"]');
+  await expect(open).toContainText('12/5（六）起，送完為止');
+  await expect(open.locator('.shrine-gantt__run')).toHaveCount(0);
+  await open.click();
+  await expect(page.locator('#festival-dialog')).toContainText('初穗料 ¥1,000');
+  await expect(page.locator('#festival-dialog')).not.toContainText('往年');
+});
+
+test('types can be combined, and areas and filters fold away', async ({ page }) => {
+  await page.goto(chartPath);
+  await expect(page.locator('.page-transition')).toBeHidden();
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const bars = page.locator('.shrine-gantt__bar');
+  const all = await bars.count();
+  await button('御守').click();
+  const omamori = await bars.count();
+  // 橫幅和篩選鈕同色、同圖示
+  await expect(button('御守')).toHaveCSS('background-color', 'rgb(63, 107, 74)');
+  await expect(page.locator('.shrine-gantt__title:not(:has(svg))')).toHaveCount(0);
+  await button('祭典・活動').click();
+  await expect(page).toHaveURL(/type=omamori,festival/);
+  await expect(page.locator('.shrine-gantt__bar:not(.is-omamori, .is-festival)')).toHaveCount(0);
+  expect(await bars.count()).toBeGreaterThan(omamori);
+  await page.reload();
+  await expect(page.locator('.page-transition')).toBeHidden();
+  await expect(button('御守')).toHaveAttribute('aria-pressed', 'true');
+  await expect(button('祭典・活動')).toHaveAttribute('aria-pressed', 'true');
+
+  // 收起篩選列後仍看得到條件數
+  await page.locator('#festival-fold').click();
+  await expect(page.locator('#festival-types')).toBeHidden();
+  await expect(page.locator('#festival-fold')).toHaveText('篩選（2）');
+  await page.locator('#festival-fold').click();
+  await button('全部種類').click();
+  await expect(page).not.toHaveURL(/type=/);
+  await expect(bars).toHaveCount(all);
+
+  const kanto = page.locator('.shrine-gantt__group.is-kanto');
+  await kanto.getByRole('button', { name: /關東/ }).click();
+  await expect(kanto.locator('.shrine-gantt__bar').first()).toBeHidden();
+  await expect(kanto.locator('.shrine-gantt__toggle')).toHaveAttribute('aria-expanded', 'false');
+  // 換條件不會自己展開
+  await button('祭典・活動').click();
+  await expect(kanto.locator('.shrine-gantt__toggle')).toHaveAttribute('aria-expanded', 'false');
+  await kanto.locator('.shrine-gantt__toggle').click();
+  await expect(kanto.locator('.shrine-gantt__bar').first()).toBeVisible();
+});
+
 test('past festivals disappear and running ones move to the top', async ({ page }) => {
   await page.goto(path);
   const start = await page.locator('li[id^="gion-20"]').first().getAttribute('data-start');
@@ -55,7 +112,7 @@ test('the map links to the timeline, and from a shrine to its own festival', asy
   await page.locator('#festival-dialog-close').click();
   await expect(page.locator('.shrine-gantt__bar[data-id^="tenjin-"]').first()).toBeInViewport();
   await page.getByRole('link', { name: '← 回神社地圖' }).click();
-  await page.locator('.shrine-controls').getByRole('link', { name: '祭典日曆' }).click();
+  await page.locator('.shrine-controls').getByRole('link', { name: '祭典・限定日曆' }).click();
   await expect(page).toHaveURL(/shrine-map\/festivals/);
 });
 
@@ -86,7 +143,7 @@ test('the chart places banners by date, filters, and opens details', async ({ pa
 
   await page.getByRole('button', { name: '京都', exact: true }).click();
   expect(await bars.count()).toBeLessThan(all);
-  await expect(page.locator('.shrine-gantt__label')).toHaveText(['關西']);
+  await expect(page.locator('.shrine-gantt__label')).toContainText(['關西']);
   await page.getByRole('button', { name: '清單', exact: true }).click();
   await expect(page.locator('#festival-chart')).toBeHidden();
   await expect(page).toHaveURL(/view=list/);

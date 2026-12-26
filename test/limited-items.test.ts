@@ -39,6 +39,7 @@ describe('limited items data', () => {
       }
       expect((item.end ?? item.start) >= item.start, `${item.id} end`).toBe(true);
       expect(item.sourceUrl, item.id).toMatch(/^https:\/\//);
+      if (item.title.includes('御朱印帳')) expect(item.type, `${item.id} 是御朱印帳，type 請填 goshuincho`).toBe('goshuincho');
       expect([...item.summary].length, `${item.id} summary`).toBeLessThanOrEqual(40);
     }
   });

@@ -37,7 +37,6 @@ import '../../styles/shrine-map.css';
 
 const cities = Object.entries(CITY_LABELS) as [ShrineCity, string][];
 const mainCities = cities.filter(([value]) => MAIN_CITIES.includes(value));
-const moreCities = cities.filter(([value]) => !MAIN_CITIES.includes(value));
 const cityNames = Object.values(CITY_LABELS);
 // chip 只放主詞（「戀愛・結緣」→「戀愛」），一組一行才一眼看得完
 const themeChips = (wish: boolean) =>
@@ -122,7 +121,7 @@ const omamori = OMAMORI.map((item) => ({ ...item, photo: omamoriPhotos[item.id] 
 const festivals = festivalTimeline(japanToday())
   .filter((e) => !e.announced)
   .map((e) => ({ id: e.id, place: e.place, title: e.title, summary: e.summary, end: e.end, when: dateText(e.start, e.end) }));
-const mapData = { festivals, limited: limitedData, omamori, places, recommended: RECOMMENDED, themeLabels: THEME_LABELS, wishThemes: WISH_THEMES };
+const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omamori, places, recommended: RECOMMENDED, themeLabels: THEME_LABELS, wishThemes: WISH_THEMES };
 ---
 
 <BaseLayout
@@ -138,7 +137,7 @@ const mapData = { festivals, limited: limitedData, omamori, places, recommended:
   <PageTransition />
 
   <main class="shrine shrine--map" id="main-content" tabindex="-1">
-    <section class="shrine-map-panel" id="shrine-map-panel" data-sheet="half" aria-label="神社地圖">
+    <section class="shrine-map-panel is-far" id="shrine-map-panel" data-sheet="half" aria-label="神社地圖">
       <div class="shrine-map" id="shrine-map"></div>
       <p class="shrine-toast" id="shrine-map-note" role="status" hidden></p>
       <p class="shrine-toast" id="shrine-message" role="status" hidden></p>
@@ -148,35 +147,22 @@ const mapData = { festivals, limited: limitedData, omamori, places, recommended:
           <div class="shrine-controls__head">
             <h1 class="shrine-controls__title">日本神社地圖</h1>
             <a class="shrine-calendar-link" href={shrineFestivalsPath()}>
-              <Icon name="calendar" /><span>祭典日曆</span>
+              <Icon name="calendar" /><span>祭典・限定日曆</span>
             </a>
           </div>
           <input
             class="shrine-search"
             id="shrine-search"
             type="search"
-            placeholder="搜尋名稱、車站、願望"
-            aria-label="搜尋神社與寺廟"
+            placeholder="搜尋神社、車站、御守"
+            aria-label="搜尋神社、寺廟、御守與御朱印"
             autocomplete="off"
             enterkeyhint="search"
           />
           <div class="shrine-chips" id="shrine-chips">
-            <div class="shrine-cities">
-              <div class="shrine-segment" role="group" aria-label="地區">
-                <button type="button" data-facet="city" data-value="all" aria-pressed="true">全部</button>
-                {
-                  mainCities.map(([value, label]) => (
-                    <button type="button" data-facet="city" data-value={value} aria-pressed="false">
-                      {label}
-                    </button>
-                  ))
-                }
-              </div>
-              <select class="shrine-region" id="shrine-region" aria-label="更多地區">
-                <option value="all">更多地區</option>
-                {moreCities.map(([value, label]) => <option value={value}>{label}</option>)}
-              </select>
-            </div>
+            {/* 地區直接點地圖上的標記；這裡只顯示目前選了哪裡 */}
+            <p class="shrine-cityhint" id="shrine-city-hint"><Icon name="place" /><span class="shrine-cityhint__far">點地圖上的標記選地區</span><span class="shrine-cityhint__near">縮小地圖可選地區</span></p>
+            <button type="button" class="shrine-chip shrine-citychip" id="shrine-city" aria-pressed="true" hidden></button>
             {
               chipGroups.map((group) => (
                 <div class="shrine-chips__row" role="group" aria-label={`${group.label}（再點一次取消）`}>
@@ -242,7 +228,7 @@ const mapData = { festivals, limited: limitedData, omamori, places, recommended:
                           <span class="shrine-item__why">{p.whyGo}</span>
                           <span class="shrine-item__meta">
                             <span class="shrine-item__km" data-km />
-                            {p.cityLabel}・{p.area}・步行 {p.walkMinutes} 分
+                            {p.cityLabel}・{p.area}・<span class="shrine-walk" title={`從車站步行 ${p.walkMinutes} 分鐘`}><span class="shrine-sr">步行 </span><Icon name="walk" />{p.walkMinutes} min</span>
                           </span>
                         </span>
                       </a>
@@ -264,7 +250,7 @@ const mapData = { festivals, limited: limitedData, omamori, places, recommended:
                     <li data-limited={item.id}>
                       <a class="shrine-limited" href={shrinePath(place.slug)} data-place={place.slug}>
                         <span class="shrine-limited__top">
-                          <span class={`shrine-limited__type is-${item.type}`}>{LIMITED_TYPE_LABELS[item.type]}</span>
+                          <span class={`shrine-limited__type is-${item.type}`}><Icon name={item.type} />{LIMITED_TYPE_LABELS[item.type]}</span>
                           <span class="shrine-limited__status" data-status />
                         </span>
                         <span class="shrine-item__name">{item.title}</span>
@@ -371,7 +357,7 @@ const mapData = { festivals, limited: limitedData, omamori, places, recommended:
         <h3>資料來源</h3>
         <p>
           地圖與鐵路線形 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors（ODbL），圖磚由
-          OpenFreeMap 提供。車站資料：TrainLCD StationAPI（MIT）。照片來自 Wikimedia Commons，作者與授權標示在各照片下方，圖片經裁切。
+          OpenFreeMap 提供。車站資料：TrainLCD StationAPI（MIT）。照片來自 Wikimedia Commons，作者與授權寫在各地點介紹最下方的「圖片來源與說明」，圖片經裁切。
         </p>
         <LegalLinks lang="zh" />
       </dialog>

@@ -2,6 +2,28 @@
 
 給負責新增地點、貼文與照片的人（muse）。資料都在 `src/data/`，介面不用動。
 
+## muse 的工作
+
+介面由 Claude 負責；下面這些資料由 muse 負責補上並持續更新：
+
+1. **金額**：限定品與常設御守的 `priceYen`。
+2. **時限**：限定品的 `start`、`end`。公告只寫「送完為止」就不填 `end`，介面會照樣標示。
+3. **圖片**：地點照片與御守照片（來源限制見「補照片」與「照片與版權」）。
+4. **限定商品消息**：新的限定御守、御朱印、御朱印帳，加到 `src/data/limited-items.ts`。
+
+先看還缺什麼：
+
+```bash
+npm run list:shrine-gaps
+```
+
+每一筆都要附 `sourceUrl` 與 `checkedAt`；查不到的就留空，不要猜。
+
+### 限定商品怎麼填
+
+`type` 決定日曆與搜尋的分類：`omamori` 御守、`goshuin` 御朱印、`goshuincho` 御朱印帳、`festival` 祭典・活動。
+加一筆之後，地圖的限定分頁、地點介紹、「祭典・限定日曆」與搜尋會一起更新；結束後自動消失。
+
 ## 補照片
 
 ```bash
@@ -25,13 +47,14 @@ npm run fetch:shrine-photos -- SLUG    # 重抓指定的
 
 右側「精選」的「推薦」就是 `shrines.ts` 的 `RECOMMENDED`；「最新限定」依 `limited-items.ts` 的開始日自動排。
 
-## 祭典日曆
+## 祭典・限定日曆
 
-`/zh/shrine-map/festivals/` 有橫向時間表（預設）與清單兩種看法，合併兩份資料，也會產生可加入或訂閱的日曆檔。
+`/zh/shrine-map/festivals/` 有橫向時間表（預設）與清單兩種看法，可依種類（可複選）與地區篩選，合併兩份資料，每一項都能加到日曆。
+限定御守、御朱印、御朱印帳也會出現；沒有結束日的會標「起，送完為止」，60 天後自動消失。
 橫幅照片用該神社的照片，沒有照片就用紋章；補了照片會自動換上。
 
 - `src/data/festivals.ts`：每年固定舉辦的祭典，填日期規則，之後每年自動推算。介面標示「往年日期」。
-- `src/data/limited-items.ts` 的 `type: 'festival'`：神社公告的單次活動，或固定祭典當年的正式日期。
+- `src/data/limited-items.ts`：限定品，以及 `type: 'festival'` 的活動——神社公告的單次活動，或固定祭典當年的正式日期。
   同一間、同一天開始的，會以公告為準；正式日期和推算不同天時，兩筆會並存，請先改 `festivals.ts` 的規則。
 
 依農曆或每年另行公告的祭典（例如嚴島管絃祭、神田祭），等公布後加到 `limited-items.ts`。
@@ -65,7 +88,7 @@ threadsUrl: ['https://www.threads.com/@a/post/1', 'https://www.threads.com/@b/po
 
 ## 新增地區
 
-1. `src/data/shrines.ts`：`ShrineCity` 與 `CITY_LABELS`（會自動出現在「更多地區」選單）
+1. `src/data/shrines.ts`：`ShrineCity` 與 `CITY_LABELS`（地圖拉遠時會自動出現該地區的標記）
 2. `test/shrines.test.ts`：`CITY_BOUNDS` 填該地區的經緯度範圍
 3. `scripts/build-shrine-rail.mjs`：`REGIONS` 填範圍（要接機場或鄰近景點的線，路線代碼加在 `lines`），執行 `npm run build:shrine-rail` 產生鐵路圖。新的點離現有範圍太遠時也要改這裡，`npm test` 會提醒
 

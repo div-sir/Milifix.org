@@ -16,6 +16,13 @@ export const omamoriPhoto = (id: string): string => `/shrine-map/photos/omamori/
 
 export const shrineCrest = (slug: string): string => `/shrine-map/crests/${slug}.webp`;
 
+export interface SearchItem {
+  typeLabel: string;
+  name: string;
+  /** 小寫、合併好的搜尋文字 */
+  text: string;
+}
+
 export interface ShrinePoint {
   slug: string;
   nameZh: string;
@@ -43,6 +50,8 @@ export interface ShrinePoint {
   /** 紋章浮水印；圖還沒抓到時為 null */
   crest: (ShrinePhoto & { name: string }) | null;
   search: string;
+  /** 可搜尋的御守與限定品；瀏覽器端填入，過期的不算 */
+  items?: SearchItem[];
   lat: number;
   lng: number;
 }
@@ -69,14 +78,25 @@ export const EMPTY_FILTERS: Filters = { city: 'all', kind: 'all', theme: 'all', 
 export const hasFilters = (f: Filters): boolean =>
   f.city !== 'all' || f.kind !== 'all' || f.theme !== 'all' || f.level !== 'all' || f.query.trim() !== '';
 
+const wordsOf = (query: string): string[] => query.toLowerCase().split(/\s+/).filter(Boolean);
+
+/** 這間有哪些御守／限定品符合搜尋；「京都 學業守」的「京都」由地點本身命中即可。 */
+export function matchedItems(point: ShrinePoint, query: string): SearchItem[] {
+  const words = wordsOf(query);
+  return (point.items ?? []).filter(
+    ({ text }) =>
+      words.some((word) => text.includes(word)) &&
+      words.every((word) => text.includes(word) || point.search.includes(word)),
+  );
+}
+
 /** 空白分隔的每個詞都要命中，所以「京都 學業」可以直接搜。 */
 export function matches(point: ShrinePoint, f: Filters): boolean {
   if (f.city !== 'all' && point.city !== f.city) return false;
   if (f.kind !== 'all' && point.kind !== f.kind) return false;
   if (f.theme !== 'all' && !point.themes.includes(f.theme)) return false;
   if (f.level !== 'all' && point.level !== f.level) return false;
-  const words = f.query.toLowerCase().split(/\s+/).filter(Boolean);
-  return words.every((word) => point.search.includes(word));
+  return wordsOf(f.query).every((word) => point.search.includes(word)) || matchedItems(point, f.query).length > 0;
 }
 
 /** 「如果改點這個選項，會剩幾間」：其他條件不變，只換這一項。 */
