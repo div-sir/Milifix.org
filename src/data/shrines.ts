@@ -56,6 +56,8 @@ export interface Shrine {
   walkMinutes: number;
   /** 參拜或造訪提醒（禮儀、階梯、人潮等） */
   note?: string;
+  /** Google 地圖搜尋字；只有用「日文名＋城市」會變成搜尋清單時才填 */
+  mapQuery?: string;
   officialUrl?: string;
   /** 相關 Threads 貼文（人工挑選的熱門貼文） */
   threadsUrl?: string;
@@ -136,6 +138,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'kanda-myojin',
+    mapQuery: '神田明神 外神田2-16-2',
     threadsUrl: 'https://www.threads.com/@ayuko.tsuda/post/DfFIux-E1zJ',
     nameZh: '神田明神',
     nameJa: '神田明神（神田神社）',
@@ -154,6 +157,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'hie-jinja',
+    mapQuery: '日枝神社 千代田区永田町',
     nameZh: '日枝神社',
     nameJa: '日枝神社',
     reading: 'ひえじんじゃ',
@@ -475,6 +479,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'kurumazaki-jinja',
+    mapQuery: 'Kurumazaki Shrine Kyoto',
     threadsUrl: 'https://www.threads.com/@pipiponpei/post/DflxRLmo1Cr',
     nameZh: '車折神社',
     nameJa: '車折神社',
@@ -492,6 +497,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'nonomiya-jinja',
+    mapQuery: 'Nonomiya Shrine Arashiyama Kyoto',
     threadsUrl: 'https://www.threads.com/@fattsai/post/DcikSHAiRkJ',
     nameZh: '野宮神社',
     nameJa: '野宮神社',
@@ -546,6 +552,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'kifune-jinja',
+    mapQuery: 'Kifune Shrine Kyoto',
     threadsUrl: 'https://www.threads.com/@xinnychung/post/DErFSBWvgR-',
     nameZh: '貴船神社',
     nameJa: '貴船神社',
@@ -805,8 +812,8 @@ export const SHRINES: Shrine[] = [
     reading: 'ほうりんじ',
     city: 'tokyo',
     area: '早稻田',
-    lat: 35.7116,
-    lng: 139.7167,
+    lat: 35.7073,
+    lng: 139.7189,
     themes: ['goshuin', 'fortune'],
     whyGo: 'Threads 爆紅的新年御朱印帳出處，富士山配初日出的設計被瘋傳。',
     highlights: ['季節限定御朱印與御朱印帳', '花手水', '穴八幡宮就在對面順遊'],
@@ -910,6 +917,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'shitennoji',
+    mapQuery: '四天王寺 四天王寺1-11-18',
     threadsUrl: 'https://www.threads.com/@osaka.host.mina/post/DdpzG9OE7Ed',
     kind: 'temple',
     nameZh: '四天王寺',
@@ -1209,7 +1217,7 @@ export const SHRINES: Shrine[] = [
     nameZh: '安倍晴明神社',
     nameJa: '安倍晴明神社',
     reading: 'あべのせいめいじんじゃ',
-    city: 'osaka', area: '阿倍野', lat: 34.6408, lng: 135.5147,
+    city: 'osaka', area: '阿倍野', lat: 34.6317, lng: 135.5092,
     themes: ['fortune', 'heritage', 'goshuin'],
     whyGo: '陰陽師安倍晴明誕生地傳說，阿倍王子神社旁一起參拜。',
     highlights: ['晴明誕生地', '五芒星', '阿倍王子神社順遊'],
@@ -1396,6 +1404,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'namba-jinja',
+    mapQuery: '難波神社 大阪市中央区',
     nameZh: '難波神社',
     nameJa: '難波神社',
     reading: 'なんばじんじゃ',
@@ -1455,6 +1464,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'ikune-jinja',
+    mapQuery: '生根神社 大阪市住吉区',
     threadsUrl: 'https://www.threads.com/@abenojinja.official/post/DgvrkW6k4Y2',
     nameZh: '生根神社',
     nameJa: '生根神社',

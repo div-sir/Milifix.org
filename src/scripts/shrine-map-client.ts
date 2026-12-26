@@ -8,7 +8,7 @@
 import type { Map as MapLibreMap, MapLayerMouseEvent } from 'maplibre-gl';
 import {
   EMPTY_FILTERS,
-  directionsUrl,
+  placeInfoUrl,
   facetCount,
   formatKm,
   hasFilters,
@@ -338,11 +338,11 @@ export function initShrineMapClient(): void {
     );
   };
 
-  const directionsLink = (p: ShrinePoint): HTMLAnchorElement => {
-    const link = externalLink(directionsUrl(p), 'shrine-iconbtn is-primary', '');
-    link.title = '帶我去（Google 地圖）';
-    link.setAttribute('aria-label', '帶我去（Google 地圖）');
-    link.append(icon('directions'));
+  const placeInfoLink = (p: ShrinePoint): HTMLAnchorElement => {
+    const link = externalLink(placeInfoUrl(p), 'shrine-iconbtn is-primary', '');
+    link.title = '在 Google 地圖看詳細資訊';
+    link.setAttribute('aria-label', '在 Google 地圖看詳細資訊');
+    link.append(icon('place'));
     return link;
   };
 
@@ -371,7 +371,7 @@ export function initShrineMapClient(): void {
       );
     detailEl.replaceChildren(
       ...present([
-      h('div', { class: 'shrine-place__bar' }, backButton(), directionsLink(p), shareButton(p.nameZh)),
+      h('div', { class: 'shrine-place__bar' }, backButton(), placeInfoLink(p), shareButton(p.nameZh)),
       photoFigure(p),
       h('p', { class: 'shrine-place__meta' }, `${p.cityLabel}・${p.area}・${p.kindLabel}`),
       h('h2', { class: 'shrine-place__title', tabindex: '-1' }, p.nameZh),
