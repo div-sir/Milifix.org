@@ -22,7 +22,8 @@ import {
   shrinePhoto,
   shrineThumb,
 } from '../lib/shrine-map-state';
-import { SHRINE_ICONS } from '../lib/shrine-icons';
+import { externalLink, h, icon, present } from './shrine-dom';
+import type { Child } from './shrine-dom';
 import type { ShrineIconName } from '../lib/shrine-icons';
 import { currentItems, japanToday, limitedStatus, periodText, yenText } from '../lib/limited-items';
 import type { LimitedType } from '../data/limited-items';
@@ -139,38 +140,7 @@ function switchTheme(from: HTMLElement, next: string, apply: () => void): void {
   });
 }
 
-type Child = Node | string | null | undefined | false;
-
-/** 去掉條件式留下的 null／false，否則 DOM 會把它們印成文字。 */
-const present = (children: Child[]): (Node | string)[] =>
-  children.filter((c): c is Node | string => Boolean(c));
-
-const h = <K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  attrs: Record<string, string> = {},
-  ...children: Child[]
-): HTMLElementTagNameMap[K] => {
-  const el = document.createElement(tag);
-  for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
-  el.append(...present(children));
-  return el;
-};
-
-const externalLink = (href: string, className: string, text: string): HTMLAnchorElement =>
-  h('a', { href, class: className, target: '_blank', rel: 'noopener noreferrer' }, text);
-
 const PRICE_UNKNOWN = '金額以現場為準';
-const icon = (name: ShrineIconName): SVGSVGElement => {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('class', 'shrine-icon');
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', SHRINE_ICONS[name]);
-  svg.append(path);
-  return svg;
-};
 
 /** 偏好設定；無痕模式等情況存不了就只在這次有效。 */
 const stored = (key: string): string | null => {
@@ -646,7 +616,7 @@ export function initShrineMapClient(): void {
             'span',
             { class: 'shrine-place__links' },
             externalLink(item.sourceUrl, 'shrine-place__official', '看公告來源'),
-            h('a', { class: 'shrine-place__official', href: `/zh/shrine-map/festivals/#${item.id}` }, '加到日曆'),
+            h('a', { class: 'shrine-place__official', href: `/zh/shrine-map/festivals/#${item.id}` }, !item.end && item.start < today ? '在日曆上看' : '加到日曆'),
           ),
         ),
       );

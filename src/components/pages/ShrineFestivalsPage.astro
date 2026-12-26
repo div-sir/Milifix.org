@@ -5,7 +5,7 @@ import PageTransition from '../PageTransition.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { SHRINE_CRESTS } from '../../data/shrine-crests';
 import photos from '../../data/shrine-photos.json';
-import { CITY_LABELS } from '../../data/shrines';
+import { CITY_LABELS, shrineBySlug } from '../../data/shrines';
 import { shrineFestivalsPath, shrineMapPath, shrinePath } from '../../i18n/routes';
 import { LIMITED_TYPE_LABELS } from '../../data/limited-items';
 import type { LimitedType } from '../../data/limited-items';
@@ -93,7 +93,7 @@ const cities = Object.entries(CITY_LABELS).filter(([city]) => events.some((e) =>
           </h2>
           <ol>
             {m.events.map((e) => (
-              <li id={e.id} data-start={e.start} data-end={e.end} data-open={e.openEnded ? '' : undefined} data-type={e.type} data-city={e.city} data-place={e.place} data-announced={e.announced ? '' : undefined} data-photo={e.place in photos ? '' : undefined} data-crest={e.place in SHRINE_CRESTS ? '' : undefined}>
+              <li id={e.id} data-start={e.start} data-end={e.end} data-open={e.openEnded ? '' : undefined} data-type={e.type} data-city={e.city} data-place={e.place} data-area={shrineBySlug(e.place)?.area} data-walk={shrineBySlug(e.place)?.walkMinutes} data-kind={shrineBySlug(e.place)?.kind ?? 'shrine'} data-announced={e.announced ? '' : undefined} data-photo={e.place in photos ? '' : undefined} data-crest={e.place in SHRINE_CRESTS ? '' : undefined}>
                 <time datetime={e.start}>
                   <strong>{Number(e.start.slice(8))}</strong>
                   <span>週{weekday(e.start)}</span>
@@ -109,7 +109,7 @@ const cities = Object.entries(CITY_LABELS).filter(([city]) => events.some((e) =>
                   <p class="shrine-cal__place">
                     <a href={shrinePath(e.place)}>{e.placeName}</a>・<span class="shrine-cal__city">{e.cityLabel}</span>
                   </p>
-                  <p>{e.summary}</p>
+                  <p class="shrine-cal__summary">{e.summary}</p>
                   {e.type !== 'festival' && <p class="shrine-cal__price">{e.details?.split('。')[0]}</p>}
                   <div class="shrine-cal__foot">
                     <details class="shrine-cal__add">
@@ -134,8 +134,17 @@ const cities = Object.entries(CITY_LABELS).filter(([city]) => events.some((e) =>
     <p class="shrine-cal__empty" id="festival-empty" role="status" hidden>目前沒有符合的項目，換一個種類或地區看看。</p>
   </main>
   <dialog class="shrine-settings shrine-cal-dialog" id="festival-dialog" aria-labelledby="festival-dialog-title">
-    <button type="button" class="shrine-iconbtn" id="festival-dialog-close" aria-label="關閉"><Icon name="close" /></button>
-    <div id="festival-dialog-body"></div>
+    <div class="shrine-event__bar" id="festival-dialog-bar">
+      <div class="shrine-event__steps" id="festival-steps">
+        <button type="button" class="shrine-iconbtn" data-step="-1" aria-label="上一項"><Icon name="prev" /></button>
+        <span role="status"><span id="festival-position"></span><span class="shrine-sr" id="festival-current"></span></span>
+        <button type="button" class="shrine-iconbtn" data-step="1" aria-label="下一項"><Icon name="next" /></button>
+      </div>
+      <span class="shrine-event__shared" id="festival-shared" role="status"></span>
+      <button type="button" class="shrine-iconbtn" id="festival-share" title="分享" aria-label="分享"><Icon name="share" /></button>
+      <button type="button" class="shrine-iconbtn" id="festival-dialog-close" title="關閉" aria-label="關閉"><Icon name="close" /></button>
+    </div>
+    <div class="shrine-event" id="festival-dialog-body"></div>
   </dialog>
   <script>
     import '../../scripts/shrine-festivals-client';

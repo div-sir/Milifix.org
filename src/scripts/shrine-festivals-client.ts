@@ -23,6 +23,8 @@ for (const li of document.querySelectorAll<HTMLLIElement>('.shrine-cal__month li
     badge.textContent = status;
     badge.hidden = false;
   }
+  // 開始日已過又沒寫結束日：加到日曆只會落在過去
+  if (open !== undefined && start < today) li.querySelector('.shrine-cal__add')?.remove();
   if (start <= today) {
     li.classList.add('is-now');
     nowList.append(li);

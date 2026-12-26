@@ -50,7 +50,11 @@ test('limited goods sit on the chart by type, without a made-up end date', async
   await expect(open).toContainText('12/5（六）起，送完為止');
   await expect(open.locator('.shrine-gantt__run')).toHaveCount(0);
   await open.click();
-  await expect(page.locator('#festival-dialog')).toContainText('初穗料 ¥1,000');
+  const dialog = page.locator('#festival-dialog');
+  await expect(dialog.locator('dl')).toContainText('¥1,000');
+  // 12/5 已經過了，加到日曆沒有意義，改成去看公告
+  await expect(dialog.getByRole('link', { name: /加到/ })).toHaveCount(0);
+  await expect(dialog.getByRole('link', { name: '看公告確認還有沒有' })).toBeVisible();
   await expect(page.locator('#festival-dialog')).not.toContainText('往年');
 });
 
@@ -136,8 +140,17 @@ test('the chart places banners by date, filters, and opens details', async ({ pa
   const dialog = page.getByRole('dialog', { name: '祇園祭・前祭山鉾巡行' });
   await expect(dialog.getByRole('link', { name: 'Google 日曆' })).toBeVisible();
   await expect(dialog.getByRole('link', { name: 'Apple・Outlook' })).toHaveAttribute('href', /gion-saki-\d{4}\.ics$/);
+  // 接著看下一項，按一次返回就回到時間表，焦點在最後看的那一項
+  await dialog.getByRole('button', { name: '下一項' }).click();
+  await expect(dialog).toBeHidden();
+  const next = page.getByRole('dialog');
+  await expect(next).toBeVisible();
+  await expect(page).not.toHaveURL(/gion-saki/);
+  await page.keyboard.press('ArrowLeft');
+  await expect(dialog).toBeVisible();
   // 手機習慣按返回關掉視窗，不該離開這一頁
   await page.goBack();
+  await expect(bar).toBeFocused();
   await expect(dialog).toBeHidden();
   await expect(bar).toBeInViewport();
 
@@ -147,6 +160,38 @@ test('the chart places banners by date, filters, and opens details', async ({ pa
   await page.getByRole('button', { name: '清單', exact: true }).click();
   await expect(page.locator('#festival-chart')).toBeHidden();
   await expect(page).toHaveURL(/view=list/);
+});
+
+test('the details can be shared, and pulled down to close on a phone', async ({ page, context, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(chartPath);
+  await expect(page.locator('.page-transition')).toBeHidden();
+  await page.locator('.shrine-gantt__bar').first().click();
+  const dialog = page.locator('#festival-dialog');
+  await expect(dialog.getByRole('button', { name: '上一項' })).toBeDisabled();
+  if (!isMobile) {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await dialog.getByRole('button', { name: '分享' }).click();
+    await expect(dialog.getByText('已複製連結')).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+    return;
+  }
+  const box = await page.locator('#festival-dialog-bar').boundingBox();
+  if (!box) throw new Error('找不到視窗上緣');
+  const touch = await context.newCDPSession(page);
+  const x = box.x + box.width / 2;
+  const pull = async (by: number): Promise<void> => {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: box.y + 8 }] });
+    for (const part of [0.5, 1])
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: box.y + 8 + by * part }] });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  // 只拉一點點會彈回去
+  await pull(40);
+  await expect(dialog).toBeVisible();
+  await pull(160);
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/festivals\/$/);
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -161,5 +206,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await check();
     await page.getByRole('button', { name: '時間表', exact: true }).click();
     await check();
+    await page.locator('.shrine-gantt__bar').first().click();
+    const { violations } = await new AxeBuilder({ page }).include('#festival-dialog').analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
   });
 }
