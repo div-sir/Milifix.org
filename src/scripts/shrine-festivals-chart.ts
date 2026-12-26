@@ -1,6 +1,7 @@
 // 祭典・限定時間表：橫軸是日期、依地區分組的橫幅。內容直接取自頁面上的清單，不另外帶一份資料。
 import { addDays, daysBetween, packLanes } from '../lib/festivals';
 import { shrineCrest, shrineThumb } from '../lib/shrine-map-state';
+import { bindPullToClose, bindShare, festivalCard } from './shrine-festivals-dialog';
 
 const DAY = 18;
 /** 多數祭典只有一兩天，橫幅至少這麼寬才放得下名稱；實際天數由底部的亮線表示 */
@@ -191,21 +192,33 @@ export function initFestivalChart(items: HTMLLIElement[], today: string): Festiv
     chart.scrollTo({ left: Math.max(0, x(date)) });
   }
 
+  const byId = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
+  const stepsEl = byId('festival-steps');
+  const positionEl = byId('festival-position');
+  const currentEl = byId('festival-current');
+  const stepButtons = [...stepsEl.querySelectorAll<HTMLButtonElement>('[data-step]')];
+  /** 上一項／下一項照時間表上看得到的順序，收起來的地區與篩掉的不算 */
+  const steps = (): string[] =>
+    [...chart.querySelectorAll<HTMLElement>('.shrine-gantt__group:not(.is-collapsed) .shrine-gantt__bar')].map((b) => b.dataset.id ?? '');
+
   // ── 介紹視窗。網址帶 #id，手機按返回會先關視窗
   const idFromHash = (): string => decodeURIComponent(location.hash.slice(1));
+  let lastId = '';
   function sync(): void {
     const li = items.find((item) => item.id === idFromHash());
     if (!li || !document.documentElement.classList.contains('cal-chart')) {
       if (dialog.open) dialog.close();
       return;
     }
-    const body = li.querySelector('.shrine-cal__body')?.cloneNode(true) as HTMLElement;
-    const heading = body.querySelector('h3');
-    if (heading) heading.id = 'festival-dialog-title';
-    body.querySelector<HTMLDetailsElement>('.shrine-cal__add')?.setAttribute('open', '');
-    if (li.dataset.announced === undefined)
-      body.querySelector('.shrine-cal__foot')?.before(el('p', 'shrine-cal__hint', '日期依往年慣例推算，出發前請看官網。'));
-    dialogBody.replaceChildren(body);
+    lastId = li.id;
+    dialogBody.replaceChildren(...festivalCard(li));
+    dialog.scrollTop = 0;
+    const order = steps();
+    const index = order.indexOf(li.id);
+    stepsEl.hidden = index < 0 || order.length < 2;
+    positionEl.textContent = `${index + 1} / ${order.length}`;
+    currentEl.textContent = `：${text(li, 'h3')}`;
+    for (const btn of stepButtons) btn.disabled = !order[index + Number(btn.dataset.step)];
     if (!dialog.open) dialog.showModal();
   }
   function close(): void {
@@ -252,15 +265,51 @@ export function initFestivalChart(items: HTMLLIElement[], today: string): Festiv
     addEventListener('pointercancel', stop, { once: true });
   });
 
+  /** 時間表捲到這一項 */
+  function reveal(li: HTMLLIElement): HTMLElement | null {
+    chart.classList.add('is-jumping');
+    chart.scrollTo({ left: Math.max(0, x(li.dataset.start ?? today)), behavior: 'instant' });
+    // 各組高度要立刻到位；還在動畫中就對準，縮完後目標會跑掉
+    fit();
+    const bar = chart.querySelector<HTMLElement>(`[data-id="${CSS.escape(li.id)}"]`);
+    if (bar) {
+      // 先只捲時間表，整頁不動，標題才不會被推走；螢幕太矮仍看不到時才捲整頁
+      const { top, height } = bar.getBoundingClientRect();
+      const frame = chart.getBoundingClientRect();
+      chart.scrollBy({ top: top + height / 2 - frame.top - frame.height / 2, behavior: 'instant' });
+      const at = bar.getBoundingClientRect();
+      if (at.top < 0 || at.bottom > innerHeight) bar.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    }
+    chart.classList.remove('is-jumping');
+    return bar;
+  }
+
+  function step(by: number): void {
+    const order = steps();
+    const next = items.find((li) => li.id === order[order.indexOf(idFromHash()) + by]);
+    if (!next || !order.includes(idFromHash())) return;
+    // 換項目不留歷史紀錄，按一次返回就回到時間表
+    history.replaceState(history.state, '', `#${next.id}`);
+    reveal(next);
+    sync();
+  }
+  for (const btn of stepButtons) btn.addEventListener('click', () => step(Number(btn.dataset.step)));
+  dialog.addEventListener('keydown', (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'ArrowLeft') step(-1);
+    if (event.key === 'ArrowRight') step(1);
+  });
+  // 關掉後焦點落在最後看的那一項，不是一開始點的那一項
+  dialog.addEventListener('close', () => {
+    chart.querySelector<HTMLElement>(`[data-id="${CSS.escape(lastId)}"]`)?.focus({ preventScroll: true });
+  });
+  bindShare(byId('festival-share') as HTMLButtonElement, byId('festival-shared'));
+  bindPullToClose(dialog, byId('festival-dialog-bar'), close);
+
   function openFromHash(): void {
     const li = items.find((item) => item.id === idFromHash());
     if (!li) return;
-    chart.scrollTo({ left: Math.max(0, x(li.dataset.start ?? today)), behavior: 'instant' });
-    // 各組高度要立刻到位；還在動畫中就對準，縮完後目標會跑掉
-    chart.classList.add('is-jumping');
-    fit();
-    chart.querySelector(`[data-id="${CSS.escape(li.id)}"]`)?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
-    chart.classList.remove('is-jumping');
+    reveal(li);
     sync();
   }
 
