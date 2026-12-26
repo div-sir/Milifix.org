@@ -129,8 +129,15 @@ test('photos appear on the map with credits in the panel, and can be turned off'
 });
 
 test('train lines load and the choice to hide them is remembered', async ({ page }) => {
-  const rail = page.waitForResponse('**/shrine-map/rail.json');
+  let local = 0;
+  page.on('request', (r) => (local += r.url().endsWith('/shrine-map/rail.json') ? 1 : 0));
+  const shinkansen = page.waitForResponse('**/shrine-map/shinkansen.json');
   await open(page);
+  expect((await shinkansen).ok()).toBe(true);
+  // 各地路線檔案較大，拉近到城市才載入
+  expect(local).toBe(0);
+  const rail = page.waitForResponse('**/shrine-map/rail.json');
+  await page.locator('#shrine-chips').getByRole('button', { name: '東京', exact: true }).click();
   expect((await rail).ok()).toBe(true);
   const toggle = page.getByRole('button', { name: '鐵路' });
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');

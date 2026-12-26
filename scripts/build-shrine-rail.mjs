@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * 產生神社地圖的鐵路資料 public/shrine-map/rail.json（路線＋車站）。
+ * 產生神社地圖的鐵路資料：public/shrine-map/rail.json（各地路線＋車站）與
+ * shinkansen.json（新幹線，拉遠時也看得到，所以另存一個小檔先載入）。
  *
  *   node scripts/build-shrine-rail.mjs
  *
- * - 車站與所屬路線：public/ekispell 內的 TrainLCD/StationAPI（MIT）。
- * - 軌道線形：OpenFreeMap z14 圖磚（OpenStreetMap，ODbL）。底圖本身要放大到
+ * - 車站與所屬路線：public/ekispell 內的 TrainLCD/StationAPI（MIT）；識別色取自同一專案的 lines.csv。
+ * - 軌道線形：OpenFreeMap 圖磚（OpenStreetMap，ODbL）。底圖本身要放大到
  *   14 級才有地鐵，所以先抓好、烘焙成靜態檔。
  *
  * 作法：同一條線的車站以最小生成樹相連（能處理支線），每段再沿真實軌道找最短路徑；
@@ -20,52 +21,57 @@ import { PbfReader } from 'pbf';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cache = path.join(tmpdir(), 'shrine-rail-tiles');
-const Z = 14;
 
-/** [西, 南, 東, 北] */
-const AREAS = {
-  tokyo: [139.6, 35.55, 139.9, 35.8],
-  kyoto: [135.67, 34.86, 135.84, 35.13],
-  osaka: [135.41, 34.52, 135.68, 34.76],
-  kamakura: [139.46, 35.29, 139.58, 35.36],
-  nikko: [139.58, 36.71, 139.68, 36.77],
-  nagoya: [136.84, 35.09, 137.0, 35.21],
-  ise: [136.68, 34.44, 136.82, 34.52],
-  nara: [135.77, 34.5, 135.87, 34.71],
-  kobe: [135.12, 34.64, 135.23, 34.73],
-  hiroshima: [132.28, 34.29, 132.51, 34.42],
-  fukuoka: [130.35, 33.5, 130.56, 33.64],
-  sapporo: [141.27, 43.0, 141.42, 43.1],
-  okinawa: [127.64, 26.18, 127.74, 26.26],
+/**
+ * 要畫的地區。boxes 是 [西, 南, 東, 北]，可以有好幾塊；範圍內的車站都會收。
+ * 過半車站在範圍內的線會一路畫到終點，其餘只畫範圍內那段。
+ * lines 是要另外整條畫出的線（連到機場、鄰近景點）。
+ */
+const REGIONS = {
+  關東: {
+    boxes: [
+      [139.4, 35.25, 139.98, 35.92],
+      [139.58, 36.71, 139.68, 36.77],
+    ],
+    lines: ['11301', '11340', '21003', '21009', '23001', '23006'],
+  },
+  關西: { boxes: [[135.05, 34.38, 135.97, 35.15]] },
+  名古屋與伊勢: {
+    boxes: [
+      [136.7, 35.0, 137.05, 35.25],
+      [136.6, 34.4, 136.9, 34.62],
+    ],
+    lines: ['30007', '30008', '31009', '31010', '31027', '11512'],
+  },
+  廣島: { boxes: [[132.25, 34.25, 132.55, 34.5]] },
+  福岡: { boxes: [[130.25, 33.45, 130.62, 33.72]] },
+  札幌: { boxes: [[141.2, 42.95, 141.5, 43.2]], lines: ['11109'] },
+  沖繩: { boxes: [[127.64, 26.12, 127.8, 26.33]] },
 };
-const LOOPS = new Set(['11302', '11623']);
-/** 與其他線共用軌道的直通運轉與新幹線：只列在車站資訊，不另外畫線。 */
+/** 新幹線：東海道、山陽，東北只到宇都宮（往日光）。 */
+const SHINKANSEN = { 1002: null, 1003: null, 1004: [139, 35, 140.5, 36.6] };
+const LOOPS = new Set(['11302', '11345', '11623']);
+/** 完全借用其他線軌道的直通運轉，以及未收錄的新幹線：只列在車站資訊，不另外畫線。 */
 const NOT_DRAWN = new Set(
-  '1002 1003 1004 1005 1009 1010 1011 11301 11308 11314 11319 11320 11321 11323 11333 11343 23006 29003 11345'.split(' '),
+  '1002 1003 1004 1005 1006 1007 1008 1009 1010 1011 1012 11314 11319 11320 11323 11333 11343 29003'.split(' '),
 );
+/** 與其他線並行很長一段的，先畫在下面。 */
+const UNDER = new Set(['11301', '11308', '11321', '23006']);
 const SUBWAY = /メトロ|Metro|都営|地下鉄/;
-/** 各線官方識別色；沒列的用中性色。 */
-const COLORS = {
-  28001: '#f39700', 28002: '#e60012', 28003: '#9caeb7', 28004: '#00a7db', 28005: '#009944', 28006: '#d7c447',
-  28008: '#9b7cb6', 28009: '#00ada9', 28010: '#bb641d', 99301: '#ce045b', 99302: '#ec6e65', 99303: '#006ab8',
-  99304: '#6cbb5a', 99610: '#00a650', 99611: '#ed6c00', 99618: '#e5171f', 99619: '#522886', 99620: '#0078ba',
-  99621: '#019a66', 99622: '#e44d93', 99623: '#814721', 99624: '#a9cc51', 99625: '#00a0de', 99652: '#ee7b1a',
-  11302: '#80c241', 11312: '#f15a22', 11313: '#ffd400', 11332: '#00b2e5', 11326: '#c9252f', 11303: '#ffd400',
-  11623: '#e80000', 11625: '#ff1493', 11626: '#ff8c00', 11607: '#00b48d', 11641: '#5a7a9a', 11614: '#7b5aa6',
-  11618: '#b5651d', 11602: '#0072bc', 11601: '#0072bc', 11603: '#0072bc',
-};
+/** 識別色以 StationAPI 為準，這裡只列要改的。 */
+const COLORS = { 1002: '#1f6fd1', 1003: '#1f6fd1', 1004: '#2f8f5b' };
 
-const tileX = (lng) => Math.floor(((lng + 180) / 360) * 2 ** Z);
-const tileY = (lat) => {
+const tileX = (lng, z) => Math.floor(((lng + 180) / 360) * 2 ** z);
+const tileY = (lat, z) => {
   const r = (lat * Math.PI) / 180;
-  return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 2 ** Z);
+  return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 2 ** z);
 };
 const inside = ([w, s, e, n], [lng, lat]) => lng >= w && lng <= e && lat >= s && lat <= n;
 
-async function loadTile(template, x, y) {
-  const file = path.join(cache, `${x}-${y}.pbf`);
+async function loadTile(template, x, y, z) {
+  const file = path.join(cache, `${z === 14 ? '' : `${z}-`}${x}-${y}.pbf`);
   if (existsSync(file)) return readFileSync(file);
-  const res = await fetch(template.replace('{z}', Z).replace('{x}', x).replace('{y}', y));
+  const res = await fetch(template.replace('{z}', z).replace('{x}', x).replace('{y}', y));
   if (!res.ok) throw new Error(`tile ${x}/${y}: HTTP ${res.status}`);
   const body = Buffer.from(await res.arrayBuffer());
   writeFileSync(file, body);
@@ -120,7 +126,7 @@ class Tracks {
         }
   }
   /** 沿軌道的最短路徑；換軌加權，免得在並行路線間跳來跳去。 */
-  route(a, b, kind) {
+  route(a, b, kind, tolerance) {
     const A = [a[0] * this.kx, a[1] * this.ky];
     const B = [b[0] * this.kx, b[1] * this.ky];
     const straight = Math.hypot(A[0] - B[0], A[1] - B[1]);
@@ -173,7 +179,7 @@ class Tracks {
     if (!best) return null;
     const out = [];
     for (let id = best.id; id >= 0; id = from.get(id)) out.push([this.xs[id], this.ys[id]]);
-    return simplify(out.reverse(), 9).map(([x, y]) => [+(x / this.kx).toFixed(5), +(y / this.ky).toFixed(5)]);
+    return simplify(out.reverse(), tolerance).map(([x, y]) => [+(x / this.kx).toFixed(5), +(y / this.ky).toFixed(5)]);
   }
 }
 
@@ -219,76 +225,144 @@ const rows = readdirSync(path.join(root, 'public/ekispell/data/stationapi'))
   .filter((f) => f.startsWith('pref-'))
   .flatMap((f) => json(`data/stationapi/${f}`));
 
+const csv = await fetch('https://raw.githubusercontent.com/TrainLCD/StationAPI/dev/data/2!lines.csv');
+if (!csv.ok) throw new Error(`lines.csv: HTTP ${csv.status}`);
+const [head, ...lineRows] = (await csv.text()).split(/\r?\n/).map((row) => row.split(','));
+const brand = new Map(
+  lineRows.map((row) => [row[0], row[head.indexOf('line_symbol1_color')] || row[head.indexOf('line_color_c')]]),
+);
+/** 太深或太淺的識別色往中間調，淺色、深色底圖上才都看得到。 */
+function lineColor(line) {
+  if (COLORS[line]) return COLORS[line];
+  const hex = brand.get(line);
+  if (!/^#[0-9a-f]{6}$/i.test(hex ?? '') || /^#(0{6}|f{6})$/i.test(hex)) return '#8a8f98';
+  let rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const light = () => rgb[0] * 0.3 + rgb[1] * 0.59 + rgb[2] * 0.11;
+  while (light() < 80) rgb = rgb.map((v) => v + (255 - v) * 0.1);
+  while (light() > 205) rgb = rgb.map((v) => v * 0.95);
+  return `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+}
+
 mkdirSync(cache, { recursive: true });
 const { tiles } = await (await fetch('https://tiles.openfreemap.org/planet')).json();
-const features = [];
 const skipped = [];
 
-for (const box of Object.values(AREAS)) {
-  const jobs = [];
-  for (let x = tileX(box[0]); x <= tileX(box[2]); x += 1)
-    for (let y = tileY(box[3]); y <= tileY(box[1]); y += 1) jobs.push([x, y]);
-  const tracks = new Tracks((box[1] + box[3]) / 2);
+const stations = new Map();
+const byLine = new Map();
+for (const [id, name, , group, members] of rows) {
+  const at = points[id] && [points[id][1], points[id][0]];
+  if (!at) continue;
+  const key = `${group}:${name}`;
+  const station = stations.get(key) ?? { name, at: [], lines: new Set() };
+  station.at.push(at);
+  stations.set(key, station);
+  for (const [, line] of members) {
+    station.lines.add(line);
+    if (!byLine.has(line)) byLine.set(line, []);
+    byLine.get(line).push({ name, at, station });
+  }
+}
+const shown = new Set();
+
+/** 只抓沿線的圖磚；兩站離得遠時多抓幾格，容許路線繞彎。 */
+async function loadTracks(edges, z) {
+  const jobs = new Map();
+  const size = 40075 / 2 ** z * 0.82;
+  for (const [a, b] of edges) {
+    const km = Math.hypot((a.at[0] - b.at[0]) * 91, (a.at[1] - b.at[1]) * 111);
+    const margin = Math.ceil(Math.max(0.4, km * 0.15) / size);
+    const steps = Math.ceil(km / size) * 2 + 1;
+    for (let i = 0; i <= steps; i += 1) {
+      const [lng, lat] = [0, 1].map((k) => a.at[k] + ((b.at[k] - a.at[k]) * i) / steps);
+      for (let x = tileX(lng, z) - margin; x <= tileX(lng, z) + margin; x += 1)
+        for (let y = tileY(lat, z) - margin; y <= tileY(lat, z) + margin; y += 1) jobs.set(`${x}/${y}`, [x, y]);
+    }
+  }
+  const lats = edges.map(([a]) => a.at[1]);
+  const tracks = new Tracks((Math.min(...lats) + Math.max(...lats)) / 2);
+  const queue = [...jobs.values()];
+  console.log(`z${z} 圖磚 ${queue.length} 張`);
   await Promise.all(
     Array.from({ length: 6 }, async () => {
-      for (let job = jobs.pop(); job; job = jobs.pop()) {
-        const layer = new VectorTile(new PbfReader(await loadTile(tiles[0], ...job))).layers.transportation;
+      for (let job = queue.pop(); job; job = queue.pop()) {
+        const layer = new VectorTile(new PbfReader(await loadTile(tiles[0], ...job, z))).layers.transportation;
         for (let i = 0; i < (layer?.length ?? 0); i += 1) {
           const feature = layer.feature(i);
           const { class: cls, subclass, service } = feature.properties;
           if (service || (cls !== 'rail' && cls !== 'transit')) continue;
-          const { geometry } = feature.toGeoJSON(...job, Z);
+          const { geometry } = feature.toGeoJSON(...job, z);
           for (const line of geometry.type === 'LineString' ? [geometry.coordinates] : geometry.coordinates)
             tracks.add(line, subclass === 'subway' ? 'subway' : 'other');
         }
       }
     }),
   );
+  return tracks;
+}
 
-  const groups = new Map();
-  const byLine = new Map();
-  for (const [id, name, , group, members] of rows) {
-    const at = points[id] && [points[id][1], points[id][0]];
-    if (!at || !inside(box, at)) continue;
-    const key = `${group}:${name}`;
-    const station = groups.get(key) ?? { name, at: [], lines: new Set() };
-    station.at.push(at);
-    groups.set(key, station);
-    for (const [, line] of members) {
-      station.lines.add(line);
-      if (!byLine.has(line)) byLine.set(line, []);
-      byLine.get(line).push({ name, at });
-    }
-  }
-  for (const [line, stops] of byLine) {
-    if (NOT_DRAWN.has(line) || stops.length < 2) continue;
+/** wanted：[路線代碼, 要連的車站][] */
+async function draw(wanted, z, tolerance) {
+  // 先用整條線排出相鄰站再裁範圍，兩端在範圍內、中間在外面的線才不會被硬接起來
+  const plans = wanted.map(([line, stops]) => ({
+    line,
+    edges: connect(byLine.get(line), LOOPS.has(line)).filter((edge) => edge.every((s) => stops.includes(s))),
+  }));
+  const tracks = await loadTracks(plans.flatMap((p) => p.edges), z);
+  return plans.flatMap(({ line, edges }) => {
     const name = lineNames[line][0];
     const subway = SUBWAY.test(name);
     const parts = [];
-    for (const [a, b] of connect(stops, LOOPS.has(line))) {
-      const track = tracks.route(a.at, b.at, subway ? 'subway' : 'other');
+    for (const [a, b] of edges) {
+      // 埼玉高速、北大阪急行等名稱看不出是地鐵，分類找不到時就不分類再找一次
+      const track =
+        tracks.route(a.at, b.at, subway ? 'subway' : 'other', tolerance) ?? tracks.route(a.at, b.at, null, tolerance);
       if (track) parts.push(track);
       else skipped.push(`${name} ${a.name}–${b.name}`);
+      shown.add(a.station).add(b.station);
     }
-    if (parts.length)
-      features.push({
-        type: 'Feature',
-        properties: { t: 'line', name, color: COLORS[line] ?? '#8a8f98', subway: subway ? 1 : 0 },
-        geometry: { type: 'MultiLineString', coordinates: parts },
-      });
-  }
-  for (const { name, at, lines } of groups.values()) {
-    const mean = (i) => +(at.reduce((sum, p) => sum + p[i], 0) / at.length).toFixed(5);
-    features.push({
+    if (!parts.length) return [];
+    return {
       type: 'Feature',
-      properties: { t: 'station', name, lines: [...lines].map((l) => lineNames[l][0]).join('、'), n: lines.size },
-      geometry: { type: 'Point', coordinates: [mean(0), mean(1)] },
-    });
-  }
+      properties: { t: 'line', name, color: lineColor(line), subway: subway ? 1 : 0 },
+      geometry: { type: 'MultiLineString', coordinates: parts },
+    };
+  });
 }
 
-const out = path.join(root, 'public/shrine-map/rail.json');
-mkdirSync(path.dirname(out), { recursive: true });
-writeFileSync(out, JSON.stringify({ type: 'FeatureCollection', features }));
+const features = [];
+for (const [region, { boxes, lines = [] }] of Object.entries(REGIONS)) {
+  const within = ({ at }) => boxes.some((box) => inside(box, at));
+  for (const station of stations.values()) if (station.at.some((at) => within({ at }))) shown.add(station);
+  const wanted = [];
+  for (const [line, all] of byLine) {
+    if (NOT_DRAWN.has(line)) continue;
+    const near = all.filter(within);
+    const stops = lines.includes(line) || near.length * 2 >= all.length ? all : near;
+    if (near.length >= 2 || lines.includes(line)) wanted.push([line, stops]);
+  }
+  console.log(region, wanted.length, '條');
+  wanted.sort((a, b) => UNDER.has(b[0]) - UNDER.has(a[0]));
+  features.push(...(await draw(wanted, 14, 9)));
+}
+const shinkansen = await draw(
+  Object.entries(SHINKANSEN).map(([line, box]) => [line, byLine.get(line).filter((s) => !box || inside(box, s.at))]),
+  11,
+  40,
+);
+for (const { name, at, lines } of shown) {
+  const mean = (i) => +(at.reduce((sum, p) => sum + p[i], 0) / at.length).toFixed(5);
+  features.push({
+    type: 'Feature',
+    properties: { t: 'station', name, lines: [...lines].map((l) => lineNames[l][0]).join('、'), n: lines.size },
+    geometry: { type: 'Point', coordinates: [mean(0), mean(1)] },
+  });
+}
+
+const save = (file, list) =>
+  writeFileSync(path.join(root, 'public/shrine-map', file), JSON.stringify({ type: 'FeatureCollection', features: list }));
+save('rail.json', features);
+save('shinkansen.json', shinkansen);
 const count = (t) => features.filter((f) => f.properties.t === t).length;
-console.log(`${count('line')} 條路線、${count('station')} 個車站；略過 ${skipped.length} 段\n${skipped.join('\n')}`);
+console.log(
+  `${count('line')} 條路線、${count('station')} 個車站、新幹線 ${shinkansen.length} 條；略過 ${skipped.length} 段\n${skipped.join('\n')}`,
+);

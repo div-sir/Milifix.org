@@ -66,6 +66,6 @@ threadsUrl: ['https://www.threads.com/@a/post/1', 'https://www.threads.com/@b/po
 
 1. `src/data/shrines.ts`：`ShrineCity` 與 `CITY_LABELS`（會自動出現在「更多地區」選單）
 2. `test/shrines.test.ts`：`CITY_BOUNDS` 填該地區的經緯度範圍
-3. `scripts/build-shrine-rail.mjs`：`AREAS` 填範圍，執行 `npm run build:shrine-rail` 產生鐵路圖
+3. `scripts/build-shrine-rail.mjs`：`REGIONS` 填範圍（要接機場或鄰近景點的線，路線代碼加在 `lines`），執行 `npm run build:shrine-rail` 產生鐵路圖。新的點離現有範圍太遠時也要改這裡，`npm test` 會提醒
 
 提交前執行 `npm test`。
