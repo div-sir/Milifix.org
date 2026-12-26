@@ -16,6 +16,15 @@ npm run fetch:shrine-photos -- SLUG    # 重抓指定的
   在 `scripts/fetch-shrine-photos.mjs` 的 `TITLES`（日文維基條目名）或 `FILES`（Commons 檔名）指定，再重抓那一間。
 - 提交 `public/shrine-map/photos/` 與 `src/data/shrine-photos.json`。
 
+## 御守
+
+`src/data/omamori.ts` 放平常就能受領的御守（期間限定的放 `limited-items.ts`），會顯示在地點介紹與右側「精選」。
+
+- 價格只填官網或現場看得到的，附 `sourceUrl` 與 `checkedAt`；查不到就不填，介面會寫「金額以現場為準」。
+- 官網商品照有版權，不能直接用。到 Wikimedia Commons 找照片，把檔名填在 `photoFile`，再執行補照片的指令。
+
+右側「精選」的「推薦」就是 `shrines.ts` 的 `RECOMMENDED`；「最新限定」依 `limited-items.ts` 的開始日自動排。
+
 ## 相關貼文
 
 `src/data/shrines.ts` 的 `threadsUrl` 可以填一篇或多篇，依序顯示：

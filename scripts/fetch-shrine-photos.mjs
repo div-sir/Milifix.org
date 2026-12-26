@@ -9,7 +9,9 @@
  * 找不到或找錯時，在下面 TITLES 指定條目，或在 FILES 直接指定 Commons 檔名。
  * 沒有照片的地點介面會改用圖示，不會壞掉。
  *
- * 作者與授權寫進 src/data/shrine-photos.json，介面一定會標示（CC 授權要求）。
+ * src/data/omamori.ts 填了 photoFile 的御守也會一起抓（SLUG 可填御守的 id）。
+ *
+ * 作者與授權寫進 src/data/shrine-photos.json 與 omamori-photos.json，介面一定會標示（CC 授權要求）。
  * 另外會列出座標與維基相差 300 公尺以上的地點，方便檢查有沒有標錯。
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -17,6 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { SHRINES } from '../src/data/shrines.ts';
+import { OMAMORI } from '../src/data/omamori.ts';
 
 const TITLES = {
   'hie-jinja': '日枝神社 (千代田区)',
@@ -54,8 +57,12 @@ const SAME_PLACE_KM = 3;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = path.join(root, 'public/shrine-map/photos');
 const metaFile = path.join(root, 'src/data/shrine-photos.json');
-const meta = existsSync(metaFile) ? JSON.parse(readFileSync(metaFile, 'utf8')) : {};
-mkdirSync(path.join(outDir, 'thumb'), { recursive: true });
+const readMeta = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {});
+const meta = readMeta(metaFile);
+const omamoriDir = path.join(outDir, 'omamori');
+const omamoriMetaFile = path.join(root, 'src/data/omamori-photos.json');
+const omamoriMeta = readMeta(omamoriMetaFile);
+for (const dir of ['thumb', 'omamori']) mkdirSync(path.join(outDir, dir), { recursive: true });
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -99,6 +106,7 @@ const plain = (html) =>
 
 const only = process.argv.slice(2);
 const todo = SHRINES.filter((s) => (only.length ? only.includes(s.slug) : !meta[s.slug]));
+const omamoriTodo = OMAMORI.filter((o) => o.photoFile && (only.length ? only.includes(o.id) : !omamoriMeta[o.id]));
 const files = new Map(todo.filter((s) => FILES[s.slug]).map((s) => [s.slug, FILES[s.slug]]));
 
 const titleOf = (s) => TITLES[s.slug] ?? s.nameJa.replace(/（.*/, '');
@@ -125,7 +133,7 @@ for (const group of batches(todo, 45)) {
 }
 
 const info = new Map();
-for (const group of batches([...files.values()], 45)) {
+for (const group of batches([...new Set([...files.values(), ...omamoriTodo.map((o) => o.photoFile)])], 45)) {
   const { pages, normalized = [] } = await api('commons.wikimedia.org', {
     titles: group.map((f) => `File:${f}`).join('|'),
     prop: 'imageinfo',
@@ -140,31 +148,53 @@ for (const group of batches([...files.values()], 45)) {
   }
 }
 
-for (const [slug, file] of files) {
+/** 下載並回傳圖片與授權標示；不能用或抓不到就回傳 null。 */
+async function fetchPhoto(slug, file) {
   const image = info.get(file);
   const license = plain(image?.extmetadata?.LicenseShortName?.value);
   // 不在 Commons、或授權不明的一律不用
   if (!/^(CC|Public domain|PD|Attribution|GFDL|Copyrighted free use)/i.test(license)) {
     console.log(`略過 ${slug}：${file}（授權：${license || '查無'}）`);
-    continue;
+    return null;
   }
   // 一張抓不到就跳過，下次再補，不要讓其他間一起停住
   const body = await get(thumbUrl(image), 3).catch((error) => console.log(`跳過 ${slug}：${error.message}`));
-  if (!body) continue;
-  const source = sharp(body).rotate();
+  if (!body) return null;
+  await sleep(700);
+  return {
+    source: sharp(body).rotate(),
+    credit: {
+      author: plain(image.extmetadata.Artist?.value).slice(0, 60) || '作者不詳',
+      license,
+      licenseUrl: (image.extmetadata.LicenseUrl?.value ?? '').replace(/^http:/, 'https:') || null,
+      source: image.descriptionurl,
+    },
+  };
+}
+
+for (const [slug, file] of files) {
+  const photo = await fetchPhoto(slug, file);
+  if (!photo) continue;
+  const { source } = photo;
   const crop = { fit: 'cover', position: 'attention' };
   await source.clone().resize(800, 500, crop).webp({ quality: 70 }).toFile(path.join(outDir, `${slug}.webp`));
   await source.clone().resize(128, 128, crop).webp({ quality: 72 }).toFile(path.join(outDir, 'thumb', `${slug}.webp`));
-  meta[slug] = {
-    author: plain(image.extmetadata.Artist?.value).slice(0, 60) || '作者不詳',
-    license,
-    licenseUrl: (image.extmetadata.LicenseUrl?.value ?? '').replace(/^http:/, 'https:') || null,
-    source: image.descriptionurl,
-  };
+  meta[slug] = photo.credit;
   const sorted = Object.fromEntries(SHRINES.filter((s) => meta[s.slug]).map((s) => [s.slug, meta[s.slug]]));
   writeFileSync(metaFile, `${JSON.stringify(sorted, null, 2)}\n`);
   console.log(`✓ ${slug}`);
-  await sleep(700);
+}
+for (const { id, photoFile } of omamoriTodo) {
+  const photo = await fetchPhoto(id, photoFile);
+  if (!photo) continue;
+  await photo.source
+    .resize(480, 480, { fit: 'cover', position: 'centre' })
+    .webp({ quality: 74 })
+    .toFile(path.join(omamoriDir, `${id}.webp`));
+  omamoriMeta[id] = photo.credit;
+  const sorted = Object.fromEntries(OMAMORI.filter((o) => omamoriMeta[o.id]).map((o) => [o.id, omamoriMeta[o.id]]));
+  writeFileSync(omamoriMetaFile, `${JSON.stringify(sorted, null, 2)}\n`);
+  console.log(`✓ 御守 ${id}`);
 }
 const missing = SHRINES.filter((s) => !meta[s.slug]).map((s) => s.slug);
 console.log(`完成：${SHRINES.length - missing.length}/${SHRINES.length} 間有照片。沒有的：${missing.join('、') || '無'}`);

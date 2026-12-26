@@ -259,6 +259,93 @@ body:has(.shrine--map) {
 .shrine-nearby__head .shrine-iconbtn {
   margin-right: -0.7rem;
 }
+/* ── 右側「精選」與御守 ── */
+.shrine-picks {
+  display: flex;
+  flex-direction: column;
+  width: 18rem;
+  /* 不碰到上方的工具列 */
+  max-height: calc(100% - 23.5rem);
+  min-height: 13rem;
+  padding-bottom: 0;
+}
+.shrine-picks[hidden] {
+  display: none;
+}
+.shrine-picks .shrine-segment {
+  flex: none;
+  margin-bottom: 0.4rem;
+}
+.shrine-picks__scroll {
+  min-height: 0;
+  margin-inline: -0.4rem;
+  padding: 0 0.4rem 0.5rem;
+  overflow-x: clip;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.shrine-picks .shrine-item {
+  margin-inline: 0;
+  padding-inline: 0.2rem;
+}
+.shrine-picks .shrine-thumb {
+  width: 56px;
+  height: 56px;
+}
+.shrine-picks .shrine-item__name {
+  font-size: 0.98rem;
+}
+.shrine-picks__fact {
+  color: var(--shrine-vermillion-text);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.shrine-omamori {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shrine-omamori li {
+  display: grid;
+  align-content: start;
+  gap: 0.15rem;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.shrine-omamori img,
+.shrine-omamori__blank {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  margin-bottom: 0.3rem;
+  border-radius: 0.7rem;
+  background: var(--shrine-raised);
+  object-fit: cover;
+}
+.shrine-omamori__blank {
+  aspect-ratio: 2;
+}
+.shrine-omamori__blank .shrine-icon {
+  width: 2.2rem;
+  height: 2.2rem;
+  color: var(--shrine-ink-soft);
+}
+.shrine-omamori + .shrine-place__note {
+  margin-top: 0.8rem;
+}
+.shrine-omamori :is(small, .shrine-omamori__source) {
+  color: var(--shrine-ink-soft);
+  font-size: 0.78rem;
+}
+.shrine-omamori a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
 .shrine-settings {
   width: min(26rem, calc(100vw - 2rem));
   max-height: min(40rem, calc(100dvh - 2rem));
@@ -1129,6 +1216,12 @@ html:not(.js) .shrine-tabs {
     right: 4.7rem;
     bottom: auto;
     width: 13.5rem;
+  }
+  .shrine-picks {
+    top: calc(9rem + env(safe-area-inset-top));
+    width: min(17rem, calc(100vw - 5.3rem));
+    max-height: calc(86% - 10rem - env(safe-area-inset-top));
+    min-height: 0;
   }
   /* 授權標示要露在抽屜上方 */
   .shrine-map .maplibregl-ctrl-bottom-right {

@@ -12,6 +12,8 @@ export interface ShrinePhoto {
 export const shrinePhoto = (slug: string): string => `/shrine-map/photos/${slug}.webp`;
 export const shrineThumb = (slug: string): string => `/shrine-map/photos/thumb/${slug}.webp`;
 
+export const omamoriPhoto = (id: string): string => `/shrine-map/photos/omamori/${id}.webp`;
+
 export interface ShrinePoint {
   slug: string;
   nameZh: string;
