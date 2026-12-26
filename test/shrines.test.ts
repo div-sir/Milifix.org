@@ -22,6 +22,9 @@ const CITY_BOUNDS: Record<ShrineCity, { lat: [number, number]; lng: [number, num
   fukuoka: { lat: [33.45, 33.7], lng: [130.3, 130.6] },
   sapporo: { lat: [42.95, 43.15], lng: [141.2, 141.5] },
   okinawa: { lat: [26.1, 26.4], lng: [127.6, 127.85] },
+  tohoku: { lat: [37.5, 41.5], lng: [139.5, 142.0] },
+  hokkaido: { lat: [41.3, 45.6], lng: [139.3, 145.9] },
+  shikoku: { lat: [33.3, 34.3], lng: [132.0, 134.8] },
 };
 
 describe('shrines data', () => {
