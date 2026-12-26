@@ -45,6 +45,7 @@ export interface ShrinePoint {
   mapQuery: string | null;
   officialUrl: string | null;
   threadsUrls: string[];
+  instagramUrls: string[];
   themes: string[];
   photo: ShrinePhoto | null;
   /** 紋章浮水印；圖還沒抓到時為 null */

@@ -80,6 +80,7 @@ const places: ShrinePoint[] = ordered.map((s) => ({
   mapQuery: s.mapQuery ?? null,
   officialUrl: s.officialUrl ?? null,
   threadsUrls: [s.threadsUrl ?? []].flat(),
+  instagramUrls: [s.instagramUrl ?? []].flat(),
   themes: s.themes,
   photo: photos[s.slug] ?? null,
   crest: crests[s.slug] ? { ...crests[s.slug], name: SHRINE_CRESTS[s.slug].name } : null,
