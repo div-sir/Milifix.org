@@ -214,5 +214,467 @@
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
     "source": "https://commons.wikimedia.org/wiki/File:Horikoshi-jinja1.jpg"
+  },
+  "samuhara-jinja": {
+    "author": "瑞雲 at Japanese Wikipedia",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Samuhara_shrine.JPG"
+  },
+  "toyokuni-jinja-osaka": {
+    "author": "Kakidai",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:H%C5%8Dkoku_Shrine_(Osaka).jpg"
+  },
+  "abe-no-oji-jinja": {
+    "author": "Stanislaus",
+    "license": "Public domain",
+    "licenseUrl": null,
+    "source": "https://commons.wikimedia.org/wiki/File:%E9%98%BF%E5%80%8D%E7%8E%8B%E5%AD%90%E7%A5%9E%E7%A4%BE_%E6%8B%9D%E6%AE%BF.jpg"
+  },
+  "sensoji": {
+    "author": "Asturio Cantabrio",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Asakusa_Senso-ji_2021-12_ac_(2).jpg"
+  },
+  "zojoji": {
+    "author": "KENPEI",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Zojo-ji_sanmon.jpg"
+  },
+  "kiyomizudera": {
+    "author": "Martin Falbisoner",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kiyomizu-dera,_Kyoto,_November_2016_-02.jpg"
+  },
+  "kinkakuji": {
+    "author": "Kakidai",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kinkaku-ji_2015.JPG"
+  },
+  "yasaka-koshindo": {
+    "author": "そらみみ",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Yasaka_Koshin-do_on_Yumemizaka_of_Kyoto.jpg"
+  },
+  "shitennoji": {
+    "author": "663highland",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Shitennoji06s3200.jpg"
+  },
+  "hozenji": {
+    "author": "＋－ from jawp",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:%E6%B3%95%E5%96%84%E5%AF%BA_%E6%B0%B4%E6%8E%9B%E4%B8%8D%E5%8B%95.jpg"
+  },
+  "isshinji": {
+    "author": "KENPEI",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Isshinji-hondo1.jpg"
+  },
+  "akasaka-hikawa": {
+    "author": "江戸村のとくぞう (Edomura no Tokuzo)",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Hikawa-jinjya_Akasaka4.JPG"
+  },
+  "shiba-daijingu": {
+    "author": "KENPEI",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Shiba-daijingu1.jpg"
+  },
+  "fukutoku-jinja": {
+    "author": "Indiana jo",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%E7%A6%8F%E5%BE%B3%E7%A5%9E%E7%A4%BE.jpg"
+  },
+  "karasumori-jinja": {
+    "author": "KENPEI",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Karasumori-jinja1.jpg"
+  },
+  "kawai-jinja": {
+    "author": "Saigen Jiro",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Kamo-Mioya-jinja,_Kawai-jinja_keidai.jpg"
+  },
+  "yoshida-jinja": {
+    "author": "Saigen Jiro",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Yoshida-jinja_(Kyoto),_keidai-1.jpg"
+  },
+  "hiraoka-jinja": {
+    "author": "Ocdp",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Hiraoka-jinja,_honden-003.jpg"
+  },
+  "ishikiri-jinja": {
+    "author": "663highland",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Ishikiritsurugiya-jinja_Higashiosaka_Osaka_pref_Japan05n.jpg"
+  },
+  "hochigai-jinja": {
+    "author": "林 正彦",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Houchigai-jinja.jpg"
+  },
+  "ikasuri-jinja": {
+    "author": "Thunder5ce",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Zamajinja_keidai.png"
+  },
+  "yasukuni-jinja": {
+    "author": "Kakidai",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:2018_Haiden_(Yasukuni_Shrine).jpg"
+  },
+  "nogi-jinja": {
+    "author": "Rs1421",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Nogi-Shrine-Tokyo-01.jpg"
+  },
+  "namiyoke-inari": {
+    "author": "江戸村のとくぞう",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Namiyoke_inari_jinja-1.jpg"
+  },
+  "suitengu-tokyo": {
+    "author": "Immanuelle",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Haiden,_Suiten-g%C5%AB_1_(cropped).jpg"
+  },
+  "jonangu": {
+    "author": "Wikiwikiyarou",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Jonangu_shrine.jpg"
+  },
+  "fujinomori-jinja": {
+    "author": "Naokijp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Fujimori-jinja_Main_Sanctuary_003.jpg"
+  },
+  "gokonomiya-jinja": {
+    "author": "nnh",
+    "license": "Public domain",
+    "licenseUrl": null,
+    "source": "https://commons.wikimedia.org/wiki/File:Gokonomiya_haiden.jpeg"
+  },
+  "himejima-jinja": {
+    "author": "bittercup",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Himesima01.jpg"
+  },
+  "kumata-jinja": {
+    "author": "Sashimiteishoku",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Kumata_jinja_Chumon_202606.jpg"
+  },
+  "goryo-jinja-osaka": {
+    "author": "Otraff",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Goryo-Jinja-20071208.jpg"
+  },
+  "togoshi-hachiman": {
+    "author": "Nesnad",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Togoshi_hachiman_jinja_shrine_2026_Sept_2_various_6.jpg"
+  },
+  "ebara-jinja": {
+    "author": "Jerry fish tkc",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ebara_jinja.JPG"
+  },
+  "takanawa-jinja": {
+    "author": "Wiki Central Office",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:%E9%AB%98%E8%BC%AA%E7%A5%9E%E7%A4%BE%E6%8B%9D%E6%AE%BF.jpg"
+  },
+  "onoterusaki-jinja": {
+    "author": "Jerry fish tkc",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Onoterusaki_jinja.JPG"
+  },
+  "gojo-tenjinja": {
+    "author": "アルトクール",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Gojoten-Jinja.JPG"
+  },
+  "akagi-jinja": {
+    "author": "Guilhem Vellut",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Akagi_jinja_Tokyo.jpg"
+  },
+  "daishogun-hachi": {
+    "author": "663highland",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Daishogunhachi-jinja_Kyoto_Japan04s3.jpg"
+  },
+  "oriage-inari": {
+    "author": "運動会プロテインパワー",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Origami-Inari-Shrine.jpg"
+  },
+  "nanzenji": {
+    "author": "663highland",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:251213_Nanzen-ji_Kyoto_Japan01s3.jpg"
+  },
+  "chionin": {
+    "author": "掬茶",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Miei-d%C5%8D_(Chion-in)_20260922a.jpg"
+  },
+  "toji": {
+    "author": "Kakidai",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Toji_2015.JPG"
+  },
+  "bishamondo": {
+    "author": "663highland",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:240316_Bishamondo_Yamashina_Kyoto_Japan01s3.jpg"
+  },
+  "namba-jinja": {
+    "author": "KENPEI",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Nanba_Shrine_honsha.jpg"
+  },
+  "kozu-gu": {
+    "author": "久次米一弥",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%E9%AB%98%E6%B4%A5%E5%AE%AE.jpg"
+  },
+  "shikitsu-matsunomiya": {
+    "author": "KENPEI",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Shikitsu-Matsunomiya1.jpg"
+  },
+  "shiki-nagayoshi": {
+    "author": "Mihoko Nakajima",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%BF%97%E7%B4%80%E9%95%B7%E5%90%89%E7%A5%9E%E7%A4%BE_11%E6%9C%88.jpg"
+  },
+  "miotsukushi-sumiyoshi": {
+    "author": "Bittercup",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Miotukusi-sumitosi1.jpg"
+  },
+  "ikune-jinja": {
+    "author": "Saigen Jiro",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Ikune-jinja_(Sumiyoshi,_Osaka),_haiden.jpg"
+  },
+  "tsurugaoka-hachimangu": {
+    "author": "ulysses_powers from Tsurugaoka Hachimangu in Yukinoshita, Ka",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:TsurugaokaHachimangu_by_ulysses_powers_in_Kamakura.jpg"
+  },
+  "kotokuin": {
+    "author": "663highland",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:230128_Kamakura_Daibutsu_Japan01s3.jpg"
+  },
+  "hasedera-kamakura": {
+    "author": "Junichi",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Kamakura_Hasedera_Kannondou.jpg"
+  },
+  "zeniarai-benten": {
+    "author": "Σ64",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Zeniaraibenzaiten_Ugafuku-Shrine_01.jpg"
+  },
+  "enoshima-jinja": {
+    "author": "Aimaimyi",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Enoshimajinja_-05.jpg"
+  },
+  "nikko-toshogu": {
+    "author": "Jpatokal",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Nikko_Toshogu_Yomeimon_Gate_2024.jpg"
+  },
+  "rinnoji-nikko": {
+    "author": "Bgabel",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:JP-Nikko-Sanbutsu-do.JPG"
+  },
+  "atsuta-jingu": {
+    "author": "Tomio344456",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Atsuta-jingu_Shrine_Haiden,_Jingu_Atsuta_Ward_Nagoya_2023.jpg"
+  },
+  "wakamiya-hachimansha": {
+    "author": "Tomio344456",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Wakamiya_Hachiman-sha_Shrine_Haiden,_Sakae_Naka_Ward_Nagoya_2020.jpg"
+  },
+  "nagoya-toshogu": {
+    "author": "Bariston",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Nagoya_Toshogu2.jpg"
+  },
+  "ise-naiku": {
+    "author": "N yotarou",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Naiku_04.jpg"
+  },
+  "ise-geku": {
+    "author": "N yotarou",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Geku_003.jpg"
+  },
+  "sarutahiko-jinja": {
+    "author": "Miyuki Meinaka",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ise_Sarutahiko_Shrine.jpg"
+  },
+  "futami-okitama": {
+    "author": "Yanajin33",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Futamiokitama_jinja_Haiden.jpg"
+  },
+  "kasuga-taisha": {
+    "author": "Saigen Jiro",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Kasuga-taisha,_chumon-1.jpg"
+  },
+  "todaiji": {
+    "author": "Mont Blank rich",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:%E6%9D%B1%E5%A4%A7%E5%AF%BA_%E5%A4%A7%E4%BB%8F%E6%AE%BF%EF%BC%882024%E5%B9%B4%EF%BC%89.jpg"
+  },
+  "kofukuji": {
+    "author": "663highland",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kofukuji12st5s3200.jpg"
+  },
+  "omiwa-jinja": {
+    "author": "Saigen Jiro",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Omiwa-jinja_haiden.JPG"
+  },
+  "ikuta-jinja": {
+    "author": "Saigen Jiro",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Ikuta-jinja,_haiden-1.jpg"
+  },
+  "minatogawa-jinja": {
+    "author": "KishujiRapid",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Minatogawa_Shrine_Haiden.jpg"
+  },
+  "itsukushima-jinja": {
+    "author": "redlegsfan21",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Itsukushima_Shrine_Torii_Gate_(13890465459).jpg"
+  },
+  "daishoin": {
+    "author": "Bernard Gagnon",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Daisho-in_temple_03.jpg"
+  },
+  "hiroshima-gokoku": {
+    "author": "Taisyo",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Hiroshima_Gokoku_Shrine_20130814-2.JPG"
+  },
+  "hiroshima-toshogu": {
+    "author": "Naokijp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Hiroshima_T%C5%8Dsh%C5%8D-g%C5%AB,_Worship_Hall_001.jpg"
+  },
+  "dazaifu-tenmangu": {
+    "author": "Jakub Hałun",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:20100719_Dazaifu_Tenmangu_Shrine_3328.jpg"
+  },
+  "kushida-jinja": {
+    "author": "Pontafon",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kushidajinjafukuoka01.jpg"
+  },
+  "hakozakigu": {
+    "author": "ぱちょぴ",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Hakozaki-miya090806a.jpg"
+  },
+  "sumiyoshi-fukuoka": {
+    "author": "Saigen Jiro",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Sumiyoshi-jinja_(Fukuoka)_haiden-1.JPG"
   }
 }
