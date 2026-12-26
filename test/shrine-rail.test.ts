@@ -23,7 +23,7 @@ describe('shrine map rail data', () => {
 
   it('links the cities and airports travellers use', () => {
     const names = new Set([...lines, ...load('shinkansen.json')].map((f) => f.properties.name));
-    for (const name of ['東海道新幹線', '山陽新幹線', '東武日光線', '近鉄名古屋線', '南海空港線', '成田スカイアクセス線', '横須賀線', '京阪本線'])
+    for (const name of ['東海道新幹線', '山陽新幹線', '東北新幹線', '北海道新幹線', '東武日光線', '近鉄名古屋線', '南海空港線', '成田スカイアクセス線', '横須賀線', '京阪本線'])
       expect(names, name).toContain(name);
     for (const f of lines) expect(f.properties.color, f.properties.name).toMatch(/^#[0-9a-f]{6}$/i);
   });
