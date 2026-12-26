@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FESTIVALS } from '../src/data/festivals';
 import { shrineBySlug } from '../src/data/shrines';
 import { festivalTimeline } from '../src/lib/festival-list';
-import { dateText, foldLine, googleCalendarUrl, occurrenceStatus, ruleDates, toIcs } from '../src/lib/festivals';
+import { dateText, foldLine, googleCalendarUrl, occurrenceStatus, packLanes, ruleDates, toIcs } from '../src/lib/festivals';
 
 describe('festival dates', () => {
   it('works out fixed, year-crossing and nth-weekday rules', () => {
@@ -22,6 +22,13 @@ describe('festival dates', () => {
     expect(occurrenceStatus(o, '2027-01-10')).toBe('進行中');
     expect(occurrenceStatus(o, '2027-01-11')).toBe('今天最後一天');
     expect(occurrenceStatus(o, '2027-01-12')).toBeNull();
+  });
+});
+
+describe('timeline lanes', () => {
+  it('reuses a lane once it is free', () => {
+    const bars = [{ left: 0, width: 10 }, { left: 5, width: 10 }, { left: 10, width: 5 }, { left: 14, width: 5 }];
+    expect(packLanes(bars)).toEqual([0, 1, 0, 2]);
   });
 });
 

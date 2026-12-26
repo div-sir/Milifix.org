@@ -145,7 +145,12 @@ const mapData = { festivals, limited: limitedData, omamori, places, recommended:
 
       <div class="shrine-panel">
         <div class="shrine-controls">
-          <h1 class="shrine-controls__title">日本神社地圖</h1>
+          <div class="shrine-controls__head">
+            <h1 class="shrine-controls__title">日本神社地圖</h1>
+            <a class="shrine-calendar-link" href={shrineFestivalsPath()}>
+              <Icon name="calendar" /><span>祭典日曆</span>
+            </a>
+          </div>
           <input
             class="shrine-search"
             id="shrine-search"
@@ -215,7 +220,6 @@ const mapData = { festivals, limited: limitedData, omamori, places, recommended:
             <button type="button" data-view="limited" aria-pressed="false">
               限定御守・御朱印 <span class="shrine-tabs__count" id="shrine-limited-count" />
             </button>
-            <a href={shrineFestivalsPath()}>祭典日曆</a>
           </div>
 
           <div class="shrine-sheet__scroll" id="shrine-sheet-scroll">

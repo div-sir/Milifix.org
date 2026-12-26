@@ -27,7 +27,8 @@ npm run fetch:shrine-photos -- SLUG    # 重抓指定的
 
 ## 祭典日曆
 
-`/zh/shrine-map/festivals/` 合併兩份資料，也會產生可加入或訂閱的日曆檔：
+`/zh/shrine-map/festivals/` 有橫向時間表（預設）與清單兩種看法，合併兩份資料，也會產生可加入或訂閱的日曆檔。
+橫幅照片用該神社的照片，沒有照片就用紋章；補了照片會自動換上。
 
 - `src/data/festivals.ts`：每年固定舉辦的祭典，填日期規則，之後每年自動推算。介面標示「往年日期」。
 - `src/data/limited-items.ts` 的 `type: 'festival'`：神社公告的單次活動，或固定祭典當年的正式日期。
@@ -66,6 +67,6 @@ threadsUrl: ['https://www.threads.com/@a/post/1', 'https://www.threads.com/@b/po
 
 1. `src/data/shrines.ts`：`ShrineCity` 與 `CITY_LABELS`（會自動出現在「更多地區」選單）
 2. `test/shrines.test.ts`：`CITY_BOUNDS` 填該地區的經緯度範圍
-3. `scripts/build-shrine-rail.mjs`：`AREAS` 填範圍，執行 `npm run build:shrine-rail` 產生鐵路圖
+3. `scripts/build-shrine-rail.mjs`：`REGIONS` 填範圍（要接機場或鄰近景點的線，路線代碼加在 `lines`），執行 `npm run build:shrine-rail` 產生鐵路圖。新的點離現有範圍太遠時也要改這裡，`npm test` 會提醒
 
 提交前執行 `npm test`。

@@ -42,7 +42,9 @@ const NEARBY_LIMIT_KM = 60;
 const SMALL_PIN_ZOOM = 11.3;
 /** 照片圖釘的半徑（px），與 .shrine-pin.has-photo 的尺寸一致。 */
 const PHOTO_RADIUS = 23;
-const RAIL_LAYERS = ['shrine-rail-line', 'shrine-rail-name', 'shrine-station', 'shrine-station-name'];
+/** 各地路線的資料較大，放大到看得見時才載入；新幹線一開始就畫。 */
+const RAIL_ZOOM = 8;
+const RAIL_LAYERS = ['shrine-shinkansen', 'shrine-shinkansen-name', 'shrine-rail-line', 'shrine-rail-name', 'shrine-station', 'shrine-station-name'];
 /** 下方抽屜版面；手機橫放太矮放不下抽屜，改用左側面板。要和 shrine-map.css 的條件一致。 */
 const MOBILE_QUERY = '(max-width: 900px) and (min-height: 501px), (max-width: 559px)';
 /** 空間小：懸浮窗預設收起，換頁時自動關閉。 */
@@ -1223,37 +1225,69 @@ export function initShrineMapClient(): void {
     // 縮放途中只切換徽章／圖釘，標籤等停下來再排
     map.on('zoom', () => {
       if (panel.classList.contains('is-far') !== map.getZoom() < CITY_BADGE_ZOOM) layoutLabels();
+      if (map.getZoom() >= RAIL_ZOOM && !map.getSource('shrine-rail')) drawRail();
     });
 
     // ── 鐵路與車站。資料由 scripts/build-shrine-rail.mjs 產生
     const drawRail = (): void => {
       if (!styleReady) return;
       const light = theme() === 'light';
-      if (!map.getSource('shrine-rail')) {
-        map.addSource('shrine-rail', { type: 'geojson', data: '/shrine-map/rail.json' });
-        const ink = light ? '#3b4048' : '#e4e6ea';
-        const halo = light ? '#ffffff' : '#17181b';
+      const ink = light ? '#3b4048' : '#e4e6ea';
+      const halo = light ? '#ffffff' : '#17181b';
+      const font = ['Noto Sans Regular'];
+      if (showRail && !map.getSource('shrine-shinkansen')) {
         // 線畫在底圖文字下面，地名才讀得到
         const { layers } = map.getStyle();
         const beneath = layers.slice(layers.findLastIndex((l) => l.type !== 'symbol') + 1)[0]?.id;
+        map.addSource('shrine-shinkansen', { type: 'geojson', data: '/shrine-map/shinkansen.json' });
+        map.addLayer(
+          {
+            id: 'shrine-shinkansen',
+            type: 'line',
+            source: 'shrine-shinkansen',
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: {
+              'line-color': ['get', 'color'],
+              'line-width': ['interpolate', ['linear'], ['zoom'], 4, 1.2, 9, 2.5, 15, 5],
+              'line-opacity': 0.75,
+            },
+          },
+          beneath,
+        );
+        map.addLayer({
+          id: 'shrine-shinkansen-name',
+          type: 'symbol',
+          source: 'shrine-shinkansen',
+          minzoom: 6.5,
+          layout: {
+            'symbol-placement': 'line',
+            'symbol-spacing': 420,
+            'text-field': ['get', 'name'],
+            'text-font': font,
+            'text-size': 11,
+          },
+          paint: { 'text-color': ink, 'text-halo-color': halo, 'text-halo-width': 1.5 },
+        });
+      }
+      if (showRail && map.getZoom() >= RAIL_ZOOM && !map.getSource('shrine-rail')) {
+        map.addSource('shrine-rail', { type: 'geojson', data: '/shrine-map/rail.json' });
         const isLine = ['==', ['get', 't'], 'line'] as ['==', ['get', string], string];
         const isStation = ['==', ['get', 't'], 'station'] as ['==', ['get', string], string];
-        const font = ['Noto Sans Regular'];
         map.addLayer(
           {
             id: 'shrine-rail-line',
             type: 'line',
             source: 'shrine-rail',
-            minzoom: 9,
+            minzoom: RAIL_ZOOM,
             filter: isLine,
             layout: { 'line-cap': 'round', 'line-join': 'round' },
             paint: {
               'line-color': ['get', 'color'],
-              'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1, 12, 2, 15, 4],
-              'line-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.45, 12, 0.8],
+              'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.8, 9, 1.1, 12, 2, 15, 4],
+              'line-opacity': ['interpolate', ['linear'], ['zoom'], 8, 0.5, 12, 0.8],
             },
           },
-          beneath,
+          'shrine-shinkansen',
         );
         map.addLayer({
           id: 'shrine-rail-name',
