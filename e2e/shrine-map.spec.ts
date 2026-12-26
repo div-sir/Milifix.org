@@ -195,8 +195,8 @@ test('picks float on the right with goods, places and omamori prices', async ({ 
   await expect(page.locator('#shrine-detail h2')).toHaveText('北野天滿宮');
   await expect(page.locator('.shrine-omamori')).toContainText('¥1,000');
   await expect(picks).toBeHidden();
+  // 從「精選」點進來的，返回時回到「精選」
   await page.getByRole('button', { name: '← 返回' }).click();
-  if (isMobile) await toggle.click();
   await expect(picks).toBeVisible();
   await page.getByRole('button', { name: '關閉精選' }).click();
   await expect(picks).toBeHidden();
@@ -216,6 +216,58 @@ test('difficulty filters the list and its coloured frames can be turned off', as
   await expect(glyph).toHaveCSS('border-top-color', 'rgb(255, 255, 255)');
   await page.reload();
   await expect(page.locator('#shrine-map-panel')).not.toHaveClass(/has-levels/);
+});
+
+test('no map button is hidden behind the panel on small or rotated phones', async ({ page }) => {
+  for (const [width, height] of [[320, 568], [375, 553], [390, 664], [667, 331], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    for (const query of ['', '?place=kitano-tenmangu']) {
+      await open(page, query);
+      // 載入時全站有短暫的過場遮罩，等它消失再量
+      const covered = () => page.locator('.shrine-tools button').evaluateAll((buttons) =>
+        buttons
+          .filter((el) => el.checkVisibility())
+          .filter((el) => {
+            const box = el.getBoundingClientRect();
+            const hit = document.elementFromPoint(box.x + box.width / 2, box.bottom - 6);
+            return !hit || !el.contains(hit);
+          })
+          .map((el) => el.id),
+      );
+      await expect.poll(covered, { message: `${width}x${height} ${query}` }).toEqual([]);
+    }
+  }
+});
+
+test('on a phone, picks give the drawer back and are where back returns to', async ({ page, isMobile }) => {
+  test.skip(!isMobile);
+  await open(page);
+  const panel = page.locator('#shrine-map-panel');
+  await page.locator('#shrine-picks-toggle').click();
+  await expect(panel).toHaveAttribute('data-sheet', 'peek');
+  await page.locator('#shrine-picks-close').click();
+  await expect(panel).toHaveAttribute('data-sheet', 'half');
+  await page.locator('#shrine-picks-toggle').click();
+  await page.locator('#shrine-picks-list a').first().click();
+  await expect(page.locator('#shrine-picks')).toBeHidden();
+  await page.locator('.shrine-place__back').click();
+  await expect(page.locator('#shrine-picks')).toBeVisible();
+  // 抽屜拉高就收掉，不留在底下
+  await page.locator('#shrine-sheet-handle').click();
+  await expect(page.locator('#shrine-picks')).toBeHidden();
+});
+
+test('switching theme plays the reveal and cleans up, even on fast taps', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'light' });
+  await open(page);
+  await page.locator('#shrine-settings-open').click();
+  await page.locator('[data-theme-value=dark]').click();
+  await expect(page.locator('html')).toHaveClass(/is-theme-switching/);
+  await page.locator('[data-theme-value=light]').evaluate((el: HTMLElement) => el.click());
+  await page.locator('[data-theme-value=dark]').evaluate((el: HTMLElement) => el.click());
+  await expect(page.locator('html')).not.toHaveClass(/is-theme-switching/);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('.shrine-orb')).toHaveCount(0);
 });
 
 test('a shrine with a crest shows it as a credited watermark', async ({ page }) => {

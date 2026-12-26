@@ -30,6 +30,10 @@ npm run fetch:shrine-photos -- SLUG    # 重抓指定的
 `src/data/shrine-crests.ts` 填神紋／寺紋與 Commons 檔名，再執行補照片的指令，打開介紹時就會出現浮水印。
 以官網或日文維基寫明的為準，不確定就不要加。
 
+## 照片與版權
+
+神社官網的商品照不能直接用，非營利也一樣。可以用的是：Wikimedia Commons 上授權明確的、自己拍的，或取得神社書面同意的。
+
 ## 相關貼文
 
 `src/data/shrines.ts` 的 `threadsUrl` 可以填一篇或多篇，依序顯示：
