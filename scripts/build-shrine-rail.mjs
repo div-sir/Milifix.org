@@ -51,8 +51,8 @@ const REGIONS = {
   北海道: { boxes: [[140.6, 41.7, 144.5, 43.9]] },
   四國: { boxes: [[132.7, 33.5, 134.0, 34.3]] },
 };
-/** 新幹線：東海道、山陽，東北只到宇都宮（往日光）。 */
-const SHINKANSEN = { 1002: null, 1003: null, 1004: [139, 35, 140.5, 36.6] };
+/** 新幹線：東海道、山陽、東北、北海道。 */
+const SHINKANSEN = { 1002: null, 1003: null, 1004: null, 1011: null };
 const LOOPS = new Set(['11302', '11345', '11623']);
 /** 完全借用其他線軌道的直通運轉，以及未收錄的新幹線：只列在車站資訊，不另外畫線。 */
 const NOT_DRAWN = new Set(
@@ -62,7 +62,7 @@ const NOT_DRAWN = new Set(
 const UNDER = new Set(['11301', '11308', '11321', '23006']);
 const SUBWAY = /メトロ|Metro|都営|地下鉄/;
 /** 識別色以 StationAPI 為準，這裡只列要改的。 */
-const COLORS = { 1002: '#1f6fd1', 1003: '#1f6fd1', 1004: '#2f8f5b' };
+const COLORS = { 1002: '#1f6fd1', 1003: '#1f6fd1', 1004: '#2f8f5b', 1011: '#2f8f5b' };
 
 const tileX = (lng, z) => Math.floor(((lng + 180) / 360) * 2 ** z);
 const tileY = (lat, z) => {

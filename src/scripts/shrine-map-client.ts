@@ -41,6 +41,8 @@ const STYLE_URL: Record<'dark' | 'light', string> = {
 const CITY_BADGE_ZOOM = 8.5;
 /** 超過這個距離，「離我最近」對行程沒有意義。 */
 const NEARBY_LIMIT_KM = 60;
+/** 「附近順遊」只列這個直線距離內的；東北、北海道一區就橫跨兩百公里。 */
+const DETOUR_LIMIT_KM = 30;
 /** 低於這個層級圖釘縮成小圓點，整座城市才看得出分布。 */
 const SMALL_PIN_ZOOM = 11.3;
 /** 照片圖釘的半徑（px），與 .shrine-pin.has-photo 的尺寸一致。 */
@@ -382,10 +384,14 @@ export function initShrineMapClient(): void {
     );
 
   const renderNearby = (p: ShrinePoint | null): void => {
-    nearbyToggle.hidden = !p;
-    nearbyEl.hidden = !p || !nearbyOpen;
+    const others = p
+      ? nearest(places.filter((o) => o.slug !== p.slug), p)
+          .filter(({ km }) => km <= DETOUR_LIMIT_KM)
+          .slice(0, 3)
+      : [];
+    nearbyToggle.hidden = !others.length;
+    nearbyEl.hidden = !others.length || !nearbyOpen;
     nearbyToggle.setAttribute('aria-expanded', String(!nearbyEl.hidden));
-    const others = p ? nearest(places.filter((o) => o.slug !== p.slug && o.city === p.city), p).slice(0, 3) : [];
     nearbyList.replaceChildren(
       ...others.map(({ point, km }) =>
         h(

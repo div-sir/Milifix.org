@@ -131,6 +131,13 @@ test('nearby places float beside the map and open in place', async ({ page, isMo
   if (isMobile) await expect(nearby).toBeHidden();
 });
 
+test('nearby only offers places worth a detour', async ({ page }) => {
+  await page.goto('/zh/shrine-map/?place=obihiro-jinja');
+  await expect(page.locator('.shrine-place__title')).toBeVisible();
+  await expect(page.locator('#shrine-nearby-toggle')).toBeHidden();
+  await expect(page.locator('#shrine-nearby')).toBeHidden();
+});
+
 test('the page never scrolls and the notes live in settings', async ({ page }) => {
   await open(page);
   await page.mouse.wheel(0, 2000);
