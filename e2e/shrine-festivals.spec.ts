@@ -2,7 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 // 資料會隨執行日往前推，只檢查每年都有的祭典
-const path = '/zh/shrine-map/festivals/';
+const path = '/zh/shrine-map/festivals/?view=list';
+const chartPath = '/zh/shrine-map/festivals/';
 
 test('the timeline filters by area, and the subscription follows', async ({ page }) => {
   await page.goto(path);
@@ -50,10 +51,45 @@ test('the map links to the timeline, and from a shrine to its own festival', asy
   await page.goto('/zh/shrine-map/?place=osaka-tenmangu');
   await page.locator('.shrine-place__festivals a').first().click();
   await expect(page).toHaveURL(/festivals\/#tenjin-\d{4}$/);
-  await expect(page.locator('li[id^="tenjin-"]').first()).toBeInViewport();
+  await expect(page.locator('#festival-dialog')).toContainText('天神祭');
+  await page.locator('#festival-dialog-close').click();
+  await expect(page.locator('.shrine-gantt__bar[data-id^="tenjin-"]').first()).toBeInViewport();
   await page.getByRole('link', { name: '← 回神社地圖' }).click();
-  await page.locator('#shrine-tabs').getByRole('link', { name: '祭典日曆' }).click();
+  await page.locator('.shrine-controls').getByRole('link', { name: '祭典日曆' }).click();
   await expect(page).toHaveURL(/shrine-map\/festivals/);
+});
+
+test('the chart places banners by date, filters, and opens details', async ({ page }) => {
+  await page.goto(chartPath);
+  const bars = page.locator('.shrine-gantt__bar');
+  const all = await bars.count();
+  expect(all).toBeGreaterThan(40);
+  // 同一列的橫幅不能互相蓋住
+  const overlaps = await bars.evaluateAll((els) => {
+    const boxes = els.map((e) => ({ g: e.closest('section')?.className, r: e.getBoundingClientRect() }));
+    return boxes.filter((a, i) =>
+      boxes.some((b, j) => i < j && a.g === b.g && a.r.top === b.r.top && a.r.left < b.r.right && b.r.left < a.r.right),
+    ).length;
+  });
+  expect(overlaps).toBe(0);
+
+  await page.locator('#festival-months a[data-month$="-07"]').first().click();
+  const bar = page.locator('.shrine-gantt__bar[data-id^="gion-saki-"]').first();
+  await bar.click();
+  const dialog = page.getByRole('dialog', { name: '祇園祭・前祭山鉾巡行' });
+  await expect(dialog.getByRole('link', { name: 'Google 日曆' })).toBeVisible();
+  await expect(dialog.getByRole('link', { name: 'Apple・Outlook' })).toHaveAttribute('href', /gion-saki-\d{4}\.ics$/);
+  // 手機習慣按返回關掉視窗，不該離開這一頁
+  await page.goBack();
+  await expect(dialog).toBeHidden();
+  await expect(bar).toBeInViewport();
+
+  await page.getByRole('button', { name: '京都', exact: true }).click();
+  expect(await bars.count()).toBeLessThan(all);
+  await expect(page.locator('.shrine-gantt__label')).toHaveText(['關西']);
+  await page.getByRole('button', { name: '清單', exact: true }).click();
+  await expect(page.locator('#festival-chart')).toBeHidden();
+  await expect(page).toHaveURL(/view=list/);
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -61,7 +97,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.goto(path);
     await expect(page.locator('.page-transition')).toBeHidden();
-    const { violations } = await new AxeBuilder({ page }).include('.shrine-cal').analyze();
-    expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+    const check = async (): Promise<void> => {
+      const { violations } = await new AxeBuilder({ page }).include('.shrine-cal').analyze();
+      expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+    };
+    await check();
+    await page.getByRole('button', { name: '時間表', exact: true }).click();
+    await check();
   });
 }

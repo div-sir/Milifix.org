@@ -1,4 +1,5 @@
 // 祭典日曆：依日本當天日期隱藏已結束的、標示倒數，並依地區篩選。沒有 JS 時整份清單都看得到。
+import { initFestivalChart } from './shrine-festivals-chart';
 import { occurrenceStatus } from '../lib/festivals';
 import { japanToday } from '../lib/limited-items';
 
@@ -27,6 +28,7 @@ for (const li of document.querySelectorAll<HTMLLIElement>('.shrine-cal__month li
   }
 }
 const items = [...document.querySelectorAll<HTMLLIElement>('.shrine-cal__month li')];
+const chart = initFestivalChart(items, today);
 const sections = [...document.querySelectorAll<HTMLElement>('.shrine-cal__month')];
 
 function show(city: string): void {
@@ -40,6 +42,7 @@ function show(city: string): void {
     if (link) link.hidden = !filled;
   }
   byId('festival-empty').hidden = any;
+  chart.draw();
   let label = '全部';
   for (const btn of cityButtons) {
     const active = btn.dataset.city === city;
@@ -68,8 +71,8 @@ for (const btn of cityButtons) {
 const wanted = new URLSearchParams(location.search).get('city');
 show(cityButtons.some((b) => b.dataset.city === wanted) ? (wanted as string) : 'all');
 
-// 一次只開一個「加到日曆」，點旁邊或按 Esc 就收起來
-const menus = [...document.querySelectorAll<HTMLDetailsElement>('.shrine-cal__add')];
+// 「加到日曆」與「訂閱」一次只開一個，點旁邊或按 Esc 就收起來
+const menus = [...document.querySelectorAll<HTMLDetailsElement>('.shrine-cal__add, .shrine-cal__subscribe')];
 document.addEventListener('click', (event) => {
   for (const menu of menus) {
     if (menu.open && (!menu.contains(event.target as Node) || (event.target as HTMLElement).closest('a'))) menu.open = false;
@@ -83,5 +86,35 @@ document.addEventListener('keydown', (event) => {
   open.querySelector('summary')?.focus();
 });
 
-// 從地圖點進某一場時，項目可能已移到「現在進行中」，重新對準
-if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+// 時間表／清單
+const root = document.documentElement;
+const viewButtons = [...document.querySelectorAll<HTMLButtonElement>('#festival-view [data-view]')];
+const markView = (): void => {
+  for (const btn of viewButtons)
+    btn.setAttribute('aria-pressed', String((btn.dataset.view === 'chart') === root.classList.contains('cal-chart')));
+};
+markView();
+for (const btn of viewButtons) {
+  btn.addEventListener('click', () => {
+    const list = btn.dataset.view === 'list';
+    root.classList.toggle('cal-chart', !list);
+    markView();
+    scrollTo(0, 0);
+    const url = new URL(location.href);
+    if (list) url.searchParams.set('view', 'list');
+    else url.searchParams.delete('view');
+    url.hash = '';
+    history.replaceState(null, '', url);
+  });
+}
+for (const link of document.querySelectorAll<HTMLAnchorElement>('#festival-months a')) {
+  link.addEventListener('click', (event) => {
+    if (!root.classList.contains('cal-chart')) return;
+    event.preventDefault();
+    chart.goTo(`${link.dataset.month}-01`);
+  });
+}
+
+// 從地圖點進某一場：時間表會捲到那裡並打開介紹；清單則重新對準（項目可能已移到「現在進行中」）
+if (root.classList.contains('cal-chart')) chart.openFromHash();
+else if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();

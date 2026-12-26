@@ -46,6 +46,20 @@ export function ruleDates(rule: FestivalRule, year: number): { start: string; en
   return { start, end: addDays(start, (rule.days ?? 1) - 1) };
 }
 
+export const daysBetween = (from: string, to: string): number =>
+  Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+
+/** 橫條排進互不重疊的列，回傳每條所在的列；bars 要先依 left 排序 */
+export function packLanes(bars: { left: number; width: number }[]): number[] {
+  const ends: number[] = [];
+  return bars.map(({ left, width }) => {
+    const free = ends.findIndex((end) => end <= left);
+    const lane = free < 0 ? ends.length : free;
+    ends[lane] = left + width;
+    return lane;
+  });
+}
+
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 export const weekday = (date: string): string => WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()];
 
@@ -57,9 +71,8 @@ export function dateText(start: string, end: string): string {
 
 export function occurrenceStatus(o: { start: string; end: string }, today: string): string | null {
   if (o.end < today) return null;
-  const days = (a: string, b: string): number => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
   if (o.start <= today) return o.end === today ? (o.start === today ? '就是今天' : '今天最後一天') : '進行中';
-  const wait = days(today, o.start);
+  const wait = daysBetween(today, o.start);
   return wait === 1 ? '明天' : `${wait} 天後`;
 }
 

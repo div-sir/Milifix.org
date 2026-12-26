@@ -27,7 +27,8 @@ npm run fetch:shrine-photos -- SLUG    # 重抓指定的
 
 ## 祭典日曆
 
-`/zh/shrine-map/festivals/` 合併兩份資料，也會產生可加入或訂閱的日曆檔：
+`/zh/shrine-map/festivals/` 有橫向時間表（預設）與清單兩種看法，合併兩份資料，也會產生可加入或訂閱的日曆檔。
+橫幅照片用該神社的照片，沒有照片就用紋章；補了照片會自動換上。
 
 - `src/data/festivals.ts`：每年固定舉辦的祭典，填日期規則，之後每年自動推算。介面標示「往年日期」。
 - `src/data/limited-items.ts` 的 `type: 'festival'`：神社公告的單次活動，或固定祭典當年的正式日期。

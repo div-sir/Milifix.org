@@ -453,7 +453,35 @@ body:has(.shrine--map) {
   line-height: 1.2;
   letter-spacing: 0.03em;
 }
-.is-detail .shrine-controls__title {
+.shrine-controls__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-bottom: 0.7rem;
+}
+.shrine-controls__head .shrine-controls__title {
+  margin: 0;
+}
+.shrine-calendar-link {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  box-sizing: border-box;
+  border: 1px solid var(--shrine-vermillion);
+  border-radius: 999px;
+  color: var(--shrine-vermillion-text);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.shrine-calendar-link:hover {
+  background: var(--shrine-raised);
+}
+.is-detail .shrine-controls__head {
   display: none;
 }
 .shrine-search {
@@ -607,15 +635,6 @@ body:has(.shrine--map) {
   gap: 1.4rem;
   padding: 0 1.25rem;
   border-bottom: 1px solid var(--shrine-edge);
-}
-.shrine-tabs a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  color: var(--shrine-vermillion-text);
-  font-size: 0.92rem;
-  white-space: nowrap;
-  text-decoration: none;
 }
 .shrine-tabs button {
   white-space: nowrap;
@@ -1191,6 +1210,36 @@ html:not(.js) .shrine-tabs {
 }
 
 @media (max-width: 900px), (max-height: 500px) {
+  /* 標題藏起來後，日曆入口縮成圖示，放在搜尋框旁邊 */
+  .shrine-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.5rem;
+  }
+  .shrine-controls__head,
+  .is-detail .shrine-controls__head {
+    display: contents;
+  }
+  .shrine-calendar-link {
+    grid-area: 1 / 2;
+    width: 2.75rem;
+    padding: 0;
+    border-radius: 0.7rem;
+  }
+  .shrine-calendar-link span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .shrine-search {
+    grid-area: 1 / 1;
+  }
+  .shrine-chips {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
   .shrine-chips {
     display: flex;
     gap: 0.4rem;
@@ -1306,9 +1355,6 @@ html:not(.js) .shrine-tabs {
   }
   .shrine-tabs {
     padding: 0 1rem;
-  }
-  .shrine-tabs {
-    gap: clamp(0.7rem, 4vw, 1.4rem);
   }
   .shrine-toast {
     top: calc(9rem + env(safe-area-inset-top));
