@@ -12,6 +12,8 @@ import {
   facetCount,
   formatKm,
   hasFilters,
+  instagramEmbedUrl,
+  instagramHeight,
   matchedItems,
   matches,
   nearest,
@@ -195,36 +197,26 @@ const embedThreadsPost = async (url: string, container: HTMLElement): Promise<vo
   }
 };
 
-let instagramEmbedScript: Promise<void> | null = null;
-const loadInstagramEmbedScript = (): Promise<void> => {
-  instagramEmbedScript ??= new Promise((resolve) => {
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = 'https://www.instagram.com/embed.js';
-    script.onload = () => resolve();
-    script.onerror = () => resolve();
-    document.head.appendChild(script);
-  });
-  return instagramEmbedScript;
-};
-
-/** IG 官方 embed.js + blockquote 嵌入；失敗保留連結。 */
-const embedInstagramPost = async (url: string, container: HTMLElement): Promise<void> => {
-  try {
-    if (!container.isConnected) return;
-    const quote = document.createElement('blockquote');
-    quote.className = 'instagram-media';
-    quote.dataset.instgrmPermalink = url;
-    quote.dataset.instgrmVersion = '14';
-    quote.style.cssText = 'margin:0 auto;max-width:420px;width:100%';
-    container.replaceChildren(quote);
-    const w = window as unknown as { instgrm?: { Embeds?: { process?: () => void } } };
-    if (instagramEmbedScript && !w.instgrm?.Embeds?.process) instagramEmbedScript = null;
-    await loadInstagramEmbedScript();
-    w.instgrm?.Embeds?.process?.();
-  } catch {
-    // 保留原本的 Instagram 連結
-  }
+/**
+ * IG 的嵌入頁直接放進 iframe，不載入 IG 的腳本：它和 Threads 的腳本共用
+ * window.instgrm，一起載入會互相蓋掉。連結留在下方，IG 被擋時仍可點開。
+ */
+const embedInstagramPost = (url: string, container: HTMLElement): void => {
+  const src = instagramEmbedUrl(url);
+  if (!src) return;
+  const frame = h('iframe', { src, title: 'Instagram 貼文', class: 'shrine-place__ig', allowfullscreen: '' });
+  // 嵌入頁載入後會回報自己的高度；沒回報就用 CSS 的預設高度，內容可在框內捲動
+  const resize = (event: MessageEvent): void => {
+    if (!frame.isConnected) {
+      window.removeEventListener('message', resize);
+      return;
+    }
+    if (event.source !== frame.contentWindow) return;
+    const height = instagramHeight(event.data);
+    if (height) frame.style.height = `${height}px`;
+  };
+  container.prepend(frame);
+  window.addEventListener('message', resize);
 };
 
 export function initShrineMapClient(): void {
@@ -704,56 +696,35 @@ export function initShrineMapClient(): void {
       ]),
     );
 
-    const posts = p.threadsUrls;
+    const posts = [
+      ...p.threadsUrls.map((url) => ({ url, site: 'Threads', embed: embedThreadsPost })),
+      ...p.instagramUrls.map((url) => ({ url, site: 'Instagram', embed: embedInstagramPost })),
+    ];
     if (posts.length) {
-      const slots = posts.map((url, i) =>
+      const slots = posts.map(({ url, site }, i) =>
         h(
           'div',
           { class: 'shrine-place__embed' },
-          externalLink(url, 'shrine-place__official', `在 Threads 開啟貼文${posts.length > 1 ? ` ${i + 1}` : ''}`),
+          externalLink(url, 'shrine-place__official', `在 ${site} 開啟貼文${posts.length > 1 ? ` ${i + 1}` : ''}`),
         ),
       );
       detailEl.append(
         h('h3', { class: 'shrine-place__sub' }, posts.length > 1 ? `相關貼文（${posts.length} 篇）` : '相關貼文'),
         ...slots,
       );
-      // 捲到附近才向 Threads 要內容，只看介紹的人不必等第三方；每篇各自載入
+      // 捲到附近才向 Threads／Instagram 要內容，只看介紹的人不必等第三方；每篇各自載入
       const observer = new IntersectionObserver(
         (entries) => {
           for (const { isIntersecting, target } of entries) {
             const index = slots.indexOf(target as HTMLDivElement);
             if (!isIntersecting || index < 0) continue;
             observer.unobserve(target);
-            void embedThreadsPost(posts[index], slots[index]);
+            void posts[index].embed(posts[index].url, slots[index]);
           }
         },
         { root: scrollEl, rootMargin: '200px 0px' },
       );
       for (const slot of slots) observer.observe(slot);
-    }
-    const igPosts = p.instagramUrls ?? [];
-    if (igPosts.length) {
-      const igSlots = igPosts.map((url, i) =>
-        h(
-          'div',
-          { class: 'shrine-place__embed' },
-          externalLink(url, 'shrine-place__official', `在 Instagram 開啟貼文${igPosts.length > 1 ? ` ${i + 1}` : ''}`),
-        ),
-      );
-      if (!posts.length) detailEl.append(h('h3', { class: 'shrine-place__sub' }, '相關貼文'));
-      detailEl.append(...igSlots);
-      const igObserver = new IntersectionObserver(
-        (entries) => {
-          for (const { isIntersecting, target } of entries) {
-            const index = igSlots.indexOf(target as HTMLDivElement);
-            if (!isIntersecting || index < 0) continue;
-            igObserver.unobserve(target);
-            void embedInstagramPost(igPosts[index], igSlots[index]);
-          }
-        },
-        { root: scrollEl, rootMargin: '200px 0px' },
-      );
-      for (const slot of igSlots) igObserver.observe(slot);
     }
     const credits = creditsBlock(p);
     if (credits) detailEl.append(credits);

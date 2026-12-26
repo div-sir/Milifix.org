@@ -1138,6 +1138,15 @@ html:not(.js) .shrine-tabs {
   max-width: 100% !important;
   margin: 0 !important;
 }
+.shrine-place__ig {
+  display: block;
+  width: 100%;
+  height: 34rem;
+  border: 1px solid var(--shrine-edge);
+  border-radius: var(--shrine-r-md);
+  /* IG 的嵌入頁只有淺色 */
+  background: #fff;
+}
 /* ── 圖釘與徽章 ── */
 .shrine-pin,
 .shrine-badge {

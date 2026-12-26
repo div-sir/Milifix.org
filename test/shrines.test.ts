@@ -5,7 +5,7 @@ import type { ShrineCity } from '../src/data/shrines';
 import photos from '../src/data/shrine-photos.json';
 import crestCredits from '../src/data/shrine-crest-credits.json';
 import { SHRINE_CRESTS } from '../src/data/shrine-crests';
-import { shrineCrest } from '../src/lib/shrine-map-state';
+import { instagramEmbedUrl, shrineCrest } from '../src/lib/shrine-map-state';
 
 // 各城市的粗略經緯度範圍，抓「座標填錯城市」等級的錯誤。
 const CITY_BOUNDS: Record<ShrineCity, { lat: [number, number]; lng: [number, number] }> = {
@@ -68,6 +68,7 @@ describe('shrines data', () => {
       expect(s.walkMinutes, s.slug).toBeGreaterThan(0);
       expect(s.highlights.length, s.slug).toBeGreaterThanOrEqual(2);
       for (const url of [s.threadsUrl ?? []].flat()) expect(url, s.slug).toMatch(/^https:\/\/www\.threads\.(com|net)\/@[^/]+\/post\//);
+      for (const url of [s.instagramUrl ?? []].flat()) expect(instagramEmbedUrl(url), `${s.slug}: ${url}`).toBeTruthy();
       if (s.officialUrl) expect(s.officialUrl, s.slug).toMatch(/^https:\/\//);
     }
   });
