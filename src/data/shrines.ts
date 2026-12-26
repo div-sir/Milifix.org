@@ -2347,6 +2347,55 @@ export const SHRINES: Shrine[] = [
     stayMinutes: [20, 45], nearestStation: '安里站', walkMinutes: 5,
   },
 
+  // ── 巡檢追加 5 間（總數 165）──────────────────────────
+  {
+    slug: 'ushijima-jinja',
+    threadsUrl: 'https://www.threads.com/@cobalt_blue_2023/post/Dgzds7Hk_i5', nameZh: '牛嶋神社', nameJa: '牛嶋神社', reading: 'うしじまじんじゃ',
+    city: 'tokyo', area: '向島', lat: 35.713, lng: 139.8047,
+    themes: ['health', 'goshuin', 'nature'],
+    whyGo: '隅田公園內的撫牛，晴空塔旁的下町鎮守。',
+    highlights: ['撫牛', '三輪鳥居', '隅田公園'],
+    stayMinutes: [20, 45], nearestStation: '本所吾妻橋站', walkMinutes: 5,
+  },
+  {
+    slug: 'meigetsuin',
+    threadsUrl: 'https://www.threads.com/@ao.azur/post/DYpLqfAkjo-', nameZh: '明月院', nameJa: '明月院', reading: 'めいげついん',
+    city: 'kamakura', area: '北鎌倉', lat: 35.3351, lng: 139.5514, kind: 'temple',
+    themes: ['nature', 'goshuin', 'heritage'],
+    whyGo: '紫陽花寺，悟之窗圓窗與藍色花海。',
+    highlights: ['悟之窗', '紫陽花參道', '花想地藏'],
+    stayMinutes: [45, 90], nearestStation: '北鎌倉站', walkMinutes: 10,
+    officialUrl: 'https://www.meigetsuin.or.jp/',
+  },
+  {
+    slug: 'kuramadera',
+    threadsUrl: 'https://www.threads.com/@huifang2293/post/DdDUCAAkS8C', nameZh: '鞍馬寺', nameJa: '鞍馬寺', reading: 'くらまでら',
+    city: 'kyoto', area: '鞍馬', lat: 35.1182, lng: 135.7708, kind: 'temple', climb: true,
+    themes: ['nature', 'heritage', 'goshuin'],
+    whyGo: '牛若丸修行之地，山門到本殿的杉木山路。',
+    highlights: ['仁王門', '金剛床', '由岐神社順遊'],
+    stayMinutes: [90, 180], nearestStation: '鞍馬站', walkMinutes: 3,
+    officialUrl: 'https://www.kuramadera.or.jp/',
+  },
+  {
+    slug: 'ujigami-jinja',
+    threadsUrl: 'https://www.threads.com/@tms_tomorrow/post/DS7XdKFia9-', nameZh: '宇治上神社', nameJa: '宇治上神社', reading: 'うじがみじんじゃ',
+    city: 'kyoto', area: '宇治', lat: 34.8923, lng: 135.8113,
+    themes: ['heritage', 'nature', 'goshuin'],
+    whyGo: '日本最古神社建築，世界遺產與兔子御守。',
+    highlights: ['本殿（國寶）', '兔子籤', '平等院順遊'],
+    stayMinutes: [30, 60], nearestStation: '京阪宇治站', walkMinutes: 10,
+  },
+  {
+    slug: 'yuzuruha-jinja',
+    threadsUrl: 'https://www.threads.com/@masaaki.1117/post/DXWTfpEE4dS', nameZh: '弓弦羽神社', nameJa: '弓弦羽神社', reading: 'ゆづるはじんじゃ',
+    city: 'kobe', area: '御影', lat: 34.727, lng: 135.2604,
+    themes: ['goshuin', 'fortune', 'nature'],
+    whyGo: '羽生結弦粉絲聖地，八咫烏與足球御守。',
+    highlights: ['八咫烏', '足球御守', '羽生結弦繪馬'],
+    stayMinutes: [20, 45], nearestStation: '阪急御影站', walkMinutes: 5,
+  },
+
 ];
 
 export function shrineBySlug(slug: string): Shrine | undefined {
