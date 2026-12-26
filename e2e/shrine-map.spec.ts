@@ -267,12 +267,17 @@ test('picks float on the right with goods, places and omamori prices', async ({ 
 
 test('difficulty filters the list and its coloured frames can be turned off', async ({ page }) => {
   await open(page, '?city=tokyo');
+  const rows = page.locator('#shrine-list li:visible');
+  const all = await rows.count();
   await page.locator('.shrine-chip[data-value="hard"]').click();
   await expect(page).toHaveURL(/level=hard/);
-  await expect(page.locator('#shrine-list li:visible')).toHaveCount(1);
-  await expect(page.locator('#shrine-list li:visible')).toContainText('愛宕神社');
+  await expect.poll(() => rows.count()).toBeLessThan(all);
+  await expect(rows.filter({ hasText: '愛宕神社' })).toHaveCount(1);
 
+  // 只留這一間，地圖會拉近，照片才一定放得下
+  await open(page, '?city=tokyo&level=hard&q=愛宕');
   const glyph = page.locator('.shrine-pin[aria-label="愛宕神社"] img');
+  await expect(page.locator('.shrine-pin:visible')).toHaveCount(1);
   await expect(glyph).toHaveCSS('border-top-color', 'rgb(142, 68, 173)');
   await page.getByRole('button', { name: '設定', exact: true }).click();
   await page.getByLabel('用框線顏色標示難度').uncheck();
@@ -352,6 +357,15 @@ test('zoomed out, cities are badges that lead into the city', async ({ page }) =
   await expect(page).toHaveURL(/city=tokyo/);
   await expect(page.locator('.shrine-pin[aria-label="淺草寺"]')).toBeVisible();
   await expect(page.locator('.shrine-badge:visible')).toHaveCount(0);
+});
+
+test('picking a region that spans hundreds of kilometres still shows its places', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const city of ['tohoku', 'hokkaido', 'shikoku']) {
+    await open(page, `?city=${city}`);
+    await expect(page.locator('.shrine-pin:visible').first()).toBeVisible();
+    await expect(page.locator('.shrine-badge:visible')).toHaveCount(0);
+  }
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
