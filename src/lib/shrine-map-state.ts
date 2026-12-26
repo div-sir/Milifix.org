@@ -30,7 +30,7 @@ export interface ShrinePoint {
   walkMinutes: number;
   mapQuery: string | null;
   officialUrl: string | null;
-  threadsUrl: string | null;
+  threadsUrls: string[];
   themes: string[];
   photo: ShrinePhoto | null;
   search: string;

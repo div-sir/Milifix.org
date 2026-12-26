@@ -372,6 +372,38 @@ body:has(.shrine--map) {
 .shrine-chips {
   margin-top: 0.75rem;
 }
+.shrine-cities {
+  flex-shrink: 0;
+  display: flex;
+  gap: 0.4rem;
+}
+.shrine-cities .shrine-segment {
+  flex: 1;
+}
+.shrine-region {
+  width: 7.2rem;
+  min-height: 2.65rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--shrine-edge);
+  border-radius: 0.7rem;
+  background: var(--shrine-raised);
+  color: var(--shrine-ink-soft);
+  font: inherit;
+  font-size: 0.92rem;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.shrine-region.is-active {
+  border-color: transparent;
+  background: var(--shrine-vermillion-solid);
+  color: #fff;
+  font-weight: 600;
+}
+.shrine-region option {
+  background: var(--shrine-surface);
+  color: var(--shrine-ink);
+  font-weight: 400;
+}
 .shrine-segment {
   display: grid;
   grid-auto-flow: column;
@@ -381,6 +413,7 @@ body:has(.shrine--map) {
   background: var(--shrine-raised);
 }
 .shrine-segment button {
+  white-space: nowrap;
   min-height: 2.25rem;
   padding: 0 0.6rem;
   border: 0;
@@ -854,8 +887,9 @@ html:not(.js) .shrine-tabs {
   transform: translateY(-50%);
   padding: 0.1rem 0.4rem;
   border-radius: 0.35rem;
-  background: color-mix(in srgb, var(--shrine-surface) 90%, transparent);
-  color: var(--shrine-ink);
+  /* 與底圖明暗相反，才不會和街道、站名混在一起 */
+  background: var(--shrine-ink);
+  color: var(--shrine-surface);
   font-size: 0.76rem;
   font-weight: 600;
   white-space: nowrap;
@@ -924,6 +958,10 @@ html:not(.js) .shrine-tabs {
 }
 .shrine-map-panel .shrine-pin:is(.is-selected, .is-hover) .shrine-glyph {
   transform: scale(1.35);
+}
+.shrine-pin:is(.is-selected, .is-hover) .shrine-pin__label {
+  background: var(--shrine-vermillion-solid);
+  color: #fff;
 }
 .shrine-pin.is-selected .shrine-pin__label {
   margin: 0 0.3rem;

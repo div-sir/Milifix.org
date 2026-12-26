@@ -13,5 +13,5 @@
 
 ## Shrine Map（日本神社地圖）
 
-- [神社地圖](https://milifix.com/zh/shrine-map/): A Traditional Chinese guide to shrines and temples in Tokyo, Kyoto, and Osaka, with a map, theme filters (love, study, fortune, goshuin), current limited goshuin and omamori, photos, and train lines. Root path https://milifix.com/shrine-map/ shows the same page.
+- [神社地圖](https://milifix.com/zh/shrine-map/): A Traditional Chinese guide to shrines and temples in Tokyo, Kyoto, Osaka, Kamakura, Nikko, Nagoya, Ise, Nara, Kobe, Hiroshima, Fukuoka, Sapporo, and Okinawa, with a map, theme filters (love, study, fortune, goshuin), current limited goshuin and omamori, photos, and train lines. Root path https://milifix.com/shrine-map/ shows the same page.
 - [參拜禮儀](https://milifix.com/zh/shrine-map/etiquette/): How to visit a shrine — torii, temizuya, two bows / two claps / one bow, goshuin and omamori etiquette.

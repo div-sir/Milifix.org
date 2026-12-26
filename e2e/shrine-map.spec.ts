@@ -57,6 +57,41 @@ test('opening a place moves focus and the back button closes it', async ({ page 
   await expect(page.locator('#shrine-list [data-place="kiyomizudera"]')).toBeFocused();
 });
 
+test('going back after hopping between places on the map returns to the list', async ({ page }) => {
+  await open(page, '?city=kyoto');
+  await page.locator('#shrine-list [data-place="kiyomizudera"]').click();
+  await page.locator('.shrine-pin[aria-label="八坂神社"]').dispatchEvent('click');
+  await expect(page.locator('#shrine-detail h2')).toHaveText('八坂神社');
+  await page.getByRole('button', { name: '← 返回' }).click();
+  await expect(page.locator('#shrine-detail')).toBeHidden();
+  await expect(page).toHaveURL(/shrine-map\/\?city=kyoto$/);
+});
+
+test('other regions are one menu away', async ({ page }) => {
+  await open(page);
+  const region = page.getByLabel('更多地區');
+  await region.selectOption('okinawa');
+  await expect(items(page)).toHaveCount(inCity('okinawa'));
+  await expect(page).toHaveURL(/city=okinawa/);
+  await page.getByRole('button', { name: '東京', exact: true }).click();
+  await expect(region).toHaveValue('all');
+  await expect(items(page)).toHaveCount(inCity('tokyo'));
+});
+
+test('a place can show several related posts', async ({ page }) => {
+  await page.route('**/zh/shrine-map/?place=kiyomizudera', async (route) => {
+    const response = await route.fetch();
+    const html = (await response.text()).replace(
+      /("slug":"kiyomizudera".*?"threadsUrls":\[)[^\]]*/,
+      '$1"https://www.threads.com/@a/post/1","https://www.threads.com/@b/post/2"',
+    );
+    await route.fulfill({ response, body: html });
+  });
+  await open(page, '?place=kiyomizudera');
+  await expect(page.locator('#shrine-detail')).toContainText('相關貼文（2 篇）');
+  await expect(page.locator('.shrine-place__embed a')).toHaveCount(2);
+});
+
 test('nearby places float beside the map and open in place', async ({ page, isMobile }) => {
   await open(page, '?place=kiyomizudera');
   const nearby = page.locator('#shrine-nearby');
@@ -144,8 +179,12 @@ test('zoomed out, cities are badges that lead into the city', async ({ page }) =
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
   await expect(page.locator('.shrine-pin:visible')).toHaveCount(0);
-  await page.locator('.shrine-badge', { hasText: `大阪 ${inCity('osaka')}` }).click();
-  await expect(page.locator('.shrine-pin:visible')).toHaveCount(inCity('osaka'));
+  const tokyo = page.locator('.shrine-badge:visible', { hasText: '東京' });
+  // 畫面小時鎌倉會併進「東京一帶」，點了先分開，再點一次才進城市
+  if ((await tokyo.textContent())?.includes('一帶')) await tokyo.click();
+  await expect(tokyo).toHaveText(`東京 ${inCity('tokyo')}`);
+  await tokyo.click();
+  await expect(page.locator('.shrine-pin[aria-label="淺草寺"]')).toBeVisible();
   await expect(page.locator('.shrine-badge:visible')).toHaveCount(0);
 });
 
