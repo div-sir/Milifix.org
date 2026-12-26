@@ -29,6 +29,20 @@ const TITLES = {
   'gojo-tenjinja': '五條天神社 (台東区)',
   'akagi-jinja': '赤城神社 (新宿区)',
   'ikune-jinja': '生根神社 (大阪市住吉区)',
+  'hasedera-kamakura': '長谷寺 (鎌倉市)',
+  'rinnoji-nikko': '輪王寺',
+  'osu-kannon': '宝生院',
+  'wakamiya-hachimansha': '若宮八幡社 (名古屋市中区)',
+  'shiroyama-hachimangu': '城山八幡宮 (名古屋市)',
+  'himuro-jinja': '氷室神社 (奈良市)',
+  'kobe-kitano-tenman': '北野天満神社 (神戸市)',
+  'nagata-jinja': '長田神社 (神戸市)',
+  'daishoin': '大聖院 (宮島)',
+  'kushida-jinja': '櫛田神社 (福岡市)',
+  'sumiyoshi-fukuoka': '住吉神社 (福岡市)',
+  'sapporo-fushimi-inari': '伏見稲荷神社 (札幌市)',
+  'miyoshi-jinja-sapporo': '三吉神社 (札幌市)',
+  'sapporo-suwa': '諏訪神社 (札幌市)',
 };
 /** slug → Commons 檔名（不含 File:） */
 const FILES = {};
@@ -46,9 +60,9 @@ mkdirSync(path.join(outDir, 'thumb'), { recursive: true });
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** 被限流時照對方給的 Retry-After 等待；連線卡住 60 秒就放棄重試。 */
-async function get(url) {
+async function get(url, tries = 60) {
   let reason = '';
-  for (let attempt = 0; attempt < 30; attempt += 1) {
+  for (let attempt = 0; attempt < tries; attempt += 1) {
     let wait = 10;
     try {
       const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(60_000) });
@@ -56,6 +70,7 @@ async function get(url) {
       reason = `HTTP ${res.status}`;
       if (res.status !== 429 && res.status !== 503) break;
       wait = Number(res.headers.get('retry-after')) || 10;
+      if (wait > 60) console.log(`對方要求等 ${wait} 秒：${new URL(url).host}`);
     } catch (error) {
       reason = String(error.cause ?? error);
     }
@@ -133,7 +148,10 @@ for (const [slug, file] of files) {
     console.log(`略過 ${slug}：${file}（授權：${license || '查無'}）`);
     continue;
   }
-  const source = sharp(await get(thumbUrl(image))).rotate();
+  // 一張抓不到就跳過，下次再補，不要讓其他間一起停住
+  const body = await get(thumbUrl(image), 3).catch((error) => console.log(`跳過 ${slug}：${error.message}`));
+  if (!body) continue;
+  const source = sharp(body).rotate();
   const crop = { fit: 'cover', position: 'attention' };
   await source.clone().resize(800, 500, crop).webp({ quality: 70 }).toFile(path.join(outDir, `${slug}.webp`));
   await source.clone().resize(128, 128, crop).webp({ quality: 72 }).toFile(path.join(outDir, 'thumb', `${slug}.webp`));

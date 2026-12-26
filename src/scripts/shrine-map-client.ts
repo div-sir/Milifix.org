@@ -116,7 +116,7 @@ const loadThreadsEmbedScript = (): Promise<void> => {
   return threadsEmbedScript;
 };
 
-/** 用 Meta tokenless oEmbed 把熱門貼文直接嵌進介紹；失敗保留連結。 */
+/** 用 Meta tokenless oEmbed 把貼文直接嵌進介紹；失敗保留連結。 */
 const embedThreadsPost = async (url: string, container: HTMLElement): Promise<void> => {
   try {
     const res = await fetch(
@@ -128,8 +128,10 @@ const embedThreadsPost = async (url: string, container: HTMLElement): Promise<vo
     const doc = new DOMParser().parseFromString(data.html, 'text/html');
     for (const script of doc.querySelectorAll('script')) script.remove();
     container.replaceChildren(...[...doc.body.childNodes].map((n) => document.importNode(n, true)));
-    await loadThreadsEmbedScript();
     const w = window as unknown as { instgrm?: { Embeds?: { process?: () => void } } };
+    // 腳本載入時只處理當下的貼文；之後才插入的（第二篇起）沒有 process 可叫時，重新載入一次
+    if (threadsEmbedScript && !w.instgrm?.Embeds?.process) threadsEmbedScript = null;
+    await loadThreadsEmbedScript();
     w.instgrm?.Embeds?.process?.();
   } catch {
     // 保留原本的 Threads 連結
@@ -152,10 +154,18 @@ export function initShrineMapClient(): void {
     themeLabels: Record<string, string>;
     wishThemes: string[];
   };
+  // 有獨立按鈕的地區＝主要地區
+  const mainCities = [...document.querySelectorAll<HTMLElement>('.shrine-segment [data-value]')].map(
+    (btn) => btn.dataset.value ?? '',
+  );
   const bySlug = new Map(places.map((p) => [p.slug, p]));
   const panel = byId('shrine-map-panel');
   const searchEl = byId<HTMLInputElement>('shrine-search');
   const chipsEl = byId('shrine-chips');
+  const regionEl = byId<HTMLSelectElement>('shrine-region');
+  const regionNames = new Map(
+    [...regionEl.options].filter((o) => o.value !== 'all').map((o) => [o.value, o.textContent?.trim() ?? '']),
+  );
   const tabsEl = byId('shrine-tabs');
   const placesEl = byId('shrine-places');
   const limitedEl = byId('shrine-limited');
@@ -233,7 +243,7 @@ export function initShrineMapClient(): void {
   const visiblePlaces = (): ShrinePoint[] => places.filter((p) => matches(p, state));
 
   // ── 狀態更新 ────────────────────────────────────────────
-  /** push：開啟地點，手機返回鍵要能關掉它。其他改動只更新網址。 */
+  /** push：從清單開啟地點，手機返回鍵要能關掉它。其他改動只更新網址。 */
   const update = (patch: Partial<MapState>, push = false): void => {
     const before = state;
     state = { ...state, ...patch };
@@ -245,7 +255,8 @@ export function initShrineMapClient(): void {
   };
 
   const openPlace = (slug: string): void => {
-    if (state.place !== slug) update({ place: slug }, true);
+    // 已經開著一間時直接換掉，連看幾間後按一次返回就回到清單
+    if (state.place !== slug) update({ place: slug }, state.place === null);
   };
   const goBack = (): void => {
     const depth = (history.state as { shrineDepth?: number } | null)?.shrineDepth ?? 0;
@@ -406,24 +417,32 @@ export function initShrineMapClient(): void {
       ]),
     );
 
-    if (p.threadsUrl) {
-      const url = p.threadsUrl;
-      const embed = h(
-        'div',
-        { class: 'shrine-place__embed' },
-        externalLink(url, 'shrine-place__official', '在 Threads 開啟熱門貼文'),
+    const posts = p.threadsUrls;
+    if (posts.length) {
+      const slots = posts.map((url, i) =>
+        h(
+          'div',
+          { class: 'shrine-place__embed' },
+          externalLink(url, 'shrine-place__official', `在 Threads 開啟貼文${posts.length > 1 ? ` ${i + 1}` : ''}`),
+        ),
       );
-      detailEl.append(h('h3', { class: 'shrine-place__sub' }, '熱門貼文'), embed);
-      // 捲到附近才向 Threads 要內容，只看介紹的人不必等第三方
+      detailEl.append(
+        h('h3', { class: 'shrine-place__sub' }, posts.length > 1 ? `相關貼文（${posts.length} 篇）` : '相關貼文'),
+        ...slots,
+      );
+      // 捲到附近才向 Threads 要內容，只看介紹的人不必等第三方；每篇各自載入
       const observer = new IntersectionObserver(
         (entries) => {
-          if (!entries.some((e) => e.isIntersecting)) return;
-          observer.disconnect();
-          void embedThreadsPost(url, embed);
+          for (const { isIntersecting, target } of entries) {
+            const index = slots.indexOf(target as HTMLDivElement);
+            if (!isIntersecting || index < 0) continue;
+            observer.unobserve(target);
+            void embedThreadsPost(posts[index], slots[index]);
+          }
         },
         { root: scrollEl, rootMargin: '200px 0px' },
       );
-      observer.observe(embed);
+      for (const slot of slots) observer.observe(slot);
     }
   };
 
@@ -464,6 +483,14 @@ export function initShrineMapClient(): void {
       const countSlot = btn.querySelector('[data-count]');
       if (countSlot) countSlot.textContent = String(count);
     }
+    for (const option of regionEl.options) {
+      if (option.value === 'all') continue;
+      const count = facetCount(places, state, 'city', option.value);
+      option.textContent = `${regionNames.get(option.value) ?? ''}（${count}）`;
+      option.disabled = count === 0 && state.city !== option.value;
+    }
+    regionEl.value = regionNames.has(state.city) ? state.city : 'all';
+    regionEl.classList.toggle('is-active', regionEl.value !== 'all');
   };
 
   function render(before: MapState | null): void {
@@ -518,6 +545,11 @@ export function initShrineMapClient(): void {
       update({ [facet]: state[facet] === value ? 'all' : value });
     });
   }
+
+  regionEl.addEventListener('change', () => {
+    messageEl.hidden = true;
+    update({ city: regionEl.value });
+  });
 
   searchEl.value = state.query;
   searchEl.addEventListener('input', () => {
@@ -746,11 +778,11 @@ export function initShrineMapClient(): void {
 
     /** 面板遮住的範圍，讓目標落在看得見的地圖中央。 */
     const padding = (): { top: number; right: number; bottom: number; left: number } => {
-      if (!isMobile.matches) return { top: 90, right: 180, bottom: 60, left: 480 };
+      if (!isMobile.matches) return { top: 90, right: 180, bottom: 60, left: 520 };
       // 抽屜高度有轉場，直接用目標比例算，不量動畫中的值
       const share = panel.dataset.sheet === 'peek' ? 0.14 : 0.46;
       // 下緣多留一段給授權標示，否則它會蓋住最南邊的圖釘
-      return { top: 150, right: 70, bottom: panel.offsetHeight * share + 58, left: 45 };
+      return { top: 150, right: 100, bottom: panel.offsetHeight * share + 58, left: 45 };
     };
     const boundsOf = (points: LatLng[]): [[number, number], [number, number]] => {
       const lats = points.map((p) => p.lat);
@@ -761,11 +793,17 @@ export function initShrineMapClient(): void {
       ];
     };
 
+    /** 沒有條件時看東京到大阪；全日本一起放會小到什麼都看不清，其他地區由選單或縮小地圖進入。 */
+    const overview = (): ShrinePoint[] => {
+      const core = places.filter((p) => mainCities.includes(p.city));
+      return state.view === 'places' && !hasFilters(state) && core.length ? core : mapPlaces();
+    };
+
     const theme = (): 'light' | 'dark' => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
     const map: MapLibreMap = new maplibre.Map({
       container: 'shrine-map',
       style: STYLE_URL[theme()],
-      bounds: boundsOf(places),
+      bounds: boundsOf(overview()),
       fitBoundsOptions: { padding: padding(), maxZoom: 13 },
       attributionControl: false,
       dragRotate: false,
@@ -783,25 +821,47 @@ export function initShrineMapClient(): void {
       if (!styleReady) mapFailed();
     });
 
-    // ── 城市徽章（拉遠時）
-    const badges = known.cities.map((city) => {
+    // ── 地區徽章（拉遠時）。擠在一起的地區先併成一個，點了放大再分開
+    const badges = known.cities.flatMap((city) => {
       const inCity = places.filter((p) => p.city === city);
+      if (!inCity.length) return [];
+      const at: [number, number] = [
+        inCity.reduce((sum, p) => sum + p.lng, 0) / inCity.length,
+        inCity.reduce((sum, p) => sum + p.lat, 0) / inCity.length,
+      ];
       const el = h('button', { type: 'button', class: 'shrine-badge', tabindex: '-1' });
+      const badge = { city, label: inCity[0].cityLabel, at, el, merged: [city] };
       el.addEventListener('click', () => {
-        // 限定分頁沒有城市篩選，點徽章只把鏡頭移過去
-        if (state.view === 'limited') fit(mapPlaces().filter((p) => p.city === city));
+        // 限定分頁沒有地區篩選，併起來的徽章也不是單一地區：只把鏡頭移過去
+        if (state.view === 'limited' || badge.merged.length > 1)
+          fit(mapPlaces().filter((p) => badge.merged.includes(p.city)));
         else update({ city });
       });
-      // 京都與大阪在低縮放時很近，一個往上一個往下錯開
-      const anchor = city === 'kyoto' ? 'bottom' : city === 'osaka' ? 'top' : 'center';
-      new maplibre.Marker({ element: el, anchor })
-        .setLngLat([
-          inCity.reduce((sum, p) => sum + p.lng, 0) / inCity.length,
-          inCity.reduce((sum, p) => sum + p.lat, 0) / inCity.length,
-        ])
-        .addTo(map);
-      return { city, label: inCity[0].cityLabel, el };
+      new maplibre.Marker({ element: el, anchor: 'center' }).setLngLat(at).addTo(map);
+      return [badge];
     });
+    const layoutBadges = (): void => {
+      const onMap = mapPlaces();
+      const total = (cities: string[]): number => onMap.filter((p) => cities.includes(p.city)).length;
+      for (const badge of badges) badge.merged = [badge.city];
+      let groups = badges.filter((b) => total(b.merged)).sort((a, b) => total(b.merged) - total(a.merged));
+      for (let changed = true; changed; ) {
+        changed = false;
+        for (const badge of badges) {
+          badge.el.classList.toggle('is-hidden', !groups.includes(badge));
+          badge.el.textContent = `${badge.label}${badge.merged.length > 1 ? '一帶' : ''} ${total(badge.merged)}`;
+        }
+        const boxes = groups.map((b) => ({ b, ...map.project(b.at), w: b.el.offsetWidth / 2, h: b.el.offsetHeight / 2 }));
+        outer: for (const [i, a] of boxes.entries())
+          for (const c of boxes.slice(i + 1))
+            if (Math.abs(a.x - c.x) < a.w + c.w + 4 && Math.abs(a.y - c.y) < a.h + c.h + 4) {
+              a.b.merged.push(...c.b.merged);
+              groups = groups.filter((g) => g !== c.b);
+              changed = true;
+              break outer;
+            }
+      }
+    };
 
     // ── 圖釘。清單已提供等價的鍵盤操作，圖釘不佔 Tab 停留點
     const pins = places.map((point) => {
@@ -825,7 +885,10 @@ export function initShrineMapClient(): void {
     const layoutLabels = (): void => {
       const far = map.getZoom() < CITY_BADGE_ZOOM && !state.place;
       panel.classList.toggle('is-far', far);
-      if (far) return;
+      if (far) {
+        layoutBadges();
+        return;
+      }
       const small = map.getZoom() < SMALL_PIN_ZOOM;
       panel.classList.toggle('is-small', small);
       type Box = [number, number, number, number];
@@ -992,7 +1055,7 @@ export function initShrineMapClient(): void {
         before.query === state.query;
       if (same) return;
       const typing = before !== null && before.query !== state.query;
-      searchTimer = setTimeout(() => fit(mapPlaces()), typing ? 350 : 0);
+      searchTimer = setTimeout(() => fit(overview()), typing ? 350 : 0);
     };
 
     const sync = (before: MapState | null): void => {
@@ -1001,11 +1064,6 @@ export function initShrineMapClient(): void {
         // 從「附近順遊」跳到不符篩選的地點時，選中的那一間仍要看得到
         el.classList.toggle('is-hidden', !onMap.includes(point) && point.slug !== state.place);
         el.classList.toggle('is-selected', point.slug === state.place);
-      }
-      for (const { city, label, el } of badges) {
-        const count = onMap.filter((p) => p.city === city).length;
-        el.textContent = `${label} ${count}`;
-        el.classList.toggle('is-hidden', count === 0);
       }
       layoutLabels();
       moveCamera(before);

@@ -9,6 +9,16 @@ const CITY_BOUNDS: Record<ShrineCity, { lat: [number, number]; lng: [number, num
   tokyo: { lat: [35.5, 35.85], lng: [139.55, 139.95] },
   kyoto: { lat: [34.85, 35.2], lng: [135.55, 135.9] },
   osaka: { lat: [34.5, 34.8], lng: [135.4, 135.75] },
+  kamakura: { lat: [35.28, 35.36], lng: [139.45, 139.6] },
+  nikko: { lat: [36.7, 36.8], lng: [139.4, 139.7] },
+  nagoya: { lat: [35.05, 35.26], lng: [136.8, 137.05] },
+  ise: { lat: [34.4, 34.55], lng: [136.65, 136.85] },
+  nara: { lat: [34.45, 34.75], lng: [135.7, 135.95] },
+  kobe: { lat: [34.62, 34.8], lng: [135.05, 135.3] },
+  hiroshima: { lat: [34.25, 34.45], lng: [132.25, 132.55] },
+  fukuoka: { lat: [33.45, 33.7], lng: [130.3, 130.6] },
+  sapporo: { lat: [42.95, 43.15], lng: [141.2, 141.5] },
+  okinawa: { lat: [26.1, 26.4], lng: [127.6, 127.85] },
 };
 
 describe('shrines data', () => {
@@ -51,6 +61,7 @@ describe('shrines data', () => {
       expect(s.stayMinutes[1], s.slug).toBeGreaterThanOrEqual(s.stayMinutes[0]);
       expect(s.walkMinutes, s.slug).toBeGreaterThan(0);
       expect(s.highlights.length, s.slug).toBeGreaterThanOrEqual(2);
+      for (const url of [s.threadsUrl ?? []].flat()) expect(url, s.slug).toMatch(/^https:\/\/www\.threads\.(com|net)\/@[^/]+\/post\//);
       if (s.officialUrl) expect(s.officialUrl, s.slug).toMatch(/^https:\/\//);
     }
   });

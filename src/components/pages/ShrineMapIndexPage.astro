@@ -8,13 +8,14 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import {
   CITY_LABELS,
   KIND_LABELS,
+  MAIN_CITIES,
   RECOMMENDED,
   SHRINES,
   THEME_LABELS,
   WISH_THEMES,
   shrineBySlug,
 } from '../../data/shrines';
-import type { ShrineTheme } from '../../data/shrines';
+import type { ShrineCity, ShrineTheme } from '../../data/shrines';
 import photoData from '../../data/shrine-photos.json';
 import { LIMITED_ITEMS, LIMITED_TYPE_LABELS } from '../../data/limited-items';
 import { currentItems, japanToday, periodText } from '../../lib/limited-items';
@@ -25,7 +26,9 @@ import '../../styles/theme.css';
 import '../../styles/portfolio-atmosphere.css';
 import '../../styles/shrine-map.css';
 
-const cities = Object.entries(CITY_LABELS);
+const cities = Object.entries(CITY_LABELS) as [ShrineCity, string][];
+const mainCities = cities.filter(([value]) => MAIN_CITIES.includes(value));
+const moreCities = cities.filter(([value]) => !MAIN_CITIES.includes(value));
 const cityNames = Object.values(CITY_LABELS);
 // chip 只放主詞（「戀愛・結緣」→「戀愛」），一組一行才一眼看得完
 const themeChips = (wish: boolean) =>
@@ -63,7 +66,7 @@ const places: ShrinePoint[] = ordered.map((s) => ({
   walkMinutes: s.walkMinutes,
   mapQuery: s.mapQuery ?? null,
   officialUrl: s.officialUrl ?? null,
-  threadsUrl: s.threadsUrl ?? null,
+  threadsUrls: [s.threadsUrl ?? []].flat(),
   themes: s.themes,
   photo: photos[s.slug] ?? null,
   search: [
@@ -102,7 +105,7 @@ const mapData = { limited: limitedData, places, recommended: RECOMMENDED, themeL
 
 <BaseLayout
   lang="zh"
-  title={`日本神社地圖｜${cityNames.join('・')} ${SHRINES.length} 間神社・寺廟指南 — Milifix`}
+  title={`日本神社地圖｜${mainCities.map(([, label]) => label).join('・')}等 ${cities.length} 個地區 ${SHRINES.length} 間神社・寺廟 — Milifix`}
   description={`給遊客的日本神社指南：${cityNames.join('、')}共 ${SHRINES.length} 間神社與寺廟，地圖找位置、依戀愛／學業／財運等主題篩選，附照片、鐵路路線、限定御守御朱印與參拜禮儀。`}
   canonicalPath={shrineMapPath()}
   legalLinks={false}
@@ -130,15 +133,21 @@ const mapData = { limited: limitedData, places, recommended: RECOMMENDED, themeL
             enterkeyhint="search"
           />
           <div class="shrine-chips" id="shrine-chips">
-            <div class="shrine-segment" role="group" aria-label="城市">
-              <button type="button" data-facet="city" data-value="all" aria-pressed="true">全部</button>
-              {
-                cities.map(([value, label]) => (
-                  <button type="button" data-facet="city" data-value={value} aria-pressed="false">
-                    {label}
-                  </button>
-                ))
-              }
+            <div class="shrine-cities">
+              <div class="shrine-segment" role="group" aria-label="地區">
+                <button type="button" data-facet="city" data-value="all" aria-pressed="true">全部</button>
+                {
+                  mainCities.map(([value, label]) => (
+                    <button type="button" data-facet="city" data-value={value} aria-pressed="false">
+                      {label}
+                    </button>
+                  ))
+                }
+              </div>
+              <select class="shrine-region" id="shrine-region" aria-label="更多地區">
+                <option value="all">更多地區</option>
+                {moreCities.map(([value, label]) => <option value={value}>{label}</option>)}
+              </select>
             </div>
             {
               chipGroups.map((group) => (

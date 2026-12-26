@@ -31,7 +31,7 @@ const point = (over: Partial<ShrinePoint>): ShrinePoint => ({
   walkMinutes: 5,
   mapQuery: null,
   officialUrl: null,
-  threadsUrl: null,
+  threadsUrls: [],
   themes: ['love'],
   photo: null,
   search: '甲神社 東京 淺草站 戀愛・結緣',
