@@ -25,6 +25,7 @@ import {
 import { SHRINE_ICONS } from '../lib/shrine-icons';
 import type { ShrineIconName } from '../lib/shrine-icons';
 import { currentItems, japanToday, limitedStatus, periodText, yenText } from '../lib/limited-items';
+import type { LimitedType } from '../data/limited-items';
 import type { FacetKey, KnownValues, LatLng, MapState, MapViewName, ShrinePhoto, ShrinePoint } from '../lib/shrine-map-state';
 
 const maplibreModuleUrl = '/vendor/maplibre-gl/maplibre-gl.mjs';
@@ -63,7 +64,7 @@ interface FestivalEntry {
 interface LimitedEntry {
   id: string;
   place: string;
-  type: string;
+  type: LimitedType;
   typeLabel: string;
   title: string;
   summary: string;
@@ -158,6 +159,7 @@ const h = <K extends keyof HTMLElementTagNameMap>(
 const externalLink = (href: string, className: string, text: string): HTMLAnchorElement =>
   h('a', { href, class: className, target: '_blank', rel: 'noopener noreferrer' }, text);
 
+const PRICE_UNKNOWN = '金額以現場為準';
 const icon = (name: ShrineIconName): SVGSVGElement => {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
@@ -449,12 +451,12 @@ export function initShrineMapClient(): void {
           { class: 'shrine-item__body' },
           h('span', { class: 'shrine-item__name' }, name),
           h('span', { class: 'shrine-item__meta' }, meta),
-          fact && h('span', { class: 'shrine-picks__fact' }, fact),
+          fact && h('span', { class: `shrine-picks__fact${fact === PRICE_UNKNOWN ? ' is-unknown' : ''}` }, fact),
         ),
       ),
     );
   const omamoriPrice = (o: OmamoriEntry): string =>
-    o.priceYen ? yenText(o.priceYen, o.priceFrom) : '金額以現場為準';
+    o.priceYen ? yenText(o.priceYen, o.priceFrom) : PRICE_UNKNOWN;
   const omamoriThumb = (o: OmamoriEntry): HTMLElement =>
     h(
       'span',
@@ -555,7 +557,7 @@ export function initShrineMapClient(): void {
             h('strong', {}, o.name),
             o.nameJa && h('span', { class: 'shrine-item__meta', lang: 'ja' }, o.nameJa),
             h('span', {}, o.wish),
-            h('span', { class: 'shrine-picks__fact' }, omamoriPrice(o)),
+            h('span', { class: `shrine-picks__fact${o.priceYen ? '' : ' is-unknown'}` }, omamoriPrice(o)),
             o.sourceUrl && externalLink(o.sourceUrl, 'shrine-omamori__source', '價格來源'),
           ),
         ),
@@ -615,19 +617,30 @@ export function initShrineMapClient(): void {
         .filter((t) => wishThemes.includes(t) === wish)
         .map((t) => themeLabels[t])
         .join('、');
-    const fact = (term: string, text: string): Child[] => (text ? [h('dt', {}, term), h('dd', {}, text)] : []);
+    const fact = (name: ShrineIconName, term: string, text: string): Child[] =>
+      text ? [h('dt', {}, icon(name), term), h('dd', {}, text)] : [];
     const limitedHere = current
       .filter(({ item }) => item.place === p.slug)
       .map(({ item }) =>
         h(
           'div',
           { class: 'shrine-place__limited' },
-          h('strong', {}, `${item.typeLabel}｜${item.title}`),
+          h(
+            'span',
+            { class: 'shrine-limited__top' },
+            h('span', { class: `shrine-limited__type is-${item.type}` }, icon(item.type), item.typeLabel),
+            h(
+              'span',
+              { class: `shrine-limited__status is-${limitedStatus(item, today).state}` },
+              limitedStatus(item, today).label,
+            ),
+          ),
+          h('strong', {}, item.title),
           h('span', {}, item.summary),
           h(
             'span',
             { class: 'shrine-item__meta' },
-            `${limitedStatus(item, today).label}・${periodText(item)}${item.priceYen ? `・${yenText(item.priceYen)}` : ''}`,
+            `${periodText(item)}${item.priceYen ? `・${yenText(item.priceYen)}` : ''}`,
           ),
           h(
             'span',
@@ -652,11 +665,11 @@ export function initShrineMapClient(): void {
       h(
         'dl',
         { class: 'shrine-place__facts' },
-        ...fact('怎麼去', `${p.nearestStation}，步行約 ${p.walkMinutes} 分鐘`),
-        ...fact('難度', `${p.levelLabel}（${p.levelReason}）`),
-        ...fact('留多久', `${p.stayMinutes[0]}–${p.stayMinutes[1]} 分鐘`),
-        ...fact('求什麼', themeText(true)),
-        ...fact('特色', themeText(false)),
+        ...fact('train', '怎麼去', `${p.nearestStation}，步行約 ${p.walkMinutes} 分鐘`),
+        ...fact('walk', '難度', `${p.levelLabel}（${p.levelReason}）`),
+        ...fact('clock', '留多久', `${p.stayMinutes[0]}–${p.stayMinutes[1]} 分鐘`),
+        ...fact('heart', '求什麼', themeText(true)),
+        ...fact('picks', '特色', themeText(false)),
       ),
       h('h3', { class: 'shrine-place__sub' }, '看什麼'),
       h('ul', { class: 'shrine-place__list' }, ...p.highlights.map((text) => h('li', {}, text))),
@@ -1248,7 +1261,10 @@ export function initShrineMapClient(): void {
         changed = false;
         for (const badge of badges) {
           badge.el.classList.toggle('is-hidden', !groups.includes(badge));
-          badge.el.textContent = `${badge.label}${badge.merged.length > 1 ? '一帶' : ''} ${total(badge.merged)}`;
+          badge.el.replaceChildren(
+            `${badge.label}${badge.merged.length > 1 ? '一帶' : ''} `,
+            h('b', {}, String(total(badge.merged))),
+          );
           badge.el.setAttribute('aria-label', `${badge.merged.length > 1 ? '選擇' : '只看'}${badge.el.textContent} 間`);
           badge.el.classList.toggle('is-selected', state.view === 'places' && badge.merged.includes(state.city));
         }

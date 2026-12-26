@@ -32,6 +32,13 @@ const pickCity = async (page: Page, name: string): Promise<void> => {
 };
 const items = (page: Page) => page.locator('#shrine-list li:visible');
 
+test('the interface uses the sans font; only names use the serif', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('body')).toHaveCSS('font-family', /PingFang TC/);
+  await expect(page.locator('.shrine-item__why').first()).toHaveCSS('font-family', /PingFang TC/);
+  await expect(page.locator('.shrine-item__name').first()).toHaveCSS('font-family', /Noto Serif TC/);
+});
+
 test('filters combine, show counts, and survive a reload', async ({ page }) => {
   await open(page);
   await expect(items(page)).toHaveCount(RECOMMENDED.length);
