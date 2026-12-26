@@ -22,12 +22,20 @@ const open = async (page: Page, query = ''): Promise<void> => {
   await page.goto(`/zh/shrine-map/${query}`);
   await expect(page.locator('.shrine-pin')).toHaveCount(SHRINES.length);
 };
+/** 直接點地圖上的地區標記；相鄰地區會併成「一帶」，點了從列出的地區選 */
+const pickCity = async (page: Page, name: string): Promise<void> => {
+  const badge = page.locator('.shrine-badge:visible', { hasText: name });
+  await expect(badge).toBeVisible();
+  const merged = (await badge.textContent())?.includes('一帶');
+  await badge.click();
+  if (merged) await page.locator('.shrine-citypick').getByRole('button', { name }).click();
+};
 const items = (page: Page) => page.locator('#shrine-list li:visible');
 
 test('filters combine, show counts, and survive a reload', async ({ page }) => {
   await open(page);
   await expect(items(page)).toHaveCount(RECOMMENDED.length);
-  await page.getByRole('button', { name: '京都', exact: true }).click();
+  await page.goto('/zh/shrine-map/?city=kyoto');
   await expect(items(page)).toHaveCount(inCity('kyoto'));
 
   const temple = page.locator('[data-facet="kind"][data-value="temple"]');
@@ -67,15 +75,26 @@ test('going back after hopping between places on the map returns to the list', a
   await expect(page).toHaveURL(/shrine-map\/\?city=kyoto$/);
 });
 
-test('other regions are one menu away', async ({ page }) => {
+test('regions are picked on the map, and another one is a tap away after zooming out', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
-  const region = page.getByLabel('更多地區');
-  await region.selectOption('okinawa');
-  await expect(items(page)).toHaveCount(inCity('okinawa'));
-  await expect(page).toHaveURL(/city=okinawa/);
-  await page.getByRole('button', { name: '東京', exact: true }).click();
-  await expect(region).toHaveValue('all');
-  await expect(items(page)).toHaveCount(inCity('tokyo'));
+  await expect(page.locator('#shrine-city-hint')).toBeVisible();
+  await expect(page.locator('#shrine-chips select, #shrine-chips [data-facet="city"]')).toHaveCount(0);
+  await pickCity(page, '京都');
+  await expect(page).toHaveURL(/city=kyoto/);
+  await expect(items(page)).toHaveCount(inCity('kyoto'));
+  const chip = page.getByRole('button', { name: '取消地區：京都' });
+  await expect(chip).toBeVisible();
+  // 拉遠後其他地區的標記仍在
+  const panel = page.locator('#shrine-map-panel');
+  await expect(async () => {
+    if (!(await panel.getAttribute('class'))?.includes('is-far')) await page.locator('#shrine-zoom-out').evaluate((el: HTMLElement) => el.click());
+    await expect(panel).toHaveClass(/is-far/, { timeout: 400 });
+  }).toPass();
+  await expect(page.locator('.shrine-badge:not(.is-hidden)', { hasText: '東京' })).toHaveCount(1);
+  await chip.click();
+  await expect(page).toHaveURL(/shrine-map\/$/);
+  await expect(items(page)).toHaveCount(RECOMMENDED.length);
 });
 
 test('a place can show several related posts', async ({ page }) => {
@@ -122,7 +141,7 @@ test('photos appear on the map with credits in the panel, and can be turned off'
   await open(page, `?place=${Object.keys(photos)[0]}`);
   const pin = page.locator('.shrine-pin.is-selected');
   await expect(pin.locator('img')).toBeVisible();
-  await expect(page.locator('.shrine-photo figcaption a').first()).toHaveAttribute('href', /commons\.wikimedia\.org/);
+  await expect(page.locator('.shrine-place__credits a').first()).toHaveAttribute('href', /commons\.wikimedia\.org/);
   await page.getByRole('button', { name: '設定', exact: true }).click();
   await page.getByLabel('在地圖上顯示照片').uncheck();
   await expect(pin.locator('img')).toBeHidden();
@@ -137,7 +156,7 @@ test('train lines load and the choice to hide them is remembered', async ({ page
   // 各地路線檔案較大，拉近到城市才載入
   expect(local).toBe(0);
   const rail = page.waitForResponse('**/shrine-map/rail.json');
-  await page.locator('#shrine-chips').getByRole('button', { name: '東京', exact: true }).click();
+  await pickCity(page, '東京');
   expect((await rail).ok()).toBe(true);
   const toggle = page.getByRole('button', { name: '鐵路' });
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
@@ -153,6 +172,29 @@ test('search needs no exact name and says when nothing matches', async ({ page }
   await expect(items(page).filter({ hasText: '大阪天滿宮' })).toHaveCount(1);
   await search.fill('不存在的地方');
   await expect(page.locator('#shrine-count')).toHaveText('沒有符合的地點');
+});
+
+test('search finds omamori and limited goods, and says which one matched', async ({ page }) => {
+  await open(page);
+  const search = page.getByRole('searchbox');
+  await search.fill('京都 學業守');
+  const kitano = items(page).filter({ hasText: '北野天滿宮' });
+  await expect(kitano.locator('.shrine-item__hits')).toContainText('學業守');
+  await search.fill('清水寺');
+  await expect(items(page).first()).toContainText('清水寺');
+  await expect(page.locator('.shrine-item__hits')).toHaveCount(0);
+});
+
+test('the place page keeps the links in the bar and tucks the credits away', async ({ page }) => {
+  await open(page, '?place=kitano-tenmangu');
+  const bar = page.locator('.shrine-place__bar');
+  await expect(bar.getByRole('link', { name: /官方網站/ })).toHaveAttribute('href', /kitanotenmangu/);
+  await expect(bar.getByRole('button', { name: '分享' })).toBeVisible();
+  await expect(page.locator('.shrine-place__worship')).toContainText('怎麼拜');
+  const credits = page.locator('.shrine-place__credits');
+  await expect(credits.locator('p').first()).toBeHidden();
+  await credits.locator('summary').click();
+  await expect(credits).toContainText('請以現場為準');
 });
 
 test('the list still works when the map cannot load', async ({ page }) => {
@@ -280,7 +322,7 @@ test('switching theme plays the reveal and cleans up, even on fast taps', async 
 test('a shrine with a crest shows it as a credited watermark', async ({ page }) => {
   await open(page, '?place=kitano-tenmangu');
   await expect(page.locator('.shrine-crest span')).toBeVisible();
-  await expect(page.locator('.shrine-crest__credit')).toContainText('神紋「星梅鉢」');
+  await expect(page.locator('.shrine-place__credits')).toContainText('神紋「星梅鉢」');
   await open(page, '?place=nezu-jinja');
   await expect(page.locator('#shrine-detail h2')).toHaveText('根津神社');
   await expect(page.locator('.shrine-crest')).toHaveCount(0);
@@ -291,10 +333,9 @@ test('zoomed out, cities are badges that lead into the city', async ({ page }) =
   await open(page);
   await expect(page.locator('.shrine-pin:visible')).toHaveCount(0);
   const tokyo = page.locator('.shrine-badge:visible', { hasText: '東京' });
-  // 畫面小時鎌倉會併進「東京一帶」，點了先分開，再點一次才進城市
-  if ((await tokyo.textContent())?.includes('一帶')) await tokyo.click();
-  await expect(tokyo).toHaveText(`東京 ${inCity('tokyo')}`);
-  await tokyo.click();
+  await expect(tokyo).toBeVisible();
+  await pickCity(page, '東京');
+  await expect(page).toHaveURL(/city=tokyo/);
   await expect(page.locator('.shrine-pin[aria-label="淺草寺"]')).toBeVisible();
   await expect(page.locator('.shrine-badge:visible')).toHaveCount(0);
 });

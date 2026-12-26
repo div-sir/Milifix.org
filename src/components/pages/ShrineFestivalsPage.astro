@@ -7,8 +7,9 @@ import { SHRINE_CRESTS } from '../../data/shrine-crests';
 import photos from '../../data/shrine-photos.json';
 import { CITY_LABELS } from '../../data/shrines';
 import { shrineFestivalsPath, shrineMapPath, shrinePath } from '../../i18n/routes';
-import { calendarPath, feedId, festivalTimeline } from '../../lib/festival-list';
-import { dateText, googleCalendarUrl, weekday } from '../../lib/festivals';
+import { LIMITED_TYPE_LABELS } from '../../data/limited-items';
+import { calendarPath, fullTimeline } from '../../lib/festival-list';
+import { googleCalendarUrl, weekday } from '../../lib/festivals';
 import { japanToday } from '../../lib/limited-items';
 import { SHRINE_PAGE_ICON } from '../../lib/shrine-page-icon';
 import '../../styles/theme.css';
@@ -16,7 +17,7 @@ import '../../styles/shrine-map.css';
 import '../../styles/shrine-festivals.css';
 
 // 已結束的在瀏覽器依當天日期隱藏（見 shrine-festivals-client.ts），不必每天重新部署
-const events = festivalTimeline(japanToday());
+const events = fullTimeline(japanToday());
 const months = [...new Set(events.map((e) => e.start.slice(0, 7)))].map((key) => ({
   key,
   year: key.slice(0, 4),
@@ -24,16 +25,13 @@ const months = [...new Set(events.map((e) => e.start.slice(0, 7)))].map((key) =>
   events: events.filter((e) => e.start.startsWith(key)),
 }));
 const cities = Object.entries(CITY_LABELS).filter(([city]) => events.some((e) => e.city === city));
-const webcal = `webcal://milifix.com${calendarPath(feedId('all'))}`;
-const googleSubscribe = (feed: string): string =>
-  `https://calendar.google.com/calendar/render?${new URLSearchParams({ cid: feed })}`;
 ---
 
 <BaseLayout
   lang="zh"
   icon={SHRINE_PAGE_ICON}
-  title="日本祭典日曆｜全年神社祭典日期，一鍵加入行事曆 — 日本神社地圖"
-  description="祇園祭、天神祭、三社祭、葵祭等日本神社祭典的全年時間線，依地區篩選，可加入 Google 日曆、Apple 行事曆，或整份訂閱。"
+  title="祭典・限定日曆｜日本神社祭典、限定御守、御朱印日期 — 日本神社地圖"
+  description="祇園祭、天神祭、三社祭、葵祭等日本神社祭典，加上期間限定御守、御朱印、御朱印帳的授與時間，依種類與地區篩選，可加到 Google 日曆或 Apple 行事曆。"
   canonicalPath={shrineFestivalsPath()}
 >
   <ShrineThemeInit slot="head" />
@@ -46,32 +44,26 @@ const googleSubscribe = (feed: string): string =>
   <main class="shrine-cal" id="main-content" tabindex="-1">
     <header class="shrine-cal__head">
       <a class="shrine-cal__back" href={shrineMapPath()}aria-label="← 回神社地圖">←<span> 回神社地圖</span></a>
-      <h1>祭典日曆</h1>
+      <h1>祭典・限定日曆</h1>
       <div class="shrine-cal__tools">
         <div class="shrine-segment" role="group" aria-label="顯示方式" id="festival-view">
           <button type="button" data-view="chart" aria-pressed="true">時間表</button>
           <button type="button" data-view="list" aria-pressed="false">清單</button>
         </div>
-        <details class="shrine-cal__subscribe">
-          <summary>訂閱</summary>
-          <div>
-            <h2>訂閱<span id="festival-feed-name">全部祭典</span>到我的行事曆</h2>
-            <p>訂閱後會自動出現新的祭典，日期更動也會跟著更新。</p>
-            <div class="shrine-cal__actions">
-              <a id="festival-feed-apple" href={webcal}>Apple 行事曆</a>
-              <a id="festival-feed-google" href={googleSubscribe(webcal)} target="_blank" rel="noopener noreferrer">Google 日曆</a>
-            </div>
-            <p class="shrine-cal__hint">手機的 Google 日曆 App 不能直接訂閱，請用電腦瀏覽器開啟這一頁。</p>
-          </div>
-        </details>
       </div>
     </header>
 
     <div class="shrine-cal__bar">
+      <div class="shrine-cal__row" role="group" aria-label="種類" id="festival-types">
+        <button type="button" class="shrine-chip" data-type="all" aria-pressed="true">全部種類</button>
+        {Object.entries(LIMITED_TYPE_LABELS).map(([type, label]) => (
+          <button type="button" class="shrine-chip" data-type={type} aria-pressed="false">{label}</button>
+        ))}
+      </div>
       <div class="shrine-cal__row" role="group" aria-label="地區" id="festival-cities">
-        <button type="button" class="shrine-chip" data-city="all" aria-pressed="true">全部</button>
+        <button type="button" class="shrine-chip" data-city="all" aria-pressed="true">全部地區</button>
         {cities.map(([city, label]) => (
-          <button type="button" class="shrine-chip" data-city={city} data-label={label} aria-pressed="false">{label}</button>
+          <button type="button" class="shrine-chip" data-city={city} aria-pressed="false">{label}</button>
         ))}
       </div>
       <nav class="shrine-cal__row shrine-cal__months" aria-label="跳到月份" id="festival-months">
@@ -79,10 +71,10 @@ const googleSubscribe = (feed: string): string =>
       </nav>
     </div>
 
-    <div class="shrine-gantt" id="festival-chart" role="region" aria-label="祭典時間表，可左右捲動" tabindex="0"></div>
+    <div class="shrine-gantt" id="festival-chart" role="region" aria-label="時間表，可左右捲動" tabindex="0"></div>
 
     <div id="festival-list">
-    <p class="shrine-cal__intro">標「往年日期」的是依慣例推算，可能更動，出發前請看官網。</p>
+    <p class="shrine-cal__intro">標「往年日期」的是依慣例推算，可能更動；限定御守與御朱印數量有限，可能提早送完。出發前請看官網。</p>
     <section class="shrine-cal__month" id="festival-now" hidden aria-labelledby="festival-now-title">
       <h2 id="festival-now-title">現在進行中</h2>
       <ol></ol>
@@ -95,14 +87,15 @@ const googleSubscribe = (feed: string): string =>
           </h2>
           <ol>
             {m.events.map((e) => (
-              <li id={e.id} data-start={e.start} data-end={e.end} data-city={e.city} data-place={e.place} data-announced={e.announced ? '' : undefined} data-photo={e.place in photos ? '' : undefined} data-crest={e.place in SHRINE_CRESTS ? '' : undefined}>
+              <li id={e.id} data-start={e.start} data-end={e.end} data-open={e.openEnded ? '' : undefined} data-type={e.type} data-city={e.city} data-place={e.place} data-announced={e.announced ? '' : undefined} data-photo={e.place in photos ? '' : undefined} data-crest={e.place in SHRINE_CRESTS ? '' : undefined}>
                 <time datetime={e.start}>
                   <strong>{Number(e.start.slice(8))}</strong>
                   <span>週{weekday(e.start)}</span>
                 </time>
                 <div class="shrine-cal__body">
                   <p class="shrine-cal__when">
-                    {dateText(e.start, e.end)}
+                    <span class={`shrine-cal__type is-${e.type}`}>{e.typeLabel}</span>
+                    <span class="shrine-cal__date">{e.when}</span>
                     <span class="shrine-cal__status" hidden />
                     {!e.announced && <span class="shrine-cal__usual">往年日期</span>}
                   </p>
@@ -111,6 +104,7 @@ const googleSubscribe = (feed: string): string =>
                     <a href={shrinePath(e.place)}>{e.placeName}</a>・<span class="shrine-cal__city">{e.cityLabel}</span>
                   </p>
                   <p>{e.summary}</p>
+                  {e.type !== 'festival' && <p class="shrine-cal__price">{e.details?.split('。')[0]}</p>}
                   <div class="shrine-cal__foot">
                     <details class="shrine-cal__add">
                       <summary aria-label={`把${e.title}加到日曆`}>加到日曆</summary>
@@ -131,7 +125,7 @@ const googleSubscribe = (feed: string): string =>
       ))
     }
     </div>
-    <p class="shrine-cal__empty" id="festival-empty" role="status" hidden>這個地區目前沒有收錄到祭典，換一個地區看看。</p>
+    <p class="shrine-cal__empty" id="festival-empty" role="status" hidden>目前沒有符合的項目，換一個種類或地區看看。</p>
   </main>
   <dialog class="shrine-settings shrine-cal-dialog" id="festival-dialog" aria-labelledby="festival-dialog-title">
     <button type="button" class="shrine-iconbtn" id="festival-dialog-close" aria-label="關閉"><Icon name="close" /></button>

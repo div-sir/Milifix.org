@@ -1,4 +1,5 @@
-// 近期限定御守／御朱印。顯示在神社地圖的「限定御守・御朱印」分頁與該地點的介紹裡。
+// 近期限定御守／御朱印／御朱印帳與公告的活動。顯示在神社地圖的「限定御守・御朱印」分頁、該地點的介紹、
+// 「祭典・限定日曆」與搜尋結果裡。
 //
 // 新增方式：在 LIMITED_ITEMS 加一筆，不必排序，也不必刪舊的。
 // - 只收看得到公告或報導的品項，sourceUrl 必填；查不到的日期、金額就省略，不要猜。
@@ -7,11 +8,12 @@
 // - summary 一句話說明「特別在哪」，40 字內。圖片有版權，不放。
 // - npm test 會檢查以上格式。
 
-export type LimitedType = 'goshuin' | 'omamori' | 'festival';
+export type LimitedType = 'omamori' | 'goshuin' | 'goshuincho' | 'festival';
 
 export const LIMITED_TYPE_LABELS: Record<LimitedType, string> = {
-  goshuin: '御朱印',
   omamori: '御守',
+  goshuin: '御朱印',
+  goshuincho: '御朱印帳',
   festival: '祭典・活動',
 };
 

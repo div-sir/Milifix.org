@@ -1,4 +1,4 @@
-/* 祭典日曆（時間線）。顏色沿用 shrine-map.css 的 token。 */
+/* 祭典・限定日曆。顏色沿用 shrine-map.css 的 token。 */
 
 html:has(.shrine-cal),
 body:has(.shrine-cal) {
@@ -94,66 +94,10 @@ html:not(.js) #festival-view {
   text-decoration: none;
 }
 
-/* ── 訂閱 ── */
-.shrine-cal__subscribe {
-  position: relative;
-}
-.shrine-cal__subscribe summary {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: 0 1rem;
-  border-radius: 999px;
-  background: var(--shrine-vermillion-solid);
-  color: #fff;
-  font-size: 0.92rem;
-  list-style: none;
-  cursor: pointer;
-}
-.shrine-cal__subscribe summary::-webkit-details-marker {
-  display: none;
-}
-.shrine-cal__subscribe > div {
-  position: absolute;
-  z-index: 6;
-  top: calc(100% + 0.4rem);
-  right: 0;
-  width: min(22rem, calc(100vw - 2.2rem));
-  box-sizing: border-box;
-  padding: 0.9rem 1.1rem 0.3rem;
-  border: 1px solid var(--shrine-edge);
-  border-radius: 1rem;
-  background: var(--shrine-surface);
-  box-shadow: 0 12px 32px rgb(40 20 15 / 0.3);
-}
-.shrine-cal__subscribe h2 {
-  margin: 0 0 0.4rem;
-  font-size: 1.05rem;
-}
-.shrine-cal__subscribe p {
-  margin: 0 0 0.7rem;
-}
 .shrine-cal__hint {
   color: var(--shrine-ink-soft);
   font-size: 0.85rem;
 }
-.shrine-cal__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin-bottom: 0.7rem;
-}
-.shrine-cal__actions a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: 0 1.1rem;
-  border-radius: 999px;
-  background: var(--shrine-vermillion-solid);
-  color: #fff;
-  text-decoration: none;
-}
-
 /* ── 時間線 ── */
 .shrine-cal__month,
 .shrine-cal__month li {
@@ -235,6 +179,23 @@ html:not(.js) #festival-view {
   gap: 0.2rem 0.6rem;
   color: var(--shrine-ink-soft);
   font-size: 0.88rem;
+}
+.shrine-cal__type {
+  padding: 0 0.5rem;
+  border-radius: 0.35rem;
+  background: var(--shrine-vermillion-solid);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.shrine-cal__type.is-omamori {
+  background: var(--shrine-sage-solid);
+}
+.shrine-cal__type.is-goshuincho {
+  background: #6b4a8a;
+}
+.shrine-cal__type.is-festival {
+  background: #2f4d80;
 }
 .shrine-cal__status {
   color: var(--shrine-vermillion-text);
@@ -547,6 +508,32 @@ html.cal-chart {
   background: #ffe14d;
   color: #2c2320;
 }
+.shrine-gantt__place b {
+  margin-right: 6px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: #fff;
+  color: #2c2320;
+  font-weight: 700;
+  text-shadow: none;
+}
+/* 送完為止：結束日未定，底色往右淡出 */
+.shrine-gantt__bar.is-open {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--bar) 55%, #000), var(--bar) 50%);
+}
+.shrine-gantt__bar.is-open::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 45px;
+  background: linear-gradient(to right, transparent, var(--shrine-surface));
+}
+.cal-empty .shrine-gantt {
+  display: none;
+}
+.cal-chart .shrine-cal__empty {
+  padding: 0 1.1rem;
+}
 /* 實際舉行的天數 */
 .shrine-gantt__run {
   position: absolute;
@@ -616,6 +603,14 @@ html.cal-chart {
     font-size: 1.25rem;
   }
 }
+@media (max-width: 359px) {
+  .shrine-cal__head h1 {
+    font-size: 1.05rem;
+  }
+  .shrine-cal__head .shrine-segment button {
+    padding: 0 0.4rem;
+  }
+}
 /* 手機橫放：太矮，讓整頁可以往下捲 */
 @media (max-height: 500px) {
   .cal-chart .shrine-gantt {
@@ -630,7 +625,7 @@ html.cal-chart {
   .shrine-gantt {
     scroll-behavior: smooth;
   }
-  .shrine-gantt__lanes {
+  .shrine-gantt:not(.is-jumping) .shrine-gantt__lanes {
     transition: height 0.25s ease;
   }
 }

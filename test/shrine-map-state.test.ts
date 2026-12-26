@@ -6,6 +6,7 @@ import {
   distanceKm,
   facetCount,
   formatKm,
+  matchedItems,
   matches,
   nearest,
   parseState,
@@ -59,6 +60,24 @@ describe('shrine map filters', () => {
   it('requires every search word to match', () => {
     expect(matches(b, { ...EMPTY_FILTERS, query: '京都 學業' })).toBe(true);
     expect(matches(b, { ...EMPTY_FILTERS, query: '京都 戀愛' })).toBe(false);
+  });
+
+  it('finds a place through its omamori and limited goods', () => {
+    const shop = point({
+      items: [
+        { typeLabel: '御守', name: '學業守', text: '御守 學業守 考試合格' },
+        { typeLabel: '限定御朱印', name: '羊年御朱印', text: '限定御朱印 羊年御朱印' },
+      ],
+    });
+    const search = (query: string) => matchedItems(shop, query).map((i) => i.name);
+    expect(search('東京 學業守')).toEqual(['學業守']);
+    expect(search('限定')).toEqual(['羊年御朱印']);
+    // 地點本身命中時不必列品項；分屬兩項的詞不算同一項
+    expect(search('淺草')).toEqual([]);
+    expect(search('')).toEqual([]);
+    expect(matches(shop, { ...EMPTY_FILTERS, query: '羊年' })).toBe(true);
+    expect(matches(shop, { ...EMPTY_FILTERS, query: '羊年 考試' })).toBe(false);
+    expect(matches(shop, { ...EMPTY_FILTERS, query: '羊年', city: 'kyoto' })).toBe(false);
   });
 
   it('filters by difficulty', () => {

@@ -1,10 +1,12 @@
-// 祭典時間表：橫軸是日期、依地區分組的橫幅。內容直接取自頁面上的清單，不另外帶一份資料。
-import { addDays, dateText, daysBetween, packLanes } from '../lib/festivals';
+// 祭典・限定時間表：橫軸是日期、依地區分組的橫幅。內容直接取自頁面上的清單，不另外帶一份資料。
+import { addDays, daysBetween, packLanes } from '../lib/festivals';
 import { shrineCrest, shrineThumb } from '../lib/shrine-map-state';
 
 const DAY = 18;
 /** 多數祭典只有一兩天，橫幅至少這麼寬才放得下名稱；實際天數由底部的亮線表示 */
 const BAR_MIN = 236;
+/** 「送完為止」的日期文字較長 */
+const OPEN_WIDTH = 270;
 const LANE = 78;
 /** 左側地區欄，與 CSS 的 --label 相同 */
 const LABEL = 44;
@@ -36,7 +38,7 @@ export function initFestivalChart(items: HTMLLIElement[], today: string): Festiv
   const origin = addDays(today, -2);
   const x = (date: string): number => daysBetween(origin, date) * DAY;
   const lastEnd = items.reduce((max, li) => ((li.dataset.end ?? '') > max ? (li.dataset.end ?? '') : max), today);
-  const days = Math.max(daysBetween(origin, lastEnd), 30) + Math.ceil(BAR_MIN / DAY) + 1;
+  const days = Math.max(daysBetween(origin, lastEnd), 30) + Math.ceil(OPEN_WIDTH / DAY) + 1;
 
   function axis(): HTMLElement {
     const head = el('div', 'shrine-gantt__axis');
@@ -63,8 +65,9 @@ export function initFestivalChart(items: HTMLLIElement[], today: string): Festiv
   }
 
   function banner(li: HTMLLIElement, left: number, width: number, span: number, lane: number): HTMLElement {
-    const { start = '', end = '', place = '', announced, photo, crest } = li.dataset;
-    const bar = el('button', 'shrine-gantt__bar') as HTMLButtonElement;
+    const { start = '', open, type = '', place = '', announced, photo, crest } = li.dataset;
+    // 送完為止的不知道哪天結束，右端淡出，不畫天數線
+    const bar = el('button', `shrine-gantt__bar is-${type}${open === undefined ? '' : ' is-open'}`) as HTMLButtonElement;
     bar.type = 'button';
     bar.dataset.id = li.id;
     bar.style.cssText = `left:${left}px;width:${width}px;top:${lane * LANE + 16}px`;
@@ -80,18 +83,17 @@ export function initFestivalChart(items: HTMLLIElement[], today: string): Festiv
       bar.append(mark);
     }
     const body = el('span', 'shrine-gantt__text');
-    body.append(
-      el('span', 'shrine-gantt__title', text(li, 'h3')),
-      el('span', 'shrine-gantt__place', `${text(li, '.shrine-cal__place a')}${announced === undefined ? '・往年日期' : ''}`),
-    );
+    const where = el('span', 'shrine-gantt__place', `${text(li, '.shrine-cal__place a')}${announced === undefined ? '・往年日期' : ''}`);
+    if (type !== 'festival') where.prepend(el('b', '', text(li, '.shrine-cal__type')));
+    body.append(el('span', 'shrine-gantt__title', text(li, 'h3')), where);
     const run = el('span', 'shrine-gantt__run');
     run.style.width = `${span}px`;
     bar.append(
-      el('span', 'shrine-gantt__date', `${start < origin ? '◂ ' : ''}${dateText(start, end)}`),
+      el('span', 'shrine-gantt__date', `${start < origin ? '◂ ' : ''}${text(li, '.shrine-cal__date')}`),
       body,
       el('span', 'shrine-gantt__city', text(li, '.shrine-cal__city')),
-      run,
     );
+    if (open === undefined) bar.append(run);
     return bar;
   }
 
@@ -108,7 +110,7 @@ export function initFestivalChart(items: HTMLLIElement[], today: string): Festiv
       const bars = own.map((li) => {
         const left = Math.max(0, x(li.dataset.start ?? ''));
         const span = x(li.dataset.end ?? '') + DAY - left;
-        return { left, span, width: Math.max(span, BAR_MIN) };
+        return { left, span, width: Math.max(span, li.dataset.open === undefined ? BAR_MIN : OPEN_WIDTH) };
       });
       const lanes = packLanes(bars.map((b) => ({ left: b.left, width: b.width + 6 })));
       const group = el('section', `shrine-gantt__group is-${key}`);
@@ -231,8 +233,11 @@ export function initFestivalChart(items: HTMLLIElement[], today: string): Festiv
     const li = items.find((item) => item.id === idFromHash());
     if (!li) return;
     chart.scrollTo({ left: Math.max(0, x(li.dataset.start ?? today)), behavior: 'instant' });
+    // 各組高度要立刻到位；還在動畫中就對準，縮完後目標會跑掉
+    chart.classList.add('is-jumping');
     fit();
     chart.querySelector(`[data-id="${CSS.escape(li.id)}"]`)?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    chart.classList.remove('is-jumping');
     sync();
   }
 

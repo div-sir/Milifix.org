@@ -20,6 +20,7 @@
     "fetch:rail": "tsx scripts/fetch-rail-geometry.mjs",
     "fetch:paths": "tsx scripts/fetch-path-geometry.mjs",
     "fetch:shrine-photos": "tsx scripts/fetch-shrine-photos.mjs",
+    "list:shrine-gaps": "tsx scripts/shrine-gaps.mjs",
     "build:shrine-rail": "node scripts/build-shrine-rail.mjs"
   },
   "devDependencies": {

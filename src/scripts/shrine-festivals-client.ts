@@ -1,18 +1,18 @@
-// 祭典日曆：依日本當天日期隱藏已結束的、標示倒數，並依地區篩選。沒有 JS 時整份清單都看得到。
+// 祭典・限定日曆：依日本當天日期隱藏已結束的、標示倒數，並依種類與地區篩選。沒有 JS 時整份清單都看得到。
 import { initFestivalChart } from './shrine-festivals-chart';
 import { occurrenceStatus } from '../lib/festivals';
-import { japanToday } from '../lib/limited-items';
+import { japanToday, limitedStatus } from '../lib/limited-items';
 
 const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 const today = japanToday();
 const nowEl = byId('festival-now');
 const nowList = nowEl.querySelector('ol') as HTMLOListElement;
-const cityButtons = [...document.querySelectorAll<HTMLButtonElement>('#festival-cities [data-city]')];
 
 for (const li of document.querySelectorAll<HTMLLIElement>('.shrine-cal__month li')) {
-  const { start = '', end = '' } = li.dataset;
-  const status = occurrenceStatus({ start, end }, today);
+  const { start = '', end = '', open, type } = li.dataset;
+  const goods = type === 'festival' ? null : limitedStatus({ start, end: open === undefined ? end : undefined }, today);
+  const status = goods ? goods.state !== 'ended' && goods.label : occurrenceStatus({ start, end }, today);
   if (!status) {
     li.remove();
     continue;
@@ -31,8 +31,14 @@ const items = [...document.querySelectorAll<HTMLLIElement>('.shrine-cal__month l
 const chart = initFestivalChart(items, today);
 const sections = [...document.querySelectorAll<HTMLElement>('.shrine-cal__month')];
 
-function show(city: string): void {
-  for (const li of items) li.hidden = city !== 'all' && li.dataset.city !== city;
+const filters = { type: 'all', city: 'all' };
+const chips = [...document.querySelectorAll<HTMLButtonElement>('#festival-types [data-type], #festival-cities [data-city]')];
+const chipOf = (btn: HTMLButtonElement): ['type' | 'city', string] =>
+  btn.dataset.type ? ['type', btn.dataset.type] : ['city', btn.dataset.city ?? 'all'];
+
+function show(): void {
+  const fits = (key: 'type' | 'city', value?: string): boolean => filters[key] === 'all' || filters[key] === value;
+  for (const li of items) li.hidden = !fits('type', li.dataset.type) || !fits('city', li.dataset.city);
   let any = false;
   for (const section of sections) {
     const filled = [...section.querySelectorAll('li')].some((li) => !li.hidden);
@@ -42,37 +48,31 @@ function show(city: string): void {
     if (link) link.hidden = !filled;
   }
   byId('festival-empty').hidden = any;
+  document.documentElement.classList.toggle('cal-empty', !any);
   chart.draw();
-  let label = '全部';
-  for (const btn of cityButtons) {
-    const active = btn.dataset.city === city;
-    btn.setAttribute('aria-pressed', String(active));
-    if (active) label = btn.dataset.label ?? label;
+  for (const btn of chips) {
+    const [key, value] = chipOf(btn);
+    btn.setAttribute('aria-pressed', String(filters[key] === value));
   }
-  // 訂閱的內容跟著目前選的地區
-  byId('festival-feed-name').textContent = city === 'all' ? '全部祭典' : `${label}的祭典`;
-  const feed = `webcal://milifix.com/shrine-map/calendar/festivals${city === 'all' ? '' : `-${city}`}.ics`;
-  byId<HTMLAnchorElement>('festival-feed-apple').href = feed;
-  byId<HTMLAnchorElement>('festival-feed-google').href =
-    `https://calendar.google.com/calendar/render?${new URLSearchParams({ cid: feed })}`;
 }
 
-for (const btn of cityButtons) {
+for (const btn of chips) {
+  const [key, value] = chipOf(btn);
+  if (new URLSearchParams(location.search).get(key) === value) filters[key] = value;
   btn.addEventListener('click', () => {
-    const city = btn.dataset.city ?? 'all';
-    show(city);
+    filters[key] = value;
+    show();
     const url = new URL(location.href);
-    if (city === 'all') url.searchParams.delete('city');
-    else url.searchParams.set('city', city);
+    if (value === 'all') url.searchParams.delete(key);
+    else url.searchParams.set(key, value);
     url.hash = '';
     history.replaceState(null, '', url);
   });
 }
-const wanted = new URLSearchParams(location.search).get('city');
-show(cityButtons.some((b) => b.dataset.city === wanted) ? (wanted as string) : 'all');
+show();
 
-// 「加到日曆」與「訂閱」一次只開一個，點旁邊或按 Esc 就收起來
-const menus = [...document.querySelectorAll<HTMLDetailsElement>('.shrine-cal__add, .shrine-cal__subscribe')];
+// 「加到日曆」一次只開一個，點旁邊或按 Esc 就收起來
+const menus = [...document.querySelectorAll<HTMLDetailsElement>('.shrine-cal__add')];
 document.addEventListener('click', (event) => {
   for (const menu of menus) {
     if (menu.open && (!menu.contains(event.target as Node) || (event.target as HTMLElement).closest('a'))) menu.open = false;
