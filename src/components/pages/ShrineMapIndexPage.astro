@@ -8,17 +8,24 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import {
   CITY_LABELS,
   KIND_LABELS,
+  LEVEL_LABELS,
   MAIN_CITIES,
   RECOMMENDED,
   SHRINES,
   THEME_LABELS,
   WISH_THEMES,
+  levelOf,
   shrineBySlug,
 } from '../../data/shrines';
 import type { ShrineCity, ShrineTheme } from '../../data/shrines';
 import photoData from '../../data/shrine-photos.json';
+import crestCredits from '../../data/shrine-crest-credits.json';
+import { SHRINE_CRESTS } from '../../data/shrine-crests';
 import { LIMITED_ITEMS, LIMITED_TYPE_LABELS } from '../../data/limited-items';
-import { currentItems, japanToday, periodText } from '../../lib/limited-items';
+import { OMAMORI } from '../../data/omamori';
+import omamoriPhotoData from '../../data/omamori-photos.json';
+import { currentItems, japanToday, periodText, yenText } from '../../lib/limited-items';
+import { SHRINE_PAGE_ICON } from '../../lib/shrine-page-icon';
 import { shrineThumb } from '../../lib/shrine-map-state';
 import { shrineEtiquettePath, shrineMapPath, shrinePath } from '../../i18n/routes';
 import type { ShrinePhoto, ShrinePoint } from '../../lib/shrine-map-state';
@@ -39,6 +46,7 @@ const chipGroups = [
   { label: '想求', chips: themeChips(true) },
   { label: '想看', chips: themeChips(false) },
   { label: '類型', chips: Object.entries(KIND_LABELS).map(([value, label]) => ({ facet: 'kind', value, label })) },
+  { label: '難度', chips: Object.entries(LEVEL_LABELS).map(([value, label]) => ({ facet: 'level', value, label })) },
 ];
 
 // 推薦排最前面；沒有 JS 時整份清單都看得到，也讓每一間都有站內連結。
@@ -48,6 +56,7 @@ const ordered = [
 ];
 
 const photos: Record<string, ShrinePhoto> = photoData;
+const crests: Record<string, ShrinePhoto> = crestCredits;
 const places: ShrinePoint[] = ordered.map((s) => ({
   slug: s.slug,
   nameZh: s.nameZh,
@@ -57,6 +66,9 @@ const places: ShrinePoint[] = ordered.map((s) => ({
   cityLabel: CITY_LABELS[s.city],
   kind: s.kind ?? 'shrine',
   kindLabel: KIND_LABELS[s.kind ?? 'shrine'],
+  level: levelOf(s).level,
+  levelLabel: LEVEL_LABELS[levelOf(s).level],
+  levelReason: levelOf(s).reason,
   area: s.area,
   whyGo: s.whyGo,
   highlights: s.highlights,
@@ -69,6 +81,7 @@ const places: ShrinePoint[] = ordered.map((s) => ({
   threadsUrls: [s.threadsUrl ?? []].flat(),
   themes: s.themes,
   photo: photos[s.slug] ?? null,
+  crest: crests[s.slug] ? { ...crests[s.slug], name: SHRINE_CRESTS[s.slug].name } : null,
   search: [
     s.nameZh,
     s.nameJa,
@@ -92,6 +105,7 @@ const limited = currentItems(LIMITED_ITEMS, japanToday()).flatMap(({ item }) => 
 const limitedData = limited.map(({ item }) => ({
   id: item.id,
   place: item.place,
+  type: item.type,
   typeLabel: LIMITED_TYPE_LABELS[item.type],
   title: item.title,
   summary: item.summary,
@@ -100,7 +114,9 @@ const limitedData = limited.map(({ item }) => ({
   priceYen: item.priceYen,
   sourceUrl: item.sourceUrl,
 }));
-const mapData = { limited: limitedData, places, recommended: RECOMMENDED, themeLabels: THEME_LABELS, wishThemes: WISH_THEMES };
+const omamoriPhotos: Record<string, ShrinePhoto> = omamoriPhotoData;
+const omamori = OMAMORI.map((item) => ({ ...item, photo: omamoriPhotos[item.id] ?? null }));
+const mapData = { limited: limitedData, omamori, places, recommended: RECOMMENDED, themeLabels: THEME_LABELS, wishThemes: WISH_THEMES };
 ---
 
 <BaseLayout
@@ -109,6 +125,7 @@ const mapData = { limited: limitedData, places, recommended: RECOMMENDED, themeL
   description={`給遊客的日本神社指南：${cityNames.join('、')}共 ${SHRINES.length} 間神社與寺廟，地圖找位置、依戀愛／學業／財運等主題篩選，附照片、鐵路路線、限定御守御朱印與參拜禮儀。`}
   canonicalPath={shrineMapPath()}
   legalLinks={false}
+  icon={SHRINE_PAGE_ICON}
 >
   <ShrineThemeInit slot="head" />
   <AmbientBackdrop />
@@ -166,6 +183,9 @@ const mapData = { limited: limitedData, places, recommended: RECOMMENDED, themeL
                       {chip.facet === 'kind' && (
                         <span class={`shrine-glyph is-${chip.value}`} aria-hidden="true" />
                       )}
+                      {chip.facet === 'level' && (
+                        <span class="shrine-level" data-level={chip.value} aria-hidden="true" />
+                      )}
                       {chip.label}
                       <span class="shrine-chip__count" data-count />
                     </button>
@@ -202,7 +222,7 @@ const mapData = { limited: limitedData, places, recommended: RECOMMENDED, themeL
                   places.map((p) => (
                     <li data-slug={p.slug}>
                       <a class="shrine-item" href={shrinePath(p.slug)} data-place={p.slug}>
-                        <span class="shrine-thumb" aria-hidden="true">
+                        <span class="shrine-thumb" data-level={p.level} aria-hidden="true">
                           <span class={`shrine-glyph is-${p.kind}`} />
                           {p.photo && <img src={shrineThumb(p.slug)} alt="" width="64" height="64" loading="lazy" />}
                         </span>
@@ -243,7 +263,7 @@ const mapData = { limited: limitedData, places, recommended: RECOMMENDED, themeL
                         <span class="shrine-item__why">{item.summary}</span>
                         <span class="shrine-limited__facts">
                           {periodText(item)}
-                          {item.priceYen && `・¥${item.priceYen.toLocaleString('en-US')}`}
+                          {item.priceYen && `・${yenText(item.priceYen)}`}
                         </span>
                       </a>
                       <a class="shrine-limited__source" href={item.sourceUrl} target="_blank" rel="noopener noreferrer">
@@ -268,6 +288,9 @@ const mapData = { limited: limitedData, places, recommended: RECOMMENDED, themeL
         <button type="button" id="shrine-nearby-toggle" aria-controls="shrine-nearby" aria-expanded="false" hidden>
           <Icon name="nearby" /><span>附近順遊</span>
         </button>
+        <button type="button" id="shrine-picks-toggle" aria-controls="shrine-picks" aria-expanded="false">
+          <Icon name="picks" /><span>精選</span>
+        </button>
         <button type="button" id="shrine-rail" aria-pressed="true">
           <Icon name="train" /><span>鐵路</span>
         </button>
@@ -288,6 +311,24 @@ const mapData = { limited: limitedData, places, recommended: RECOMMENDED, themeL
         <ul class="shrine-list" id="shrine-nearby-list"></ul>
       </aside>
 
+      <aside class="shrine-nearby shrine-picks" id="shrine-picks" aria-labelledby="shrine-picks-title" hidden>
+        <div class="shrine-nearby__head">
+          <h2 id="shrine-picks-title">精選</h2>
+          <button type="button" class="shrine-iconbtn" id="shrine-picks-close" aria-label="關閉精選">
+            <Icon name="close" />
+          </button>
+        </div>
+        <div class="shrine-segment" role="group" aria-label="精選內容">
+          <button type="button" data-pick="latest" aria-pressed="true">最新限定</button>
+          <button type="button" data-pick="popular" aria-pressed="false">推薦</button>
+          <button type="button" data-pick="omamori" aria-pressed="false">御守</button>
+        </div>
+        <div class="shrine-picks__scroll" id="shrine-picks-scroll">
+          <ul class="shrine-list" id="shrine-picks-list"></ul>
+          <button type="button" class="shrine-textbtn" id="shrine-picks-all" hidden>看全部限定品</button>
+        </div>
+      </aside>
+
       <dialog class="shrine-settings" id="shrine-settings" aria-labelledby="shrine-settings-title">
         <div class="shrine-nearby__head">
           <h2 id="shrine-settings-title">設定與說明</h2>
@@ -302,6 +343,14 @@ const mapData = { limited: limitedData, places, recommended: RECOMMENDED, themeL
         <label class="shrine-settings__row">
           <input type="checkbox" id="shrine-photo-toggle" checked /> 在地圖上顯示照片
         </label>
+        <label class="shrine-settings__row">
+          <input type="checkbox" id="shrine-level-toggle" checked /> 用框線顏色標示難度
+        </label>
+        <ul class="shrine-legend">
+          <li><span class="shrine-level" data-level="easy" /> 輕鬆：離車站走路 10 分鐘內</li>
+          <li><span class="shrine-level" data-level="medium" /> 普通：走 10–19 分鐘，或要搭公車</li>
+          <li><span class="shrine-level" data-level="hard" /> 費力：走 20 分鐘以上、要搭渡輪，或階梯山路多</li>
+        </ul>
         <p><a href={shrineEtiquettePath()}>第一次參拜？看參拜禮儀</a></p>
         <h3>使用前請知道</h3>
         <p>

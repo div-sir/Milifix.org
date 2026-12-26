@@ -7,10 +7,12 @@ import { shrineMapPath } from '../../i18n/routes';
 import '../../styles/theme.css';
 import '../../styles/portfolio-atmosphere.css';
 import '../../styles/shrine-map.css';
+import { SHRINE_PAGE_ICON } from '../../lib/shrine-page-icon';
 ---
 
 <BaseLayout
   lang="zh"
+  icon={SHRINE_PAGE_ICON}
   title="神社參拜禮儀｜鳥居、手水舎、二拜二拍手一拜 — 日本神社地圖"
   description="第一次參拜日本神社也不慌：鳥居、手水舎、賽錢、二拜二拍手一拜、御朱印與御守的正確順序與常見禁忌，一頁看懂。"
   canonicalPath={`${shrineMapPath()}/etiquette`}

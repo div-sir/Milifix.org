@@ -1,8 +1,11 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { RECOMMENDED, SHRINES, THEME_LABELS, shrineBySlug } from '../src/data/shrines';
+import { RECOMMENDED, SHRINES, THEME_LABELS, levelOf, shrineBySlug } from '../src/data/shrines';
 import type { ShrineCity } from '../src/data/shrines';
 import photos from '../src/data/shrine-photos.json';
+import crestCredits from '../src/data/shrine-crest-credits.json';
+import { SHRINE_CRESTS } from '../src/data/shrine-crests';
+import { shrineCrest } from '../src/lib/shrine-map-state';
 
 // 各城市的粗略經緯度範圍，抓「座標填錯城市」等級的錯誤。
 const CITY_BOUNDS: Record<ShrineCity, { lat: [number, number]; lng: [number, number] }> = {
@@ -76,4 +79,25 @@ describe('shrines data', () => {
         expect(existsSync(`public/shrine-map/photos/${size}${slug}.webp`), `${size}${slug}`).toBe(true);
     }
   });
+});
+
+describe('visit difficulty', () => {
+  const level = (slug: string) => levelOf(shrineBySlug(slug)!).level;
+
+  it('follows transport, walking time and climbing', () => {
+    expect(level('sensoji')).toBe('easy');
+    expect(level('heian-jingu')).toBe('medium');
+    expect(level('kinkakuji')).toBe('medium');
+    expect(level('itsukushima-jinja')).toBe('hard');
+    expect(level('fushimi-inari')).toBe('hard');
+  });
+});
+
+it('crests belong to real places, exist on disk and are credited', () => {
+  for (const slug of Object.keys(SHRINE_CRESTS)) expect(shrineBySlug(slug), slug).toBeTruthy();
+  for (const [slug, { author, license }] of Object.entries(crestCredits as Record<string, { author: string; license: string }>)) {
+    expect(SHRINE_CRESTS[slug], slug).toBeTruthy();
+    expect(existsSync(`public${shrineCrest(slug)}`), slug).toBe(true);
+    expect(author && license, slug).toBeTruthy();
+  }
 });

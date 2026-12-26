@@ -175,6 +175,58 @@ test('nearby explains itself when used from Taipei', async ({ page, context }) =
   await expect(items(page)).toHaveCount(RECOMMENDED.length);
 });
 
+test('picks float on the right with goods, places and omamori prices', async ({ page, isMobile }) => {
+  await open(page);
+  const picks = page.locator('#shrine-picks');
+  const toggle = page.getByRole('button', { name: '精選', exact: true });
+  if (isMobile) {
+    await expect(picks).toBeHidden();
+    await toggle.click();
+  }
+  await expect(picks).toBeVisible();
+  // 不能蓋住工具列
+  const tools = await page.locator('#shrine-tools').boundingBox();
+  const box = await picks.boundingBox();
+  if (!tools || !box) throw new Error('layout missing');
+  expect(isMobile ? box.x + box.width <= tools.x : box.y >= tools.y + tools.height).toBe(true);
+
+  await picks.getByRole('button', { name: '御守', exact: true }).click();
+  await picks.getByRole('link', { name: /學業守.*北野天滿宮/ }).click();
+  await expect(page.locator('#shrine-detail h2')).toHaveText('北野天滿宮');
+  await expect(page.locator('.shrine-omamori')).toContainText('¥1,000');
+  await expect(picks).toBeHidden();
+  await page.getByRole('button', { name: '← 返回' }).click();
+  if (isMobile) await toggle.click();
+  await expect(picks).toBeVisible();
+  await page.getByRole('button', { name: '關閉精選' }).click();
+  await expect(picks).toBeHidden();
+});
+
+test('difficulty filters the list and its coloured frames can be turned off', async ({ page }) => {
+  await open(page, '?city=tokyo');
+  await page.locator('.shrine-chip[data-value="hard"]').click();
+  await expect(page).toHaveURL(/level=hard/);
+  await expect(page.locator('#shrine-list li:visible')).toHaveCount(1);
+  await expect(page.locator('#shrine-list li:visible')).toContainText('愛宕神社');
+
+  const glyph = page.locator('.shrine-pin[aria-label="愛宕神社"] img');
+  await expect(glyph).toHaveCSS('border-top-color', 'rgb(142, 68, 173)');
+  await page.getByRole('button', { name: '設定', exact: true }).click();
+  await page.getByLabel('用框線顏色標示難度').uncheck();
+  await expect(glyph).toHaveCSS('border-top-color', 'rgb(255, 255, 255)');
+  await page.reload();
+  await expect(page.locator('#shrine-map-panel')).not.toHaveClass(/has-levels/);
+});
+
+test('a shrine with a crest shows it as a credited watermark', async ({ page }) => {
+  await open(page, '?place=kitano-tenmangu');
+  await expect(page.locator('.shrine-crest span')).toBeVisible();
+  await expect(page.locator('.shrine-crest__credit')).toContainText('神紋「星梅鉢」');
+  await open(page, '?place=nezu-jinja');
+  await expect(page.locator('#shrine-detail h2')).toHaveText('根津神社');
+  await expect(page.locator('.shrine-crest')).toHaveCount(0);
+});
+
 test('zoomed out, cities are badges that lead into the city', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
@@ -197,6 +249,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const scan = () =>
       new AxeBuilder({ page }).include('#shrine-map-panel').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     expect((await scan()).violations).toEqual([]);
+    if (await page.locator('#shrine-picks').isHidden()) await page.locator('#shrine-picks-toggle').click();
+    expect((await scan()).violations).toEqual([]);
+    await page.locator('#shrine-picks-close').click();
+    await page.locator('#shrine-sheet-handle').evaluate((el) => (el.closest<HTMLElement>('[data-sheet]')!.dataset.sheet = 'half'));
     await page.locator('[data-view="limited"]').click();
     expect((await scan()).violations).toEqual([]);
     await page.locator('[data-view="places"]').click();

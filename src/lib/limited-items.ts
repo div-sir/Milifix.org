@@ -30,6 +30,9 @@ export const shortDate = (date: string): string => {
   return `${month}/${day}`;
 };
 
+/** 1000 → ¥1,000；公告寫「以上」時加上 */
+export const yenText = (yen: number, from = false): string => `¥${yen.toLocaleString('en-US')}${from ? ' 以上' : ''}`;
+
 export const periodText = (p: LimitedPeriod): string =>
   p.end ? `${shortDate(p.start)}–${shortDate(p.end)}` : `${shortDate(p.start)} 起，送完為止`;
 
