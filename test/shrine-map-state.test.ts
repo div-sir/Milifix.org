@@ -36,6 +36,7 @@ const point = (over: Partial<ShrinePoint>): ShrinePoint => ({
   nearestStation: '淺草站',
   walkMinutes: 5,
   mapQuery: null,
+  photoProhibited: false,
   officialUrl: null,
   threadsUrls: [],
   instagramUrls: [],
