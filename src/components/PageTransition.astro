@@ -9,88 +9,77 @@
     background: #080808;
     z-index: 9999;
     pointer-events: auto;
-    will-change: transform;
   }
 </style>
 
 <script>
-  import { gsap } from 'gsap';
-
+  // 用瀏覽器內建動畫（合成器執行），頁面正忙著載入時遮罩也不會卡
   const el = document.getElementById('page-transition');
   if (el) {
     const layer: HTMLElement = el;
-    gsap.set(layer, { xPercent: 0 });
-
-    function runExit() {
-      gsap.to(layer, {
-        xPercent: 100,
-        duration: 0.7,
-        ease: 'power2.inOut',
-        onComplete: () => {
-          layer.style.pointerEvents = 'none';
-        },
+    const slide = (from: string, to: string): Animation =>
+      layer.animate([{ transform: `translateX(${from})` }, { transform: `translateX(${to})` }], {
+        duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700,
+        easing: 'cubic-bezier(0.65, 0.05, 0.36, 1)',
+        fill: 'both',
       });
-    }
 
-    function bindNavClicks() {
+    const runExit = (): void => {
+      slide('0', '100%').onfinish = () => {
+        layer.style.pointerEvents = 'none';
+        // 移出畫面後就不必再佔一層
+        layer.style.visibility = 'hidden';
+      };
+    };
+
+    /** 這個連結會不會換到本站的另一頁。按下當下才判斷，因為連結可能在載入後被改過。 */
+    const nextPage = (a: HTMLAnchorElement): URL | null => {
+      const href = a.getAttribute('href');
+      if (!href || href.startsWith('#') || href.startsWith('mailto:')) return null;
+      if (a.target === '_blank' || a.hasAttribute('download')) return null;
+      // konbini 商品卡片：一般點擊由卡片自己的腳本攔截去開快速預覽視窗
+      // （而不是整頁跳轉），這裡的動畫式頁面轉場要讓開，否則兩邊搶著
+      // 處理同一次點擊，視窗才剛開就被這裡的 window.location.href 蓋掉。
+      if (a.hasAttribute('data-product-slug')) return null;
+      // 神社地圖的清單同理：一般點擊在面板內開介紹，不換頁。
+      if (a.hasAttribute('data-place') || a.hasAttribute('data-route')) return null;
+      let url: URL;
+      try {
+        url = new URL(href, window.location.origin);
+      } catch {
+        return null;
+      }
+      if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return null;
+      // 日曆檔（.ics）之類的檔案不會換頁，遮罩蓋上去就再也不會打開
+      if (/\.(?!html?$)[a-z0-9]+$/i.test(url.pathname)) return null;
+      return url;
+    };
+
+    const bindNavClicks = (): void => {
       document.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((a) => {
-        const href = a.getAttribute('href');
-        if (!href || href.startsWith('#') || href.startsWith('mailto:')) return;
-        if (a.target === '_blank') return;
-        // konbini 商品卡片：一般點擊由卡片自己的腳本攔截去開快速預覽視窗
-        // （而不是整頁跳轉），這裡的動畫式頁面轉場要讓開，否則兩邊搶著
-        // 處理同一次點擊，視窗才剛開就被這裡的 window.location.href 蓋掉。
-        if (a.hasAttribute('data-product-slug')) return;
-        // 神社地圖的清單同理：一般點擊在面板內開介紹，不換頁。
-        if (a.hasAttribute('data-place') || a.hasAttribute('data-route')) return;
-
-        let url;
-        try {
-          url = new URL(href, window.location.origin);
-        } catch {
-          return;
-        }
-        if (url.origin !== window.location.origin) return;
-        if (url.pathname === window.location.pathname) return;
-
         a.addEventListener('click', (e) => {
-          if (!(e instanceof MouseEvent)) return;
-          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-          if (e.button !== 0) return;
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+          const url = nextPage(a);
+          if (!url) return;
           e.preventDefault();
+          layer.style.visibility = 'visible';
           layer.style.pointerEvents = 'auto';
-          gsap.fromTo(
-            layer,
-            { xPercent: -100 },
-            {
-              xPercent: 0,
-              duration: 0.7,
-              ease: 'power2.inOut',
-              onComplete: () => {
-                window.location.href = url.pathname + url.search + url.hash;
-              },
-            },
-          );
+          slide('-100%', '0').onfinish = () => {
+            window.location.href = url.pathname + url.search + url.hash;
+          };
         });
       });
-    }
+    };
 
-    function boot() {
+    const boot = (): void => {
       runExit();
       bindNavClicks();
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', boot, { once: true });
-    } else {
-      boot();
-    }
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+    else boot();
 
     window.addEventListener('pageshow', (e) => {
-      if (e.persisted) {
-        runExit();
-        bindNavClicks();
-      }
+      if (e.persisted) runExit();
     });
   }
 </script>

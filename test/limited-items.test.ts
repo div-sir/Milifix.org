@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LIMITED_ITEMS } from '../src/data/limited-items';
 import { shrineBySlug } from '../src/data/shrines';
-import { currentItems, japanToday, limitedStatus, periodText } from '../src/lib/limited-items';
+import { currentItems, isOfficialSource, japanToday, limitedStatus, periodText } from '../src/lib/limited-items';
 
 describe('limited item status', () => {
   const ranged = { start: '2027-01-01', end: '2027-01-15' };
@@ -43,4 +43,11 @@ describe('limited items data', () => {
       expect([...item.summary].length, `${item.id} summary`).toBeLessThanOrEqual(40);
     }
   });
+});
+
+it('tells the shrine\'s own notice from a news site', () => {
+  const place = { officialUrl: 'https://www.sumiyoshitaisha.net/' };
+  expect(isOfficialSource({ sourceUrl: 'https://sumiyoshitaisha.net/news', sourceName: '住吉大社' }, place)).toBe(true);
+  expect(isOfficialSource({ sourceUrl: 'https://www.instagram.com/p/x/', sourceName: '根津神社公式' }, {})).toBe(true);
+  expect(isOfficialSource({ sourceUrl: 'https://miyoca.jp/x', sourceName: 'みよか' }, place)).toBe(false);
 });

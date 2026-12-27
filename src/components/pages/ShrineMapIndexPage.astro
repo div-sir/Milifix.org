@@ -24,7 +24,7 @@ import { SHRINE_CRESTS } from '../../data/shrine-crests';
 import { LIMITED_ITEMS, LIMITED_TYPE_LABELS } from '../../data/limited-items';
 import { OMAMORI } from '../../data/omamori';
 import omamoriPhotoData from '../../data/omamori-photos.json';
-import { currentItems, japanToday, periodText, shortDate, yenText } from '../../lib/limited-items';
+import { currentItems, isOfficialSource, japanToday, periodText, shortDate, yenText } from '../../lib/limited-items';
 import { SHRINE_PAGE_ICON } from '../../lib/shrine-page-icon';
 import { shrineCrest, shrinePhoto, shrineThumb } from '../../lib/shrine-map-state';
 import { calendarPath, festivalTimeline, fullTimeline } from '../../lib/festival-list';
@@ -227,7 +227,7 @@ const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omam
                       <a class="shrine-item" href={shrinePath(p.slug)} data-place={p.slug}>
                         <span class="shrine-thumb" data-level={p.level} aria-hidden="true">
                           <span class={`shrine-glyph is-${p.kind}`} />
-                          {p.photo && <img src={shrineThumb(p.slug)} alt="" width="64" height="64" loading="lazy" />}
+                          {p.photo && <img src={shrineThumb(p.slug)} alt="" width="64" height="64" loading={RECOMMENDED.includes(p.slug) ? 'eager' : 'lazy'} decoding="async" />}
                         </span>
                         <span class="shrine-item__body">
                           <span class="shrine-item__name">{p.nameZh}</span>
@@ -257,27 +257,30 @@ const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omam
                       {/* 地點介紹裡的限定卡片也是複製這一份 */}
                       <article class={`shrine-goods is-${item.type}`}>
                         {photos[place.slug] ? (
-                          <img class="shrine-goods__photo" src={shrinePhoto(place.slug)} alt="" width="800" height="500" loading="lazy" />
+                          <img class="shrine-goods__photo" src={shrinePhoto(place.slug)} alt="" width="800" height="500" loading="lazy" decoding="async" />
                         ) : (
                           crests[place.slug] && <span class="shrine-goods__crest" style={`--crest: url("${shrineCrest(place.slug)}")`} aria-hidden="true" />
                         )}
                         <div class="shrine-goods__text">
-                          <span class="shrine-limited__type"><Icon name={item.type} />{LIMITED_TYPE_LABELS[item.type]}</span>
+                          <span class="shrine-goods__tags">
+                            <span class="shrine-limited__type"><Icon name={item.type} />{LIMITED_TYPE_LABELS[item.type]}</span>
+                            {item.priceYen && <span class="shrine-goods__price">{yenText(item.priceYen)}</span>}
+                          </span>
                           <a class="shrine-goods__name" href={shrinePath(place.slug)} data-place={place.slug}>{item.title}</a>
                           <span class="shrine-goods__place">{CITY_LABELS[place.city]}・{place.nameZh}</span>
                           <p class="shrine-goods__why">{item.summary}</p>
+                          {/* 介紹頁已有官網按鈕，只有出處不是官方時才另外附上 */}
+                          {!isOfficialSource(item, place) && (
+                            <a class="shrine-goods__source" href={item.sourceUrl} target="_blank" rel="noopener noreferrer">消息來源：{item.sourceName}</a>
+                          )}
                         </div>
                         <p class="shrine-goods__band">
                           <span data-status />
                           <strong>{item.end ? periodText(item) : <>{shortDate(item.start)} 起<small>送完為止</small></>}</strong>
-                        </p>
-                        <div class="shrine-goods__foot">
-                          <span class="shrine-goods__price">{item.priceYen ? yenText(item.priceYen) : <small>金額以現場為準</small>}</span>
-                          <a class="shrine-goods__source" href={item.sourceUrl} target="_blank" rel="noopener noreferrer" title={`${item.sourceName}（${item.checkedAt.slice(5).replace('-', '/')} 核對）`}>看公告</a>
                           {events.has(item.id) && (
-                            <a class="shrine-btn shrine-cal__add" href={calendarPath(item.id)} data-google={googleCalendarUrl(events.get(item.id)!)} aria-label={`把${item.title}加到日曆`}><Icon name="calendar" />加到日曆</a>
+                            <a class="shrine-goods__add shrine-cal__add" href={calendarPath(item.id)} data-google={googleCalendarUrl(events.get(item.id)!)} aria-label={`把${item.title}加到日曆`} title="加到日曆"><Icon name="calendar" /><span>加入</span></a>
                           )}
-                        </div>
+                        </p>
                       </article>
                     </li>
                   ))
