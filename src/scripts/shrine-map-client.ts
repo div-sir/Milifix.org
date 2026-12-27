@@ -25,7 +25,9 @@ import {
   shrinePhoto,
   shrineThumb,
 } from '../lib/shrine-map-state';
+import { t } from './shrine-i18n';
 import { initShrineFeedback } from './shrine-feedback';
+import { shrineFestivalsPath, shrinePath } from '../i18n/routes';
 import { externalLink, fitCalendarLinks, h, icon, present } from './shrine-dom';
 import type { Child } from './shrine-dom';
 import type { ShrineIconName } from '../lib/shrine-icons';
@@ -153,7 +155,9 @@ function switchTheme(from: HTMLElement, next: string, apply: () => void): void {
   });
 }
 
-const PRICE_UNKNOWN = '金額以現場為準';
+const PRICE_UNKNOWN = t('金額以現場為準');
+/** 並列資訊之間的分隔 */
+const DOT = t('・');
 
 /** 偏好設定；無痕模式等情況存不了就只在這次有效。 */
 const stored = (key: string): string | null => {
@@ -213,7 +217,7 @@ const embedThreadsPost = async (url: string, container: HTMLElement): Promise<vo
 const embedInstagramPost = (url: string, container: HTMLElement): void => {
   const src = instagramEmbedUrl(url);
   if (!src) return;
-  const frame = h('iframe', { src, title: 'Instagram 貼文', class: 'shrine-place__ig', allowfullscreen: '' });
+  const frame = h('iframe', { src, title: t('Instagram 貼文'), class: 'shrine-place__ig', allowfullscreen: '' });
   // 嵌入頁載入後會回報自己的高度；沒回報就用 CSS 的預設高度，內容可在框內捲動
   const resize = (event: MessageEvent): void => {
     if (!frame.isConnected) {
@@ -313,15 +317,15 @@ export function initShrineMapClient(): void {
 
   // 期限以日本當天計算；頁面久沒重新部署，過期的也會自己消失
   const today = japanToday();
-  const current = currentItems(limited, today);
+  const current = currentItems(limited, today, t);
   for (const p of places) {
     p.items = [
       ...current
         .filter(({ item }) => item.place === p.slug)
-        .map(({ item }) => ({ typeLabel: `限定${item.type === 'festival' ? '活動' : item.typeLabel}`, name: item.title, parts: [item.typeLabel, item.summary] })),
+        .map(({ item }) => ({ typeLabel: item.type === 'festival' ? t('限定活動') : t('限定{0}', item.typeLabel), name: item.title, parts: [item.typeLabel, item.summary] })),
       ...omamori
         .filter((o) => o.place === p.slug)
-        .map((o) => ({ typeLabel: '御守', name: o.name, parts: [o.nameJa ?? '', o.wish] })),
+        .map((o) => ({ typeLabel: t('御守'), name: o.name, parts: [o.nameJa ?? '', o.wish] })),
     ].map(({ typeLabel, name, parts }) => ({ typeLabel, name, text: [typeLabel, name, ...parts].join(' ').toLowerCase() }));
   }
   const limitedSlugs = new Set(current.map(({ item }) => item.place));
@@ -346,11 +350,11 @@ export function initShrineMapClient(): void {
   const activeCount = current.filter(({ status }) => status.state === 'active').length;
   if (current.length) {
     byId('shrine-limited-title').textContent = [
-      activeCount && `現在可領 ${activeCount} 項`,
-      current.length > activeCount && `即將開始 ${current.length - activeCount} 項`,
+      activeCount && t('現在可領 {0} 項', activeCount),
+      current.length > activeCount && t('即將開始 {0} 項', current.length - activeCount),
     ]
       .filter(Boolean)
-      .join('，');
+      .join(t('，'));
   }
 
   /** 地圖上該出現的地點：限定分頁只看有限定品的，其餘依篩選。 */
@@ -391,27 +395,27 @@ export function initShrineMapClient(): void {
 
   // ── 面板內容 ────────────────────────────────────────────
   const backButton = (): HTMLButtonElement => {
-    const btn = h('button', { type: 'button', class: 'shrine-textbtn shrine-place__back' }, '← 返回');
+    const btn = h('button', { type: 'button', class: 'shrine-textbtn shrine-place__back' }, `← ${t('返回')}`);
     btn.addEventListener('click', goBack);
     return btn;
   };
 
   const shareButton = (title: string): HTMLButtonElement => {
-    const btn = h('button', { type: 'button', class: 'shrine-iconbtn', title: '分享', 'aria-label': '分享' }, icon('share'));
+    const btn = h('button', { type: 'button', class: 'shrine-iconbtn', title: t('分享'), 'aria-label': t('分享') }, icon('share'));
     btn.addEventListener('click', async () => {
       const url = location.href;
       try {
         if (isCompact.matches && navigator.share) {
           await navigator.share({ title, url });
-          askAfterShare('謝謝你分享！順便幫我們評個分吧。');
+          askAfterShare(t('謝謝你分享！順便幫我們評個分吧。'));
           return;
         }
         await navigator.clipboard.writeText(url);
-        say('已複製連結');
-        askAfterShare('連結已複製。順便幫我們評個分吧。');
+        say(t('已複製連結'));
+        askAfterShare(t('連結已複製。順便幫我們評個分吧。'));
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return;
-        say('無法複製，請用網址列');
+        say(t('無法複製，請用網址列'));
       }
     });
     return btn;
@@ -441,13 +445,13 @@ export function initShrineMapClient(): void {
           {},
           h(
             'a',
-            { class: 'shrine-item', href: `/zh/shrine-map/?place=${point.slug}`, 'data-place': point.slug },
+            { class: 'shrine-item', href: shrinePath(t.lang, point.slug), 'data-place': point.slug },
             thumb(point),
             h(
               'span',
               { class: 'shrine-item__body' },
               h('span', { class: 'shrine-item__name' }, point.nameZh),
-              h('span', { class: 'shrine-item__meta' }, `直線 ${formatKm(km)}`),
+              h('span', { class: 'shrine-item__meta' }, t('直線 {0}', formatKm(km, t))),
             ),
           ),
         ),
@@ -462,7 +466,7 @@ export function initShrineMapClient(): void {
       {},
       h(
         'a',
-        { class: 'shrine-item', href: `/zh/shrine-map/?place=${place.slug}`, 'data-place': place.slug },
+        { class: 'shrine-item', href: shrinePath(t.lang, place.slug), 'data-place': place.slug },
         image,
         h(
           'span',
@@ -477,7 +481,7 @@ export function initShrineMapClient(): void {
   const byAppeal = (a: OmamoriEntry, b: OmamoriEntry): number =>
     Number(Boolean(b.popular)) - Number(Boolean(a.popular)) || Number(Boolean(b.photo)) - Number(Boolean(a.photo));
   const omamoriPrice = (o: OmamoriEntry): string =>
-    o.priceYen ? yenText(o.priceYen, o.priceFrom) : PRICE_UNKNOWN;
+    o.priceYen ? yenText(o.priceYen, o.priceFrom, t) : PRICE_UNKNOWN;
   /** 有商品照用商品照，沒有才用神社的 */
   const goodsThumb = (item: LimitedEntry, place: ShrinePoint): HTMLElement =>
     item.photo
@@ -508,13 +512,13 @@ export function initShrineMapClient(): void {
     latest: () =>
       latest.flatMap(({ item, status }) => {
         const place = bySlug.get(item.place);
-        const fact = [status.label, item.priceYen && yenText(item.priceYen)].filter(Boolean).join('・');
-        return place ? [pickRow(place, goodsThumb(item, place), item.title, `${item.typeLabel}・${place.nameZh}`, fact)] : [];
+        const fact = [status.label, item.priceYen && yenText(item.priceYen)].filter(Boolean).join(DOT);
+        return place ? [pickRow(place, goodsThumb(item, place), item.title, `${item.typeLabel}${DOT}${place.nameZh}`, fact)] : [];
       }),
     popular: () =>
       recommended.flatMap((slug) => {
         const place = bySlug.get(slug);
-        return place ? [pickRow(place, thumb(place), place.nameZh, `${place.cityLabel}・${place.area}`)] : [];
+        return place ? [pickRow(place, thumb(place), place.nameZh, `${place.cityLabel}${DOT}${place.area}`)] : [];
       }),
     omamori: () =>
       [...omamori]
@@ -547,7 +551,7 @@ export function initShrineMapClient(): void {
     const items = festivals.filter((f) => f.place === p.slug && f.end >= today);
     if (!items.length) return [];
     return [
-      h('h3', { class: 'shrine-place__sub' }, '每年祭典'),
+      h('h3', { class: 'shrine-place__sub' }, t('每年祭典')),
       h(
         'ul',
         { class: 'shrine-place__festivals' },
@@ -555,8 +559,8 @@ export function initShrineMapClient(): void {
           h(
             'li',
             {},
-            h('a', { href: `/zh/shrine-map/festivals/#${f.id}` }, f.title),
-            h('span', { class: 'shrine-item__meta' }, `${f.when}・往年日期`),
+            h('a', { href: `${shrineFestivalsPath(t.lang)}/#${f.id}` }, f.title),
+            h('span', { class: 'shrine-item__meta' }, `${f.when}${DOT}${t('往年日期')}`),
             h('span', {}, f.summary),
           ),
         ),
@@ -568,7 +572,7 @@ export function initShrineMapClient(): void {
     const items = omamori.filter((o) => o.place === p.slug).sort(byAppeal);
     if (!items.length) return [];
     return [
-      h('h3', { class: 'shrine-place__sub' }, '御守'),
+      h('h3', { class: 'shrine-place__sub' }, t('御守')),
       h(
         'ul',
         { class: 'shrine-omamori' },
@@ -577,9 +581,9 @@ export function initShrineMapClient(): void {
             'li',
             {},
             o.photo
-              ? h('img', { src: omamoriPhoto(o.id), alt: `${o.name}的照片`, width: '480', height: '640', loading: 'lazy' })
+              ? h('img', { src: omamoriPhoto(o.id), alt: t('{0}的照片', o.name), width: '480', height: '640', loading: 'lazy' })
               : h('span', { class: 'shrine-omamori__blank', 'aria-hidden': 'true' }, icon('omamori')),
-            h('strong', {}, o.name, o.popular && h('span', { class: 'shrine-omamori__hot' }, '人氣')),
+            h('strong', {}, o.name, o.popular && h('span', { class: 'shrine-omamori__hot' }, t('人氣'))),
             o.nameJa && h('span', { class: 'shrine-item__meta', lang: 'ja' }, o.nameJa),
             h('span', {}, o.wish),
             h('span', { class: `shrine-picks__fact${o.priceYen ? '' : ' is-unknown'}` }, omamoriPrice(o)),
@@ -589,10 +593,10 @@ export function initShrineMapClient(): void {
     ];
   };
 
-  const credit = ({ author, license, licenseUrl, source }: ShrinePhoto, label = '照片'): (Node | string)[] => [
-    `${label}：`,
+  const credit = ({ author, license, licenseUrl, source }: ShrinePhoto, label = t('照片')): (Node | string)[] => [
+    t('{0}：', label),
     externalLink(source, '', author),
-    '・',
+    DOT,
     licenseUrl ? externalLink(licenseUrl, '', license) : license,
   ];
 
@@ -601,7 +605,7 @@ export function initShrineMapClient(): void {
     return h(
       'figure',
       { class: 'shrine-photo' },
-      h('img', { src: shrinePhoto(p.slug), alt: `${p.nameZh}的照片`, width: '800', height: '500' }),
+      h('img', { src: shrinePhoto(p.slug), alt: t('{0}的照片', p.nameZh), width: '800', height: '500' }),
     );
   };
 
@@ -609,29 +613,29 @@ export function initShrineMapClient(): void {
   const creditsBlock = (p: ShrinePoint): HTMLElement | null => {
     const goods = omamori.filter((o) => o.place === p.slug);
     const lines = present([
-      goods.length > 0 && h('p', {}, '御守款式與金額可能調整，照片不一定是目前的樣式，請以現場為準。'),
+      goods.length > 0 && h('p', {}, t('御守款式與金額可能調整，照片不一定是目前的樣式，請以現場為準。')),
       p.photo && h('p', {}, ...credit(p.photo)),
-      ...goods.map((o) => o.photo && h('p', {}, ...credit(o.photo, `${o.name}照片`))),
-      ...current.map(({ item }) => item.place === p.slug && item.photo && h('p', {}, ...credit(item.photo, `${item.title}照片`))),
-      p.crest && h('p', {}, `浮水印：${p.kind === 'temple' ? '寺紋' : '神紋'}「${p.crest.name}」。`, ...credit(p.crest, '圖')),
+      ...goods.map((o) => o.photo && h('p', {}, ...credit(o.photo, t('{0}照片', o.name)))),
+      ...current.map(({ item }) => item.place === p.slug && item.photo && h('p', {}, ...credit(item.photo, t('{0}照片', item.title)))),
+      p.crest && h('p', {}, t(p.kind === 'temple' ? '浮水印：寺紋「{0}」。' : '浮水印：神紋「{0}」。', p.crest.name), ...credit(p.crest, t('圖'))),
     ]);
     return lines.length
-      ? h('details', { class: 'shrine-place__credits' }, h('summary', {}, '圖片來源與說明'), ...lines)
+      ? h('details', { class: 'shrine-place__credits' }, h('summary', {}, t('圖片來源與說明')), ...lines)
       : null;
   };
 
   const officialLink = (url: string): HTMLAnchorElement => {
     const link = externalLink(url, 'shrine-iconbtn', '');
-    link.title = '官方網站（開放時間以此為準）';
-    link.setAttribute('aria-label', '官方網站（開放時間以此為準）');
+    link.title = t('官方網站（開放時間以此為準）');
+    link.setAttribute('aria-label', t('官方網站（開放時間以此為準）'));
     link.append(icon('globe'));
     return link;
   };
 
   const placeInfoLink = (p: ShrinePoint): HTMLAnchorElement => {
     const link = externalLink(placeInfoUrl(p), 'shrine-iconbtn is-primary', '');
-    link.title = '在 Google 地圖看詳細資訊';
-    link.setAttribute('aria-label', '在 Google 地圖看詳細資訊');
+    link.title = t('在 Google 地圖看詳細資訊');
+    link.setAttribute('aria-label', t('在 Google 地圖看詳細資訊'));
     link.append(icon('place'));
     return link;
   };
@@ -639,9 +643,9 @@ export function initShrineMapClient(): void {
   const renderPlace = (p: ShrinePoint): void => {
     const themeText = (wish: boolean): string =>
       p.themes
-        .filter((t) => wishThemes.includes(t) === wish)
-        .map((t) => themeLabels[t])
-        .join('、');
+        .filter((theme) => wishThemes.includes(theme) === wish)
+        .map((theme) => themeLabels[theme])
+        .join(t('、'));
     const fact = (name: ShrineIconName, term: string, text: string, ...more: Child[]): Child[] =>
       text ? [h('dt', {}, icon(name), term), h('dd', {}, text, ...more)] : [];
     // 和限定分頁同一張卡片；這裡已經在這個地點，名稱不用再是連結
@@ -663,7 +667,7 @@ export function initShrineMapClient(): void {
       h('div', { class: 'shrine-place__bar' }, backButton(), placeInfoLink(p), p.officialUrl && officialLink(p.officialUrl), shareButton(p.nameZh)),
       photoFigure(p),
       crest,
-      h('p', { class: 'shrine-place__meta' }, `${p.cityLabel}・${p.area}・${p.kindLabel}`),
+      h('p', { class: 'shrine-place__meta' }, [p.cityLabel, p.area, p.kindLabel].join(DOT)),
       h('h2', { class: 'shrine-place__title', tabindex: '-1' }, p.nameZh),
       h('p', { class: 'shrine-place__ja', lang: 'ja' }, `${p.nameJa}（${p.reading}）`),
       h('p', { class: 'shrine-place__why' }, p.whyGo),
@@ -673,38 +677,38 @@ export function initShrineMapClient(): void {
         { class: 'shrine-place__facts' },
         ...fact(
           'train',
-          '怎麼去',
-          `${p.nearestStation}，步行約 ${p.walkMinutes} 分鐘`,
+          t('怎麼去'),
+          t('{1}，步行約 {0} 分鐘', p.walkMinutes, p.nearestStation),
           h(
             'span',
             { class: 'shrine-place__level' },
             h('span', { class: 'shrine-level', 'data-level': p.level, 'aria-hidden': 'true' }),
-            [p.levelLabel, p.levelReason].filter(Boolean).join('，'),
+            [p.levelLabel, p.levelReason].filter(Boolean).join(t('，')),
           ),
         ),
-        ...fact('clock', '留多久', `${p.stayMinutes[0]}–${p.stayMinutes[1]} 分鐘`),
-        ...fact('heart', '求什麼', themeText(true)),
-        ...fact('picks', '特色', themeText(false)),
+        ...fact('clock', t('留多久'), t('{0}–{1} 分鐘', p.stayMinutes[0], p.stayMinutes[1])),
+        ...fact('heart', t('求什麼'), themeText(true)),
+        ...fact('picks', t('特色'), themeText(false)),
       ),
-      h('h3', { class: 'shrine-place__sub' }, '看什麼'),
+      h('h3', { class: 'shrine-place__sub' }, t('看什麼')),
       h('ul', { class: 'shrine-place__list' }, ...p.highlights.map((text) => h('li', {}, text))),
       ...festivalSection(p),
       ...omamoriSection(p),
       h(
         'section',
         { class: 'shrine-place__worship' },
-        h('h3', { class: 'shrine-place__sub' }, '怎麼拜'),
+        h('h3', { class: 'shrine-place__sub' }, t('怎麼拜')),
         h(
           'p',
           { class: 'shrine-place__text' },
           p.kind === 'temple'
-            ? '山門前輕鞠躬，手水舎洗手漱口，投賽錢後合掌默禱，不拍手。'
-            : '鳥居前輕鞠躬，手水舎洗手漱口，投賽錢後二拜、二拍手、合掌祈願、一拜。',
+            ? t('山門前輕鞠躬，手水舎洗手漱口，投賽錢後合掌默禱，不拍手。')
+            : t('鳥居前輕鞠躬，手水舎洗手漱口，投賽錢後二拜、二拍手、合掌祈願、一拜。'),
         ),
         h(
           'p',
           { class: 'shrine-place__text' },
-          `御朱印請先參拜，再到${p.kind === 'temple' ? '納經所' : '社務所'}領取。`,
+          t(p.kind === 'temple' ? '御朱印請先參拜，再到納經所領取。' : '御朱印請先參拜，再到社務所領取。'),
         ),
       ),
       p.note && h('p', { class: 'shrine-place__note' }, p.note),
@@ -720,11 +724,11 @@ export function initShrineMapClient(): void {
         h(
           'div',
           { class: 'shrine-place__embed' },
-          externalLink(url, 'shrine-place__official', `在 ${site} 開啟貼文${posts.length > 1 ? ` ${i + 1}` : ''}`),
+          externalLink(url, 'shrine-place__official', `${t('在 {0} 開啟貼文', site)}${posts.length > 1 ? ` ${i + 1}` : ''}`),
         ),
       );
       detailEl.append(
-        h('h3', { class: 'shrine-place__sub' }, posts.length > 1 ? `相關貼文（${posts.length} 篇）` : '相關貼文'),
+        h('h3', { class: 'shrine-place__sub' }, posts.length > 1 ? t('相關貼文（{0} 篇）', posts.length) : t('相關貼文')),
         ...slots,
       );
       // 捲到附近才向 Threads／Instagram 要內容，只看介紹的人不必等第三方；每篇各自載入
@@ -764,7 +768,7 @@ export function initShrineMapClient(): void {
       if (!li) continue;
       li.hidden = !shown.has(point.slug);
       const kmEl = li.querySelector('[data-km]');
-      const kmText = km === null ? '' : `${formatKm(km)}・`;
+      const kmText = km === null ? '' : `${formatKm(km, t)}${DOT}`;
       if (kmEl && kmEl.textContent !== kmText) kmEl.textContent = kmText;
       // 因為御守或限定品而找到的，把品名列出來
       li.querySelector('.shrine-item__hits')?.remove();
@@ -775,7 +779,7 @@ export function initShrineMapClient(): void {
             'span',
             { class: 'shrine-item__hits' },
             ...hits.slice(0, HITS_MAX).map((hit) => h('span', {}, h('b', {}, hit.typeLabel), hit.name)),
-            hits.length > HITS_MAX && h('span', {}, `還有 ${hits.length - HITS_MAX} 項`),
+            hits.length > HITS_MAX && h('span', {}, t('還有 {0} 項', hits.length - HITS_MAX)),
           ),
         );
       }
@@ -784,10 +788,10 @@ export function initShrineMapClient(): void {
     arrange(listEl, rows);
 
     countEl.textContent = curated
-      ? `先看這 ${recommended.length} 間`
+      ? t('先看這 {0} 間', recommended.length)
       : visible.length
-        ? `${visible.length} 間${userAt ? '，由近到遠' : ''}`
-        : '沒有符合的地點';
+        ? t(userAt ? '{0} 間，由近到遠' : '{0} 間', visible.length)
+        : t('沒有符合的地點');
     moreEl.hidden = !curated;
     clearEl.hidden = !filtered && !showAll && !userAt;
 
@@ -805,7 +809,7 @@ export function initShrineMapClient(): void {
     cityChip.hidden = !city;
     cityHint.hidden = Boolean(city) || noteEl.hidden === false;
     cityChip.textContent = city ? `${city} ✕` : '';
-    cityChip.setAttribute('aria-label', city ? `取消地區：${city}` : '');
+    cityChip.setAttribute('aria-label', city ? t('取消地區：{0}', city) : '');
   };
 
   function render(before: MapState | null): void {
@@ -1036,13 +1040,13 @@ export function initShrineMapClient(): void {
     const url = byId('shrine-mcp-url');
     try {
       await navigator.clipboard.writeText(url.textContent ?? '');
-      mcpCopy.textContent = '已複製';
+      mcpCopy.textContent = t('已複製');
     } catch {
       // 不能寫剪貼簿時選起來，讓人自己複製
       getSelection()?.selectAllChildren(url);
-      mcpCopy.textContent = '請長按複製';
+      mcpCopy.textContent = t('請長按複製');
     }
-    setTimeout(() => (mcpCopy.textContent = '複製'), 2000);
+    setTimeout(() => (mcpCopy.textContent = t('複製')), 2000);
   });
   byId('shrine-settings-open').addEventListener('click', () => settingsEl.showModal());
   byId('shrine-settings-close').addEventListener('click', () => settingsEl.close());
@@ -1060,11 +1064,11 @@ export function initShrineMapClient(): void {
   }
   nearEl.addEventListener('click', () => {
     if (!('geolocation' in navigator)) {
-      say('這個瀏覽器不支援定位，請改搜尋地名或車站。');
+      say(t('這個瀏覽器不支援定位，請改搜尋地名或車站。'));
       return;
     }
     nearEl.disabled = true;
-    say('定位中…');
+    say(t('定位中…'));
     const done = (): void => {
       nearEl.disabled = false;
     };
@@ -1074,7 +1078,7 @@ export function initShrineMapClient(): void {
         const at = { lat: coords.latitude, lng: coords.longitude };
         const [closest] = nearest(places, at);
         if (closest.km > NEARBY_LIMIT_KM) {
-          say(`最近的是${closest.point.nameZh}，離你約 ${formatKm(closest.km)}。到當地再用，現在先點地圖上的地區。`);
+          say(t('最近的是{0}，離你約 {1}。到當地再用，現在先點地圖上的地區。', closest.point.nameZh, formatKm(closest.km, t)));
           return;
         }
         messageEl.hidden = true;
@@ -1087,8 +1091,8 @@ export function initShrineMapClient(): void {
         done();
         say(
           error.code === error.PERMISSION_DENIED
-            ? '沒有定位權限。可以在瀏覽器設定開啟，或直接搜尋車站名稱。'
-            : '暫時抓不到位置，請稍後再試，或直接搜尋車站名稱。',
+            ? t('沒有定位權限。可以在瀏覽器設定開啟，或直接搜尋車站名稱。')
+            : t('暫時抓不到位置，請稍後再試，或直接搜尋車站名稱。'),
         );
       },
       { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
@@ -1212,7 +1216,7 @@ export function initShrineMapClient(): void {
   }
 
   const mapFailed = (): void => {
-    noteEl.textContent = '地圖底圖載入失敗。仍可搜尋地名、看清單與介紹，重新整理可再試一次。';
+    noteEl.textContent = t('地圖底圖載入失敗。仍可搜尋地名、看清單與介紹，重新整理可再試一次。');
     noteEl.hidden = false;
     cityHint.hidden = true;
   };
@@ -1309,7 +1313,7 @@ export function initShrineMapClient(): void {
       layoutLabels();
     };
     /** 併在一起的徽章：列出裡面的地區讓人選，不必先放大再找一次 */
-    const cityMenu = h('div', { class: 'shrine-citypick', role: 'group', 'aria-label': '選地區' });
+    const cityMenu = h('div', { class: 'shrine-citypick', role: 'group', 'aria-label': t('選地區') });
     cityMenu.hidden = true;
     panel.append(cityMenu);
     let menuFrom: HTMLElement | null = null;
@@ -1381,7 +1385,7 @@ export function initShrineMapClient(): void {
     const badgeWidth = (label: string, count: number): number => {
       if (!badgeFonts) {
         const { el } = badges[0];
-        el.replaceChildren('京都 ', h('b', {}, '0'));
+        el.replaceChildren(`${badges[0].label} `, h('b', {}, '0'));
         const css = getComputedStyle(el);
         const bold = getComputedStyle(el.lastElementChild!);
         const px = (value: string): number => parseFloat(value) || 0;
@@ -1404,7 +1408,7 @@ export function initShrineMapClient(): void {
         .filter((b) => counts.has(b.city))
         .map((b) => ({ b, cities: [b.city], total: counts.get(b.city)!, at: map.project(b.at) }))
         .sort((a, b) => b.total - a.total);
-      const text = (box: (typeof boxes)[number]): string => `${box.b.label}${box.cities.length > 1 ? '一帶' : ''}`;
+      const text = (box: (typeof boxes)[number]): string => (box.cities.length > 1 ? t('{0}一帶', box.b.label) : box.b.label);
       const half = (box: (typeof boxes)[number]): number => badgeWidth(text(box), box.total) / 2;
       const merge = (): boolean => {
         for (const [i, a] of boxes.entries())
@@ -1425,7 +1429,7 @@ export function initShrineMapClient(): void {
         badge.merged = box?.cities ?? [badge.city];
         if (!box) continue;
         badge.el.replaceChildren(`${text(box)} `, h('b', {}, String(box.total)));
-        badge.el.setAttribute('aria-label', `${box.cities.length > 1 ? '選擇' : '前往'}${badge.el.textContent} 間`);
+        badge.el.setAttribute('aria-label', t(box.cities.length > 1 ? '選擇{1} {0} 間' : '前往{1} {0} 間', box.total, text(box)));
         badge.el.classList.toggle('is-selected', state.view === 'places' && box.cities.includes(state.city));
       }
     };
@@ -1670,7 +1674,7 @@ export function initShrineMapClient(): void {
       if (!props) return;
       new maplibre.Popup({ closeButton: false, maxWidth: '260px' })
         .setLngLat(event.lngLat)
-        .setDOMContent(h('div', { class: 'shrine-station' }, h('strong', {}, `${props.name}站`), h('p', {}, props.lines)))
+        .setDOMContent(h('div', { class: 'shrine-station' }, h('strong', {}, t('{0}站', props.name)), h('p', {}, props.lines)))
         .addTo(map);
     });
     map.on('mouseenter', 'shrine-station', () => (map.getCanvas().style.cursor = 'pointer'));
@@ -1723,7 +1727,7 @@ export function initShrineMapClient(): void {
       moveCamera(before);
     };
 
-    const userEl = h('div', { class: 'shrine-user', role: 'img', 'aria-label': '你的位置' });
+    const userEl = h('div', { class: 'shrine-user', role: 'img', 'aria-label': t('你的位置') });
     const userMarker = new maplibre.Marker({ element: userEl });
 
     mapView = {

@@ -5,6 +5,9 @@ import { expect, test } from '@playwright/test';
 const path = '/zh/shrine-map/festivals/?view=list';
 const chartPath = '/zh/shrine-map/festivals/';
 
+// 頁面會依系統語言換頁；這裡測繁中版
+test.use({ locale: 'zh-TW' });
+
 test('the timeline filters by type and area', async ({ page }) => {
   await page.goto(path);
   await expect(page.getByRole('heading', { name: '祭典・限定日曆', level: 1 })).toBeVisible();

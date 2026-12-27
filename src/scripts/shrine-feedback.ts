@@ -1,4 +1,5 @@
 // 「你覺得這個網站有多爛？」：第一次分享連結後問一次，寄到 support@milifix.com。
+import { t } from './shrine-i18n';
 import { FEEDBACK_LABELS, FEEDBACK_TO, feedbackMail } from '../lib/shrine-feedback.js';
 
 const KEY = 'shrine-asked';
@@ -61,7 +62,7 @@ export function initShrineFeedback(): (lead: string) => void {
       page: location.pathname + location.search,
     };
     send.disabled = true;
-    status.textContent = '寄送中…';
+    status.textContent = t('寄送中…');
     try {
       const res = await fetch('/api/shrine-map/feedback', {
         method: 'POST',
@@ -69,7 +70,7 @@ export function initShrineFeedback(): (lead: string) => void {
         body: JSON.stringify(feedback),
       });
       if (!res.ok) throw new Error(String(res.status));
-      status.textContent = feedback.rating === 1 ? `「${FEEDBACK_LABELS[0]}」！謝謝你。` : '寄出了，謝謝你說實話。';
+      status.textContent = feedback.rating === 1 ? t('「{0}」！謝謝你。', t(FEEDBACK_LABELS[0])) : t('寄出了，謝謝你說實話。');
       send.hidden = true;
     } catch {
       // 內容留著，改用使用者自己的信箱寄，不會白寫
@@ -77,7 +78,7 @@ export function initShrineFeedback(): (lead: string) => void {
       mail.href = `mailto:${FEEDBACK_TO}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
       mail.hidden = false;
       send.hidden = true;
-      status.textContent = '網站這邊沒寄成功。按下面會打開你的信箱，內容已經填好。';
+      status.textContent = t('網站這邊沒寄成功。按下面會打開你的信箱，內容已經填好。');
     } finally {
       send.disabled = false;
     }

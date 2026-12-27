@@ -1,6 +1,9 @@
 // 神社地圖的純邏輯（篩選、網址狀態、距離、Google 地圖連結）。
 // 不碰 DOM 與 maplibre，方便單元測試；畫面在 src/scripts/shrine-map-client.ts。
 
+import { zhText } from '../i18n/shrine/translate';
+import type { Translate } from '../i18n/shrine/translate';
+
 /** 照片來自 Wikimedia Commons；作者與授權必須顯示。 */
 export interface ShrinePhoto {
   author: string;
@@ -28,6 +31,7 @@ export interface SearchItem {
 
 export interface ShrinePoint {
   slug: string;
+  /** 顯示用的名稱（目前的語言） */
   nameZh: string;
   nameJa: string;
   reading: string;
@@ -163,9 +167,9 @@ export function distanceKm(a: LatLng, b: LatLng): number {
   return 12742 * Math.asin(Math.sqrt(h));
 }
 
-export function formatKm(km: number): string {
-  if (km < 1) return `${Math.max(50, Math.round((km * 1000) / 50) * 50)} 公尺`;
-  return km < 10 ? `${km.toFixed(1)} 公里` : `${Math.round(km).toLocaleString('en-US')} 公里`;
+export function formatKm(km: number, t: Translate = zhText): string {
+  if (km < 1) return t('{0} 公尺', Math.max(50, Math.round((km * 1000) / 50) * 50));
+  return t('{0} 公里', km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString('en-US'));
 }
 
 export function nearest(points: ShrinePoint[], from: LatLng): { point: ShrinePoint; km: number }[] {

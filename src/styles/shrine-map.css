@@ -25,6 +25,11 @@
   /* 只有一種陰影：浮在地圖上的東西才用 */
   --shrine-shadow: 0 0 0 1px var(--shrine-edge), 0 8px 24px rgb(0 0 0 / 0.5);
 }
+/* 日文用日本字形 */
+:root:lang(ja) {
+  --shrine-serif: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif CJK JP', serif;
+  --shrine-sans: -apple-system, 'Segoe UI', Roboto, 'Hiragino Sans', 'Yu Gothic', 'Noto Sans JP', 'Noto Sans CJK JP', sans-serif;
+}
 html[data-theme='light'] {
   --shrine-vermillion: #b85c48;
   --shrine-vermillion-text: #a04634;
@@ -608,8 +613,11 @@ html[data-theme='dark'] .shrine-map .maplibregl-ctrl-attrib-button {
   border-radius: 999px;
   background: var(--shrine-raised);
 }
-.shrine-segment button {
+.shrine-segment :is(button, a) {
+  display: grid;
+  place-items: center;
   white-space: nowrap;
+  text-decoration: none;
   min-height: 2.25rem;
   padding: 0 0.6rem;
   border: 0;
@@ -620,7 +628,7 @@ html[data-theme='dark'] .shrine-map .maplibregl-ctrl-attrib-button {
   font-size: 0.92rem;
   cursor: pointer;
 }
-.shrine-segment button[aria-pressed='true'] {
+.shrine-segment :is([aria-pressed='true'], [aria-current]) {
   background: var(--shrine-surface);
   color: var(--shrine-ink);
   font-weight: 600;
@@ -1010,6 +1018,16 @@ a.shrine-goods__name::after {
   color: var(--shrine-ink-soft);
   font-size: 0.8rem;
   text-underline-offset: 0.2em;
+}
+/* 英文日期較長：字小一點，「送完為止」放到第二行 */
+.shrine-goods .shrine-goods__band strong:lang(en) {
+  font-size: 1.15rem;
+  text-align: right;
+}
+.shrine-goods .shrine-goods__band small:lang(en) {
+  display: block;
+  margin: 0;
+  font-size: 0.8rem;
 }
 /* 腰帶右端的白色按鈕；position 讓它疊在整張卡片的連結上面 */
 .shrine-goods__add {

@@ -4,6 +4,9 @@ import AxeBuilder from '@axe-core/playwright';
 import photos from '../src/data/shrine-photos.json' with { type: 'json' };
 import { RECOMMENDED, SHRINES } from '../src/data/shrines';
 
+// 頁面會依系統語言換頁；這裡測繁中版
+test.use({ locale: 'zh-TW' });
+
 // 數量一律從資料算，新增地點不必改測試
 const inCity = (city: string): number => SHRINES.filter((s) => s.city === city).length;
 

@@ -18,6 +18,7 @@
       官網或報導有寫明是招牌、人氣才標，不要自己判斷。
    3. 其他常設御守 → `omamori.ts`。
    還沒整理的地點，執行下面的指令就會列出來。一次做幾間、分批提交即可。
+6. **英文與日文翻譯**：新增或改寫的文字要翻，做法見「英文與日文」。
 
 先看還缺什麼：
 
@@ -103,9 +104,25 @@ threadsUrl: ['https://www.threads.com/@a/post/1', 'https://www.threads.com/@b/po
   參拜本身就要爬很多階梯或山路時，加上 `climb: true`。
 - 開頁面點 Google 地圖按鈕；若出現搜尋清單而不是地點頁，加上 `mapQuery` 填更精確的搜尋字。
 
+## 英文與日文
+
+網站有繁中（`/zh/shrine-map/`）、日文（`/ja/shrine-map/`）、英文（`/shrine-map/`）三版，第一次來依系統語言自動切換，設定裡可以改。
+資料檔一律寫繁中，譯文放在另外兩個檔案，用繁中原文當 key：
+
+- `src/i18n/shrine/data.en.json`、`src/i18n/shrine/data.ja.json`
+
+例如新增了 `whyGo: '在原宿旁走進一片都心森林…'`，就在兩個檔案各加一行 `"在原宿旁走進一片都心森林…": "譯文"`。
+繁中原文改了一個字，key 也要跟著改。
+
+- 要翻：名稱、`area`、`nearestStation`、`whyGo`、`highlights`、`note`、御守的 `name` 與 `wish`、限定品與祭典的 `title` 與 `summary`、`sourceName`、紋章名稱。
+- 名稱類的日文可以不填，會直接用 `nameJa`、`titleJa`。
+- 沒翻也不會壞，英、日文頁會先顯示日文名稱或繁中。`npm run list:shrine-gaps` 最後會列出還沒翻的。
+
+介面按鈕等文字在 `ui.en.json`、`ui.ja.json`，由 Claude 維護；只有新增地區時，要把地區名稱加進這兩個檔案。
+
 ## 新增地區
 
-1. `src/data/shrines.ts`：`ShrineCity` 與 `CITY_LABELS`（地圖拉遠時會自動出現該地區的標記）
+1. `src/data/shrines.ts`：`ShrineCity` 與 `CITY_LABELS`（地圖拉遠時會自動出現該地區的標記），名稱的譯文加到 `src/i18n/shrine/ui.en.json` 與 `ui.ja.json`
 2. `test/shrines.test.ts`：`CITY_BOUNDS` 填該地區的經緯度範圍
 3. `scripts/build-shrine-rail.mjs`：`REGIONS` 填範圍（要接機場或鄰近景點的線，路線代碼加在 `lines`），執行 `npm run build:shrine-rail` 產生鐵路圖。新的點離現有範圍太遠時也要改這裡，`npm test` 會提醒
 

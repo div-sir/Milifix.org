@@ -1,31 +1,38 @@
 ---
 // 「你覺得這個網站有多爛？」評價視窗：地圖與祭典日曆共用，行為在 scripts/shrine-feedback.ts
 import Icon from './ShrineIcon.astro';
+import { shrineText } from '../i18n/shrine';
+import type { Lang } from '../i18n/types';
 import { FEEDBACK_LABELS, FEEDBACK_MAX } from '../lib/shrine-feedback.js';
+
+interface Props {
+  lang: Lang;
+}
+const t = shrineText(Astro.props.lang);
 ---
 
 <dialog class="shrine-settings shrine-feedback" id="shrine-feedback" aria-labelledby="shrine-feedback-title">
   <div class="shrine-nearby__head">
-    <h2 id="shrine-feedback-title">你覺得這個網站有多爛？</h2>
-    <button type="button" class="shrine-iconbtn" id="shrine-feedback-close" aria-label="關閉評價">
+    <h2 id="shrine-feedback-title">{t('你覺得這個網站有多爛？')}</h2>
+    <button type="button" class="shrine-iconbtn" id="shrine-feedback-close" aria-label={t('關閉評價')}>
       <Icon name="close" />
     </button>
   </div>
   <p class="shrine-feedback__lead" id="shrine-feedback-lead" hidden></p>
   <form id="shrine-feedback-form">
     <fieldset class="shrine-feedback__scale">
-      <legend class="shrine-sr">評分</legend>
+      <legend class="shrine-sr">{t('評分')}</legend>
       {FEEDBACK_LABELS.map((label, i) => (
-        <label><input type="radio" name="rating" value={i + 1} required /><b>{i + 1}</b><span>{label}</span></label>
+        <label><input type="radio" name="rating" value={i + 1} required /><b>{i + 1}</b><span>{t(label)}</span></label>
       ))}
     </fieldset>
     <label class="shrine-feedback__message">
-      哪裡最該改？（選填）
-      <textarea name="message" rows="4" maxlength={FEEDBACK_MAX} placeholder="例如：找不到想去的神社、字太小、資料有錯"></textarea>
+      {t('哪裡最該改？（選填）')}
+      <textarea name="message" rows="4" maxlength={FEEDBACK_MAX} placeholder={t('例如：找不到想去的神社、字太小、資料有錯')}></textarea>
     </label>
-    <p class="shrine-feedback__note">會寄到 support@milifix.com，並附上你正在看的頁面網址。想收到回覆，請在內容留下聯絡方式。</p>
+    <p class="shrine-feedback__note">{t('會寄到 support@milifix.com，並附上你正在看的頁面網址。想收到回覆，請在內容留下聯絡方式。')}</p>
     <p class="shrine-feedback__status" id="shrine-feedback-status" role="status"></p>
-    <button type="submit" class="shrine-btn is-primary" id="shrine-feedback-send">送出</button>
-    <a class="shrine-btn is-primary" id="shrine-feedback-mail" href="mailto:support@milifix.com" hidden>用自己的信箱寄</a>
+    <button type="submit" class="shrine-btn is-primary" id="shrine-feedback-send">{t('送出')}</button>
+    <a class="shrine-btn is-primary" id="shrine-feedback-mail" href="mailto:support@milifix.com" hidden>{t('用自己的信箱寄')}</a>
   </form>
 </dialog>

@@ -1,0 +1,43 @@
+---
+// 神社地圖各頁的語言：第一次來依系統語言換頁，自己選過就照選的。放在 BaseLayout 的 head slot。
+// 同時把介面字典放進頁面，給 src/scripts/shrine-i18n.ts 用；繁中是原文，不需要字典。
+import { shrineDict } from '../i18n/shrine';
+import type { Lang } from '../i18n/types';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+// 避免內容裡的 </script> 提早結束
+const dict = lang === 'zh' ? null : JSON.stringify(shrineDict(lang)).replaceAll('<', '\\u003c');
+---
+
+<script is:inline>
+  (function () {
+    // 搜尋引擎要看得到每一種語言的頁面
+    if (/bot|crawl|spider|slurp|externalhit|lighthouse/i.test(navigator.userAgent)) return;
+    var saved = null;
+    try {
+      saved = localStorage.getItem('shrine-lang');
+    } catch {
+      /* 讀不到就照系統語言 */
+    }
+    var want = saved;
+    if (!/^(zh|ja|en)$/.test(want || '')) {
+      // 依使用者的語言順序，取第一個有提供的
+      want = (navigator.languages || [navigator.language])
+        .map(function (l) {
+          return String(l).slice(0, 2).toLowerCase();
+        })
+        .find(function (l) {
+          return l === 'zh' || l === 'ja' || l === 'en';
+        });
+      want = want || 'en';
+    }
+    var now = (/^\/(zh|ja)\//.exec(location.pathname) || [])[1] || 'en';
+    if (want === now) return;
+    var path = location.pathname.replace(/^\/(zh|ja)(?=\/)/, '');
+    location.replace((want === 'en' ? '' : '/' + want) + path + location.search + location.hash);
+  })();
+</script>
+{dict && <script is:inline type="application/json" id="shrine-ui" set:html={dict} />}
