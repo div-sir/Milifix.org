@@ -4560,7 +4560,17 @@ export const SHRINES: Shrine[] = [
     stayMinutes: [40, 80], nearestStation: '京成 柴又站', walkMinutes: 3,
     officialUrl: 'https://www.taishakuten.com/',
   },
-
+  {
+    slug: 'suzuka-myojinsha',
+    nameZh: '鈴鹿明神社', nameJa: '鈴鹿明神社', reading: 'すずかみょうじんしゃ',
+    city: 'tokyo', area: '神奈川・座間', lat: 35.4851, lng: 139.3944,
+    themes: ['fortune', 'health', 'goshuin', 'festival'],
+    whyGo: '座間鄉總鎮守，三麗鷗切り絵御朱印人氣高。',
+    highlights: ['座間最古的鎮守之森', '季節與三麗鷗切り絵御朱印', '七夕祈願祭'],
+    stayMinutes: [30, 60], nearestStation: '小田急 座間站', walkMinutes: 10,
+    officialUrl: 'https://suzuka.or.jp/',
+    threadsUrl: 'https://www.threads.com/@suzukajinja.official/post/DhbyszBmXty',
+  },
 ];
 
 export function shrineBySlug(slug: string): Shrine | undefined {
