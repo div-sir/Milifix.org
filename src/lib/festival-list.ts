@@ -6,7 +6,7 @@ import { CITY_LABELS, shrineBySlug } from '../data/shrines';
 import { shrinePath } from '../i18n/routes';
 import { addDays, dateText, ruleDates } from './festivals';
 import type { CalendarEvent, Occurrence } from './festivals';
-import { limitedStatus, yenText } from './limited-items';
+import { OPEN_ENDED_DAYS, limitedStatus, yenText } from './limited-items';
 
 const SITE = 'https://milifix.com';
 /** 往後列這麼多天，涵蓋完整一年 */
@@ -84,7 +84,7 @@ function goodsTimeline(today: string): TimelineEvent[] {
     const price = i.priceYen ? `初穗料 ${yenText(i.priceYen)}` : '金額以現場為準';
     return withPlace(
       { ...i, end: i.end ?? i.start, announced: true },
-      { type: i.type, typeLabel: LIMITED_TYPE_LABELS[i.type], openEnded: !i.end, when, details: i.end ? price : `${price}。${when}` },
+      { type: i.type, typeLabel: LIMITED_TYPE_LABELS[i.type], openEnded: !i.end, until: i.end ? undefined : addDays(i.start, OPEN_ENDED_DAYS), when, details: i.end ? price : `${price}。${when}` },
     );
   });
 }

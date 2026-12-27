@@ -3,6 +3,20 @@
 // 否則淺色使用者會看到深色頁。放在 BaseLayout 的 head slot。
 ---
 
+{
+  /* iPhone 的 Safari 會取固定在畫面上的元素的顏色，染到上下工具列。換頁遮罩預設是黑色，
+     神社各頁要和面板同色；寫在 head，遮罩一出現就是對的顏色。 */
+}
+<style is:inline>
+  :root:root {
+    --bg: var(--shrine-surface);
+  }
+  :root:root,
+  :root:root body,
+  :root .page-transition-layer {
+    background: var(--shrine-surface);
+  }
+</style>
 <script is:inline>
   (function () {
     var root = document.documentElement;

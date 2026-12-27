@@ -314,6 +314,7 @@ html.cal-chart {
 }
 .cal-chart .shrine-gantt {
   --label: 44px;
+  --axis: 66px;
   --hatch: repeating-linear-gradient(135deg, transparent 0 5px, var(--shrine-edge) 5px 6px);
   display: block;
   position: relative;
@@ -322,7 +323,7 @@ html.cal-chart {
   overflow: auto;
   overscroll-behavior: contain;
   cursor: grab;
-  scroll-padding: 60px 16px 16px calc(var(--label) + 8px);
+  scroll-padding: calc(var(--axis) + 10px) 16px 16px calc(var(--label) + 8px);
   scrollbar-width: thin;
 }
 .shrine-gantt.is-dragging {
@@ -337,7 +338,7 @@ html.cal-chart {
   position: sticky;
   z-index: 4;
   top: 0;
-  height: 50px;
+  height: var(--axis);
   background: var(--shrine-surface);
   border-bottom: 1px solid var(--shrine-edge);
 }
@@ -371,6 +372,28 @@ html.cal-chart {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* 國定假日：日期、名稱用紅字，整欄淡紅 */
+.shrine-gantt__axis > .is-holiday,
+.shrine-gantt__axis > em {
+  color: var(--shrine-vermillion-text);
+  font-weight: 700;
+}
+.shrine-gantt__axis > em {
+  position: absolute;
+  bottom: 20px;
+  font-size: 0.75rem;
+  font-style: normal;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.shrine-gantt__holiday {
+  position: absolute;
+  z-index: 0;
+  top: var(--axis);
+  bottom: 0;
+  background: color-mix(in srgb, var(--shrine-vermillion) 20%, transparent);
+  pointer-events: none;
+}
 .shrine-gantt__axis > .is-today {
   color: var(--shrine-vermillion-text);
   font-weight: 700;
@@ -378,7 +401,7 @@ html.cal-chart {
 .shrine-gantt__today {
   position: absolute;
   z-index: 0;
-  top: 50px;
+  top: var(--axis);
   bottom: 0;
   width: 2px;
   background: var(--shrine-vermillion);
@@ -402,7 +425,7 @@ html.cal-chart {
 }
 .shrine-gantt__toggle {
   position: sticky;
-  top: 50px;
+  top: var(--axis);
   display: flex;
   flex-direction: column;
   align-items: center;

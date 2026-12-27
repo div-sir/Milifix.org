@@ -207,6 +207,8 @@ test('the browser bars follow the site theme, not the system one', async ({ page
         ...[...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((m) => m.content),
         hex(getComputedStyle(document.documentElement).backgroundColor),
         hex(getComputedStyle(document.body).backgroundColor),
+        // Safari 會取固定在畫面上的元素的顏色，換頁遮罩也要同色
+        hex(getComputedStyle(document.querySelector('.page-transition-layer')!).backgroundColor),
         hex(getComputedStyle(document.querySelector('.shrine-sheet__scroll')!.closest('.shrine-sheet, .shrine-panel')!).backgroundColor),
       ].filter((color) => color !== '#000000');
     });

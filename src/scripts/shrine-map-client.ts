@@ -646,7 +646,7 @@ export function initShrineMapClient(): void {
             'span',
             { class: 'shrine-place__links' },
             externalLink(item.sourceUrl, 'shrine-place__official', '看公告來源'),
-            h('a', { class: 'shrine-place__official', href: `/zh/shrine-map/festivals/#${item.id}` }, !item.end && item.start < today ? '在日曆上看' : '加到日曆'),
+            h('a', { class: 'shrine-place__official', href: `/zh/shrine-map/festivals/#${item.id}` }, '加到日曆'),
           ),
         ),
       );
