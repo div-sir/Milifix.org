@@ -1,4 +1,5 @@
 // 祭典・限定日曆：依日本當天日期隱藏已結束的、標示倒數，並依種類與地區篩選。沒有 JS 時整份清單都看得到。
+import { fitCalendarLinks } from './shrine-dom';
 import { initFestivalChart } from './shrine-festivals-chart';
 import { occurrenceStatus } from '../lib/festivals';
 import { japanToday, limitedStatus } from '../lib/limited-items';
@@ -6,14 +7,7 @@ import { japanToday, limitedStatus } from '../lib/limited-items';
 const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 const today = japanToday();
-// 「加到日曆」只有一個按鈕：iPhone、iPad、Mac 開內建日曆，其他裝置開 Google 日曆
-if (!/Mac|iPhone|iPad/.test(navigator.userAgent)) {
-  for (const link of document.querySelectorAll<HTMLAnchorElement>('.shrine-cal__add')) {
-    link.href = link.dataset.google ?? link.href;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-  }
-}
+fitCalendarLinks(document);
 const nowEl = byId('festival-now');
 const nowList = nowEl.querySelector('ol') as HTMLOListElement;
 const cityButtons = [...document.querySelectorAll<HTMLButtonElement>('#festival-cities [data-city]')];

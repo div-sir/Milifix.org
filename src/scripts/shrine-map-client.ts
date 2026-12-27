@@ -24,10 +24,11 @@ import {
   shrinePhoto,
   shrineThumb,
 } from '../lib/shrine-map-state';
-import { externalLink, h, icon, present } from './shrine-dom';
+import { initShrineFeedback } from './shrine-feedback';
+import { externalLink, fitCalendarLinks, h, icon, present } from './shrine-dom';
 import type { Child } from './shrine-dom';
 import type { ShrineIconName } from '../lib/shrine-icons';
-import { currentItems, japanToday, limitedStatus, periodText, yenText } from '../lib/limited-items';
+import { currentItems, japanToday, yenText } from '../lib/limited-items';
 import type { LimitedType } from '../data/limited-items';
 import type { FacetKey, KnownValues, LatLng, MapState, MapViewName, ShrinePhoto, ShrinePoint } from '../lib/shrine-map-state';
 
@@ -88,6 +89,7 @@ interface OmamoriEntry {
   priceYen?: number;
   priceFrom?: boolean;
   sourceUrl?: string;
+  popular?: boolean;
   photo: ShrinePhoto | null;
 }
 
@@ -199,7 +201,7 @@ const embedThreadsPost = async (url: string, container: HTMLElement): Promise<vo
 
 /**
  * IG 的嵌入頁直接放進 iframe，不載入 IG 的腳本：它和 Threads 的腳本共用
- * window.instgrm，一起載入會互相蓋掉。連結留在下方，IG 被擋時仍可點開。
+ * window.instgrm，一起載入會互相蓋掉。點貼文本身就會開 IG；網址無法嵌入時保留連結。
  */
 const embedInstagramPost = (url: string, container: HTMLElement): void => {
   const src = instagramEmbedUrl(url);
@@ -215,7 +217,7 @@ const embedInstagramPost = (url: string, container: HTMLElement): void => {
     const height = instagramHeight(event.data);
     if (height) frame.style.height = `${height}px`;
   };
-  container.prepend(frame);
+  container.replaceChildren(frame);
   window.addEventListener('message', resize);
 };
 
@@ -323,10 +325,11 @@ export function initShrineMapClient(): void {
       const slot = li?.querySelector<HTMLElement>('[data-status]');
       if (!li || !slot) return [];
       slot.textContent = status.label;
-      slot.classList.toggle('is-active', status.state === 'active');
+      li.querySelector('.shrine-goods')?.classList.toggle('is-upcoming', status.state === 'upcoming');
       return [li];
     }),
   );
+  fitCalendarLinks(limitedList);
   byId('shrine-limited-count').textContent = current.length ? String(current.length) : '';
   byId('shrine-limited-empty').hidden = current.length > 0;
   const activeCount = current.filter(({ status }) => status.state === 'active').length;
@@ -344,6 +347,17 @@ export function initShrineMapClient(): void {
     state.view === 'limited' ? places.filter((p) => limitedSlugs.has(p.slug)) : visiblePlaces();
   const visiblePlaces = (): ShrinePoint[] => places.filter((p) => matches(p, state));
 
+  const countUse = initShrineFeedback({
+    canAsk: () =>
+      !state.place &&
+      !(isCompact.matches && picksOpen) &&
+      !(isMobile.matches && panel.dataset.sheet === 'full') &&
+      document.activeElement !== searchEl &&
+      !document.querySelector('dialog[open]'),
+    stored,
+    store,
+  });
+
   // ── 狀態更新 ────────────────────────────────────────────
   /** push：從清單開啟地點，手機返回鍵要能關掉它。其他改動只更新網址。 */
   const update = (patch: Partial<MapState>, push = false): void => {
@@ -354,6 +368,7 @@ export function initShrineMapClient(): void {
     if (push) history.pushState({ shrineDepth: depth + 1 }, '', url);
     else history.replaceState(history.state, '', url);
     render(before);
+    countUse();
   };
 
   const openPlace = (slug: string): void => {
@@ -371,6 +386,7 @@ export function initShrineMapClient(): void {
     state = parseState(location.search, known);
     searchEl.value = state.query;
     render(before);
+    countUse();
   });
 
   // ── 面板內容 ────────────────────────────────────────────
@@ -455,6 +471,9 @@ export function initShrineMapClient(): void {
         ),
       ),
     );
+  /** 人氣款在前，其次有照片的 */
+  const byAppeal = (a: OmamoriEntry, b: OmamoriEntry): number =>
+    Number(Boolean(b.popular)) - Number(Boolean(a.popular)) || Number(Boolean(b.photo)) - Number(Boolean(a.photo));
   const omamoriPrice = (o: OmamoriEntry): string =>
     o.priceYen ? yenText(o.priceYen, o.priceFrom) : PRICE_UNKNOWN;
   const omamoriThumb = (o: OmamoriEntry): HTMLElement =>
@@ -491,9 +510,8 @@ export function initShrineMapClient(): void {
         return place ? [pickRow(place, thumb(place), place.nameZh, `${place.cityLabel}・${place.area}`)] : [];
       }),
     omamori: () =>
-      // 有照片的先看
       [...omamori]
-        .sort((a, b) => Number(Boolean(b.photo)) - Number(Boolean(a.photo)))
+        .sort(byAppeal)
         .flatMap((o) => {
           const place = bySlug.get(o.place);
           return place ? [pickRow(place, omamoriThumb(o), o.name, place.nameZh, omamoriPrice(o))] : [];
@@ -540,7 +558,7 @@ export function initShrineMapClient(): void {
   };
 
   const omamoriSection = (p: ShrinePoint): Child[] => {
-    const items = omamori.filter((o) => o.place === p.slug);
+    const items = omamori.filter((o) => o.place === p.slug).sort(byAppeal);
     if (!items.length) return [];
     return [
       h('h3', { class: 'shrine-place__sub' }, '御守'),
@@ -554,7 +572,7 @@ export function initShrineMapClient(): void {
             o.photo
               ? h('img', { src: omamoriPhoto(o.id), alt: `${o.name}的照片`, width: '480', height: '640', loading: 'lazy' })
               : h('span', { class: 'shrine-omamori__blank', 'aria-hidden': 'true' }, icon('omamori')),
-            h('strong', {}, o.name),
+            h('strong', {}, o.name, o.popular && h('span', { class: 'shrine-omamori__hot' }, '人氣')),
             o.nameJa && h('span', { class: 'shrine-item__meta', lang: 'ja' }, o.nameJa),
             h('span', {}, o.wish),
             h('span', { class: `shrine-picks__fact${o.priceYen ? '' : ' is-unknown'}` }, omamoriPrice(o)),
@@ -619,37 +637,17 @@ export function initShrineMapClient(): void {
         .join('、');
     const fact = (name: ShrineIconName, term: string, text: string, ...more: Child[]): Child[] =>
       text ? [h('dt', {}, icon(name), term), h('dd', {}, text, ...more)] : [];
+    // 和限定分頁同一張卡片；這裡已經在這個地點，名稱不用再是連結
     const limitedHere = current
       .filter(({ item }) => item.place === p.slug)
-      .map(({ item }) =>
-        h(
-          'div',
-          { class: 'shrine-place__limited' },
-          h(
-            'span',
-            { class: 'shrine-limited__top' },
-            h('span', { class: `shrine-limited__type is-${item.type}` }, icon(item.type), item.typeLabel),
-            h(
-              'span',
-              { class: `shrine-limited__status is-${limitedStatus(item, today).state}` },
-              limitedStatus(item, today).label,
-            ),
-          ),
-          h('strong', {}, item.title),
-          h('span', {}, item.summary),
-          h(
-            'span',
-            { class: 'shrine-item__meta' },
-            `${periodText(item)}${item.priceYen ? `・${yenText(item.priceYen)}` : ''}`,
-          ),
-          h(
-            'span',
-            { class: 'shrine-place__links' },
-            externalLink(item.sourceUrl, 'shrine-place__official', '看公告來源'),
-            h('a', { class: 'shrine-place__official', href: `/zh/shrine-map/festivals/#${item.id}` }, '加到日曆'),
-          ),
-        ),
-      );
+      .flatMap(({ item }) => {
+        const card = limitedRows.get(item.id)?.querySelector('.shrine-goods')?.cloneNode(true) as HTMLElement | undefined;
+        if (!card) return [];
+        card.classList.add('shrine-place__limited');
+        card.querySelector('.shrine-goods__place')?.remove();
+        card.querySelector('.shrine-goods__name')?.replaceWith(h('strong', { class: 'shrine-goods__name' }, item.title));
+        return [card];
+      });
     const crest = p.crest && h('div', { class: 'shrine-crest', 'aria-hidden': 'true' }, h('span'));
     crest?.style.setProperty('--crest', `url("${shrineCrest(p.slug)}")`);
     detailEl.replaceChildren(
@@ -698,7 +696,7 @@ export function initShrineMapClient(): void {
         h(
           'p',
           { class: 'shrine-place__text' },
-          `御朱印請先參拜，再到${p.kind === 'temple' ? '納經所' : '社務所'}領取，一般約 ¥300–500，以現場公告為準。`,
+          `御朱印請先參拜，再到${p.kind === 'temple' ? '納經所' : '社務所'}領取。`,
         ),
       ),
       p.note && h('p', { class: 'shrine-place__note' }, p.note),
@@ -1089,24 +1087,32 @@ export function initShrineMapClient(): void {
     }
   }
   const sheetEl = handleEl.parentElement as HTMLElement;
-  let drag: { startY: number; startHeight: number; moved: boolean } | null = null;
-  handleEl.addEventListener('pointerdown', (event) => {
-    if (!isMobile.matches) return;
-    drag = { startY: event.clientY, startHeight: sheetEl.offsetHeight, moved: false };
-    handleEl.setPointerCapture(event.pointerId);
-  });
-  handleEl.addEventListener('pointermove', (event) => {
-    if (!drag) return;
-    const dy = drag.startY - event.clientY;
-    if (Math.abs(dy) > 6) drag.moved = true;
-    if (!drag.moved) return;
-    sheetEl.style.transition = 'none';
-    sheetEl.style.height = `${Math.max(72, drag.startHeight + dy)}px`;
-  });
+  // 把手、分頁列、介紹頂端的「返回／地圖／官網／分享」整條都能抓著拉
+  const GRIP = '.shrine-sheet__handle, .shrine-tabs, .shrine-place__bar';
+  let drag: { id: number; startY: number; startHeight: number; moved: boolean } | null = null;
   let suppressClick = false;
-  const endDrag = (): void => {
-    if (drag?.moved) {
-      suppressClick = true;
+  sheetEl.addEventListener('pointerdown', (event) => {
+    suppressClick = false;
+    if (!isMobile.matches || event.button || !(event.target as HTMLElement).closest(GRIP)) return;
+    drag = { id: event.pointerId, startY: event.clientY, startHeight: sheetEl.offsetHeight, moved: false };
+  });
+  // 掛在 window：滑鼠動得快時，接管前就已經離開抽屜
+  window.addEventListener('pointermove', (event) => {
+    if (drag?.id !== event.pointerId) return;
+    const dy = drag.startY - event.clientY;
+    if (!drag.moved) {
+      if (Math.abs(dy) <= 6) return;
+      // 確定是拖曳才接管，單純點按鈕不受影響
+      drag.moved = true;
+      sheetEl.setPointerCapture(event.pointerId);
+      sheetEl.style.transition = 'none';
+    }
+    sheetEl.style.height = `${Math.min(panel.offsetHeight, Math.max(72, drag.startHeight + dy))}px`;
+  });
+  const endDrag = (event: PointerEvent): void => {
+    if (drag?.id !== event.pointerId) return;
+    if (drag.moved) {
+      suppressClick = event.type === 'pointerup';
       const ratio = sheetEl.offsetHeight / panel.offsetHeight;
       setSheet(ratio < 0.28 ? 'peek' : ratio < 0.6 ? 'half' : 'full');
     }
@@ -1114,16 +1120,24 @@ export function initShrineMapClient(): void {
     sheetEl.style.removeProperty('height');
     drag = null;
   };
-  handleEl.addEventListener('pointerup', endDrag);
-  handleEl.addEventListener('pointercancel', () => {
-    endDrag();
-    suppressClick = false;
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+  // 拖完放開時，手指底下的按鈕不算被點到
+  sheetEl.addEventListener(
+    'click',
+    (event) => {
+      if (!suppressClick) return;
+      suppressClick = false;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    true,
+  );
+  // 拉動時不要變成拖曳連結，或拖曳剛好移到滑鼠底下的照片
+  sheetEl.addEventListener('dragstart', (event) => {
+    if (drag) event.preventDefault();
   });
   handleEl.addEventListener('click', () => {
-    if (suppressClick) {
-      suppressClick = false;
-      return;
-    }
     const next: Record<string, Sheet> = { peek: 'half', half: 'full', full: 'peek' };
     setSheet(next[panel.dataset.sheet ?? 'half'] ?? 'half');
   });
@@ -1199,11 +1213,15 @@ export function initShrineMapClient(): void {
     map.touchZoomRotate.disableRotation();
     // OSM／OpenFreeMap 授權標示（ODbL 要求）
     map.addControl(new maplibre.AttributionControl({ compact: true }), 'bottom-right');
-    // 空間小的畫面先顯示幾秒再收成圖示，點圖示仍可展開；完整來源寫在設定裡
-    if (isCompact.matches) {
-      setTimeout(() => {
-        panel.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
-      }, 5000);
+    // 預設就收成圖示，點了才展開；完整來源寫在設定裡。地圖每次換底圖都會自己展開，所以要一直看著
+    const credit = panel.querySelector<HTMLElement>('.maplibregl-ctrl-attrib');
+    let creditOpened = false;
+    credit?.addEventListener('click', () => (creditOpened = true), true);
+    if (credit) {
+      new MutationObserver(() => {
+        // 先確認有才移除：移除不存在的 class 也算一次變動，會無限觸發自己
+        if (!creditOpened && credit.classList.contains('maplibregl-compact-show')) credit.classList.remove('maplibregl-compact-show');
+      }).observe(credit, { attributeFilter: ['class'] });
     }
     byId('shrine-zoom-in').addEventListener('click', () => map.zoomIn());
     byId('shrine-zoom-out').addEventListener('click', () => map.zoomOut());

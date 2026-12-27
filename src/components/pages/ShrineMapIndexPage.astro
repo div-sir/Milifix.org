@@ -24,12 +24,13 @@ import { SHRINE_CRESTS } from '../../data/shrine-crests';
 import { LIMITED_ITEMS, LIMITED_TYPE_LABELS } from '../../data/limited-items';
 import { OMAMORI } from '../../data/omamori';
 import omamoriPhotoData from '../../data/omamori-photos.json';
-import { currentItems, japanToday, periodText, yenText } from '../../lib/limited-items';
+import { currentItems, japanToday, periodText, shortDate, yenText } from '../../lib/limited-items';
 import { SHRINE_PAGE_ICON } from '../../lib/shrine-page-icon';
-import { shrineThumb } from '../../lib/shrine-map-state';
-import { festivalTimeline } from '../../lib/festival-list';
-import { dateText } from '../../lib/festivals';
+import { shrineCrest, shrinePhoto, shrineThumb } from '../../lib/shrine-map-state';
+import { calendarPath, festivalTimeline, fullTimeline } from '../../lib/festival-list';
+import { dateText, googleCalendarUrl } from '../../lib/festivals';
 import { shrineEtiquettePath, shrineFestivalsPath, shrineMapPath, shrinePath } from '../../i18n/routes';
+import { FEEDBACK_LABELS, FEEDBACK_MAX } from '../../lib/shrine-feedback.js';
 import type { ShrinePhoto, ShrinePoint } from '../../lib/shrine-map-state';
 import '../../styles/theme.css';
 import '../../styles/portfolio-atmosphere.css';
@@ -116,6 +117,7 @@ const limitedData = limited.map(({ item }) => ({
   priceYen: item.priceYen,
   sourceUrl: item.sourceUrl,
 }));
+const events = new Map(fullTimeline(japanToday()).map((e) => [e.id, e]));
 const omamoriPhotos: Record<string, ShrinePhoto> = omamoriPhotoData;
 const omamori = OMAMORI.map((item) => ({ ...item, photo: omamoriPhotos[item.id] ?? null }));
 // 公告中的活動已經在「限定」卡片裡，這裡只帶常設祭典
@@ -252,24 +254,31 @@ const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omam
                 {
                   limited.map(({ item, place }) => (
                     <li data-limited={item.id}>
-                      <a class="shrine-limited" href={shrinePath(place.slug)} data-place={place.slug}>
-                        <span class="shrine-limited__top">
-                          <span class={`shrine-limited__type is-${item.type}`}><Icon name={item.type} />{LIMITED_TYPE_LABELS[item.type]}</span>
-                          <span class="shrine-limited__status" data-status />
-                        </span>
-                        <span class="shrine-item__name">{item.title}</span>
-                        <span class="shrine-item__meta">
-                          {CITY_LABELS[place.city]}・{place.nameZh}
-                        </span>
-                        <span class="shrine-item__why">{item.summary}</span>
-                        <span class="shrine-limited__facts">
-                          {periodText(item)}
-                          {item.priceYen && `・${yenText(item.priceYen)}`}
-                        </span>
-                      </a>
-                      <a class="shrine-limited__source" href={item.sourceUrl} target="_blank" rel="noopener noreferrer">
-                        來源：{item.sourceName}（{item.checkedAt.slice(5).replace('-', '/')} 核對）
-                      </a>
+                      {/* 地點介紹裡的限定卡片也是複製這一份 */}
+                      <article class={`shrine-goods is-${item.type}`}>
+                        {photos[place.slug] ? (
+                          <img class="shrine-goods__photo" src={shrinePhoto(place.slug)} alt="" width="800" height="500" loading="lazy" />
+                        ) : (
+                          crests[place.slug] && <span class="shrine-goods__crest" style={`--crest: url("${shrineCrest(place.slug)}")`} aria-hidden="true" />
+                        )}
+                        <div class="shrine-goods__text">
+                          <span class="shrine-limited__type"><Icon name={item.type} />{LIMITED_TYPE_LABELS[item.type]}</span>
+                          <a class="shrine-goods__name" href={shrinePath(place.slug)} data-place={place.slug}>{item.title}</a>
+                          <span class="shrine-goods__place">{CITY_LABELS[place.city]}・{place.nameZh}</span>
+                          <p class="shrine-goods__why">{item.summary}</p>
+                        </div>
+                        <p class="shrine-goods__band">
+                          <span data-status />
+                          <strong>{item.end ? periodText(item) : <>{shortDate(item.start)} 起<small>送完為止</small></>}</strong>
+                        </p>
+                        <div class="shrine-goods__foot">
+                          <span class="shrine-goods__price">{item.priceYen ? yenText(item.priceYen) : <small>金額以現場為準</small>}</span>
+                          <a class="shrine-goods__source" href={item.sourceUrl} target="_blank" rel="noopener noreferrer" title={`${item.sourceName}（${item.checkedAt.slice(5).replace('-', '/')} 核對）`}>看公告</a>
+                          {events.has(item.id) && (
+                            <a class="shrine-btn shrine-cal__add" href={calendarPath(item.id)} data-google={googleCalendarUrl(events.get(item.id)!)} aria-label={`把${item.title}加到日曆`}><Icon name="calendar" />加到日曆</a>
+                          )}
+                        </div>
+                      </article>
                     </li>
                   ))
                 }
@@ -356,6 +365,7 @@ const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omam
           <li><span class="shrine-level" data-level="hard" /> 費力：走 20 分鐘以上、要搭渡輪，或階梯山路多</li>
         </ul>
         <p><a href={shrineEtiquettePath()}>第一次參拜？看參拜禮儀</a></p>
+        <p><button type="button" class="shrine-btn" id="shrine-feedback-open">這個網站有多爛？告訴我們</button></p>
         <h3>接到 AI 助理</h3>
         <p>
           在 Claude、ChatGPT 等支援 MCP 的助理裡新增自訂連接器，貼上這個網址，就能直接問它附近的神社、祭典與限定御守。免登入，只讀取本站資料。
@@ -375,6 +385,47 @@ const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omam
           OpenFreeMap 提供。車站資料：TrainLCD StationAPI（MIT）。照片來自 Wikimedia Commons，作者與授權寫在各地點介紹最下方的「圖片來源與說明」，圖片經裁切。
         </p>
         <LegalLinks lang="zh" />
+      </dialog>
+
+      {/* 用了幾次之後才出現，浮在地圖空處，不擋操作；評分後才打開下面的視窗 */}
+      <section class="shrine-ask" id="shrine-ask" aria-labelledby="shrine-ask-title" hidden>
+        <div class="shrine-ask__head">
+          <h2 id="shrine-ask-title">你覺得這個網站有多爛？</h2>
+          <button type="button" class="shrine-iconbtn" id="shrine-ask-close" aria-label="不評分，關閉">
+            <Icon name="close" />
+          </button>
+        </div>
+        <div class="shrine-ask__scale">
+          {FEEDBACK_LABELS.map((label, i) => (
+            <button type="button" data-rating={i + 1} aria-label={`${i + 1} 分，${label}`}>{i + 1}</button>
+          ))}
+        </div>
+        <p class="shrine-ask__ends" aria-hidden="true"><span>不爛</span><span>超爛</span></p>
+      </section>
+
+      <dialog class="shrine-settings shrine-feedback" id="shrine-feedback" aria-labelledby="shrine-feedback-title">
+        <div class="shrine-nearby__head">
+          <h2 id="shrine-feedback-title">你覺得這個網站有多爛？</h2>
+          <button type="button" class="shrine-iconbtn" id="shrine-feedback-close" aria-label="關閉評價">
+            <Icon name="close" />
+          </button>
+        </div>
+        <form id="shrine-feedback-form">
+          <fieldset class="shrine-feedback__scale">
+            <legend class="shrine-sr">評分</legend>
+            {FEEDBACK_LABELS.map((label, i) => (
+              <label><input type="radio" name="rating" value={i + 1} required /><b>{i + 1}</b><span>{label}</span></label>
+            ))}
+          </fieldset>
+          <label class="shrine-feedback__message">
+            哪裡最該改？（選填）
+            <textarea name="message" rows="4" maxlength={FEEDBACK_MAX} placeholder="例如：找不到想去的神社、字太小、資料有錯"></textarea>
+          </label>
+          <p class="shrine-feedback__note">會寄到 support@milifix.com，並附上你正在看的頁面網址。想收到回覆，請在內容留下聯絡方式。</p>
+          <p class="shrine-feedback__status" id="shrine-feedback-status" role="status"></p>
+          <button type="submit" class="shrine-btn is-primary" id="shrine-feedback-send">送出</button>
+          <a class="shrine-btn is-primary" id="shrine-feedback-mail" href="mailto:support@milifix.com" hidden>用自己的信箱寄</a>
+        </form>
       </dialog>
     </section>
   </main>
