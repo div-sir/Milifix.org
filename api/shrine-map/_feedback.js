@@ -27,7 +27,7 @@ export async function postFeedback(request) {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: process.env.FEEDBACK_FROM || 'Milifix <feedback@milifix.com>',
+        from: process.env.FEEDBACK_FROM || 'Milifix <feedback@mail.milifix.com>',
         to: [FEEDBACK_TO],
         ...feedbackMail(feedback),
       }),
