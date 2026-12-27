@@ -1420,5 +1420,23 @@
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "source": "https://commons.wikimedia.org/wiki/File:Sengakuji_201904d2.jpg"
+  },
+  "nishiki-tenmangu": {
+    "author": "Naokijp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Nishiki_Tenman-gu,_Worship_hall_01.jpg"
+  },
+  "tenryuji": {
+    "author": "osakaosaka",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Tenryuji_Kyoto.jpg"
+  },
+  "kego-jinja": {
+    "author": "そらみみ (Soramimi)",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Torii_of_Kego_Shrine.JPG"
   }
 }
