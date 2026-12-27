@@ -23,6 +23,8 @@ export interface Omamori {
   sourceUrl?: string;
   /** 最後一次核對價格的日期 */
   checkedAt?: string;
+  /** 官網或報導寫明的招牌、人氣款；排在該地點與「精選」的最前面 */
+  popular?: boolean;
   /** Wikimedia Commons 檔名（不含 File:） */
   photoFile?: string;
 }

@@ -22,6 +22,16 @@ export const h = <K extends keyof HTMLElementTagNameMap>(
 export const externalLink = (href: string, className: string, ...children: Child[]): HTMLAnchorElement =>
   h('a', { href, class: className, target: '_blank', rel: 'noopener noreferrer' }, ...children);
 
+/** 「加到日曆」只有一個按鈕：iPhone、iPad、Mac 開內建日曆，其他裝置開 Google 日曆 */
+export const fitCalendarLinks = (root: ParentNode): void => {
+  if (/Mac|iPhone|iPad/.test(navigator.userAgent)) return;
+  for (const link of root.querySelectorAll<HTMLAnchorElement>('.shrine-cal__add')) {
+    link.href = link.dataset.google ?? link.href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  }
+};
+
 export const icon = (name: ShrineIconName): SVGSVGElement => {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');

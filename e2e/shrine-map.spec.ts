@@ -143,7 +143,7 @@ test('a place can show several related posts', async ({ page }) => {
   await expect(page.locator('.shrine-place__embed a')).toHaveCount(2);
 });
 
-test('an Instagram post is embedded, sized by its page, and keeps a link', async ({ page }) => {
+test('an Instagram post is embedded, and sized by its page', async ({ page }) => {
   const errors: string[] = [];
   page.on('console', (m) => (/Content Security Policy/.test(m.text()) ? errors.push(m.text()) : null));
   await open(page);
@@ -159,7 +159,8 @@ test('an Instagram post is embedded, sized by its page, and keeps a link', async
   const frame = slot.locator('iframe');
   await expect(frame).toHaveAttribute('src', /^https:\/\/www\.instagram\.com\/(p|reel)\/[\w-]+\/embed\/$/);
   await expect(frame).toHaveCSS('height', '432px');
-  await expect(slot.getByRole('link', { name: '在 Instagram 開啟貼文' })).toBeVisible();
+  // 點貼文就會去 IG，不另外放連結
+  await expect(slot.getByRole('link')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -218,8 +219,7 @@ test('the browser bars follow the site theme, not the system one', async ({ page
   await expect.poll(async () => [...new Set(await bars())]).toEqual(['#241e1b']);
 });
 
-test('on a phone the map credit folds away but stays one tap away', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'mobile layout only');
+test('the map credit starts folded but stays one tap away', async ({ page }) => {
   await open(page);
   // 測試用的底圖沒有授權文字，這裡用真的樣式檔格式補一份
   await page.route('https://tiles.openfreemap.org/**', (route) =>
@@ -233,8 +233,8 @@ test('on a phone the map credit folds away but stays one tap away', async ({ pag
   );
   await page.reload();
   const credit = page.locator('.maplibregl-ctrl-attrib');
-  await expect(credit).toHaveClass(/compact-show/);
-  await expect(credit).not.toHaveClass(/compact-show/, { timeout: 8000 });
+  await expect(credit).toHaveClass(/maplibregl-compact/);
+  await expect(credit).not.toHaveClass(/compact-show/);
   await credit.locator('.maplibregl-ctrl-attrib-button').click();
   await expect(credit).toHaveClass(/compact-show/);
 });
@@ -531,6 +531,60 @@ test('the phone sheet can be dragged and tapped between heights', async ({ page,
   await expect(panel).toHaveAttribute('data-sheet', 'half');
 });
 
+test('the bar with back, map and share also drags the phone sheet, and still taps', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'mobile layout only');
+  await open(page, '?place=kiyomizudera');
+  const panel = page.locator('#shrine-map-panel');
+  await expect(page.locator('#page-transition')).toHaveCSS('pointer-events', 'none');
+  const back = page.getByRole('button', { name: '← 返回' });
+  const box = await back.boundingBox();
+  if (!box) throw new Error('bar missing');
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 260, { steps: 6 });
+  await page.mouse.up();
+  await expect(panel).toHaveAttribute('data-sheet', 'full');
+  // 拖曳不算點到「返回」
+  await expect(page.locator('#shrine-detail')).toBeVisible();
+  await back.click();
+  await expect(page.locator('#shrine-detail')).toBeHidden();
+});
+
+test('after some use it asks for a rating once, and falls back to the mail app', async ({ page }) => {
+  await open(page);
+  const ask = page.locator('#shrine-ask');
+  const wish = page.locator('[data-facet="theme"]').first();
+  for (let i = 0; i < 4; i += 1) await wish.click();
+  await expect(ask).toBeHidden();
+  for (let i = 0; i < 2; i += 1) await wish.click();
+  await expect(ask).toBeVisible();
+  let sent: unknown;
+  let status = 503;
+  await page.route('**/api/shrine-map/feedback', (route) => {
+    sent = route.request().postDataJSON();
+    return route.fulfill({ status, json: {} });
+  });
+  await ask.getByRole('button', { name: '4 分，很爛' }).click();
+  const dialog = page.locator('#shrine-feedback');
+  await expect(dialog.getByRole('radio', { name: /很爛/ })).toBeChecked();
+  expect((await new AxeBuilder({ page }).include('#shrine-feedback').analyze()).violations).toEqual([]);
+  await dialog.getByRole('textbox').fill('字太小');
+  await dialog.getByRole('button', { name: '送出' }).click();
+  await expect(dialog.getByRole('link', { name: '用自己的信箱寄' })).toHaveAttribute('href', /^mailto:support@milifix\.com\?subject=.*4%2F5/);
+  expect(sent).toMatchObject({ rating: 4, message: '字太小' });
+  status = 200;
+  await dialog.getByRole('textbox').fill('字真的太小');
+  await dialog.getByRole('button', { name: '送出' }).click();
+  await expect(dialog.getByRole('status')).toContainText('寄出了');
+  await dialog.getByRole('button', { name: '關閉評價' }).click();
+  await page.reload();
+  for (let i = 0; i < 6; i += 1) await wish.click();
+  await page.waitForTimeout(2000);
+  await expect(ask).toBeHidden();
+});
+
 test('limited goshuin and omamori show status, and expired ones disappear', async ({ page }) => {
   // 指定日期但讓時間照走：完全凍結會讓轉場動畫停住、蓋著整頁
   await page.clock.install({ time: new Date('2027-01-20T03:00:00Z') });
@@ -545,7 +599,9 @@ test('limited goshuin and omamori show status, and expired ones disappear', asyn
   const slugs = await rows.locator('[data-place]').evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.place));
   await expect(page.locator('.shrine-pin:not(.is-hidden)')).toHaveCount(new Set(slugs).size);
   await item.locator('[data-place]').click();
-  await expect(page.locator('.shrine-place__limited')).toContainText('2/3');
+  const card = page.locator('.shrine-place__limited');
+  await expect(card).toContainText('2/3');
+  await expect(card.getByRole('link', { name: /加到日曆/ })).toHaveAttribute('href', /hochigai-jinja-shogatsu-2027\.ics|calendar\.google\.com/);
   await page.keyboard.press('Escape');
   await expect(item.locator('[data-place]')).toBeFocused();
 });
