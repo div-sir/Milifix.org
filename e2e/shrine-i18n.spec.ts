@@ -59,8 +59,23 @@ test.describe('language setting', () => {
     expect(ics).not.toMatch(HAN_ONLY_ZH);
   });
 
-  for (const path of ['/shrine-map/', '/shrine-map/festivals/', '/shrine-map/etiquette/'])
-    test(`${path} has no overflow or accessibility problems in English`, async ({ page }) => {
+  test('the way to pray is shown step by step, and temples have no clapping', async ({ page }) => {
+    await block(page);
+    await page.goto('/shrine-map/?place=fushimi-inari');
+    const steps = page.locator('.shrine-place__worship .shrine-steps li');
+    await expect(steps).toHaveCount(7);
+    await steps.first().scrollIntoViewIfNeeded();
+    const img = steps.first().locator('img');
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+    await page.goto('/shrine-map/?place=kiyomizudera');
+    await expect(steps).toHaveCount(4);
+    await expect(page.locator('.shrine-place__worship img[src*="clap"]')).toHaveCount(0);
+    await page.goto('/ja/shrine-map/etiquette/');
+    await expect(page.locator('.shrine-steps li')).toHaveCount(7);
+  });
+
+  for (const path of ['/shrine-map/', '/shrine-map/festivals/', '/shrine-map/etiquette/', '/ja/shrine-map/etiquette/'])
+    test(`${path} has no overflow or accessibility problems`, async ({ page }) => {
       await block(page);
       await page.goto(path);
       await page.waitForLoadState('networkidle');

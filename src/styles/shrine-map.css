@@ -56,7 +56,7 @@ body:has(.shrine, .shrine-cal) {
 
 /* ── 單間頁 / 禮儀頁 ── */
 .shrine:has(.shrine-detail) {
-  padding-top: clamp(5rem, 12vw, 8rem);
+  padding-top: clamp(1.5rem, 6vw, 4rem);
 }
 .shrine-detail {
   max-width: 760px;
@@ -91,6 +91,116 @@ body:has(.shrine, .shrine-cal) {
 }
 .shrine-detail strong {
   color: var(--text);
+}
+/* 參拜步驟：圖是淺色底的線稿，深色模式也放在同一塊淺色紙上 */
+.shrine-steps {
+  display: grid;
+  gap: 1.1rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.shrine-steps li {
+  display: grid;
+  grid-template-columns: clamp(7rem, 32%, 13rem) 1fr;
+  align-items: start;
+  gap: 1rem;
+  counter-increment: step;
+}
+.shrine-steps__pic {
+  position: relative;
+  display: block;
+  padding: 1.6rem 0.5rem 0.5rem;
+  border: 1px solid var(--shrine-edge);
+  border-radius: var(--shrine-r-md);
+  background: #fdf9f2;
+}
+.shrine-steps__pic img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+}
+.shrine-steps__pic::before,
+.shrine-steps__pic b {
+  position: absolute;
+  top: 0.35rem;
+  color: #2b201b;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.4rem;
+}
+.shrine-steps__pic::before {
+  content: counter(step);
+  left: 0.35rem;
+  width: 1.4rem;
+  border-radius: 50%;
+  background: var(--shrine-vermillion-solid);
+  color: #fff;
+  text-align: center;
+}
+.shrine-steps__pic b {
+  right: 0.5rem;
+  font-size: 1.05rem;
+}
+.shrine-steps h3 {
+  margin: 0.1rem 0 0.2rem;
+  color: var(--text);
+  font-size: 1.08rem;
+}
+.shrine-steps p {
+  margin: 0;
+}
+/* 地點介紹裡的小版：一列四格 */
+.shrine-steps.is-mini {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.7rem 0.5rem;
+  margin: 0.6rem 0 0.8rem;
+}
+.shrine-steps.is-mini li {
+  grid-template-columns: 1fr;
+  align-content: start;
+  gap: 0.3rem;
+  font-size: 0.84rem;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+}
+.is-mini .shrine-steps__pic {
+  padding: 1.1rem 0.2rem 0.3rem;
+  border-radius: var(--shrine-r-sm);
+}
+.is-mini .shrine-steps__pic::before,
+.is-mini .shrine-steps__pic b {
+  top: 0.15rem;
+  font-size: 0.75rem;
+  line-height: 1.1rem;
+}
+.is-mini .shrine-steps__pic::before {
+  left: 0.15rem;
+  width: 1.1rem;
+}
+.is-mini .shrine-steps__pic b {
+  right: 0.25rem;
+  font-size: 0.84rem;
+}
+/* 各語言的斷行：日文標題與短標籤在詞組之間換行，不把片假名切開（內文不用，右緣會太參差）；英文行距不需要中文那麼寬 */
+:is(.shrine, .shrine-settings):lang(ja) {
+  line-break: strict;
+}
+:is(.shrine, .shrine-settings) :is(h1, h2, h3, button, .is-mini span):lang(ja) {
+  word-break: auto-phrase;
+}
+:is(.shrine-detail p, .shrine-detail li):lang(en) {
+  line-height: 1.65;
+}
+.shrine :is(h1, h2, h3):lang(en) {
+  letter-spacing: 0;
+}
+.shrine ::placeholder {
+  text-overflow: ellipsis;
 }
 .shrine-detail__actions {
   display: flex;

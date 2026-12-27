@@ -10,6 +10,7 @@ import type { Lang } from '../../i18n/types';
 import '../../styles/theme.css';
 import '../../styles/portfolio-atmosphere.css';
 import '../../styles/shrine-map.css';
+import { etiquetteImage } from '../../lib/shrine-map-state';
 import { SHRINE_PAGE_ICON } from '../../lib/shrine-page-icon';
 
 interface Props {
@@ -42,9 +43,18 @@ const copy = ETIQUETTE[lang];
             <h2>{title}</h2>
             {text && <p set:html={text} />}
             {steps && (
-              <ol>
+              <ol class="shrine-steps">
                 {steps.map((step) => (
-                  <li set:html={step} />
+                  <li>
+                    <span class="shrine-steps__pic">
+                      <img src={etiquetteImage(step.image)} alt="" width="320" height="240" />
+                      {step.times && <b aria-hidden="true">×{step.times}</b>}
+                    </span>
+                    <div>
+                      <h3>{step.title}</h3>
+                      <p>{step.text}</p>
+                    </div>
+                  </li>
                 ))}
               </ol>
             )}

@@ -20,6 +20,9 @@ export const omamoriPhoto = (id: string): string => `/shrine-map/photos/omamori/
 /** 限定品自己的照片（640×480） */
 export const limitedPhoto = (id: string): string => `/shrine-map/photos/limited/${id}.webp`;
 
+/** 參拜步驟的插圖 */
+export const etiquetteImage = (name: string): string => `/shrine-map/etiquette/${name}.svg`;
+
 export const shrineCrest = (slug: string): string => `/shrine-map/crests/${slug}.webp`;
 
 export interface SearchItem {

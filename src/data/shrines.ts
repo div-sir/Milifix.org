@@ -610,7 +610,7 @@ export const SHRINES: Shrine[] = [
     stayMinutes: [15, 30],
     nearestStation: '烏丸御池站',
     walkMinutes: 7,
-    note: '境內狹小且常排隊，請勿在參道久站；御守販售時間以現場公告為準。',
+    note: '境內狹小且常排隊，請勿在參道久站；御守授與時間以現場公告為準。',
   },
   {
     slug: 'seimei-jinja',
@@ -849,12 +849,12 @@ export const SHRINES: Shrine[] = [
     lat: 34.6789,
     lng: 135.491,
     themes: ['health', 'fortune'],
-    whyGo: '大阪厄除話題神社，御守常被搶購，Threads 大阪榜單固定班底。',
+    whyGo: '大阪厄除話題神社，御守常早早送完，Threads 大阪榜單固定班底。',
     highlights: ['厄除・災難除祈願', '人氣御守與御神環傳說', '阿波座站旁小巧境內'],
     stayMinutes: [15, 30],
     nearestStation: '阿波座站',
     walkMinutes: 5,
-    note: '御守頒布狀況變動大，以現場公告為準，不要專程只為買御守。',
+    note: '御守頒布狀況變動大，以現場公告為準，不要專程只為御守前往。',
   },
   {
     slug: 'toyokuni-jinja-osaka',
@@ -912,7 +912,7 @@ export const SHRINES: Shrine[] = [
     stayMinutes: [20, 45],
     nearestStation: '早稻田站',
     walkMinutes: 3,
-    note: '限定御朱印帳常售完，販售方式以官方公告為準；寺廟參拜不拍手。',
+    note: '限定御朱印帳常提早送完，授與方式以官方公告為準；寺廟參拜不拍手。',
   },
   {
     slug: 'sensoji',
@@ -2208,7 +2208,7 @@ export const SHRINES: Shrine[] = [
     whyGo: '原宿鬧區旁的勝運神社，竹下通走幾步就到。',
     highlights: ['勝利與至誠之神（東郷平八郎）', '三麗鷗角色健康守', '竹下通旁的神池與杜'],
     stayMinutes: [20, 45], nearestStation: 'JR 原宿站（竹下口）', walkMinutes: 3,
-    note: '三麗鷗健康守正月期間另設授與所，販售方式以官網公告為準。',
+    note: '三麗鷗健康守正月期間另設授與所，授與方式以官網公告為準。',
     officialUrl: 'https://togojinja.or.jp/',
   },
   {
