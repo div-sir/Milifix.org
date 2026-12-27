@@ -30,7 +30,7 @@ export const shrineMapData = (today: string) => ({
       difficultyReason: reason || null,
       note: s.note ?? null,
       officialUrl: s.officialUrl ?? null,
-      url: `${SITE}${shrinePath(s.slug)}`,
+      url: `${SITE}${shrinePath('zh', s.slug)}`,
       omamori: OMAMORI.filter((o) => o.place === s.slug).map((o) => ({
         name: o.name,
         wish: o.wish,
@@ -53,7 +53,7 @@ export const shrineMapData = (today: string) => ({
     end: e.openEnded ? null : e.end,
     /** false：依往年慣例推算，不是今年的公告 */
     announced: e.announced,
-    price: e.type === 'festival' ? null : (e.details?.split('。')[0] ?? null),
+    price: e.type === 'festival' ? null : (e.price ?? null),
     sourceUrl: e.sourceUrl,
   })),
 });

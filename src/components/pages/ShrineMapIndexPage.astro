@@ -2,6 +2,9 @@
 import PageTransition from '../PageTransition.astro';
 import AmbientBackdrop from '../AmbientBackdrop.astro';
 import Icon from '../ShrineIcon.astro';
+import ShrineFeedbackDialog from '../ShrineFeedbackDialog.astro';
+import ShrineLang from '../ShrineLang.astro';
+import ShrineLangPicker from '../ShrineLangPicker.astro';
 import LegalLinks from '../LegalLinks.astro';
 import ShrineThemeInit from '../ShrineThemeInit.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
@@ -22,33 +25,42 @@ import photoData from '../../data/shrine-photos.json';
 import crestCredits from '../../data/shrine-crest-credits.json';
 import { SHRINE_CRESTS } from '../../data/shrine-crests';
 import { LIMITED_ITEMS, LIMITED_TYPE_LABELS } from '../../data/limited-items';
-import { OMAMORI } from '../../data/omamori';
+import limitedPhotoData from '../../data/limited-photos.json';
 import omamoriPhotoData from '../../data/omamori-photos.json';
 import { currentItems, isOfficialSource, japanToday, periodText, shortDate, yenText } from '../../lib/limited-items';
 import { SHRINE_PAGE_ICON } from '../../lib/shrine-page-icon';
-import { shrineCrest, shrinePhoto, shrineThumb } from '../../lib/shrine-map-state';
+import { limitedPhoto, shrineCrest, shrinePhoto, shrineThumb } from '../../lib/shrine-map-state';
 import { calendarPath, festivalTimeline, fullTimeline } from '../../lib/festival-list';
 import { dateText, googleCalendarUrl } from '../../lib/festivals';
 import { shrineEtiquettePath, shrineFestivalsPath, shrineMapPath, shrinePath } from '../../i18n/routes';
-import { FEEDBACK_LABELS, FEEDBACK_MAX } from '../../lib/shrine-feedback.js';
+import { shrineContent, shrineText } from '../../i18n/shrine';
+import type { Lang } from '../../i18n/types';
 import type { ShrinePhoto, ShrinePoint } from '../../lib/shrine-map-state';
 import '../../styles/theme.css';
 import '../../styles/portfolio-atmosphere.css';
 import '../../styles/shrine-map.css';
 
-const cities = Object.entries(CITY_LABELS) as [ShrineCity, string][];
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = shrineText(lang);
+const content = shrineContent(lang);
+const dot = t('・');
+
+const cities = (Object.entries(CITY_LABELS) as [ShrineCity, string][]).map(([city, label]): [ShrineCity, string] => [city, t(label)]);
 const mainCities = cities.filter(([value]) => MAIN_CITIES.includes(value));
-const cityNames = Object.values(CITY_LABELS);
+const cityNames = cities.map(([, label]) => label);
 // chip 只放主詞（「戀愛・結緣」→「戀愛」），一組一行才一眼看得完
 const themeChips = (wish: boolean) =>
   (Object.entries(THEME_LABELS) as [ShrineTheme, string][])
     .filter(([value]) => WISH_THEMES.includes(value) === wish)
-    .map(([value, label]) => ({ facet: 'theme', value, label: label.split('・')[0] }));
+    .map(([value, label]) => ({ facet: 'theme', value, label: t(label.split('・')[0]) }));
 const chipGroups = [
-  { label: '想求', chips: themeChips(true) },
-  { label: '想看', chips: themeChips(false) },
-  { label: '類型', chips: Object.entries(KIND_LABELS).map(([value, label]) => ({ facet: 'kind', value, label })) },
-  { label: '難度', chips: Object.entries(LEVEL_LABELS).map(([value, label]) => ({ facet: 'level', value, label })) },
+  { label: t('想求'), chips: themeChips(true) },
+  { label: t('想看'), chips: themeChips(false) },
+  { label: t('類型'), chips: Object.entries(KIND_LABELS).map(([value, label]) => ({ facet: 'kind', value, label: t(label) })) },
+  { label: t('難度'), chips: Object.entries(LEVEL_LABELS).map(([value, label]) => ({ facet: 'level', value, label: t(label) })) },
 ];
 
 // 推薦排最前面；沒有 JS 時整份清單都看得到，也讓每一間都有站內連結。
@@ -59,24 +71,24 @@ const ordered = [
 
 const photos: Record<string, ShrinePhoto> = photoData;
 const crests: Record<string, ShrinePhoto> = crestCredits;
-const places: ShrinePoint[] = ordered.map((s) => ({
+const places: ShrinePoint[] = ordered.map((s) => ({ s, l: content.bySlug.get(s.slug)! })).map(({ s, l }) => ({
   slug: s.slug,
-  nameZh: s.nameZh,
+  nameZh: l.nameZh,
   nameJa: s.nameJa,
   reading: s.reading,
   city: s.city,
-  cityLabel: CITY_LABELS[s.city],
+  cityLabel: t(CITY_LABELS[s.city]),
   kind: s.kind ?? 'shrine',
-  kindLabel: KIND_LABELS[s.kind ?? 'shrine'],
+  kindLabel: t(KIND_LABELS[s.kind ?? 'shrine']),
   level: levelOf(s).level,
-  levelLabel: LEVEL_LABELS[levelOf(s).level],
-  levelReason: levelOf(s).reason,
-  area: s.area,
-  whyGo: s.whyGo,
-  highlights: s.highlights,
-  note: s.note ?? null,
+  levelLabel: t(LEVEL_LABELS[levelOf(s).level]),
+  levelReason: t(levelOf(s).reason),
+  area: l.area,
+  whyGo: l.whyGo,
+  highlights: l.highlights,
+  note: l.note ?? null,
   stayMinutes: s.stayMinutes,
-  nearestStation: s.nearestStation,
+  nearestStation: l.nearestStation,
   walkMinutes: s.walkMinutes,
   mapQuery: s.mapQuery ?? null,
   officialUrl: s.officialUrl ?? null,
@@ -84,7 +96,7 @@ const places: ShrinePoint[] = ordered.map((s) => ({
   instagramUrls: [s.instagramUrl ?? []].flat(),
   themes: s.themes,
   photo: photos[s.slug] ?? null,
-  crest: crests[s.slug] ? { ...crests[s.slug], name: SHRINE_CRESTS[s.slug].name } : null,
+  crest: crests[s.slug] ? { ...crests[s.slug], name: content.data(SHRINE_CRESTS[s.slug].name) } : null,
   search: [
     s.nameZh,
     s.nameJa,
@@ -93,7 +105,11 @@ const places: ShrinePoint[] = ordered.map((s) => ({
     s.nearestStation,
     CITY_LABELS[s.city],
     KIND_LABELS[s.kind ?? 'shrine'],
-    ...s.themes.map((t) => THEME_LABELS[t]),
+    ...s.themes.map((theme) => THEME_LABELS[theme]),
+    // 其他語言的頁面，用自己的語言或中文、日文都搜得到
+    ...(lang === 'zh'
+      ? []
+      : [l.nameZh, l.area, l.nearestStation, t(CITY_LABELS[s.city]), t(KIND_LABELS[s.kind ?? 'shrine']), ...s.themes.map((theme) => t(THEME_LABELS[theme]))]),
   ]
     .join(' ')
     .toLowerCase(),
@@ -101,46 +117,52 @@ const places: ShrinePoint[] = ordered.map((s) => ({
   lng: s.lng,
 }));
 // 建置當天還有效的才輸出；之後過期的由瀏覽器隱藏
-const limited = currentItems(LIMITED_ITEMS, japanToday()).flatMap(({ item }) => {
-  const place = shrineBySlug(item.place);
+// 出處是不是官方，要用翻譯前的來源名稱判斷
+const official = new Set(LIMITED_ITEMS.filter((item) => isOfficialSource(item, shrineBySlug(item.place) ?? {})).map((item) => item.id));
+const limited = currentItems(content.limited, japanToday()).flatMap(({ item }) => {
+  const place = content.bySlug.get(item.place);
   return place ? [{ item, place }] : [];
 });
+const limitedPhotos: Record<string, ShrinePhoto> = limitedPhotoData;
 const limitedData = limited.map(({ item }) => ({
   id: item.id,
   place: item.place,
   type: item.type,
-  typeLabel: LIMITED_TYPE_LABELS[item.type],
+  typeLabel: t(LIMITED_TYPE_LABELS[item.type]),
   title: item.title,
   summary: item.summary,
   start: item.start,
   end: item.end,
   priceYen: item.priceYen,
   sourceUrl: item.sourceUrl,
+  photo: limitedPhotos[item.id],
 }));
-const events = new Map(fullTimeline(japanToday()).map((e) => [e.id, e]));
+const events = new Map(fullTimeline(japanToday(), lang).map((e) => [e.id, e]));
 const omamoriPhotos: Record<string, ShrinePhoto> = omamoriPhotoData;
-const omamori = OMAMORI.map((item) => ({ ...item, photo: omamoriPhotos[item.id] ?? null }));
+const omamori = content.omamori.map((item) => ({ ...item, photo: omamoriPhotos[item.id] ?? null }));
 // 公告中的活動已經在「限定」卡片裡，這裡只帶常設祭典
-const festivals = festivalTimeline(japanToday())
+const festivals = festivalTimeline(japanToday(), lang)
   .filter((e) => !e.announced)
-  .map((e) => ({ id: e.id, place: e.place, title: e.title, summary: e.summary, end: e.end, when: dateText(e.start, e.end) }));
-const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omamori, places, recommended: RECOMMENDED, themeLabels: THEME_LABELS, wishThemes: WISH_THEMES };
+  .map((e) => ({ id: e.id, place: e.place, title: e.title, summary: e.summary, end: e.end, when: dateText(e.start, e.end, t) }));
+const themeLabels = Object.fromEntries(Object.entries(THEME_LABELS).map(([key, label]) => [key, t(label)]));
+const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omamori, places, recommended: RECOMMENDED, themeLabels, wishThemes: WISH_THEMES };
 ---
 
 <BaseLayout
-  lang="zh"
-  title={`日本神社地圖｜${mainCities.map(([, label]) => label).join('・')}等 ${cities.length} 個地區 ${SHRINES.length} 間神社・寺廟 — Milifix`}
-  description={`給遊客的日本神社指南：${cityNames.join('、')}共 ${SHRINES.length} 間神社與寺廟，地圖找位置、依戀愛／學業／財運等主題篩選，附照片、鐵路路線、限定御守御朱印與參拜禮儀。`}
-  canonicalPath={shrineMapPath()}
+  lang={lang}
+  title={t('日本神社地圖｜{1}等 {2} 個地區 {0} 間神社・寺廟 — Milifix', SHRINES.length, mainCities.map(([, label]) => label).join(dot), cities.length)}
+  description={t('給遊客的日本神社指南：{1}共 {0} 間神社與寺廟，地圖找位置、依戀愛／學業／財運等主題篩選，附照片、鐵路路線、限定御守御朱印與參拜禮儀。', SHRINES.length, cityNames.join(t('、')))}
+  canonicalPath={shrineMapPath(lang)}
   legalLinks={false}
   icon={SHRINE_PAGE_ICON}
 >
   <ShrineThemeInit slot="head" />
+  <ShrineLang slot="head" lang={lang} />
   <AmbientBackdrop />
   <PageTransition />
 
   <main class="shrine shrine--map" id="main-content" tabindex="-1">
-    <section class="shrine-map-panel is-far" id="shrine-map-panel" data-sheet="half" aria-label="神社地圖">
+    <section class="shrine-map-panel is-far" id="shrine-map-panel" data-sheet="half" aria-label={t('神社地圖')}>
       <div class="shrine-map" id="shrine-map"></div>
       <p class="shrine-toast" id="shrine-map-note" role="status" hidden></p>
       <p class="shrine-toast" id="shrine-message" role="status" hidden></p>
@@ -148,9 +170,9 @@ const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omam
       <div class="shrine-panel">
         <div class="shrine-controls">
           <div class="shrine-controls__head">
-            <h1 class="shrine-controls__title">日本神社地圖</h1>
-            <a class="shrine-calendar-link" href={shrineFestivalsPath()}>
-              <Icon name="calendar" /><span>祭典・限定日曆</span>
+            <h1 class="shrine-controls__title">{t('日本神社地圖')}</h1>
+            <a class="shrine-calendar-link" href={shrineFestivalsPath(lang)}>
+              <Icon name="calendar" /><span>{t('祭典・限定日曆')}</span>
             </a>
           </div>
           <label class="shrine-searchbox">
@@ -159,19 +181,19 @@ const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omam
               class="shrine-search"
               id="shrine-search"
               type="search"
-              placeholder="搜尋神社、車站、御守"
-              aria-label="搜尋神社、寺廟、御守與御朱印"
+              placeholder={t('搜尋神社、車站、御守')}
+              aria-label={t('搜尋神社、寺廟、御守與御朱印')}
               autocomplete="off"
               enterkeyhint="search"
             />
           </label>
           <div class="shrine-chips" id="shrine-chips">
             {/* 地區直接點地圖上的標記；這裡只顯示目前選了哪裡 */}
-            <p class="shrine-cityhint" id="shrine-city-hint"><Icon name="place" /><span class="shrine-cityhint__far">點地圖上的地名，移到那一區</span><span class="shrine-cityhint__near">縮小地圖可換地區</span></p>
+            <p class="shrine-cityhint" id="shrine-city-hint"><Icon name="place" /><span class="shrine-cityhint__far">{t('點地圖上的地名，移到那一區')}</span><span class="shrine-cityhint__near">{t('縮小地圖可換地區')}</span></p>
             <button type="button" class="shrine-chip shrine-citychip" id="shrine-city" aria-pressed="true" hidden></button>
             {
               chipGroups.map((group) => (
-                <div class="shrine-chips__row" role="group" aria-label={`${group.label}（再點一次取消）`}>
+                <div class="shrine-chips__row" role="group" aria-label={t('{0}（再點一次取消）', group.label)}>
                   <span class="shrine-chips__label" aria-hidden="true">
                     {group.label}
                   </span>
@@ -206,25 +228,25 @@ const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omam
             id="shrine-sheet-handle"
             aria-controls="shrine-sheet-scroll"
             aria-expanded="true"
-            aria-label="展開或收合清單"></button>
-          <div class="shrine-tabs" id="shrine-tabs" role="group" aria-label="瀏覽方式">
-            <button type="button" data-view="places" aria-pressed="true">地點</button>
+            aria-label={t('展開或收合清單')}></button>
+          <div class="shrine-tabs" id="shrine-tabs" role="group" aria-label={t('瀏覽方式')}>
+            <button type="button" data-view="places" aria-pressed="true">{t('地點')}</button>
             <button type="button" data-view="limited" aria-pressed="false">
-              限定御守・御朱印 <span class="shrine-tabs__count" id="shrine-limited-count" />
+              {t('限定御守・御朱印')} <span class="shrine-tabs__count" id="shrine-limited-count" />
             </button>
           </div>
 
           <div class="shrine-sheet__scroll" id="shrine-sheet-scroll">
             <div id="shrine-places">
               <div class="shrine-listhead">
-                <h2 class="shrine-listhead__title" id="shrine-count" role="status">{SHRINES.length} 間</h2>
-                <button type="button" class="shrine-textbtn" id="shrine-clear" hidden>清除條件</button>
+                <h2 class="shrine-listhead__title" id="shrine-count" role="status">{t('{0} 間', SHRINES.length)}</h2>
+                <button type="button" class="shrine-textbtn" id="shrine-clear" hidden>{t('清除條件')}</button>
               </div>
               <ul class="shrine-list" id="shrine-list">
                 {
                   places.map((p) => (
                     <li data-slug={p.slug}>
-                      <a class="shrine-item" href={shrinePath(p.slug)} data-place={p.slug}>
+                      <a class="shrine-item" href={shrinePath(lang, p.slug)} data-place={p.slug}>
                         <span class="shrine-thumb" data-level={p.level} aria-hidden="true">
                           <span class={`shrine-glyph is-${p.kind}`} />
                           {p.photo && <img src={shrineThumb(p.slug)} alt="" width="64" height="64" loading={RECOMMENDED.includes(p.slug) ? 'eager' : 'lazy'} decoding="async" />}
@@ -234,7 +256,7 @@ const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omam
                           <span class="shrine-item__why">{p.whyGo}</span>
                           <span class="shrine-item__meta">
                             <span class="shrine-item__km" data-km />
-                            {p.cityLabel}・{p.area}・<span class="shrine-walk" title={`從車站步行 ${p.walkMinutes} 分鐘`}><span class="shrine-sr">步行 </span><Icon name="walk" />{p.walkMinutes} min</span>
+                            {p.cityLabel}{dot}{p.area}{dot}<span class="shrine-walk" title={t('從車站步行 {0} 分鐘', p.walkMinutes)}><span class="shrine-sr">{t('步行')} </span><Icon name="walk" />{p.walkMinutes} min</span>
                           </span>
                         </span>
                       </a>
@@ -243,42 +265,44 @@ const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omam
                 }
               </ul>
               <button type="button" class="shrine-btn shrine-more" id="shrine-more" hidden>
-                顯示全部 {SHRINES.length} 間
+                {t('顯示全部 {0} 間', SHRINES.length)}
               </button>
             </div>
 
             <div id="shrine-limited">
-              <h2 class="shrine-listhead__title shrine-limited__title" id="shrine-limited-title">近期限定御守・御朱印</h2>
-              <p class="shrine-message" id="shrine-limited-empty" hidden>目前沒有進行中的限定品，之後再來看看。</p>
+              <h2 class="shrine-listhead__title shrine-limited__title" id="shrine-limited-title">{t('近期限定御守・御朱印')}</h2>
+              <p class="shrine-message" id="shrine-limited-empty" hidden>{t('目前沒有進行中的限定品，之後再來看看。')}</p>
               <ul class="shrine-list shrine-limited-list" id="shrine-limited-list">
                 {
                   limited.map(({ item, place }) => (
                     <li data-limited={item.id}>
                       {/* 地點介紹裡的限定卡片也是複製這一份 */}
                       <article class={`shrine-goods is-${item.type}`}>
-                        {photos[place.slug] ? (
+                        {limitedPhotos[item.id] ? (
+                          <img class="shrine-goods__photo" src={limitedPhoto(item.id)} alt="" width="640" height="480" loading="lazy" decoding="async" />
+                        ) : photos[place.slug] ? (
                           <img class="shrine-goods__photo" src={shrinePhoto(place.slug)} alt="" width="800" height="500" loading="lazy" decoding="async" />
                         ) : (
                           crests[place.slug] && <span class="shrine-goods__crest" style={`--crest: url("${shrineCrest(place.slug)}")`} aria-hidden="true" />
                         )}
                         <div class="shrine-goods__text">
                           <span class="shrine-goods__tags">
-                            <span class="shrine-limited__type"><Icon name={item.type} />{LIMITED_TYPE_LABELS[item.type]}</span>
+                            <span class="shrine-limited__type"><Icon name={item.type} />{t(LIMITED_TYPE_LABELS[item.type])}</span>
                             {item.priceYen && <span class="shrine-goods__price">{yenText(item.priceYen)}</span>}
                           </span>
-                          <a class="shrine-goods__name" href={shrinePath(place.slug)} data-place={place.slug}>{item.title}</a>
-                          <span class="shrine-goods__place">{CITY_LABELS[place.city]}・{place.nameZh}</span>
+                          <a class="shrine-goods__name" href={shrinePath(lang, place.slug)} data-place={place.slug}>{item.title}</a>
+                          <span class="shrine-goods__place">{t(CITY_LABELS[place.city])}{dot}{place.nameZh}</span>
                           <p class="shrine-goods__why">{item.summary}</p>
                           {/* 介紹頁已有官網按鈕，只有出處不是官方時才另外附上 */}
-                          {!isOfficialSource(item, place) && (
-                            <a class="shrine-goods__source" href={item.sourceUrl} target="_blank" rel="noopener noreferrer">消息來源：{item.sourceName}</a>
+                          {!official.has(item.id) && (
+                            <a class="shrine-goods__source" href={item.sourceUrl} target="_blank" rel="noopener noreferrer">{t('消息來源：{0}', item.sourceName)}</a>
                           )}
                         </div>
                         <p class="shrine-goods__band">
                           <span data-status />
-                          <strong>{item.end ? periodText(item) : <>{shortDate(item.start)} 起<small>送完為止</small></>}</strong>
+                          <strong>{item.end ? periodText(item, t) : <>{t('{0} 起', shortDate(item.start, t))}<small>{t('送完為止')}</small></>}</strong>
                           {events.has(item.id) && (
-                            <a class="shrine-goods__add shrine-cal__add" href={calendarPath(item.id)} data-google={googleCalendarUrl(events.get(item.id)!)} aria-label={`把${item.title}加到日曆`} title="加到日曆"><Icon name="calendar" /><span>加入</span></a>
+                            <a class="shrine-goods__add shrine-cal__add" href={calendarPath(item.id, lang)} data-google={googleCalendarUrl(events.get(item.id)!, t)} aria-label={t('把{0}加到日曆', item.title)} title={t('加到日曆')}><Icon name="calendar" /><span>{t('加入')}</span></a>
                           )}
                         </p>
                       </article>
@@ -286,7 +310,7 @@ const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omam
                   ))
                 }
               </ul>
-              <p class="shrine-place__note">數量與時間可能臨時變動，出發前請再看神社公告。日期皆為日本時間。</p>
+              <p class="shrine-place__note">{t('數量與時間可能臨時變動，出發前請再看神社公告。日期皆為日本時間。')}</p>
             </div>
 
             <div class="shrine-place" id="shrine-detail" hidden></div>
@@ -294,30 +318,30 @@ const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omam
         </div>
       </div>
 
-      <div class="shrine-tools" id="shrine-tools" role="group" aria-label="地圖工具">
-        <button type="button" id="shrine-near" title="離我最近">
-          <Icon name="locate" /><span>離我最近</span>
+      <div class="shrine-tools" id="shrine-tools" role="group" aria-label={t('地圖工具')}>
+        <button type="button" id="shrine-near" title={t('離我最近')}>
+          <Icon name="locate" /><span>{t('離我最近')}</span>
         </button>
         <button type="button" id="shrine-nearby-toggle" aria-controls="shrine-nearby" aria-expanded="false" hidden>
-          <Icon name="nearby" /><span>附近順遊</span>
+          <Icon name="nearby" /><span>{t('附近順遊')}</span>
         </button>
         <button type="button" id="shrine-picks-toggle" aria-controls="shrine-picks" aria-expanded="false">
-          <Icon name="picks" /><span>精選</span>
+          <Icon name="picks" /><span>{t('精選')}</span>
         </button>
         <button type="button" id="shrine-rail" aria-pressed="true">
-          <Icon name="train" /><span>鐵路</span>
+          <Icon name="train" /><span>{t('鐵路')}</span>
         </button>
         <button type="button" id="shrine-settings-open" aria-haspopup="dialog">
-          <Icon name="settings" /><span>設定</span>
+          <Icon name="settings" /><span>{t('設定')}</span>
         </button>
-        <button type="button" class="shrine-tools__zoom" id="shrine-zoom-in" aria-label="放大"><Icon name="plus" /></button>
-        <button type="button" class="shrine-tools__zoom" id="shrine-zoom-out" aria-label="縮小"><Icon name="minus" /></button>
+        <button type="button" class="shrine-tools__zoom" id="shrine-zoom-in" aria-label={t('放大')}><Icon name="plus" /></button>
+        <button type="button" class="shrine-tools__zoom" id="shrine-zoom-out" aria-label={t('縮小')}><Icon name="minus" /></button>
       </div>
 
       <aside class="shrine-nearby" id="shrine-nearby" aria-labelledby="shrine-nearby-title" hidden>
         <div class="shrine-nearby__head">
-          <h2 id="shrine-nearby-title">附近順遊</h2>
-          <button type="button" class="shrine-iconbtn" id="shrine-nearby-close" aria-label="關閉附近順遊">
+          <h2 id="shrine-nearby-title">{t('附近順遊')}</h2>
+          <button type="button" class="shrine-iconbtn" id="shrine-nearby-close" aria-label={t('關閉附近順遊')}>
             <Icon name="close" />
           </button>
         </div>
@@ -326,110 +350,71 @@ const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omam
 
       <aside class="shrine-nearby shrine-picks" id="shrine-picks" aria-labelledby="shrine-picks-title" hidden>
         <div class="shrine-nearby__head">
-          <h2 id="shrine-picks-title">精選</h2>
-          <button type="button" class="shrine-iconbtn" id="shrine-picks-close" aria-label="關閉精選">
+          <h2 id="shrine-picks-title">{t('精選')}</h2>
+          <button type="button" class="shrine-iconbtn" id="shrine-picks-close" aria-label={t('關閉精選')}>
             <Icon name="close" />
           </button>
         </div>
-        <div class="shrine-segment" role="group" aria-label="精選內容">
-          <button type="button" data-pick="latest" aria-pressed="true">最新限定</button>
-          <button type="button" data-pick="popular" aria-pressed="false">推薦</button>
-          <button type="button" data-pick="omamori" aria-pressed="false">御守</button>
+        <div class="shrine-segment" role="group" aria-label={t('精選內容')}>
+          <button type="button" data-pick="latest" aria-pressed="true">{t('最新限定')}</button>
+          <button type="button" data-pick="popular" aria-pressed="false">{t('推薦')}</button>
+          <button type="button" data-pick="omamori" aria-pressed="false">{t('御守')}</button>
         </div>
         <div class="shrine-picks__scroll" id="shrine-picks-scroll">
           <ul class="shrine-list" id="shrine-picks-list"></ul>
-          <button type="button" class="shrine-textbtn" id="shrine-picks-all" hidden>看全部限定品</button>
+          <button type="button" class="shrine-textbtn" id="shrine-picks-all" hidden>{t('看全部限定品')}</button>
         </div>
       </aside>
 
       <dialog class="shrine-settings" id="shrine-settings" aria-labelledby="shrine-settings-title">
         <div class="shrine-nearby__head">
-          <h2 id="shrine-settings-title">設定與說明</h2>
-          <button type="button" class="shrine-iconbtn" id="shrine-settings-close" aria-label="關閉設定">
+          <h2 id="shrine-settings-title">{t('設定與說明')}</h2>
+          <button type="button" class="shrine-iconbtn" id="shrine-settings-close" aria-label={t('關閉設定')}>
             <Icon name="close" />
           </button>
         </div>
-        <div class="shrine-segment" role="group" aria-label="外觀">
-          <button type="button" data-theme-value="light" aria-pressed="false">淺色</button>
-          <button type="button" data-theme-value="dark" aria-pressed="false">深色</button>
+        <ShrineLangPicker lang={lang} path={shrineMapPath('zh')} />
+        <div class="shrine-segment" role="group" aria-label={t('外觀')}>
+          <button type="button" data-theme-value="light" aria-pressed="false">{t('淺色')}</button>
+          <button type="button" data-theme-value="dark" aria-pressed="false">{t('深色')}</button>
         </div>
         <label class="shrine-settings__row">
-          <input type="checkbox" id="shrine-rail-toggle" checked /> 顯示鐵路與車站
+          <input type="checkbox" id="shrine-rail-toggle" checked /> {t('顯示鐵路與車站')}
         </label>
         <label class="shrine-settings__row">
-          <input type="checkbox" id="shrine-photo-toggle" checked /> 在地圖上顯示照片
+          <input type="checkbox" id="shrine-photo-toggle" checked /> {t('在地圖上顯示照片')}
         </label>
         <label class="shrine-settings__row">
-          <input type="checkbox" id="shrine-level-toggle" checked /> 用框線顏色標示難度
+          <input type="checkbox" id="shrine-level-toggle" checked /> {t('用框線顏色標示難度')}
         </label>
         <ul class="shrine-legend">
-          <li><span class="shrine-level" data-level="easy" /> 輕鬆：離車站走路 10 分鐘內</li>
-          <li><span class="shrine-level" data-level="medium" /> 普通：走 10–19 分鐘，或要搭公車</li>
-          <li><span class="shrine-level" data-level="hard" /> 費力：走 20 分鐘以上、要搭渡輪，或階梯山路多</li>
+          <li><span class="shrine-level" data-level="easy" /> {t('輕鬆：離車站走路 10 分鐘內')}</li>
+          <li><span class="shrine-level" data-level="medium" /> {t('普通：走 10–19 分鐘，或要搭公車')}</li>
+          <li><span class="shrine-level" data-level="hard" /> {t('費力：走 20 分鐘以上、要搭渡輪，或階梯山路多')}</li>
         </ul>
-        <p><a href={shrineEtiquettePath()}>第一次參拜？看參拜禮儀</a></p>
-        <p><button type="button" class="shrine-btn" id="shrine-feedback-open">這個網站有多爛？告訴我們</button></p>
-        <h3>接到 AI 助理</h3>
+        <p><a href={shrineEtiquettePath(lang)}>{t('第一次參拜？看參拜禮儀')}</a></p>
+        <p><button type="button" class="shrine-btn" id="shrine-feedback-open">{t('這個網站有多爛？告訴我們')}</button></p>
+        <h3>{t('接到 AI 助理')}</h3>
         <p>
-          在 Claude、ChatGPT 等支援 MCP 的助理裡新增自訂連接器，貼上這個網址，就能直接問它附近的神社、祭典與限定御守。免登入，只讀取本站資料。
+          {t('在 Claude、ChatGPT 等支援 MCP 的助理裡新增自訂連接器，貼上這個網址，就能直接問它附近的神社、祭典與限定御守。免登入，只讀取本站資料。')}
         </p>
         <p class="shrine-mcp">
           <code id="shrine-mcp-url">https://milifix.com/mcp/shrine-map</code>
-          <button type="button" class="shrine-btn" id="shrine-mcp-copy" aria-live="polite">複製</button>
+          <button type="button" class="shrine-btn" id="shrine-mcp-copy" aria-live="polite">{t('複製')}</button>
         </p>
-        <h3>使用前請知道</h3>
+        <h3>{t('使用前請知道')}</h3>
         <p>
-          祈願分類（戀愛、學業、財運等）是一般民間說法，不保證效果。開放時間、御朱印受付時間與金額、祭典日期可能變動，
-          出發前請以各神社官方網站與現場公告為準。
+          {t('祈願分類（戀愛、學業、財運等）是一般民間說法，不保證效果。開放時間、御朱印受付時間與金額、祭典日期可能變動，出發前請以各神社官方網站與現場公告為準。')}
         </p>
-        <h3>資料來源</h3>
+        <h3>{t('資料來源')}</h3>
         <p>
-          地圖與鐵路線形 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors（ODbL），圖磚由
-          OpenFreeMap 提供。車站資料：TrainLCD StationAPI（MIT）。照片來自 Wikimedia Commons，作者與授權寫在各地點介紹最下方的「圖片來源與說明」，圖片經裁切。
+          {t('地圖與鐵路線形')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> {t('contributors（ODbL），圖磚由 OpenFreeMap 提供。車站資料：TrainLCD StationAPI（MIT）。照片來自 Wikimedia Commons，作者與授權寫在各地點介紹最下方的「圖片來源與說明」，圖片經裁切。')}
         </p>
-        <LegalLinks lang="zh" />
+        <LegalLinks lang={lang} />
       </dialog>
 
       {/* 用了幾次之後才出現，浮在地圖空處，不擋操作；評分後才打開下面的視窗 */}
-      <section class="shrine-ask" id="shrine-ask" aria-labelledby="shrine-ask-title" hidden>
-        <div class="shrine-ask__head">
-          <h2 id="shrine-ask-title">你覺得這個網站有多爛？</h2>
-          <button type="button" class="shrine-iconbtn" id="shrine-ask-close" aria-label="不評分，關閉">
-            <Icon name="close" />
-          </button>
-        </div>
-        <div class="shrine-ask__scale">
-          {FEEDBACK_LABELS.map((label, i) => (
-            <button type="button" data-rating={i + 1} aria-label={`${i + 1} 分，${label}`}>{i + 1}</button>
-          ))}
-        </div>
-        <p class="shrine-ask__ends" aria-hidden="true"><span>不爛</span><span>超爛</span></p>
-      </section>
-
-      <dialog class="shrine-settings shrine-feedback" id="shrine-feedback" aria-labelledby="shrine-feedback-title">
-        <div class="shrine-nearby__head">
-          <h2 id="shrine-feedback-title">你覺得這個網站有多爛？</h2>
-          <button type="button" class="shrine-iconbtn" id="shrine-feedback-close" aria-label="關閉評價">
-            <Icon name="close" />
-          </button>
-        </div>
-        <form id="shrine-feedback-form">
-          <fieldset class="shrine-feedback__scale">
-            <legend class="shrine-sr">評分</legend>
-            {FEEDBACK_LABELS.map((label, i) => (
-              <label><input type="radio" name="rating" value={i + 1} required /><b>{i + 1}</b><span>{label}</span></label>
-            ))}
-          </fieldset>
-          <label class="shrine-feedback__message">
-            哪裡最該改？（選填）
-            <textarea name="message" rows="4" maxlength={FEEDBACK_MAX} placeholder="例如：找不到想去的神社、字太小、資料有錯"></textarea>
-          </label>
-          <p class="shrine-feedback__note">會寄到 support@milifix.com，並附上你正在看的頁面網址。想收到回覆，請在內容留下聯絡方式。</p>
-          <p class="shrine-feedback__status" id="shrine-feedback-status" role="status"></p>
-          <button type="submit" class="shrine-btn is-primary" id="shrine-feedback-send">送出</button>
-          <a class="shrine-btn is-primary" id="shrine-feedback-mail" href="mailto:support@milifix.com" hidden>用自己的信箱寄</a>
-        </form>
-      </dialog>
+      <ShrineFeedbackDialog lang={lang} />
     </section>
   </main>
 

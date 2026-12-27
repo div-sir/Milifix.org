@@ -452,6 +452,13 @@ html.cal-chart {
   line-height: 1.3;
   word-break: break-all;
 }
+/* 英文直排時整個詞轉向，不要一個字母一行 */
+.shrine-gantt__group:not(.is-collapsed) .shrine-gantt__toggle span:lang(en) {
+  width: auto;
+  writing-mode: vertical-rl;
+  word-break: normal;
+  white-space: nowrap;
+}
 .shrine-gantt__toggle small {
   display: none;
   font-family: var(--shrine-sans);
@@ -656,6 +663,10 @@ html.cal-chart {
 }
 .shrine-event__steps[hidden] {
   display: none;
+}
+.shrine-event__steps > span {
+  padding-inline: 0.3rem;
+  white-space: nowrap;
 }
 .shrine-event__steps button:disabled {
   opacity: 0.3;

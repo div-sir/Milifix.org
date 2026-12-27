@@ -3,6 +3,10 @@
 // 常設祭典只存「規則」（每年 7/24、5 月第 3 個週五起 3 天…），日期由程式推算，
 // 所以每年不用重填；神社公告的單次活動則直接用公告日期。
 
+import { zhText } from '../i18n/shrine/translate';
+import type { Translate } from '../i18n/shrine/translate';
+import { shortDate } from './limited-items';
+
 export type FestivalRule =
   /** 固定日期，MM-DD */
   | { from: string; to?: string }
@@ -61,19 +65,19 @@ export function packLanes(bars: { left: number; width: number }[]): number[] {
 }
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
-export const weekday = (date: string): string => WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()];
+export const weekday = (date: string, t: Translate = zhText): string => t(WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()]);
 
 /** 7/24（六）–7/25（日） */
-export function dateText(start: string, end: string): string {
-  const one = (d: string): string => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}（${weekday(d)}）`;
+export function dateText(start: string, end: string, t: Translate = zhText): string {
+  const one = (d: string): string => t('{0}（{1}）', shortDate(d, t), weekday(d, t));
   return start === end ? one(start) : `${one(start)}–${one(end)}`;
 }
 
-export function occurrenceStatus(o: { start: string; end: string }, today: string): string | null {
+export function occurrenceStatus(o: { start: string; end: string }, today: string, t: Translate = zhText): string | null {
   if (o.end < today) return null;
-  if (o.start <= today) return o.end === today ? (o.start === today ? '就是今天' : '今天最後一天') : '進行中';
+  if (o.start <= today) return t(o.end === today ? (o.start === today ? '就是今天' : '今天最後一天') : '進行中');
   const wait = daysBetween(today, o.start);
-  return wait === 1 ? '明天' : `${wait} 天後`;
+  return wait === 1 ? t('明天') : t('{0} 天後', wait);
 }
 
 // ── 日曆 ──────────────────────────────────────────────────
@@ -89,27 +93,27 @@ export interface CalendarEvent extends Occurrence {
   url: string;
 }
 
-const eventTitle = (e: CalendarEvent): string => `${e.title}｜${e.placeName}${e.until ? '（送完為止）' : ''}`;
+const eventTitle = (e: CalendarEvent, t: Translate): string => `${e.title}｜${e.placeName}${e.until ? t('（送完為止）') : ''}`;
 /** 全天活動的結束日不含當天，要加一天 */
 const endBefore = (e: CalendarEvent): string => addDays(e.until ?? e.end, 1);
 const compact = (date: string): string => date.replaceAll('-', '');
 
-export const eventDescription = (e: CalendarEvent): string =>
+export const eventDescription = (e: CalendarEvent, t: Translate = zhText): string =>
   [
     e.summary,
     ...(e.details ? [e.details] : []),
-    ...(e.until ? [`公告沒寫結束日，日曆先記到 ${dateText(e.until, e.until)}，可能提早送完。`] : []),
-    e.announced ? '日期依公告，出發前請再看官網。' : '日期依往年慣例推算，可能更動，出發前請看官網。',
-    `介紹：${e.url}`,
-    `日期來源：${e.sourceName} ${e.sourceUrl}`,
+    ...(e.until ? [t('公告沒寫結束日，日曆先記到 {0}，可能提早送完。', dateText(e.until, e.until, t))] : []),
+    t(e.announced ? '日期依公告，出發前請再看官網。' : '日期依往年慣例推算，可能更動，出發前請看官網。'),
+    t('介紹：{0}', e.url),
+    `${t('日期來源：{0}', e.sourceName)} ${e.sourceUrl}`,
   ].join('\n');
 
-export function googleCalendarUrl(e: CalendarEvent): string {
+export function googleCalendarUrl(e: CalendarEvent, t: Translate = zhText): string {
   const params = new URLSearchParams({
     action: 'TEMPLATE',
-    text: eventTitle(e),
+    text: eventTitle(e, t),
     dates: `${compact(e.start)}/${compact(endBefore(e))}`,
-    details: eventDescription(e),
+    details: eventDescription(e, t),
     location: e.location,
   });
   return `https://calendar.google.com/calendar/render?${params}`;
@@ -138,11 +142,11 @@ export function foldLine(line: string): string {
 }
 
 /** stamp：YYYY-MM-DD，檔案產生日 */
-export function toIcs(events: CalendarEvent[], stamp: string, name?: string): string {
+export function toIcs(events: CalendarEvent[], stamp: string, name?: string, t: Translate = zhText): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//milifix.com//shrine-map//ZH',
+    `PRODID:-//milifix.com//shrine-map//${t.lang.toUpperCase()}`,
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     ...(name ? [`X-WR-CALNAME:${escapeText(name)}`, 'REFRESH-INTERVAL;VALUE=DURATION:P1D', 'X-PUBLISHED-TTL:P1D'] : []),
@@ -152,8 +156,8 @@ export function toIcs(events: CalendarEvent[], stamp: string, name?: string): st
       `DTSTAMP:${compact(stamp)}T000000Z`,
       `DTSTART;VALUE=DATE:${compact(e.start)}`,
       `DTEND;VALUE=DATE:${compact(endBefore(e))}`,
-      `SUMMARY:${escapeText(eventTitle(e))}`,
-      `DESCRIPTION:${escapeText(eventDescription(e))}`,
+      `SUMMARY:${escapeText(eventTitle(e, t))}`,
+      `DESCRIPTION:${escapeText(eventDescription(e, t))}`,
       `LOCATION:${escapeText(e.location)}`,
       `URL:${e.url}`,
       'TRANSP:TRANSPARENT',

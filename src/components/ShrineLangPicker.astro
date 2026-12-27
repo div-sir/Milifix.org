@@ -1,0 +1,52 @@
+---
+// 設定裡的語言選項。選了就記住，之後不再依系統語言。
+import { equivalentUrl } from '../i18n/routes';
+import { HTML_LANG } from '../i18n/types';
+import type { Lang } from '../i18n/types';
+
+interface Props {
+  lang: Lang;
+  path: string;
+}
+const { lang, path } = Astro.props;
+const options: [Lang, string][] = [
+  ['zh', '繁體中文'],
+  ['ja', '日本語'],
+  ['en', 'English'],
+];
+---
+
+<nav class="shrine-segment" id="shrine-lang" aria-label="Language">
+  {
+    options.map(([value, label]) => (
+      <a
+        href={equivalentUrl(value, path)}
+        lang={HTML_LANG[value]}
+        hreflang={HTML_LANG[value]}
+        data-lang={value}
+        aria-current={value === lang ? 'true' : undefined}
+      >
+        {label}
+      </a>
+    ))
+  }
+</nav>
+
+<script>
+  document.getElementById('shrine-lang')?.addEventListener(
+    'click',
+    (event) => {
+      const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[data-lang]');
+      if (!link) return;
+      try {
+        localStorage.setItem('shrine-lang', link.dataset.lang ?? '');
+      } catch {
+        // 存不了就只換這一次
+      }
+      // 正在看的地點與篩選條件一起帶過去
+      link.search = location.search;
+    },
+    // 要早於換頁動畫讀取網址
+    true,
+  );
+</script>

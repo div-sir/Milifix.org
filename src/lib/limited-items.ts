@@ -1,6 +1,9 @@
 // 期間限定御守／御朱印的狀態判斷。純函式：頁面是靜態產生的，
 // 「授與中／已結束」必須在瀏覽器依當天日期計算，否則不重新部署就會過期。
 
+import { zhText } from '../i18n/shrine/translate.ts';
+import type { Translate } from '../i18n/shrine/translate.ts';
+
 export interface LimitedPeriod {
   /** YYYY-MM-DD（日本日期） */
   start: string;
@@ -24,39 +27,49 @@ const daysBetween = (from: string, to: string): number => Math.round((toTime(to)
 export const japanToday = (now = new Date()): string =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo' }).format(now);
 
-/** 2027-01-05 → 1/5 */
-export const shortDate = (date: string): string => {
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const monthText = (month: number, t: Translate = zhText): string => (t.lang === 'en' ? MONTHS[month - 1] : t('{0} 月', month));
+/** 2027-01-05 → 1/5；英文寫 Jan 5，各國才不會把月日看反 */
+export const shortDate = (date: string, t: Translate = zhText): string => {
   const [, month, day] = date.split('-').map(Number);
-  return `${month}/${day}`;
+  return t.lang === 'en' ? `${MONTHS[month - 1]} ${day}` : `${month}/${day}`;
 };
 
 /** 1000 → ¥1,000；公告寫「以上」時加上 */
-export const yenText = (yen: number, from = false): string => `¥${yen.toLocaleString('en-US')}${from ? ' 以上' : ''}`;
+export const yenText = (yen: number, from = false, t: Translate = zhText): string => {
+  const price = `¥${yen.toLocaleString('en-US')}`;
+  return from ? t('{0} 以上', price) : price;
+};
 
-export const periodText = (p: LimitedPeriod): string =>
-  p.end ? `${shortDate(p.start)}–${shortDate(p.end)}` : `${shortDate(p.start)} 起，送完為止`;
+export const periodText = (p: LimitedPeriod, t: Translate = zhText): string =>
+  p.end === p.start
+    ? shortDate(p.start, t)
+    : p.end
+      ? `${shortDate(p.start, t)}–${shortDate(p.end, t)}`
+      : t('{0} 起，送完為止', shortDate(p.start, t));
 
-export function limitedStatus(p: LimitedPeriod, today: string): LimitedStatus {
+export function limitedStatus(p: LimitedPeriod, today: string, t: Translate = zhText): LimitedStatus {
   const wait = daysBetween(today, p.start);
-  if (wait > 0) return { state: 'upcoming', label: wait === 1 ? '明天開始' : `${wait} 天後開始` };
+  if (wait > 0) return { state: 'upcoming', label: wait === 1 ? t('明天開始') : t('{0} 天後開始', wait) };
   if (!p.end) {
-    return -wait > OPEN_ENDED_DAYS ? { state: 'ended', label: '已結束' } : { state: 'active', label: '授與中' };
+    return -wait > OPEN_ENDED_DAYS ? { state: 'ended', label: t('已結束') } : { state: 'active', label: t('授與中') };
   }
   const left = daysBetween(today, p.end);
-  if (left < 0) return { state: 'ended', label: '已結束' };
-  if (left === 0) return { state: 'active', label: '今天最後一天' };
-  return { state: 'active', label: left <= 7 ? `剩 ${left} 天` : '授與中' };
+  if (left < 0) return { state: 'ended', label: t('已結束') };
+  if (left === 0) return { state: 'active', label: t('今天最後一天') };
+  return { state: 'active', label: left <= 7 ? t('剩 {0} 天', left) : t('授與中') };
 }
 
 /** 去掉已結束的；能領的在前（快結束的優先），接著是即將開始的。 */
 export function currentItems<T extends LimitedPeriod>(
   items: T[],
   today: string,
+  t: Translate = zhText,
 ): { item: T; status: LimitedStatus }[] {
   const key = (x: { item: T; status: LimitedStatus }): string =>
     x.status.state === 'active' ? `0${x.item.end ?? '9999'}` : `1${x.item.start}`;
   return items
-    .map((item) => ({ item, status: limitedStatus(item, today) }))
+    .map((item) => ({ item, status: limitedStatus(item, today, t) }))
     .filter((x) => x.status.state !== 'ended')
     .sort((a, b) => key(a).localeCompare(key(b)));
 }

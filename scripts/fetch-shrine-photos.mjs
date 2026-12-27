@@ -9,10 +9,10 @@
  * 找不到或找錯時，在下面 TITLES 指定條目，或在 FILES 直接指定 Commons 檔名。
  * 沒有照片的地點介面會改用圖示，不會壞掉。
  *
- * src/data/omamori.ts 填了 photoFile 的御守也會一起抓（SLUG 可填御守的 id）；
+ * src/data/omamori.ts 與 limited-items.ts 填了 photoFile 的商品也會一起抓（SLUG 可填商品的 id）；
  * src/data/shrine-crests.ts 的紋章也是（填 crest:SLUG）。
  *
- * 作者與授權寫進 src/data/shrine-photos.json 與 omamori-photos.json，介面一定會標示（CC 授權要求）。
+ * 作者與授權寫進 src/data/shrine-photos.json、omamori-photos.json 與 limited-photos.json，介面一定會標示（CC 授權要求）。
  * 另外會列出座標與維基相差 300 公尺以上的地點，方便檢查有沒有標錯。
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { SHRINES } from '../src/data/shrines.ts';
 import { SHRINE_CRESTS } from '../src/data/shrine-crests.ts';
+import { LIMITED_ITEMS } from '../src/data/limited-items.ts';
 import { OMAMORI } from '../src/data/omamori.ts';
 
 const TITLES = {
@@ -63,14 +64,19 @@ const outDir = path.join(root, 'public/shrine-map/photos');
 const metaFile = path.join(root, 'src/data/shrine-photos.json');
 const readMeta = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {});
 const meta = readMeta(metaFile);
-const omamoriDir = path.join(outDir, 'omamori');
-const omamoriMetaFile = path.join(root, 'src/data/omamori-photos.json');
-const omamoriMeta = readMeta(omamoriMetaFile);
+/** 商品照：常設御守是直式，限定品放在橫式卡片右側 */
+const goods = [
+  { dir: 'omamori', items: OMAMORI, size: [480, 640] },
+  { dir: 'limited', items: LIMITED_ITEMS, size: [640, 480] },
+].map((g) => {
+  const file = path.join(root, `src/data/${g.dir}-photos.json`);
+  return { ...g, file, meta: readMeta(file) };
+});
 const crestDir = path.join(root, 'public/shrine-map/crests');
 const crestMetaFile = path.join(root, 'src/data/shrine-crest-credits.json');
 const crestMeta = readMeta(crestMetaFile);
 mkdirSync(crestDir, { recursive: true });
-for (const dir of ['thumb', 'omamori']) mkdirSync(path.join(outDir, dir), { recursive: true });
+for (const dir of ['thumb', ...goods.map((g) => g.dir)]) mkdirSync(path.join(outDir, dir), { recursive: true });
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -115,7 +121,9 @@ const plain = (html) =>
 
 const only = process.argv.slice(2);
 const todo = SHRINES.filter((s) => (only.length ? only.includes(s.slug) : !meta[s.slug]));
-const omamoriTodo = OMAMORI.filter((o) => o.photoFile && (only.length ? only.includes(o.id) : !omamoriMeta[o.id]));
+const goodsTodo = goods.flatMap((g) =>
+  g.items.filter((o) => o.photoFile && (only.length ? only.includes(o.id) : !g.meta[o.id])).map((item) => ({ ...item, group: g })),
+);
 const crestTodo = Object.entries(SHRINE_CRESTS).filter(([slug]) =>
   only.length ? only.includes(`crest:${slug}`) : !crestMeta[slug],
 );
@@ -145,7 +153,7 @@ for (const group of batches(todo, 45)) {
 }
 
 const info = new Map();
-for (const group of batches([...new Set([...files.values(), ...omamoriTodo.map((o) => o.photoFile), ...crestTodo.map(([, c]) => c.file)])], 45)) {
+for (const group of batches([...new Set([...files.values(), ...goodsTodo.map((o) => o.photoFile), ...crestTodo.map(([, c]) => c.file)])], 45)) {
   const { pages, normalized = [] } = await api('commons.wikimedia.org', {
     titles: group.map((f) => `File:${f}`).join('|'),
     prop: 'imageinfo',
@@ -219,17 +227,17 @@ for (const [slug, crest] of crestTodo) {
   writeFileSync(crestMetaFile, `${JSON.stringify(sorted, null, 2)}\n`);
   console.log(`✓ 紋章 ${slug}`);
 }
-for (const { id, photoFile } of omamoriTodo) {
+for (const { id, photoFile, group } of goodsTodo) {
   const photo = await fetchPhoto(id, photoFile);
   if (!photo) continue;
   await photo.source
-    .resize(480, 640, { fit: 'cover', position: 'centre' })
+    .resize(...group.size, { fit: 'cover', position: 'centre' })
     .webp({ quality: 74 })
-    .toFile(path.join(omamoriDir, `${id}.webp`));
-  omamoriMeta[id] = photo.credit;
-  const sorted = Object.fromEntries(OMAMORI.filter((o) => omamoriMeta[o.id]).map((o) => [o.id, omamoriMeta[o.id]]));
-  writeFileSync(omamoriMetaFile, `${JSON.stringify(sorted, null, 2)}\n`);
-  console.log(`✓ 御守 ${id}`);
+    .toFile(path.join(outDir, group.dir, `${id}.webp`));
+  group.meta[id] = photo.credit;
+  const sorted = Object.fromEntries(group.items.filter((o) => group.meta[o.id]).map((o) => [o.id, group.meta[o.id]]));
+  writeFileSync(group.file, `${JSON.stringify(sorted, null, 2)}\n`);
+  console.log(`✓ 商品 ${id}`);
 }
 const missing = SHRINES.filter((s) => !meta[s.slug]).map((s) => s.slug);
 console.log(`完成：${SHRINES.length - missing.length}/${SHRINES.length} 間有照片。沒有的：${missing.join('、') || '無'}`);

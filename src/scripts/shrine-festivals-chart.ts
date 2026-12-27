@@ -1,7 +1,9 @@
 // 祭典・限定時間表：橫軸是日期、依地區分組的橫幅。內容直接取自頁面上的清單，不另外帶一份資料。
 import { addDays, daysBetween, packLanes } from '../lib/festivals';
 import { japanHolidays } from '../lib/holidays';
+import { monthText } from '../lib/limited-items';
 import { shrineCrest, shrineThumb } from '../lib/shrine-map-state';
+import { t } from './shrine-i18n';
 import { bindPullToClose, bindShare, festivalCard } from './shrine-festivals-dialog';
 
 const DAY = 18;
@@ -13,9 +15,9 @@ const LANE = 78;
 /** 左側地區欄，與 CSS 的 --label 相同 */
 const LABEL = 44;
 const GROUPS: { key: string; name: string; cities?: string[] }[] = [
-  { key: 'kanto', name: '關東', cities: ['tokyo', 'kamakura', 'nikko'] },
-  { key: 'kansai', name: '關西', cities: ['kyoto', 'osaka', 'nara', 'kobe'] },
-  { key: 'other', name: '其他地區' },
+  { key: 'kanto', name: t('關東'), cities: ['tokyo', 'kamakura', 'nikko'] },
+  { key: 'kansai', name: t('關西'), cities: ['kyoto', 'osaka', 'nara', 'kobe'] },
+  { key: 'other', name: t('其他地區') },
 ];
 
 function el(tag: string, className: string, text = ''): HTMLElement {
@@ -59,7 +61,7 @@ export function initFestivalChart(items: HTMLLIElement[], today: string): Festiv
       const day = Number(date.slice(8));
       if (!month || day === 1) {
         month = el('div', 'shrine-gantt__month');
-        month.append(el('strong', '', `${Number(date.slice(5, 7))} 月`));
+        month.append(el('strong', '', monthText(Number(date.slice(5, 7)), t)));
         month.style.left = `${LABEL + i * DAY}px`;
         head.append(month);
       }
@@ -69,15 +71,15 @@ export function initFestivalChart(items: HTMLLIElement[], today: string): Festiv
       // 假日的日期一定標出來，旁邊的刻度讓開
       const beside = !holiday && (holidays.has(addDays(date, 1)) || holidays.has(addDays(date, -1)));
       if (near === 0 || (holiday && near > 1) || (day % 5 === 0 && day < 30 && near > 2 && !beside)) {
-        const tick = el('span', near === 0 ? 'is-today' : holiday ? 'is-holiday' : '', near === 0 ? '今天' : String(day));
+        const tick = el('span', near === 0 ? 'is-today' : holiday ? 'is-holiday' : '', near === 0 ? t('今天') : String(day));
         tick.style.left = `${LABEL + (i + 0.5) * DAY}px`;
         head.append(tick);
       }
       // 連假只在第一天寫，把名稱接在一起
       if (holiday && !holidays.has(addDays(date, -1))) {
         const names: string[] = [];
-        for (let d = date; holidays.has(d); d = addDays(d, 1)) names.push(holidays.get(d) ?? '');
-        const label = el('em', '', names.join('・'));
+        for (let d = date; holidays.has(d); d = addDays(d, 1)) names.push(t(holidays.get(d) ?? ''));
+        const label = el('em', '', names.join(t('・')));
         label.style.left = `${LABEL + i * DAY + 2}px`;
         head.append(label);
       }
@@ -86,15 +88,15 @@ export function initFestivalChart(items: HTMLLIElement[], today: string): Festiv
   }
 
   function banner(li: HTMLLIElement, left: number, width: number, span: number, lane: number): HTMLElement {
-    const { start = '', open, type = '', place = '', announced, photo, crest } = li.dataset;
+    const { start = '', open, type = '', place = '', announced, photo, image, crest } = li.dataset;
     // 送完為止的不知道哪天結束，右端淡出，不畫天數線
     const bar = el('button', `shrine-gantt__bar is-${type}${open === undefined ? '' : ' is-open'}`) as HTMLButtonElement;
     bar.type = 'button';
     bar.dataset.id = li.id;
     bar.style.cssText = `left:${left}px;width:${width}px;top:${lane * LANE + 16}px`;
-    if (photo !== undefined) {
+    if (image !== undefined || photo !== undefined) {
       const img = document.createElement('img');
-      img.src = shrineThumb(place);
+      img.src = image ?? shrineThumb(place);
       img.alt = '';
       img.loading = 'lazy';
       bar.append(img);
@@ -104,7 +106,7 @@ export function initFestivalChart(items: HTMLLIElement[], today: string): Festiv
       bar.append(mark);
     }
     const body = el('span', 'shrine-gantt__text');
-    const where = el('span', 'shrine-gantt__place', `${text(li, '.shrine-cal__place a')}${announced === undefined ? '・往年日期' : ''}`);
+    const where = el('span', 'shrine-gantt__place', `${text(li, '.shrine-cal__place a')}${announced === undefined ? `${t('・')}${t('往年日期')}` : ''}`);
     if (type !== 'festival') where.prepend(el('b', '', text(li, '.shrine-cal__type')));
     const title = el('span', 'shrine-gantt__title', text(li, 'h3'));
     const mark = li.querySelector('.shrine-cal__type svg')?.cloneNode(true);
@@ -144,7 +146,7 @@ export function initFestivalChart(items: HTMLLIElement[], today: string): Festiv
       const title = el('h2', 'shrine-gantt__label');
       const toggle = el('button', 'shrine-gantt__toggle') as HTMLButtonElement;
       toggle.type = 'button';
-      toggle.append(el('span', '', name), el('small', '', `${own.length} 項`));
+      toggle.append(el('span', '', name), el('small', '', t('{0} 項', own.length)));
       title.append(toggle);
       const field = el('div', 'shrine-gantt__lanes');
       field.id = `festival-lanes-${key}`;
@@ -241,7 +243,7 @@ export function initFestivalChart(items: HTMLLIElement[], today: string): Festiv
     const index = order.indexOf(li.id);
     stepsEl.hidden = index < 0 || order.length < 2;
     positionEl.textContent = `${index + 1} / ${order.length}`;
-    currentEl.textContent = `：${text(li, 'h3')}`;
+    currentEl.textContent = t('：{0}', text(li, 'h3'));
     for (const btn of stepButtons) btn.disabled = !order[index + Number(btn.dataset.step)];
     if (!dialog.open) dialog.showModal();
   }

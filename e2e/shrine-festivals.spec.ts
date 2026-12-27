@@ -5,6 +5,9 @@ import { expect, test } from '@playwright/test';
 const path = '/zh/shrine-map/festivals/?view=list';
 const chartPath = '/zh/shrine-map/festivals/';
 
+// 頁面會依系統語言換頁；這裡測繁中版
+test.use({ locale: 'zh-TW' });
+
 test('the timeline filters by type and area', async ({ page }) => {
   await page.goto(path);
   await expect(page.getByRole('heading', { name: '祭典・限定日曆', level: 1 })).toBeVisible();
@@ -198,6 +201,10 @@ test('the details can be shared, and pulled down to close on a phone', async ({ 
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await dialog.getByRole('button', { name: '分享' }).click();
     await expect(dialog.getByText('已複製連結')).toBeVisible();
+    const rating = page.locator('#shrine-feedback');
+    await expect(rating).toContainText('連結已複製');
+    await rating.getByRole('button', { name: '關閉評價' }).click();
+    await expect(dialog).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
     return;
   }

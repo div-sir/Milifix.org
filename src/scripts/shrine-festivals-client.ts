@@ -1,5 +1,6 @@
 // 祭典・限定日曆：依日本當天日期隱藏已結束的、標示倒數，並依種類與地區篩選。沒有 JS 時整份清單都看得到。
 import { fitCalendarLinks } from './shrine-dom';
+import { t } from './shrine-i18n';
 import { initFestivalChart } from './shrine-festivals-chart';
 import { occurrenceStatus } from '../lib/festivals';
 import { japanToday, limitedStatus } from '../lib/limited-items';
@@ -14,8 +15,8 @@ const cityButtons = [...document.querySelectorAll<HTMLButtonElement>('#festival-
 
 for (const li of document.querySelectorAll<HTMLLIElement>('.shrine-cal__month li')) {
   const { start = '', end = '', open, type } = li.dataset;
-  const goods = type === 'festival' ? null : limitedStatus({ start, end: open === undefined ? end : undefined }, today);
-  const status = goods ? goods.state !== 'ended' && goods.label : occurrenceStatus({ start, end }, today);
+  const goods = type === 'festival' ? null : limitedStatus({ start, end: open === undefined ? end : undefined }, today, t);
+  const status = goods ? goods.state !== 'ended' && goods.label : occurrenceStatus({ start, end }, today, t);
   if (!status) {
     li.remove();
     continue;
@@ -36,9 +37,9 @@ const sections = [...document.querySelectorAll<HTMLElement>('.shrine-cal__month'
 
 // 種類可以複選，空的代表全部；地區單選
 const typeButtons = [...document.querySelectorAll<HTMLButtonElement>('#festival-types [data-type]')];
-const allTypes = typeButtons.map((b) => b.dataset.type ?? '').filter((t) => t !== 'all');
+const allTypes = typeButtons.map((b) => b.dataset.type ?? '').filter((type) => type !== 'all');
 const params = new URLSearchParams(location.search);
-let types = allTypes.filter((t) => params.get('type')?.split(',').includes(t));
+let types = allTypes.filter((type) => params.get('type')?.split(',').includes(type));
 let city = cityButtons.find((b) => b.dataset.city === params.get('city'))?.dataset.city ?? 'all';
 
 const foldButton = byId<HTMLButtonElement>('festival-fold');
@@ -64,7 +65,7 @@ function show(): void {
   for (const btn of cityButtons) btn.setAttribute('aria-pressed', String(btn.dataset.city === city));
   // 篩選列收起來時，仍看得出有幾個條件在作用
   const active = types.length + (city === 'all' ? 0 : 1);
-  byId('festival-fold-count').textContent = active ? `（${active}）` : '';
+  byId('festival-fold-count').textContent = active ? t('（{0}）', active) : '';
 }
 function apply(): void {
   show();
@@ -80,7 +81,7 @@ function apply(): void {
 for (const btn of typeButtons) {
   btn.addEventListener('click', () => {
     const { type = 'all' } = btn.dataset;
-    const next = allTypes.filter((t) => (t === type) !== types.includes(t));
+    const next = allTypes.filter((one) => (one === type) !== types.includes(one));
     // 全部選起來就等於不篩選
     types = type === 'all' || next.length === allTypes.length ? [] : next;
     apply();

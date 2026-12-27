@@ -1,5 +1,8 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LIMITED_ITEMS } from '../src/data/limited-items';
+import limitedPhotos from '../src/data/limited-photos.json';
+import { limitedPhoto } from '../src/lib/shrine-map-state';
 import { shrineBySlug } from '../src/data/shrines';
 import { currentItems, isOfficialSource, japanToday, limitedStatus, periodText } from '../src/lib/limited-items';
 
@@ -50,4 +53,12 @@ it('tells the shrine\'s own notice from a news site', () => {
   expect(isOfficialSource({ sourceUrl: 'https://sumiyoshitaisha.net/news', sourceName: '住吉大社' }, place)).toBe(true);
   expect(isOfficialSource({ sourceUrl: 'https://www.instagram.com/p/x/', sourceName: '根津神社公式' }, {})).toBe(true);
   expect(isOfficialSource({ sourceUrl: 'https://miyoca.jp/x', sourceName: 'みよか' }, place)).toBe(false);
+});
+
+it('credits every goods photo', () => {
+  for (const [id, photo] of Object.entries(limitedPhotos as Record<string, { author: string; license: string }>)) {
+    expect(LIMITED_ITEMS.some((i) => i.id === id), id).toBe(true);
+    expect(existsSync(`public${limitedPhoto(id)}`), id).toBe(true);
+    expect(photo.author && photo.license, id).toBeTruthy();
+  }
 });

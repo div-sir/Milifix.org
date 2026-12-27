@@ -1,6 +1,8 @@
 // 時間表的介紹視窗：把清單上的一筆排成卡片。文字與連結都取自清單，不另外帶資料。
+import { initShrineFeedback } from './shrine-feedback';
 import { shrineThumb } from '../lib/shrine-map-state';
 import { externalLink, h, icon } from './shrine-dom';
+import { t } from './shrine-i18n';
 import type { Child } from './shrine-dom';
 import type { ShrineIconName } from '../lib/shrine-icons';
 
@@ -15,15 +17,14 @@ export function festivalCard(li: HTMLLIElement): HTMLElement[] {
   ];
   const add = li.querySelector<HTMLAnchorElement>('.shrine-cal__add');
   const source = li.querySelector<HTMLAnchorElement>('.shrine-cal__source');
-  const sourceName = text(li, '.shrine-cal__source').replace('日期來源：', '');
-  const price = text(li, '.shrine-cal__price').replace('初穗料 ', '');
+  const price = li.querySelector<HTMLElement>('.shrine-cal__price')?.dataset.price ?? '';
   const note = h('p', { class: 'shrine-event__note', role: 'status' });
 
   const link = add?.cloneNode(true) as HTMLAnchorElement;
   link.className = 'shrine-btn is-primary';
   link.removeAttribute('aria-label');
   link.prepend(icon('calendar'));
-  if (open !== undefined) note.textContent = '公告沒寫結束日，日曆先記 60 天；數量有限，可能提早送完。';
+  if (open !== undefined) note.textContent = t('公告沒寫結束日，日曆先記 60 天；數量有限，可能提早送完。');
 
   const status = text(li, '.shrine-cal__status');
   const tag = li.querySelector('.shrine-cal__type')?.cloneNode(true) as HTMLElement;
@@ -41,11 +42,11 @@ export function festivalCard(li: HTMLLIElement): HTMLElement[] {
       { class: 'shrine-place__facts' },
       ...fact(
         'calendar',
-        goods ? '授與期間' : '日期',
+        goods ? t('授與期間') : t('日期'),
         text(li, '.shrine-cal__date'),
-        announced === undefined ? '依往年慣例推算，出發前請看官網' : '',
+        announced === undefined ? t('依往年慣例推算，出發前請看官網') : '',
       ),
-      ...(goods ? fact('yen', '初穗料', price) : []),
+      ...(goods ? fact('yen', t('初穗料'), price) : []),
     ),
     h(
       'a',
@@ -63,34 +64,37 @@ export function festivalCard(li: HTMLLIElement): HTMLElement[] {
         h(
           'span',
           { class: 'shrine-item__meta' },
-          `${text(li, '.shrine-cal__city')}・${area}・`,
-          h('span', { class: 'shrine-walk' }, h('span', { class: 'shrine-sr' }, '步行 '), icon('walk'), `${walk} min`),
+          `${text(li, '.shrine-cal__city')}${t('・')}${area}${t('・')}`,
+          h('span', { class: 'shrine-walk' }, h('span', { class: 'shrine-sr' }, `${t('步行')} `), icon('walk'), `${walk} min`),
         ),
       ),
       icon('next'),
     ),
     h('div', { class: 'shrine-event__actions' }, link),
     note,
-    ...(source ? [externalLink(source.href, 'shrine-event__source', `資料來源：${sourceName}`)] : []),
+    ...(source ? [externalLink(source.href, 'shrine-event__source', t('資料來源：{0}', source.dataset.name ?? ''))] : []),
   ];
 }
 
 /** 分享目前這一項；沒有系統分享時複製網址，按鈕短暫變成勾號。 */
 export function bindShare(button: HTMLButtonElement, status: HTMLElement): void {
+  const askAfterShare = initShrineFeedback();
   let reset = 0;
   button.addEventListener('click', async () => {
     const url = location.href;
     try {
       if (navigator.share && matchMedia('(pointer: coarse)').matches) {
         await navigator.share({ title: document.getElementById('festival-dialog-title')?.textContent ?? '', url });
+        askAfterShare(t('謝謝你分享！順便幫我們評個分吧。'));
         return;
       }
       await navigator.clipboard.writeText(url);
-      status.textContent = '已複製連結';
+      status.textContent = t('已複製連結');
       button.replaceChildren(icon('check'));
+      askAfterShare(t('連結已複製。順便幫我們評個分吧。'));
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
-      status.textContent = '無法複製，請用網址列';
+      status.textContent = t('無法複製，請用網址列');
     }
     clearTimeout(reset);
     reset = window.setTimeout(() => {

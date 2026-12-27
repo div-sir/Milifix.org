@@ -4,6 +4,9 @@ import AxeBuilder from '@axe-core/playwright';
 import photos from '../src/data/shrine-photos.json' with { type: 'json' };
 import { RECOMMENDED, SHRINES } from '../src/data/shrines';
 
+// 頁面會依系統語言換頁；這裡測繁中版
+test.use({ locale: 'zh-TW' });
+
 // 數量一律從資料算，新增地點不必改測試
 const inCity = (city: string): number => SHRINES.filter((s) => s.city === city).length;
 
@@ -553,23 +556,33 @@ test('the bar with back, map and share also drags the phone sheet, and still tap
   await expect(page.locator('#shrine-detail')).toBeHidden();
 });
 
-test('after some use it asks for a rating once, and falls back to the mail app', async ({ page }) => {
-  await open(page);
-  const ask = page.locator('#shrine-ask');
-  const wish = page.locator('[data-facet="theme"]').first();
-  for (let i = 0; i < 4; i += 1) await wish.click();
-  await expect(ask).toBeHidden();
-  for (let i = 0; i < 2; i += 1) await wish.click();
-  await expect(ask).toBeVisible();
+test('the first shared link asks for a rating, once per session', async ({ page }) => {
+  // 系統分享面板測不到，換成假的：第一次取消，之後都成功
+  await page.addInitScript(() => {
+    let calls = 0;
+    const share = async (): Promise<void> => {
+      calls += 1;
+      if (calls === 1 && !sessionStorage.getItem('shrine-asked')) throw new DOMException('', 'AbortError');
+    };
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: share }, configurable: true });
+  });
+  await open(page, '?place=kiyomizudera');
+  const dialog = page.locator('#shrine-feedback');
+  const share = page.locator('#shrine-detail').getByRole('button', { name: '分享', exact: true });
+  await share.click();
+  await page.waitForTimeout(300);
+  await expect(dialog).toBeHidden();
+  await share.click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('順便幫我們評個分吧');
   let sent: unknown;
   let status = 503;
   await page.route('**/api/shrine-map/feedback', (route) => {
     sent = route.request().postDataJSON();
     return route.fulfill({ status, json: {} });
   });
-  await ask.getByRole('button', { name: '4 分，很爛' }).click();
-  const dialog = page.locator('#shrine-feedback');
-  await expect(dialog.getByRole('radio', { name: /很爛/ })).toBeChecked();
+  await dialog.getByRole('radio', { name: /很爛/ }).check();
   expect((await new AxeBuilder({ page }).include('#shrine-feedback').analyze()).violations).toEqual([]);
   await dialog.getByRole('textbox').fill('字太小');
   await dialog.getByRole('button', { name: '送出' }).click();
@@ -579,11 +592,14 @@ test('after some use it asks for a rating once, and falls back to the mail app',
   await dialog.getByRole('textbox').fill('字真的太小');
   await dialog.getByRole('button', { name: '送出' }).click();
   await expect(dialog.getByRole('status')).toContainText('寄出了');
-  await dialog.getByRole('button', { name: '關閉評價' }).click();
+  // Esc 只關評價視窗，介紹還在
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('#shrine-detail h2')).toBeVisible();
   await page.reload();
-  for (let i = 0; i < 6; i += 1) await wish.click();
-  await page.waitForTimeout(2000);
-  await expect(ask).toBeHidden();
+  await share.click();
+  await page.waitForTimeout(500);
+  await expect(dialog).toBeHidden();
 });
 
 test('limited goshuin and omamori show status, and expired ones disappear', async ({ page }) => {
