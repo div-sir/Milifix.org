@@ -6,9 +6,6 @@ import type { ShrineIconName } from '../lib/shrine-icons';
 
 const text = (li: HTMLElement, selector: string): string => li.querySelector(selector)?.textContent?.trim() ?? '';
 
-/** iPhone、iPad、Mac 先給 Apple 日曆，其餘先給 Google。 */
-const isApple = /Mac|iPhone|iPad/.test(navigator.userAgent);
-
 export function festivalCard(li: HTMLLIElement): HTMLElement[] {
   const { type = '', open, place = '', photo, kind = '', area = '', walk = '', announced } = li.dataset;
   const goods = type !== 'festival';
@@ -16,7 +13,7 @@ export function festivalCard(li: HTMLLIElement): HTMLElement[] {
     h('dt', {}, icon(name), term),
     h('dd', {}, h('strong', {}, value), note && h('small', {}, note)),
   ];
-  const [google, apple] = [...li.querySelectorAll<HTMLAnchorElement>('.shrine-cal__add a')];
+  const add = li.querySelector<HTMLAnchorElement>('.shrine-cal__add');
   const source = li.querySelector<HTMLAnchorElement>('.shrine-cal__source');
   const sourceName = text(li, '.shrine-cal__source').replace('日期來源：', '');
   const price = text(li, '.shrine-cal__price').replace('初穗料 ', '');
@@ -24,13 +21,11 @@ export function festivalCard(li: HTMLLIElement): HTMLElement[] {
 
   // 已經開始、沒寫結束日的，加到日曆只會落在過去那一天；改成先確認還有沒有
   let actions: HTMLElement[] = [];
-  if (google && apple) {
-    const googleLink = externalLink(google.href, 'shrine-btn', '加到 Google 日曆');
-    const appleLink = h('a', { class: 'shrine-btn', href: apple.href }, `加到 ${apple.textContent}`);
-    appleLink.addEventListener('click', () => {
-      if (!isApple) note.textContent = '日曆檔下載後，打開就能加入。';
-    });
-    actions = isApple ? [appleLink, googleLink] : [googleLink, appleLink];
+  if (add) {
+    const link = add.cloneNode(true) as HTMLAnchorElement;
+    link.className = 'shrine-btn';
+    link.removeAttribute('aria-label');
+    actions = [link];
     if (open !== undefined) note.textContent = '日曆只會記開始那天，數量有限，請早點去。';
   } else if (source) {
     actions = [externalLink(source.href, 'shrine-btn', '看公告確認還有沒有')];
@@ -38,7 +33,7 @@ export function festivalCard(li: HTMLLIElement): HTMLElement[] {
   }
   if (actions[0]) {
     actions[0].classList.add('is-primary');
-    if (google) actions[0].prepend(icon('calendar'));
+    if (add) actions[0].prepend(icon('calendar'));
   }
 
   const status = text(li, '.shrine-cal__status');
@@ -87,7 +82,7 @@ export function festivalCard(li: HTMLLIElement): HTMLElement[] {
     ),
     h('div', { class: 'shrine-event__actions' }, ...actions),
     note,
-    ...(source && google ? [externalLink(source.href, 'shrine-event__source', `資料來源：${sourceName}`)] : []),
+    ...(source && add ? [externalLink(source.href, 'shrine-event__source', `資料來源：${sourceName}`)] : []),
   ];
 }
 

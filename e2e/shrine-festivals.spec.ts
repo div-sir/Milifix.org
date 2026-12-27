@@ -27,17 +27,23 @@ test('the timeline filters by type and area', async ({ page }) => {
 test('a festival can be added to a calendar', async ({ page, request }) => {
   await page.goto(path);
   const item = page.locator('li[id^="tenjin-"]').first();
-  await item.locator('.shrine-cal__add summary').click();
-  const google = item.getByRole('link', { name: 'Google 日曆' });
-  await expect(google).toBeVisible();
-  await expect(google).toHaveAttribute('href', /^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE/);
-  const ics = await request.get((await item.getByRole('link', { name: 'Apple・Outlook' }).getAttribute('href')) as string);
+  // 只有一個按鈕：這裡模擬的電腦與 Android 開 Google 日曆
+  const add = item.getByRole('link', { name: /加到日曆/ });
+  await expect(add).toHaveCount(1);
+  await expect(add).toHaveAttribute('href', /^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE/);
+  const ics = await request.get(`/shrine-map/calendar/${await item.getAttribute('id')}.ics`);
   expect(ics.headers()['content-type']).toContain('text/calendar');
   expect(await ics.text()).toContain('SUMMARY:天神祭｜大阪天滿宮');
-  await page.keyboard.press('Escape');
-  await expect(google).toBeHidden();
   const feed = await (await request.get('/shrine-map/calendar/festivals.ics')).text();
   expect(feed.match(/BEGIN:VEVENT/g)?.length).toBeGreaterThan(40);
+});
+
+test('an iPhone gets its own calendar from the same button', async ({ browser }) => {
+  const context = await browser.newContext({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15' });
+  const page = await context.newPage();
+  await page.goto(`http://127.0.0.1:4321${path}`);
+  await expect(page.locator('li[id^="tenjin-"] .shrine-cal__add').first()).toHaveAttribute('href', /tenjin-.*\.ics$/);
+  await context.close();
 });
 
 test('limited goods sit on the chart by type, without a made-up end date', async ({ page }) => {
@@ -138,8 +144,7 @@ test('the chart places banners by date, filters, and opens details', async ({ pa
   const bar = page.locator('.shrine-gantt__bar[data-id^="gion-saki-"]').first();
   await bar.click();
   const dialog = page.getByRole('dialog', { name: '祇園祭・前祭山鉾巡行' });
-  await expect(dialog.getByRole('link', { name: 'Google 日曆' })).toBeVisible();
-  await expect(dialog.getByRole('link', { name: 'Apple・Outlook' })).toHaveAttribute('href', /gion-saki-\d{4}\.ics$/);
+  await expect(dialog.getByRole('link', { name: '加到日曆' })).toHaveAttribute('href', /calendar\.google\.com/);
   // 接著看下一項，按一次返回就回到時間表，焦點在最後看的那一項
   await dialog.getByRole('button', { name: '下一項' }).click();
   await expect(dialog).toBeHidden();

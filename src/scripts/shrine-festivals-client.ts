@@ -6,6 +6,14 @@ import { japanToday, limitedStatus } from '../lib/limited-items';
 const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 const today = japanToday();
+// 「加到日曆」只有一個按鈕：iPhone、iPad、Mac 開內建日曆，其他裝置開 Google 日曆
+if (!/Mac|iPhone|iPad/.test(navigator.userAgent)) {
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('.shrine-cal__add')) {
+    link.href = link.dataset.google ?? link.href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  }
+}
 const nowEl = byId('festival-now');
 const nowList = nowEl.querySelector('ol') as HTMLOListElement;
 const cityButtons = [...document.querySelectorAll<HTMLButtonElement>('#festival-cities [data-city]')];
@@ -113,21 +121,6 @@ foldButton.addEventListener('click', () => {
   } catch {
     // 存不了只在這次有效
   }
-});
-
-// 「加到日曆」一次只開一個，點旁邊或按 Esc 就收起來
-const menus = [...document.querySelectorAll<HTMLDetailsElement>('.shrine-cal__add')];
-document.addEventListener('click', (event) => {
-  for (const menu of menus) {
-    if (menu.open && (!menu.contains(event.target as Node) || (event.target as HTMLElement).closest('a'))) menu.open = false;
-  }
-});
-document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape') return;
-  const open = menus.find((m) => m.open);
-  if (!open) return;
-  open.open = false;
-  open.querySelector('summary')?.focus();
 });
 
 // 時間表／清單

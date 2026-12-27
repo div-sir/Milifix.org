@@ -180,6 +180,14 @@
       "destination": "/api/burger-builder/mcp-v2"
     },
     {
+      "source": "/mcp/shrine-map",
+      "destination": "/api/shrine-map/mcp"
+    },
+    {
+      "source": "/mcp/shrine-map/",
+      "destination": "/api/shrine-map/mcp"
+    },
+    {
       "source": "/meridiel/s/:id",
       "destination": "/meridiel/index.html"
     }

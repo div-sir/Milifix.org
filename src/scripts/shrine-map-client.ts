@@ -53,7 +53,7 @@ const PHOTO_RADIUS = 23;
 const RAIL_ZOOM = 8;
 const RAIL_LAYERS = ['shrine-shinkansen', 'shrine-shinkansen-name', 'shrine-rail-line', 'shrine-rail-name', 'shrine-station', 'shrine-station-name'];
 /** 下方抽屜版面；手機橫放太矮放不下抽屜，改用左側面板。要和 shrine-map.css 的條件一致。 */
-const MOBILE_QUERY = '(max-width: 900px) and (min-height: 501px), (max-width: 559px)';
+const MOBILE_QUERY = '(max-width: 700px) and (min-height: 501px), (max-width: 559px)';
 /** 空間小：懸浮窗預設收起，換頁時自動關閉。 */
 const COMPACT_QUERY = '(max-width: 900px), (max-height: 500px)';
 
@@ -617,8 +617,8 @@ export function initShrineMapClient(): void {
         .filter((t) => wishThemes.includes(t) === wish)
         .map((t) => themeLabels[t])
         .join('、');
-    const fact = (name: ShrineIconName, term: string, text: string): Child[] =>
-      text ? [h('dt', {}, icon(name), term), h('dd', {}, text)] : [];
+    const fact = (name: ShrineIconName, term: string, text: string, ...more: Child[]): Child[] =>
+      text ? [h('dt', {}, icon(name), term), h('dd', {}, text, ...more)] : [];
     const limitedHere = current
       .filter(({ item }) => item.place === p.slug)
       .map(({ item }) =>
@@ -665,8 +665,17 @@ export function initShrineMapClient(): void {
       h(
         'dl',
         { class: 'shrine-place__facts' },
-        ...fact('train', '怎麼去', `${p.nearestStation}，步行約 ${p.walkMinutes} 分鐘`),
-        ...fact('walk', '難度', `${p.levelLabel}（${p.levelReason}）`),
+        ...fact(
+          'train',
+          '怎麼去',
+          `${p.nearestStation}，步行約 ${p.walkMinutes} 分鐘`,
+          h(
+            'span',
+            { class: 'shrine-place__level' },
+            h('span', { class: 'shrine-level', 'data-level': p.level, 'aria-hidden': 'true' }),
+            [p.levelLabel, p.levelReason].filter(Boolean).join('，'),
+          ),
+        ),
         ...fact('clock', '留多久', `${p.stayMinutes[0]}–${p.stayMinutes[1]} 分鐘`),
         ...fact('heart', '求什麼', themeText(true)),
         ...fact('picks', '特色', themeText(false)),
@@ -952,16 +961,21 @@ export function initShrineMapClient(): void {
     update({ view: 'limited' });
   });
 
+  // 工具列與設定各有一個開關；手機的工具列放不下，只留設定裡的
+  const railToggle = byId<HTMLInputElement>('shrine-rail-toggle');
   const setRail = (on: boolean): void => {
     showRail = on;
     railEl.setAttribute('aria-pressed', String(on));
+    railToggle.checked = on;
     mapView?.refresh();
   };
   setRail(showRail);
-  railEl.addEventListener('click', () => {
-    setRail(!showRail);
-    store('shrine-rail', showRail ? 'on' : 'off');
-  });
+  const chooseRail = (on: boolean): void => {
+    setRail(on);
+    store('shrine-rail', on ? 'on' : 'off');
+  };
+  railEl.addEventListener('click', () => chooseRail(!showRail));
+  railToggle.addEventListener('change', () => chooseRail(railToggle.checked));
   photoToggle.checked = showPhotos;
   photoToggle.addEventListener('change', () => {
     showPhotos = photoToggle.checked;
@@ -999,6 +1013,19 @@ export function initShrineMapClient(): void {
       });
     });
   }
+  const mcpCopy = byId<HTMLButtonElement>('shrine-mcp-copy');
+  mcpCopy.addEventListener('click', async () => {
+    const url = byId('shrine-mcp-url');
+    try {
+      await navigator.clipboard.writeText(url.textContent ?? '');
+      mcpCopy.textContent = '已複製';
+    } catch {
+      // 不能寫剪貼簿時選起來，讓人自己複製
+      getSelection()?.selectAllChildren(url);
+      mcpCopy.textContent = '請長按複製';
+    }
+    setTimeout(() => (mcpCopy.textContent = '複製'), 2000);
+  });
   byId('shrine-settings-open').addEventListener('click', () => settingsEl.showModal());
   byId('shrine-settings-close').addEventListener('click', () => settingsEl.close());
   settingsEl.addEventListener('click', (event) => {
@@ -1131,9 +1158,11 @@ export function initShrineMapClient(): void {
     const padding = (): { top: number; right: number; bottom: number; left: number } => {
       // 橫放的手機：左側面板較窄，上下沒有多餘空間
       if (!isMobile.matches && panel.offsetHeight <= 500) return { top: 60, right: 145, bottom: 50, left: 400 };
+      // 平板直放：面板較窄，地圖也只剩一半
+      if (!isMobile.matches && isCompact.matches) return { top: 80, right: 110, bottom: 60, left: 430 };
       if (!isMobile.matches) return { top: 90, right: picksEl.hidden || !widePicks.matches ? 180 : 310, bottom: 60, left: 520 };
       // 抽屜高度有轉場，直接用目標比例算，不量動畫中的值
-      const share = panel.dataset.sheet === 'peek' ? 0.14 : 0.46;
+      const share = panel.dataset.sheet === 'peek' ? 0.14 : state.place ? 0.52 : 0.46;
       // 下緣多留一段給授權標示，否則它會蓋住最南邊的圖釘
       const top = 150;
       const bottom = panel.offsetHeight * share + 58;
@@ -1170,6 +1199,12 @@ export function initShrineMapClient(): void {
     map.touchZoomRotate.disableRotation();
     // OSM／OpenFreeMap 授權標示（ODbL 要求）
     map.addControl(new maplibre.AttributionControl({ compact: true }), 'bottom-right');
+    // 空間小的畫面先顯示幾秒再收成圖示，點圖示仍可展開；完整來源寫在設定裡
+    if (isCompact.matches) {
+      setTimeout(() => {
+        panel.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
+      }, 5000);
+    }
     byId('shrine-zoom-in').addEventListener('click', () => map.zoomIn());
     byId('shrine-zoom-out').addEventListener('click', () => map.zoomOut());
 

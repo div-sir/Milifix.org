@@ -95,16 +95,15 @@ export interface Shrine {
   instagramUrl?: string | string[];
 }
 
-/** 造訪難度與原因。由交通與步行時間推算，新增地點不必另外填。 */
+/** 造訪難度。由交通與步行時間推算，新增地點不必另外填；reason 只寫步行時間以外的原因。 */
 export function levelOf(s: Shrine): { level: ShrineLevel; reason: string } {
-  const walk = `步行 ${s.walkMinutes} 分鐘`;
   if (s.climb) return { level: 'hard', reason: '階梯或山路多' };
-  if (s.nearestStation.includes('渡輪')) return { level: 'hard', reason: `要搭渡輪，再${walk}` };
-  if (s.walkMinutes >= 20) return { level: 'hard', reason: walk };
+  if (s.nearestStation.includes('渡輪')) return { level: 'hard', reason: '要搭渡輪' };
+  if (s.walkMinutes >= 20) return { level: 'hard', reason: '' };
   if (s.nearestStation.includes('公車') || s.nearestStation.includes('巴士')) {
-    return { level: 'medium', reason: `要搭公車，再${walk}` };
+    return { level: 'medium', reason: '要搭公車' };
   }
-  return { level: s.walkMinutes >= 10 ? 'medium' : 'easy', reason: walk };
+  return { level: s.walkMinutes >= 10 ? 'medium' : 'easy', reason: '' };
 }
 
 export const CITY_LABELS: Record<ShrineCity, string> = {

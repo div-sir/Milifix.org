@@ -19,5 +19,13 @@
         : matchMedia('(prefers-color-scheme: light)').matches
           ? 'light'
           : 'dark';
+    // 手機瀏覽器的上下工具列跟著網站的深淺色走，不是跟系統；數值同 --shrine-surface
+    var tint = function () {
+      document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
+        meta.content = root.dataset.theme === 'light' ? '#fdf9f2' : '#241e1b';
+      });
+    };
+    tint();
+    new MutationObserver(tint).observe(root, { attributeFilter: ['data-theme'] });
   })();
 </script>

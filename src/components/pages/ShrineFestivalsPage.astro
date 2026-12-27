@@ -112,13 +112,8 @@ const cities = Object.entries(CITY_LABELS).filter(([city]) => events.some((e) =>
                   <p class="shrine-cal__summary">{e.summary}</p>
                   {e.type !== 'festival' && <p class="shrine-cal__price">{e.details?.split('。')[0]}</p>}
                   <div class="shrine-cal__foot">
-                    <details class="shrine-cal__add">
-                      <summary aria-label={`把${e.title}加到日曆`}>加到日曆</summary>
-                      <div>
-                        <a href={googleCalendarUrl(e)} target="_blank" rel="noopener noreferrer">Google 日曆</a>
-                        <a href={calendarPath(e.id)}>Apple・Outlook</a>
-                      </div>
-                    </details>
+                    {/* 日曆檔各家都能開；不是 Apple 裝置時由程式換成 Google 日曆 */}
+                    <a class="shrine-btn shrine-cal__add" href={calendarPath(e.id)} data-google={googleCalendarUrl(e)} aria-label={`把${e.title}加到日曆`}>加到日曆</a>
                     <a class="shrine-cal__source" href={e.sourceUrl} target="_blank" rel="noopener noreferrer">
                       日期來源：{e.sourceName}
                     </a>
