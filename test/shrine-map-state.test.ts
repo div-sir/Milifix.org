@@ -41,6 +41,7 @@ const point = (over: Partial<ShrinePoint>): ShrinePoint => ({
   instagramUrls: [],
   themes: ['love'],
   photo: null,
+  photoProhibited: false,
   crest: null,
   search: '甲神社 東京 淺草站 戀愛・結緣',
   lat: 35.7,
