@@ -93,6 +93,8 @@ export interface Shrine {
   threadsUrl?: string | string[];
   /** 相關 Instagram 貼文（Threads 找不到時用）；多篇時填陣列 */
   instagramUrl?: string | string[];
+  /** 官網明示禁止營利攝影/圖片轉用（2026-12-27 查核） */
+  photoProhibited?: boolean;
 }
 
 /** 造訪難度。由交通與步行時間推算，新增地點不必另外填；reason 只寫步行時間以外的原因。 */
@@ -219,7 +221,7 @@ export const SHRINES: Shrine[] = [
     officialUrl: 'https://www.kandamyoujin.or.jp/',
   },
   {
-    slug: 'hie-jinja',
+    slug: 'hie-jinja', photoProhibited: true,
     threadsUrl: 'https://www.threads.com/@tokyo.inbuy/post/Dgl0iMxk5Mo',
     mapQuery: '日枝神社 千代田区永田町',
     nameZh: '日枝神社',
@@ -275,7 +277,7 @@ export const SHRINES: Shrine[] = [
     officialUrl: 'https://www.yushimatenjin.or.jp/',
   },
   {
-    slug: 'kameido-tenjin',
+    slug: 'kameido-tenjin', photoProhibited: true,
     instagramUrl: 'https://www.instagram.com/p/DXF3uwFk2BQ/',
     nameZh: '龜戶天神社',
     nameJa: '亀戸天神社',
@@ -405,7 +407,7 @@ export const SHRINES: Shrine[] = [
     note: '假日與特定祭日人潮多，境內不大，請依現場動線參拜。',
   },
   {
-    slug: 'ana-hachimangu',
+    slug: 'ana-hachimangu', photoProhibited: true,
     officialUrl: 'https://www.anahachimanguu.jp/',
     threadsUrl: 'https://www.threads.com/@oppa5050/post/DhQ0Thwk6KP',
     nameZh: '穴八幡宮',
@@ -444,7 +446,7 @@ export const SHRINES: Shrine[] = [
 
   // ── 京都（15）──────────────────────────────────────────────
   {
-    slug: 'fushimi-inari',
+    slug: 'fushimi-inari', photoProhibited: true,
     threadsUrl: 'https://www.threads.com/@chi.y___/post/DghapgCH1iG',
     nameZh: '伏見稻荷大社',
     nameJa: '伏見稲荷大社',
@@ -464,7 +466,7 @@ export const SHRINES: Shrine[] = [
     officialUrl: 'https://inari.jp/',
   },
   {
-    slug: 'yasaka-jinja',
+    slug: 'yasaka-jinja', photoProhibited: true,
     threadsUrl: 'https://www.threads.com/@fattsai/post/DcikSHAiRkJ',
     nameZh: '八坂神社',
     nameJa: '八坂神社',
@@ -482,7 +484,7 @@ export const SHRINES: Shrine[] = [
     officialUrl: 'https://www.yasaka-jinja.or.jp/',
   },
   {
-    slug: 'heian-jingu',
+    slug: 'heian-jingu', photoProhibited: true,
     threadsUrl: 'https://www.threads.com/@fattsai/post/DcikSHAiRkJ',
     nameZh: '平安神宮',
     nameJa: '平安神宮',
@@ -746,7 +748,7 @@ export const SHRINES: Shrine[] = [
     officialUrl: 'https://www.sumiyoshitaisha.net/',
   },
   {
-    slug: 'osaka-tenmangu',
+    slug: 'osaka-tenmangu', photoProhibited: true,
     threadsUrl: 'https://www.threads.com/@onigiripony/post/DU7txt6kkEF',
     nameZh: '大阪天滿宮',
     nameJa: '大阪天満宮',
@@ -954,7 +956,7 @@ export const SHRINES: Shrine[] = [
     walkMinutes: 3,
   },
   {
-    slug: 'kiyomizudera',
+    slug: 'kiyomizudera', photoProhibited: true,
     officialUrl: 'https://www.kiyomizudera.or.jp/',
     threadsUrl: 'https://www.threads.com/@real_huichenwang/post/DN-8G8Eku6f',
     kind: 'temple',
@@ -974,7 +976,7 @@ export const SHRINES: Shrine[] = [
     note: '坡道多、人潮多，建議一早前往；夜間特別拜觀日期以官網為準。',
   },
   {
-    slug: 'kinkakuji',
+    slug: 'kinkakuji', photoProhibited: true,
     officialUrl: 'https://www.shokoku-ji.jp/kinkakuji/',
     threadsUrl: 'https://www.threads.com/@spoonsvegan/post/DZZ_Uf8j5xE',
     kind: 'temple',
@@ -1817,7 +1819,7 @@ export const SHRINES: Shrine[] = [
     officialUrl: 'https://www.isejingu.or.jp/',
   },
   {
-    slug: 'sarutahiko-jinja',
+    slug: 'sarutahiko-jinja', photoProhibited: true,
     threadsUrl: 'https://www.threads.com/@amireo_date/post/DgzyZNcljU5',
     nameZh: '猿田彥神社',
     nameJa: '猿田彦神社',
@@ -1856,7 +1858,7 @@ export const SHRINES: Shrine[] = [
     officialUrl: 'https://www.kasugataisha.or.jp/',
   },
   {
-    slug: 'todaiji',
+    slug: 'todaiji', photoProhibited: true,
     threadsUrl: 'https://www.threads.com/@tim_1016/post/DW526PPj4oo',
     kind: 'temple',
     nameZh: '東大寺',
@@ -1939,7 +1941,7 @@ export const SHRINES: Shrine[] = [
     officialUrl: 'https://ikutajinja.or.jp/',
   },
   {
-    slug: 'minatogawa-jinja',
+    slug: 'minatogawa-jinja', photoProhibited: true,
     threadsUrl: 'https://www.threads.com/@m4me0/post/DhElWf8GHdT',
     nameZh: '湊川神社',
     nameJa: '湊川神社',
@@ -2107,7 +2109,7 @@ export const SHRINES: Shrine[] = [
     officialUrl: 'https://www.hokkaidojingu.or.jp/',
   },
   {
-    slug: 'sapporo-fushimi-inari',
+    slug: 'sapporo-fushimi-inari', photoProhibited: true,
     threadsUrl: 'https://www.threads.com/@ayuko.tsuda/post/DgIIH7Sk9yR',
     nameZh: '札幌伏見稻荷神社',
     nameJa: '札幌伏見稲荷神社',
@@ -2501,7 +2503,7 @@ export const SHRINES: Shrine[] = [
     officialUrl: 'https://www.meigetsuin.or.jp/',
   },
   {
-    slug: 'kuramadera',
+    slug: 'kuramadera', photoProhibited: true,
     threadsUrl: 'https://www.threads.com/@huifang2293/post/DdDUCAAkS8C', nameZh: '鞍馬寺', nameJa: '鞍馬寺', reading: 'くらまでら',
     city: 'kyoto', area: '鞍馬', lat: 35.1182, lng: 135.7708, kind: 'temple', climb: true,
     themes: ['nature', 'heritage', 'goshuin'],
@@ -2531,7 +2533,7 @@ export const SHRINES: Shrine[] = [
 
   // ── 巡檢追加 5 間（總數 170）──────────────────────────
   {
-    slug: 'okunitama-jinja',
+    slug: 'okunitama-jinja', photoProhibited: true,
     threadsUrl: 'https://www.threads.com/@tamago_1928/post/DIvTcZWStu0', nameZh: '大國魂神社', nameJa: '大國魂神社', reading: 'おおくにたまじんじゃ',
     city: 'tokyo', area: '府中', lat: 35.6675, lng: 139.4789,
     themes: ['health', 'festival', 'heritage'],
@@ -2843,7 +2845,7 @@ export const SHRINES: Shrine[] = [
     climb: true,
   },
   {
-    slug: 'oyamazumi-jinja',
+    slug: 'oyamazumi-jinja', photoProhibited: true,
     officialUrl: 'https://oomishimagu.jp/',
     threadsUrl: 'https://www.threads.com/@km.kaming/post/Dg9Jy_GCe-6',
     nameZh: '大山祇神社',
@@ -3564,7 +3566,7 @@ export const SHRINES: Shrine[] = [
     climb: true,
   },
   {
-    slug: 'sakuragi-jinja-noda',
+    slug: 'sakuragi-jinja-noda', photoProhibited: true,
     instagramUrl: 'https://www.instagram.com/p/DFhLkaqzMzt/',
     officialUrl: 'https://sakuragi.info/',
     nameZh: '櫻木神社',
@@ -4396,7 +4398,7 @@ export const SHRINES: Shrine[] = [
     walkMinutes: 1,
   },
   {
-    slug: 'taikodani-inari-jinja',
+    slug: 'taikodani-inari-jinja', photoProhibited: true,
     threadsUrl: 'https://www.threads.com/@angler_masaki/post/DhZvcfOEgfR',
     officialUrl: 'https://taikodani.jp/',
     nameZh: '太皷谷稻成神社',
@@ -4566,7 +4568,7 @@ export const SHRINES: Shrine[] = [
     officialUrl: 'https://kashiharajingu.or.jp/',
   },
   {
-    slug: 'kawasaki-daishi', kind: 'temple',
+    slug: 'kawasaki-daishi', photoProhibited: true, kind: 'temple',
     nameZh: '川崎大師 平間寺', nameJa: '川崎大師平間寺', reading: 'かわさきだいしへいけんじ',
     city: 'tokyo', area: '川崎・大師町', lat: 35.5347, lng: 139.7294,
     themes: ['fortune', 'health', 'festival', 'goshuin'],
@@ -4639,7 +4641,7 @@ export const SHRINES: Shrine[] = [
     officialUrl: 'https://tofukuji.jp/',
   },
   {
-    slug: 'sengakuji', kind: 'temple',
+    slug: 'sengakuji', photoProhibited: true, kind: 'temple',
     nameZh: '泉岳寺', nameJa: '泉岳寺', reading: 'せんがくじ',
     city: 'tokyo', area: '高輪', lat: 35.6377, lng: 139.7363,
     themes: ['heritage', 'festival'],

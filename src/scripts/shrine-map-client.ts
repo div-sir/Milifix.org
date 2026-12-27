@@ -751,6 +751,7 @@ export function initShrineMapClient(): void {
         ),
       ),
       p.note && h('p', { class: 'shrine-place__note' }, p.note),
+      p.photoProhibited && h('p', { class: 'shrine-place__note' }, t('官網明示禁止營利攝影與圖片轉用，參拜時請勿作商業拍攝。')),
       ]),
     );
 
