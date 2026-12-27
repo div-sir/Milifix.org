@@ -18,6 +18,7 @@ import {
   matches,
   nearest,
   limitedPhoto,
+  etiquetteImage,
   omamoriPhoto,
   parseState,
   serializeState,
@@ -640,6 +641,50 @@ export function initShrineMapClient(): void {
     return link;
   };
 
+  /** 怎麼拜：一步一張圖。寺廟不拍手，也沒有二拜與一拜 */
+  const worshipSteps = (kind: string): HTMLElement => {
+    const steps: [image: string, label: string, times?: number][] =
+      kind === 'temple'
+        ? [
+            ['bow', t('山門前鞠躬'), 1],
+            ['wash', t('洗手漱口')],
+            ['offering', t('投賽錢')],
+            ['pray', t('合掌，不拍手')],
+          ]
+        : [
+            ['bow-torii', t('鳥居前鞠躬'), 1],
+            ['wash', t('洗手漱口')],
+            ['offering', t('投賽錢')],
+            ['bow', t('二拜'), 2],
+            ['clap', t('二拍手'), 2],
+            ['pray', t('祈願')],
+            ['bow', t('一拜'), 1],
+          ];
+    return h(
+      'ol',
+      { class: 'shrine-steps is-mini' },
+      ...steps.map(([image, label, times]) =>
+        h(
+          'li',
+          {},
+          h(
+            'span',
+            { class: 'shrine-steps__pic' },
+            h('img', {
+              src: etiquetteImage(image),
+              alt: '',
+              width: '320',
+              height: '240',
+              loading: 'lazy',
+            }),
+            times ? h('b', { 'aria-hidden': 'true' }, `×${times}`) : null,
+          ),
+          h('span', {}, label),
+        ),
+      ),
+    );
+  };
+
   const renderPlace = (p: ShrinePoint): void => {
     const themeText = (wish: boolean): string =>
       p.themes
@@ -698,13 +743,7 @@ export function initShrineMapClient(): void {
         'section',
         { class: 'shrine-place__worship' },
         h('h3', { class: 'shrine-place__sub' }, t('怎麼拜')),
-        h(
-          'p',
-          { class: 'shrine-place__text' },
-          p.kind === 'temple'
-            ? t('山門前輕鞠躬，手水舎洗手漱口，投賽錢後合掌默禱，不拍手。')
-            : t('鳥居前輕鞠躬，手水舎洗手漱口，投賽錢後二拜、二拍手、合掌祈願、一拜。'),
-        ),
+        worshipSteps(p.kind),
         h(
           'p',
           { class: 'shrine-place__text' },

@@ -665,7 +665,7 @@ html.cal-chart {
   display: none;
 }
 .shrine-event__steps > span {
-  padding-inline: 0.3rem;
+  padding-inline: 0.5rem;
   white-space: nowrap;
 }
 .shrine-event__steps button:disabled {
