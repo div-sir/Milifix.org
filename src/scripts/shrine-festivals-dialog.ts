@@ -19,22 +19,11 @@ export function festivalCard(li: HTMLLIElement): HTMLElement[] {
   const price = text(li, '.shrine-cal__price').replace('初穗料 ', '');
   const note = h('p', { class: 'shrine-event__note', role: 'status' });
 
-  // 已經開始、沒寫結束日的，加到日曆只會落在過去那一天；改成先確認還有沒有
-  let actions: HTMLElement[] = [];
-  if (add) {
-    const link = add.cloneNode(true) as HTMLAnchorElement;
-    link.className = 'shrine-btn';
-    link.removeAttribute('aria-label');
-    actions = [link];
-    if (open !== undefined) note.textContent = '日曆只會記開始那天，數量有限，請早點去。';
-  } else if (source) {
-    actions = [externalLink(source.href, 'shrine-btn', '看公告確認還有沒有')];
-    note.textContent = `資料來源：${sourceName}`;
-  }
-  if (actions[0]) {
-    actions[0].classList.add('is-primary');
-    if (add) actions[0].prepend(icon('calendar'));
-  }
+  const link = add?.cloneNode(true) as HTMLAnchorElement;
+  link.className = 'shrine-btn is-primary';
+  link.removeAttribute('aria-label');
+  link.prepend(icon('calendar'));
+  if (open !== undefined) note.textContent = '公告沒寫結束日，日曆先記 60 天；數量有限，可能提早送完。';
 
   const status = text(li, '.shrine-cal__status');
   const tag = li.querySelector('.shrine-cal__type')?.cloneNode(true) as HTMLElement;
@@ -80,9 +69,9 @@ export function festivalCard(li: HTMLLIElement): HTMLElement[] {
       ),
       icon('next'),
     ),
-    h('div', { class: 'shrine-event__actions' }, ...actions),
+    h('div', { class: 'shrine-event__actions' }, link),
     note,
-    ...(source && add ? [externalLink(source.href, 'shrine-event__source', `資料來源：${sourceName}`)] : []),
+    ...(source ? [externalLink(source.href, 'shrine-event__source', `資料來源：${sourceName}`)] : []),
   ];
 }
 

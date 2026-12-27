@@ -1,5 +1,6 @@
 // 祭典・限定時間表：橫軸是日期、依地區分組的橫幅。內容直接取自頁面上的清單，不另外帶一份資料。
 import { addDays, daysBetween, packLanes } from '../lib/festivals';
+import { japanHolidays } from '../lib/holidays';
 import { shrineCrest, shrineThumb } from '../lib/shrine-map-state';
 import { bindPullToClose, bindShare, festivalCard } from './shrine-festivals-dialog';
 
@@ -43,6 +44,11 @@ export function initFestivalChart(items: HTMLLIElement[], today: string): Festiv
   const lastEnd = items.reduce((max, li) => ((li.dataset.end ?? '') > max ? (li.dataset.end ?? '') : max), today);
   const days = Math.max(daysBetween(origin, lastEnd), 30) + Math.ceil(OPEN_WIDTH / DAY) + 1;
 
+  const lastDay = addDays(origin, days - 1);
+  const holidays = new Map<string, string>();
+  for (let year = Number(origin.slice(0, 4)); year <= Number(lastDay.slice(0, 4)); year += 1)
+    for (const [date, name] of japanHolidays(year)) if (date >= origin && date <= lastDay) holidays.set(date, name);
+
   function axis(): HTMLElement {
     const head = el('div', 'shrine-gantt__axis');
     head.setAttribute('aria-hidden', 'true');
@@ -58,10 +64,22 @@ export function initFestivalChart(items: HTMLLIElement[], today: string): Festiv
         head.append(month);
       }
       month.style.width = `${(day - Number(month.dataset.from ?? (month.dataset.from = String(day))) + 1) * DAY}px`;
-      if (date === today || (day % 5 === 0 && day < 30 && Math.abs(daysBetween(today, date)) > 2)) {
-        const tick = el('span', date === today ? 'is-today' : '', date === today ? '今天' : String(day));
+      const holiday = holidays.has(date);
+      const near = Math.abs(daysBetween(today, date));
+      // 假日的日期一定標出來，旁邊的刻度讓開
+      const beside = !holiday && (holidays.has(addDays(date, 1)) || holidays.has(addDays(date, -1)));
+      if (near === 0 || (holiday && near > 1) || (day % 5 === 0 && day < 30 && near > 2 && !beside)) {
+        const tick = el('span', near === 0 ? 'is-today' : holiday ? 'is-holiday' : '', near === 0 ? '今天' : String(day));
         tick.style.left = `${LABEL + (i + 0.5) * DAY}px`;
         head.append(tick);
+      }
+      // 連假只在第一天寫，把名稱接在一起
+      if (holiday && !holidays.has(addDays(date, -1))) {
+        const names: string[] = [];
+        for (let d = date; holidays.has(d); d = addDays(d, 1)) names.push(holidays.get(d) ?? '');
+        const label = el('em', '', names.join('・'));
+        label.style.left = `${LABEL + i * DAY + 2}px`;
+        head.append(label);
       }
     }
     return head;
@@ -145,6 +163,12 @@ export function initFestivalChart(items: HTMLLIElement[], today: string): Festiv
       field.append(...own.map((li, i) => banner(li, bars[i].left, bars[i].width, bars[i].span, lanes[i])));
       group.append(title, field);
       canvas.append(group);
+    }
+    for (const date of holidays.keys()) {
+      const column = el('div', 'shrine-gantt__holiday');
+      column.style.left = `${LABEL + x(date)}px`;
+      column.style.width = `${DAY}px`;
+      canvas.append(column);
     }
     const now = el('div', 'shrine-gantt__today');
     now.style.left = `${LABEL + x(today) + DAY / 2}px`;

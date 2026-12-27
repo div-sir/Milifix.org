@@ -70,7 +70,13 @@ describe('limited goods on the timeline', () => {
     expect(ranged).toMatchObject({ typeLabel: '御朱印', openEnded: false, when: '1/1（五）–1/15（五）', details: '初穗料 ¥500' });
     const open = list.find((e) => e.id === 'shiba-daijingu-kyoun-2027');
     expect(open).toMatchObject({ openEnded: true, start: '2026-12-05', end: '2026-12-05', when: '12/5（六）起，送完為止' });
-    expect(toIcs([open!], '2026-12-26').replaceAll('\r\n ', '')).toContain('送完為止');
+    // 日曆要佔滿整段時間，並說明結束日是暫記的
+    const ics = toIcs([open!], '2026-12-26').replaceAll('\r\n ', '');
+    expect(ics).toContain('DTSTART;VALUE=DATE:20261205\r\nDTEND;VALUE=DATE:20270204\r\n');
+    expect(ics).toMatch(/SUMMARY:.*（送完為止）/);
+    expect(ics).toContain('公告沒寫結束日');
+    expect(new URL(googleCalendarUrl(open!)).searchParams.get('dates')).toBe('20261205/20270204');
+    expect(new URL(googleCalendarUrl(ranged!)).searchParams.get('dates')).toBe('20270101/20270116');
     expect(goods('2027-03-15').some((e) => e.id === 'shiba-daijingu-kyoun-2027')).toBe(false);
   });
 

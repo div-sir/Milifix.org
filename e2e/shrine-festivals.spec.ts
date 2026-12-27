@@ -58,9 +58,9 @@ test('limited goods sit on the chart by type, without a made-up end date', async
   await open.click();
   const dialog = page.locator('#festival-dialog');
   await expect(dialog.locator('dl')).toContainText('¥1,000');
-  // 12/5 已經過了，加到日曆沒有意義，改成去看公告
-  await expect(dialog.getByRole('link', { name: /加到/ })).toHaveCount(0);
-  await expect(dialog.getByRole('link', { name: '看公告確認還有沒有' })).toBeVisible();
+  // 已經開始的也能加，日曆涵蓋整段時間
+  await expect(dialog.getByRole('link', { name: '加到日曆' })).toHaveAttribute('href', /dates=20261205%2F20270204/);
+  await expect(dialog).toContainText('公告沒寫結束日');
   await expect(page.locator('#festival-dialog')).not.toContainText('往年');
 });
 
@@ -165,6 +165,26 @@ test('the chart places banners by date, filters, and opens details', async ({ pa
   await page.getByRole('button', { name: '清單', exact: true }).click();
   await expect(page.locator('#festival-chart')).toBeHidden();
   await expect(page).toHaveURL(/view=list/);
+});
+
+test('nothing behind or fixed over the page is black, so iPhone toolbars match', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto(chartPath);
+  const colors = await page.evaluate(() =>
+    ['html', 'body', '.page-transition-layer'].map((s) => getComputedStyle(document.querySelector(s)!).backgroundColor),
+  );
+  expect(new Set(colors)).toEqual(new Set(['rgb(253, 249, 242)']));
+});
+
+test('the chart marks national holidays', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-27T03:00:00Z') });
+  await page.goto(chartPath);
+  await expect(page.locator('.shrine-gantt__axis em').first()).toHaveText('元旦');
+  await expect(page.locator('.shrine-gantt__axis em', { hasText: '憲法紀念日・綠之日・兒童之日' })).toHaveCount(1);
+  const column = await page.locator('.shrine-gantt__holiday').first().boundingBox();
+  const tick = await page.locator('.shrine-gantt__axis .is-holiday').first().boundingBox();
+  if (!column || !tick) throw new Error('找不到假日標示');
+  expect(Math.abs(column.x + column.width / 2 - tick.x - tick.width / 2)).toBeLessThan(2);
 });
 
 test('the details can be shared, and pulled down to close on a phone', async ({ page, context, isMobile }) => {

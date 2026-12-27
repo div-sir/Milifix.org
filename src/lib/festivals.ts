@@ -83,16 +83,22 @@ export interface CalendarEvent extends Occurrence {
   location: string;
   /** 御守、御朱印的金額與期限；寫進日曆備註 */
   details?: string;
+  /** 沒公布結束日（送完為止）時，日曆先記到這一天 */
+  until?: string;
   /** 站上介紹頁的完整網址 */
   url: string;
 }
 
+const eventTitle = (e: CalendarEvent): string => `${e.title}｜${e.placeName}${e.until ? '（送完為止）' : ''}`;
+/** 全天活動的結束日不含當天，要加一天 */
+const endBefore = (e: CalendarEvent): string => addDays(e.until ?? e.end, 1);
 const compact = (date: string): string => date.replaceAll('-', '');
 
 export const eventDescription = (e: CalendarEvent): string =>
   [
     e.summary,
     ...(e.details ? [e.details] : []),
+    ...(e.until ? [`公告沒寫結束日，日曆先記到 ${dateText(e.until, e.until)}，可能提早送完。`] : []),
     e.announced ? '日期依公告，出發前請再看官網。' : '日期依往年慣例推算，可能更動，出發前請看官網。',
     `介紹：${e.url}`,
     `日期來源：${e.sourceName} ${e.sourceUrl}`,
@@ -101,9 +107,8 @@ export const eventDescription = (e: CalendarEvent): string =>
 export function googleCalendarUrl(e: CalendarEvent): string {
   const params = new URLSearchParams({
     action: 'TEMPLATE',
-    text: `${e.title}｜${e.placeName}`,
-    // 全天活動的結束日不含當天，要加一天
-    dates: `${compact(e.start)}/${compact(addDays(e.end, 1))}`,
+    text: eventTitle(e),
+    dates: `${compact(e.start)}/${compact(endBefore(e))}`,
     details: eventDescription(e),
     location: e.location,
   });
@@ -146,8 +151,8 @@ export function toIcs(events: CalendarEvent[], stamp: string, name?: string): st
       `UID:${e.id}@milifix.com`,
       `DTSTAMP:${compact(stamp)}T000000Z`,
       `DTSTART;VALUE=DATE:${compact(e.start)}`,
-      `DTEND;VALUE=DATE:${compact(addDays(e.end, 1))}`,
-      `SUMMARY:${escapeText(`${e.title}｜${e.placeName}`)}`,
+      `DTEND;VALUE=DATE:${compact(endBefore(e))}`,
+      `SUMMARY:${escapeText(eventTitle(e))}`,
       `DESCRIPTION:${escapeText(eventDescription(e))}`,
       `LOCATION:${escapeText(e.location)}`,
       `URL:${e.url}`,

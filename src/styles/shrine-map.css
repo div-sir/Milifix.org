@@ -39,11 +39,6 @@ html[data-theme='light'] {
   --shrine-ink-soft: #6b5c54;
 }
 
-/* 頁面底色和面板一致，手機上下的工具列與回彈區才不會露出一截黑色 */
-html[data-theme]:has(.shrine, .shrine-cal) {
-  --bg: var(--shrine-surface);
-  background: var(--shrine-surface);
-}
 body:has(.shrine, .shrine-cal) {
   font-family: var(--shrine-sans);
 }

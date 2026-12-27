@@ -45,6 +45,8 @@
 - 700px 以下是下方抽屜；701–900px 與手機橫放是左側面板。斷點寫在 `shrine-map.css` 與 `shrine-map-client.ts` 的 `MOBILE_QUERY`，要一起改。
 - 手機的搜尋與篩選浮在地圖上，不鋪整條底色。工具列最多三個按鈕，少用的開關放設定。
 - 頁面底色、瀏覽器列顏色（`ShrineThemeInit.astro`）和 `--shrine-surface` 一致，上下才不會有色差。
+  iPhone 的 Safari 還會取固定在畫面上的元素的顏色（例如移到畫面外的換頁遮罩），這些元素也要同色。
+- 時間表上的國定假日由 `src/lib/holidays.ts` 推算，用淡紅直欄和紅字標示。沒寫結束日的品項，日曆記 60 天並註明可能提早送完。
 - OpenStreetMap 標示是授權要求：可以淡、可以收成圖示，不能拿掉。
 
 ## 不能退讓的
