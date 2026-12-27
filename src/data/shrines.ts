@@ -3931,6 +3931,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'hikan-inari-jinja',
+    threadsUrl: 'https://www.threads.com/@kondou_fp/post/DThhAL5E2nQ',
     officialUrl: 'https://www.asakusajinja.jp/hikanjinja/',
     nameZh: '被官稲荷神社',
     nameJa: '被官稲荷神社',
@@ -3967,6 +3968,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'oji-jinja',
+    threadsUrl: 'https://www.threads.com/@goriyaku_sanpo/post/DguQGP0EhI1',
     nameZh: '王子神社',
     nameJa: '王子神社',
     reading: 'おうじじんじゃ',
@@ -4089,6 +4091,7 @@ export const SHRINES: Shrine[] = [
   {
     kind: 'temple',
     slug: 'zenkoji-nagano',
+    threadsUrl: 'https://www.threads.com/@morikuma121/post/DhTquvck-Kr',
     officialUrl: 'https://www.zenkoji.jp/',
     nameZh: '善光寺',
     nameJa: '善光寺',
@@ -4106,6 +4109,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'suwa-taisha-kamisha',
+    threadsUrl: 'https://www.threads.com/@2lkql_/post/DESPBaQyGrX',
     officialUrl: 'https://suwataisha.or.jp/',
     nameZh: '諏訪大社上社本宮',
     nameJa: '諏訪大社上社本宮',
@@ -4123,6 +4127,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'togakushi-jinja',
+    threadsUrl: 'https://www.threads.com/@photo_furu/post/DgCqwGIj6tE',
     officialUrl: 'https://www.togakushi-jinja.jp/',
     nameZh: '戶隱神社中社',
     nameJa: '戸隠神社中社',
@@ -4140,6 +4145,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'mishima-taisha',
+    threadsUrl: 'https://www.threads.com/@andyya._.1i/post/DUFDSneEmBp',
     officialUrl: 'https://www.mishimataisha.or.jp/',
     nameZh: '三嶋大社',
     nameJa: '三嶋大社',
@@ -4157,6 +4163,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'fujisan-hongu-sengen-taisha',
+    threadsUrl: 'https://www.threads.com/@tokusan914/post/Dgd21CxH4aD',
     officialUrl: 'https://fuji-hongu.or.jp/sengen/',
     nameZh: '富士山本宮淺間大社',
     nameJa: '富士山本宮浅間大社',
@@ -4174,6 +4181,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'takeda-jinja',
+    threadsUrl: 'https://www.threads.com/@keiitisuzuk/post/DgKgMKeAn_k',
     officialUrl: 'https://www.takedajinja.or.jp/',
     nameZh: '武田神社',
     nameJa: '武田神社',
@@ -4191,6 +4199,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'oyama-jinja-kanazawa',
+    threadsUrl: 'https://www.threads.com/@noguchi4013/post/DDB6CebJHAC',
     officialUrl: 'https://www.oyama-jinja.or.jp/',
     nameZh: '尾山神社',
     nameJa: '尾山神社',
@@ -4208,6 +4217,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'kehi-jingu',
+    threadsUrl: 'https://www.threads.com/@sokoizumi/post/DBFk1oPvzD2',
     officialUrl: 'https://kehijingu.jp/',
     nameZh: '氣比神宮',
     nameJa: '氣比神宮',
@@ -4225,6 +4235,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'shirayama-hime-jinja',
+    threadsUrl: 'https://www.threads.com/@_sunsundot/post/DLfF0fkSSyo',
     officialUrl: 'https://shirayama.or.jp/',
     nameZh: '白山比咩神社',
     nameJa: '白山比咩神社',
@@ -4243,6 +4254,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'keta-taisha',
+    threadsUrl: 'https://www.threads.com/@mutakenta/post/DQsi4HiE3kf',
     officialUrl: 'https://keta.jp/',
     nameZh: '氣多大社',
     nameJa: '氣多大社',
@@ -4260,6 +4272,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'oyama-jinja-tateyama',
+    threadsUrl: 'https://www.threads.com/@raichoso.tateyama/post/DXJkkMvDxmg',
     officialUrl: 'https://oyamajinjya-maetateshadan.org/',
     nameZh: '雄山神社',
     nameJa: '雄山神社',
@@ -4294,6 +4307,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'izumo-taisha',
+    threadsUrl: 'https://www.threads.com/@taknagumo/post/DhZXBhTCBw5',
     officialUrl: 'https://izumooyashiro.or.jp/',
     nameZh: '出雲大社',
     nameJa: '出雲大社',
@@ -4329,6 +4343,7 @@ export const SHRINES: Shrine[] = [
   {
     kind: 'temple',
     slug: 'saijo-inari',
+    threadsUrl: 'https://www.threads.com/@sunrise_1128/post/DVipc07Af2t',
     officialUrl: 'https://inari.ne.jp/',
     nameZh: '最上稻荷',
     nameJa: '最上稲荷山妙教寺',
@@ -4346,6 +4361,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'hofu-tenmangu',
+    threadsUrl: 'https://www.threads.com/@astra28659/post/DgoncDqo2D-',
     officialUrl: 'https://www.hofutenmangu.com/',
     nameZh: '防府天滿宮',
     nameJa: '防府天満宮',
@@ -4363,6 +4379,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'akama-jingu',
+    threadsUrl: 'https://www.threads.com/@ayuko.tsuda/post/DeqzKmXETub',
     officialUrl: 'https://akama-jingu.com/',
     nameZh: '赤間神宮',
     nameJa: '赤間神宮',
@@ -4380,6 +4397,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'taikodani-inari-jinja',
+    threadsUrl: 'https://www.threads.com/@angler_masaki/post/DhZvcfOEgfR',
     officialUrl: 'https://taikodani.jp/',
     nameZh: '太皷谷稻成神社',
     nameJa: '太皷谷稲成神社',
@@ -4398,6 +4416,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'kirishima-jingu',
+    threadsUrl: 'https://www.threads.com/@satoru_ueno013/post/DQ1OL-JEgyZ',
     officialUrl: 'https://kirishimajingu.or.jp/',
     nameZh: '霧島神宮',
     nameJa: '霧島神宮',
@@ -4415,6 +4434,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'kagoshima-jingu',
+    threadsUrl: 'https://www.threads.com/@igashin9/post/DhVSUz3HVVD',
     officialUrl: 'https://www.kagoshima-jingu.jp/',
     nameZh: '鹿兒島神宮',
     nameJa: '鹿児島神宮',
@@ -4432,6 +4452,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'terukuni-jinja',
+    threadsUrl: 'https://www.threads.com/@handsupfor___/post/C5VbAJWLLKV',
     officialUrl: 'https://terukunijinja.jp/',
     nameZh: '照國神社',
     nameJa: '照國神社',
@@ -4449,6 +4470,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'aoshima-jinja-miyazaki',
+    threadsUrl: 'https://www.threads.com/@gyuram1222/post/DOoRXy4Egfb',
     officialUrl: 'https://aoshima-jinja.jp/',
     nameZh: '青島神社',
     nameJa: '青島神社',
@@ -4466,6 +4488,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'udo-jingu',
+    threadsUrl: 'https://www.threads.com/@lilia_88_g/post/DhSYskHnYu2',
     officialUrl: 'https://www.udojingu.or.jp/',
     nameZh: '鵜戶神宮',
     nameJa: '鵜戸神宮',
@@ -4500,7 +4523,8 @@ export const SHRINES: Shrine[] = [
     walkMinutes: 15,
   },
   {
-    slug: 'ninnaji', kind: 'temple',
+    slug: 'ninnaji',
+    threadsUrl: 'https://www.threads.com/@wmj890626/post/DhWXIuzDo7T', kind: 'temple',
     nameZh: '仁和寺', nameJa: '仁和寺', reading: 'にんなじ',
     city: 'kyoto', area: '御室・右京區', lat: 35.0311, lng: 135.7138,
     themes: ['heritage', 'nature', 'goshuin'],
@@ -4510,7 +4534,8 @@ export const SHRINES: Shrine[] = [
     officialUrl: 'https://ninnaji.jp/precincts/',
   },
   {
-    slug: 'ryoanji', kind: 'temple',
+    slug: 'ryoanji',
+    threadsUrl: 'https://www.threads.com/@lazydog_foodlab/post/DIqwjXOymIT', kind: 'temple',
     nameZh: '龍安寺', nameJa: '龍安寺', reading: 'りょうあんじ',
     city: 'kyoto', area: '衣笠・右京區', lat: 35.0345, lng: 135.7183,
     themes: ['heritage', 'nature'],
@@ -4520,6 +4545,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'iwashimizu-hachimangu',
+    threadsUrl: 'https://www.threads.com/@kozi.photo/post/DgzxTrjEs6U',
     nameZh: '石清水八幡宮', nameJa: '石清水八幡宮', reading: 'いわしみずはちまんぐう',
     city: 'kyoto', area: '八幡市・男山', lat: 34.8797, lng: 135.7001,
     themes: ['heritage', 'fortune', 'goshuin'],
@@ -4550,7 +4576,8 @@ export const SHRINES: Shrine[] = [
     officialUrl: 'https://www.kawasakidaishi.com/',
   },
   {
-    slug: 'shibamata-taishakuten', kind: 'temple',
+    slug: 'shibamata-taishakuten',
+    threadsUrl: 'https://www.threads.com/@terunotani02/post/C5vkW6LvSzn', kind: 'temple',
     nameZh: '柴又帝釋天 題經寺', nameJa: '柴又帝釈天（題経寺）', reading: 'しばまたたいしゃくてん',
     city: 'tokyo', area: '葛飾・柴又', lat: 35.7584, lng: 139.8782,
     themes: ['heritage', 'fortune', 'goshuin'],
