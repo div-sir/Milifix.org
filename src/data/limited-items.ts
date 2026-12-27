@@ -6,7 +6,7 @@
 // - 已結束的會自動隱藏；沒寫 end（送完為止）的，開始 60 天後自動隱藏。
 // - place 填 shrines.ts 裡的 slug；日期用日本日期 YYYY-MM-DD。
 // - summary 一句話說明「特別在哪」，40 字內。圖片有版權，不放。
-// - npm test 會檢查以上格式。
+// - npm test 會檢查以上格式。巡檢每 4 小時更新（Threads＋官網）。
 
 export type LimitedType = 'omamori' | 'goshuin' | 'goshuincho' | 'festival';
 
