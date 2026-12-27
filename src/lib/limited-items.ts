@@ -60,3 +60,13 @@ export function currentItems<T extends LimitedPeriod>(
     .filter((x) => x.status.state !== 'ended')
     .sort((a, b) => key(a).localeCompare(key(b)));
 }
+
+/** 出處是不是神社寺廟自己的公告：網域與官網相同，或名稱就寫明官網、公式。 */
+export const isOfficialSource = (
+  item: { sourceUrl: string; sourceName: string },
+  place: { officialUrl?: string },
+): boolean => {
+  const host = (url: string): string => new URL(url).hostname.replace(/^www\./, '');
+  if (place.officialUrl && host(item.sourceUrl) === host(place.officialUrl)) return true;
+  return /官網|官方|公式/.test(item.sourceName);
+};

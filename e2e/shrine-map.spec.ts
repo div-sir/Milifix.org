@@ -20,7 +20,8 @@ const open = async (page: Page, query = ''): Promise<void> => {
   );
   await page.route(/(threads|instagram)\.com/, (route) => route.abort());
   await page.goto(`/zh/shrine-map/${query}`);
-  await expect(page.locator('.shrine-pin')).toHaveCount(SHRINES.length);
+  // 地圖好了：拉遠時有地區標記，拉近時有圖釘（只掛畫面附近的）
+  await expect(page.locator(':is(.shrine-badge, .shrine-pin):visible').first()).toBeVisible();
 };
 /** 直接點地圖上的地區標記；相鄰地區會併成「一帶」，點了從列出的地區選 */
 const pickCity = async (page: Page, name: string): Promise<void> => {
@@ -597,11 +598,46 @@ test('limited goshuin and omamori show status, and expired ones disappear', asyn
   const item = page.locator('[data-limited="hochigai-jinja-shogatsu-2027"]');
   await expect(item).toContainText('授與中');
   const slugs = await rows.locator('[data-place]').evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.place));
-  await expect(page.locator('.shrine-pin:not(.is-hidden)')).toHaveCount(new Set(slugs).size);
+  // 地圖上只算有限定品的地點：各地區標記的數字加起來要一樣
+  await expect
+    .poll(async () => (await page.locator('.shrine-badge:visible b').allTextContents()).reduce((sum, n) => sum + Number(n), 0))
+    .toBe(new Set(slugs).size);
   await item.locator('[data-place]').click();
   const card = page.locator('.shrine-place__limited');
   await expect(card).toContainText('2/3');
   await expect(card.getByRole('link', { name: /加到日曆/ })).toHaveAttribute('href', /hochigai-jinja-shogatsu-2027\.ics|calendar\.google\.com/);
   await page.keyboard.press('Escape');
   await expect(item.locator('[data-place]')).toBeFocused();
+});
+
+test('adding to the calendar never leaves the page covered', async ({ page }) => {
+  await open(page, '?view=limited');
+  const cover = page.locator('#page-transition');
+  await expect(cover).toBeHidden();
+  const add = page.locator('#shrine-limited-list .shrine-cal__add').first();
+  // 日曆檔與 Google 日曆都試：前者留在原頁，後者開新分頁
+  await add.evaluate((a: HTMLAnchorElement) => {
+    a.href = a.pathname.endsWith('.ics') ? a.href : `/shrine-map/calendar/${a.closest<HTMLElement>('[data-limited]')!.dataset.limited}.ics`;
+    a.removeAttribute('target');
+    // 只看遮罩，不真的下載
+    window.addEventListener('click', (event) => event.preventDefault(), { once: true });
+  });
+  await add.click();
+  await page.waitForTimeout(900);
+  await expect(cover).toBeHidden();
+  await expect(page).toHaveURL(/view=limited/);
+});
+
+test('updating the list leaves its rows in place, so lazy photos keep loading', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const w = window as unknown as { moved: number };
+    w.moved = 0;
+    new MutationObserver((records) => (w.moved += records.length)).observe(document.querySelector('#shrine-list')!, { childList: true });
+  });
+  await page.locator('#shrine-list [data-place="meiji-jingu"]').click();
+  await expect(page.locator('#shrine-detail h2')).toBeVisible();
+  await page.locator('.shrine-place__back').click();
+  await expect(page.locator('#shrine-places')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { moved: number }).moved)).toBe(0);
 });

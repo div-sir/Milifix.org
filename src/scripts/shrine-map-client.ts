@@ -50,6 +50,11 @@ const DETOUR_LIMIT_KM = 30;
 const SMALL_PIN_ZOOM = 11.3;
 /** 照片圖釘的半徑（px），與 .shrine-pin.has-photo 的尺寸一致。 */
 const PHOTO_RADIUS = 23;
+/** 讓 list 依序只留 rows。順序沒變就不動：重新插入會打斷延遲載入的圖片，手機上要捲一下才會出現。 */
+const arrange = (list: HTMLElement, rows: HTMLElement[]): void => {
+  if (rows.length === list.children.length && rows.every((row, i) => row === list.children[i])) return;
+  list.replaceChildren(...rows);
+};
 /** 各地路線的資料較大，放大到看得見時才載入；新幹線一開始就畫。 */
 const RAIL_ZOOM = 8;
 const RAIL_LAYERS = ['shrine-shinkansen', 'shrine-shinkansen-name', 'shrine-rail-line', 'shrine-rail-name', 'shrine-station', 'shrine-station-name'];
@@ -272,6 +277,9 @@ export function initShrineMapClient(): void {
   const photoToggle = byId<HTMLInputElement>('shrine-photo-toggle');
   const noteEl = byId('shrine-map-note');
   const handleEl = byId('shrine-sheet-handle');
+  const sheetEl = handleEl.parentElement as HTMLElement;
+  let gliding = false;
+  let sheetMove: Animation | null = null;
   const facetButtons = [...chipsEl.querySelectorAll<HTMLButtonElement>('[data-facet]')];
   const itemBySlug = new Map(
     [...listEl.querySelectorAll<HTMLLIElement>('li')].map((li) => [li.dataset.slug ?? '', li]),
@@ -319,8 +327,9 @@ export function initShrineMapClient(): void {
   const limitedRows = new Map(
     [...limitedList.querySelectorAll<HTMLLIElement>('[data-limited]')].map((li) => [li.dataset.limited, li]),
   );
-  limitedList.replaceChildren(
-    ...current.flatMap(({ item, status }) => {
+  arrange(
+    limitedList,
+    current.flatMap(({ item, status }) => {
       const li = limitedRows.get(item.id);
       const slot = li?.querySelector<HTMLElement>('[data-status]');
       if (!li || !slot) return [];
@@ -576,7 +585,6 @@ export function initShrineMapClient(): void {
             o.nameJa && h('span', { class: 'shrine-item__meta', lang: 'ja' }, o.nameJa),
             h('span', {}, o.wish),
             h('span', { class: `shrine-picks__fact${o.priceYen ? '' : ' is-unknown'}` }, omamoriPrice(o)),
-            o.sourceUrl && externalLink(o.sourceUrl, 'shrine-omamori__source', '價格來源'),
           ),
         ),
       ),
@@ -645,6 +653,7 @@ export function initShrineMapClient(): void {
         if (!card) return [];
         card.classList.add('shrine-place__limited');
         card.querySelector('.shrine-goods__place')?.remove();
+        card.querySelector('img')?.setAttribute('loading', 'eager');
         card.querySelector('.shrine-goods__name')?.replaceWith(h('strong', { class: 'shrine-goods__name' }, item.title));
         return [card];
       });
@@ -737,7 +746,12 @@ export function initShrineMapClient(): void {
     if (credits) detailEl.append(credits);
   };
 
+  let listKey = '';
   const renderList = (): void => {
+    // 開關介紹、切分頁時條件沒變，清單就不必重算
+    const key = JSON.stringify([state.city, state.kind, state.theme, state.level, state.query, state.view, showAll, userAt, noteEl.hidden]);
+    if (key === listKey) return;
+    listKey = key;
     const visible = visiblePlaces();
     const filtered = hasFilters(state);
     const curated = !filtered && !showAll && !userAt;
@@ -751,7 +765,8 @@ export function initShrineMapClient(): void {
       if (!li) continue;
       li.hidden = !shown.has(point.slug);
       const kmEl = li.querySelector('[data-km]');
-      if (kmEl) kmEl.textContent = km === null ? '' : `${formatKm(km)}・`;
+      const kmText = km === null ? '' : `${formatKm(km)}・`;
+      if (kmEl && kmEl.textContent !== kmText) kmEl.textContent = kmText;
       // 因為御守或限定品而找到的，把品名列出來
       li.querySelector('.shrine-item__hits')?.remove();
       const hits = li.hidden ? [] : matchedItems(point, state.query);
@@ -767,7 +782,7 @@ export function initShrineMapClient(): void {
       }
       rows.push(li);
     }
-    listEl.append(...rows);
+    arrange(listEl, rows);
 
     countEl.textContent = curated
       ? `先看這 ${recommended.length} 間`
@@ -795,6 +810,12 @@ export function initShrineMapClient(): void {
   };
 
   function render(before: MapState | null): void {
+    // 開關介紹時抽屜高度也不同，一起滑過去
+    if (before) glide(() => renderNow(before));
+    else renderNow(before);
+  }
+
+  function renderNow(before: MapState | null): void {
     const place = state.place ? (bySlug.get(state.place) ?? null) : null;
     const inDetail = Boolean(place);
 
@@ -1077,8 +1098,8 @@ export function initShrineMapClient(): void {
 
   // ── 手機抽屜：拖曳或點把手切換三段高度 ─────────────────
   type Sheet = 'peek' | 'half' | 'full';
-  function setSheet(next: Sheet): void {
-    panel.dataset.sheet = next;
+  function setSheet(next: Sheet, from?: number): void {
+    glide(() => (panel.dataset.sheet = next), from);
     handleEl.setAttribute('aria-expanded', String(next !== 'peek'));
     // 抽屜拉高會蓋住「精選」，直接收掉，不留在底下
     if (next !== 'peek' && isMobile.matches && picksOpen) {
@@ -1086,15 +1107,50 @@ export function initShrineMapClient(): void {
       renderPicks();
     }
   }
-  const sheetEl = handleEl.parentElement as HTMLElement;
+  /** 抽屜目前露出的高度（含動畫途中） */
+  function sheetShown(): number {
+    return panel.getBoundingClientRect().bottom - sheetEl.getBoundingClientRect().top;
+  }
+  /**
+   * 執行會改變抽屜高度的動作，再用 transform 從原本的高度滑過去。
+   * 不對 height 做動畫：那會每一格都重排、重畫整份清單，手機上會卡頓和破圖。
+   */
+  function glide(change: () => void, from?: number): void {
+    if (gliding || !isMobile.matches) {
+      change();
+      return;
+    }
+    gliding = true;
+    const start = from ?? sheetShown();
+    sheetMove?.cancel();
+    sheetEl.style.removeProperty('height');
+    try {
+      change();
+    } finally {
+      gliding = false;
+    }
+    const end = sheetEl.offsetHeight;
+    if (Math.abs(end - start) < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // 變矮時先維持原高度往下滑，到位後才縮，底下才不會露出空白
+    if (end < start) sheetEl.style.height = `${start}px`;
+    const down = (px: number): Keyframe => ({ transform: `translateY(${px}px)` });
+    const move = sheetEl.animate(end > start ? [down(end - start), down(0)] : [down(0), down(start - end)], {
+      duration: 280,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    });
+    sheetMove = move;
+    move.onfinish = () => {
+      if (sheetMove === move) sheetEl.style.removeProperty('height');
+    };
+  }
   // 把手、分頁列、介紹頂端的「返回／地圖／官網／分享」整條都能抓著拉
   const GRIP = '.shrine-sheet__handle, .shrine-tabs, .shrine-place__bar';
-  let drag: { id: number; startY: number; startHeight: number; moved: boolean } | null = null;
+  let drag: { id: number; startY: number; from: number; max: number; to: number; moved: boolean } | null = null;
   let suppressClick = false;
   sheetEl.addEventListener('pointerdown', (event) => {
     suppressClick = false;
     if (!isMobile.matches || event.button || !(event.target as HTMLElement).closest(GRIP)) return;
-    drag = { id: event.pointerId, startY: event.clientY, startHeight: sheetEl.offsetHeight, moved: false };
+    drag = { id: event.pointerId, startY: event.clientY, from: 0, max: 0, to: 0, moved: false };
   });
   // 掛在 window：滑鼠動得快時，接管前就已經離開抽屜
   window.addEventListener('pointermove', (event) => {
@@ -1105,19 +1161,23 @@ export function initShrineMapClient(): void {
       // 確定是拖曳才接管，單純點按鈕不受影響
       drag.moved = true;
       sheetEl.setPointerCapture(event.pointerId);
-      sheetEl.style.transition = 'none';
+      // 先拉到最高再往下推，拖曳途中只移動、不重排內容
+      drag.from = sheetShown();
+      drag.max = panel.offsetHeight;
+      sheetMove?.cancel();
+      sheetEl.style.height = `${drag.max}px`;
     }
-    sheetEl.style.height = `${Math.min(panel.offsetHeight, Math.max(72, drag.startHeight + dy))}px`;
+    drag.to = Math.min(drag.max, Math.max(72, drag.from + dy));
+    sheetEl.style.transform = `translateY(${drag.max - drag.to}px)`;
   });
   const endDrag = (event: PointerEvent): void => {
     if (drag?.id !== event.pointerId) return;
     if (drag.moved) {
       suppressClick = event.type === 'pointerup';
-      const ratio = sheetEl.offsetHeight / panel.offsetHeight;
-      setSheet(ratio < 0.28 ? 'peek' : ratio < 0.6 ? 'half' : 'full');
+      const ratio = drag.to / drag.max;
+      sheetEl.style.removeProperty('transform');
+      setSheet(ratio < 0.28 ? 'peek' : ratio < 0.6 ? 'half' : 'full', drag.to);
     }
-    sheetEl.style.removeProperty('transition');
-    sheetEl.style.removeProperty('height');
     drag = null;
   };
   window.addEventListener('pointerup', endDrag);
@@ -1208,6 +1268,8 @@ export function initShrineMapClient(): void {
       fitBoundsOptions: { padding: padding(), maxZoom: 13 },
       attributionControl: false,
       dragRotate: false,
+      // 3 倍螢幕只畫 2 倍：肉眼難分，像素少一半以上，移動時順得多
+      pixelRatio: Math.min(window.devicePixelRatio, 2),
       pitchWithRotate: false,
     });
     map.touchZoomRotate.disableRotation();
@@ -1314,31 +1376,58 @@ export function initShrineMapClient(): void {
       new maplibre.Marker({ element: el, anchor: 'center' }).setLngLat(at).addTo(map);
       return [badge];
     });
+    /** 徽章大小用字寬算，不必先放進畫面量；合併要試很多種組合 */
+    let badgeFonts: { text: string; count: string; extra: number; height: number } | null = null;
+    const textWidth = document.createElement('canvas').getContext('2d')!;
+    const badgeWidth = (label: string, count: number): number => {
+      if (!badgeFonts) {
+        const { el } = badges[0];
+        el.replaceChildren('京都 ', h('b', {}, '0'));
+        const css = getComputedStyle(el);
+        const bold = getComputedStyle(el.lastElementChild!);
+        const px = (value: string): number => parseFloat(value) || 0;
+        badgeFonts = {
+          text: `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`,
+          count: `${bold.fontWeight} ${bold.fontSize} ${bold.fontFamily}`,
+          extra: px(css.paddingLeft) + px(css.paddingRight) + px(css.borderLeftWidth) * 2 + px(bold.marginLeft),
+          height: px(css.minHeight) || px(css.fontSize) * 1.5 + px(css.paddingTop) * 2,
+        };
+      }
+      textWidth.font = badgeFonts.text;
+      const width = textWidth.measureText(`${label} `).width;
+      textWidth.font = badgeFonts.count;
+      return width + textWidth.measureText(String(count)).width + badgeFonts.extra;
+    };
     const layoutBadges = (): void => {
-      const onMap = badgePlaces();
-      const total = (cities: string[]): number => onMap.filter((p) => cities.includes(p.city)).length;
-      for (const badge of badges) badge.merged = [badge.city];
-      let groups = badges.filter((b) => total(b.merged)).sort((a, b) => total(b.merged) - total(a.merged));
-      for (let changed = true; changed; ) {
-        changed = false;
-        for (const badge of badges) {
-          badge.el.classList.toggle('is-hidden', !groups.includes(badge));
-          badge.el.replaceChildren(
-            `${badge.label}${badge.merged.length > 1 ? '一帶' : ''} `,
-            h('b', {}, String(total(badge.merged))),
-          );
-          badge.el.setAttribute('aria-label', `${badge.merged.length > 1 ? '選擇' : '前往'}${badge.el.textContent} 間`);
-          badge.el.classList.toggle('is-selected', state.view === 'places' && badge.merged.includes(state.city));
-        }
-        const boxes = groups.map((b) => ({ b, ...map.project(b.at), w: b.el.offsetWidth / 2, h: b.el.offsetHeight / 2 }));
-        outer: for (const [i, a] of boxes.entries())
+      const counts = new Map<string, number>();
+      for (const p of badgePlaces()) counts.set(p.city, (counts.get(p.city) ?? 0) + 1);
+      const boxes = badges
+        .filter((b) => counts.has(b.city))
+        .map((b) => ({ b, cities: [b.city], total: counts.get(b.city)!, at: map.project(b.at) }))
+        .sort((a, b) => b.total - a.total);
+      const text = (box: (typeof boxes)[number]): string => `${box.b.label}${box.cities.length > 1 ? '一帶' : ''}`;
+      const half = (box: (typeof boxes)[number]): number => badgeWidth(text(box), box.total) / 2;
+      const merge = (): boolean => {
+        for (const [i, a] of boxes.entries())
           for (const c of boxes.slice(i + 1))
-            if (Math.abs(a.x - c.x) < a.w + c.w + 4 && Math.abs(a.y - c.y) < a.h + c.h + 4) {
-              a.b.merged.push(...c.b.merged);
-              groups = groups.filter((g) => g !== c.b);
-              changed = true;
-              break outer;
+            if (Math.abs(a.at.x - c.at.x) < half(a) + half(c) + 4 && Math.abs(a.at.y - c.at.y) < badgeFonts!.height + 4) {
+              a.cities.push(...c.cities);
+              a.total += c.total;
+              boxes.splice(boxes.indexOf(c), 1);
+              return true;
             }
+        return false;
+      };
+      while (merge());
+      const shown = new Map(boxes.map((box) => [box.b, box]));
+      for (const badge of badges) {
+        const box = shown.get(badge);
+        badge.el.classList.toggle('is-hidden', !box);
+        badge.merged = box?.cities ?? [badge.city];
+        if (!box) continue;
+        badge.el.replaceChildren(`${text(box)} `, h('b', {}, String(box.total)));
+        badge.el.setAttribute('aria-label', `${box.cities.length > 1 ? '選擇' : '前往'}${badge.el.textContent} 間`);
+        badge.el.classList.toggle('is-selected', state.view === 'places' && box.cities.includes(state.city));
       }
     };
 
@@ -1353,8 +1442,29 @@ export function initShrineMapClient(): void {
         label,
       );
       el.addEventListener('click', () => openPlace(point.slug));
-      new maplibre.Marker({ element: el, anchor: 'center' }).setLngLat([point.lng, point.lat]).addTo(map);
-      return { point, el, label, width: 0, r: 13 };
+      const marker = new maplibre.Marker({ element: el, anchor: 'center' }).setLngLat([point.lng, point.lat]);
+      return { point, el, label, marker, onMap: false, width: 0, r: 13 };
+    });
+    /** 只把畫面附近的圖釘放上地圖；掛著的每一個在地圖移動時每一格都要更新位置 */
+    const placePins = (): void => {
+      const far = panel.classList.contains('is-far');
+      const { width, height } = mapSize;
+      for (const pin of pins) {
+        let show = !far && !pin.el.classList.contains('is-hidden');
+        if (show && pin.point.slug !== state.place) {
+          const { x, y } = map.project([pin.point.lng, pin.point.lat]);
+          show = x > -width / 2 && x < width * 1.5 && y > -height / 2 && y < height * 1.5;
+        }
+        if (show === pin.onMap) continue;
+        pin.onMap = show;
+        if (show) pin.marker.addTo(map);
+        else pin.marker.remove();
+      }
+    };
+    const mapSize = { width: map.getContainer().clientWidth, height: map.getContainer().clientHeight };
+    map.on('resize', () => {
+      mapSize.width = map.getContainer().clientWidth;
+      mapSize.height = map.getContainer().clientHeight;
     });
 
     /**
@@ -1366,10 +1476,15 @@ export function initShrineMapClient(): void {
       const zoom = map.getZoom();
       const city = focusCity ?? (state.city === 'all' ? null : state.city);
       if (zoom >= CITY_BADGE_ZOOM || !city) return zoom < CITY_BADGE_ZOOM;
-      const inCity = places.filter((p) => p.city === city);
-      const whole = map.cameraForBounds(boundsOf(inCity), { padding: padding() })?.zoom ?? CITY_BADGE_ZOOM;
-      return zoom < whole - 0.5;
+      // 縮放途中每一格都會問，同一段移動只算一次
+      if (wholeCity?.city !== city) {
+        const inCity = places.filter((p) => p.city === city);
+        wholeCity = { city, zoom: map.cameraForBounds(boundsOf(inCity), { padding: padding() })?.zoom ?? CITY_BADGE_ZOOM };
+      }
+      return zoom < wholeCity.zoom - 0.5;
     };
+    let wholeCity: { city: string; zoom: number } | null = null;
+    map.on('movestart', () => (wholeCity = null));
 
     /**
      * 照片與標籤避讓：重要的先放。照片放得下才換成照片，否則維持小圖釘；
@@ -1378,6 +1493,7 @@ export function initShrineMapClient(): void {
     const layoutLabels = (): void => {
       const far = isFar();
       panel.classList.toggle('is-far', far);
+      placePins();
       if (far) {
         layoutBadges();
         return;
@@ -1393,7 +1509,7 @@ export function initShrineMapClient(): void {
       const around = (x: number, y: number, r: number): Box => [x - r, y - r, x + r, y + r];
       const rank = (slug: string): number => (slug === state.place ? 0 : recommended.includes(slug) ? 1 : 2);
       const active = pins
-        .filter((p) => !p.el.classList.contains('is-hidden'))
+        .filter((p) => p.onMap)
         .sort((a, b) => rank(a.point.slug) - rank(b.point.slug))
         .map((p) => ({ p, at: map.project([p.point.lng, p.point.lat]) }));
       for (const { p, at } of active) taken.set(p.point.slug, around(at.x, at.y, small ? 8 : 13));
@@ -1404,14 +1520,16 @@ export function initShrineMapClient(): void {
         const withPhoto = Boolean(photo) && showPhotos && (selected || free(slug, box));
         if (withPhoto) {
           taken.set(slug, box);
-          if (!p.el.querySelector('img')) p.el.prepend(h('img', { src: shrineThumb(slug), alt: '' }));
+          if (!p.el.querySelector('img')) p.el.prepend(h('img', { src: shrineThumb(slug), alt: '', decoding: 'async' }));
         }
         p.r = withPhoto ? PHOTO_RADIUS : 13;
         p.el.classList.toggle('has-photo', withPhoto);
       }
-      for (const { p, at } of active) {
+      // 寬度先一次量完再改樣式，交錯進行會讓瀏覽器每個圖釘都重排一次
+      const widths = active.map(({ p }) => p.width || p.label.offsetWidth);
+      for (const [i, { p, at }] of active.entries()) {
         const { slug } = p.point;
-        p.width ||= p.label.offsetWidth;
+        p.width = widths[i];
         const near = p.r + 2;
         const right: Box = [at.x + near, at.y - 10, at.x + near + p.width, at.y + 10];
         const left: Box = [at.x - near - p.width, at.y - 10, at.x - near, at.y + 10];
@@ -1424,6 +1542,12 @@ export function initShrineMapClient(): void {
     map.on('moveend', () => {
       layoutLabels();
       if (panel.classList.contains('is-far')) focusCity = null;
+    });
+    let pinsAt = 0;
+    map.on('move', () => {
+      if (performance.now() - pinsAt < 200) return;
+      pinsAt = performance.now();
+      placePins();
     });
     // 縮放途中只切換徽章／圖釘，標籤等停下來再排
     map.on('zoom', () => {
