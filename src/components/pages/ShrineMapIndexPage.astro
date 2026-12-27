@@ -24,10 +24,11 @@ import crestCredits from '../../data/shrine-crest-credits.json';
 import { SHRINE_CRESTS } from '../../data/shrine-crests';
 import { LIMITED_ITEMS, LIMITED_TYPE_LABELS } from '../../data/limited-items';
 import { OMAMORI } from '../../data/omamori';
+import limitedPhotoData from '../../data/limited-photos.json';
 import omamoriPhotoData from '../../data/omamori-photos.json';
 import { currentItems, isOfficialSource, japanToday, periodText, shortDate, yenText } from '../../lib/limited-items';
 import { SHRINE_PAGE_ICON } from '../../lib/shrine-page-icon';
-import { shrineCrest, shrinePhoto, shrineThumb } from '../../lib/shrine-map-state';
+import { limitedPhoto, shrineCrest, shrinePhoto, shrineThumb } from '../../lib/shrine-map-state';
 import { calendarPath, festivalTimeline, fullTimeline } from '../../lib/festival-list';
 import { dateText, googleCalendarUrl } from '../../lib/festivals';
 import { shrineEtiquettePath, shrineFestivalsPath, shrineMapPath, shrinePath } from '../../i18n/routes';
@@ -105,6 +106,7 @@ const limited = currentItems(LIMITED_ITEMS, japanToday()).flatMap(({ item }) => 
   const place = shrineBySlug(item.place);
   return place ? [{ item, place }] : [];
 });
+const limitedPhotos: Record<string, ShrinePhoto> = limitedPhotoData;
 const limitedData = limited.map(({ item }) => ({
   id: item.id,
   place: item.place,
@@ -116,6 +118,7 @@ const limitedData = limited.map(({ item }) => ({
   end: item.end,
   priceYen: item.priceYen,
   sourceUrl: item.sourceUrl,
+  photo: limitedPhotos[item.id],
 }));
 const events = new Map(fullTimeline(japanToday()).map((e) => [e.id, e]));
 const omamoriPhotos: Record<string, ShrinePhoto> = omamoriPhotoData;
@@ -256,7 +259,9 @@ const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omam
                     <li data-limited={item.id}>
                       {/* 地點介紹裡的限定卡片也是複製這一份 */}
                       <article class={`shrine-goods is-${item.type}`}>
-                        {photos[place.slug] ? (
+                        {limitedPhotos[item.id] ? (
+                          <img class="shrine-goods__photo" src={limitedPhoto(item.id)} alt="" width="640" height="480" loading="lazy" decoding="async" />
+                        ) : photos[place.slug] ? (
                           <img class="shrine-goods__photo" src={shrinePhoto(place.slug)} alt="" width="800" height="500" loading="lazy" decoding="async" />
                         ) : (
                           crests[place.slug] && <span class="shrine-goods__crest" style={`--crest: url("${shrineCrest(place.slug)}")`} aria-hidden="true" />

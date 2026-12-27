@@ -5,6 +5,7 @@ import ShrineThemeInit from '../ShrineThemeInit.astro';
 import PageTransition from '../PageTransition.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { SHRINE_CRESTS } from '../../data/shrine-crests';
+import limitedPhotos from '../../data/limited-photos.json';
 import photos from '../../data/shrine-photos.json';
 import { CITY_LABELS, shrineBySlug } from '../../data/shrines';
 import { shrineFestivalsPath, shrineMapPath, shrinePath } from '../../i18n/routes';
@@ -13,6 +14,7 @@ import type { LimitedType } from '../../data/limited-items';
 import { calendarPath, fullTimeline } from '../../lib/festival-list';
 import { googleCalendarUrl, weekday } from '../../lib/festivals';
 import { japanToday } from '../../lib/limited-items';
+import { limitedPhoto } from '../../lib/shrine-map-state';
 import { SHRINE_PAGE_ICON } from '../../lib/shrine-page-icon';
 import '../../styles/theme.css';
 import '../../styles/shrine-map.css';
@@ -94,7 +96,7 @@ const cities = Object.entries(CITY_LABELS).filter(([city]) => events.some((e) =>
           </h2>
           <ol>
             {m.events.map((e) => (
-              <li id={e.id} data-start={e.start} data-end={e.end} data-open={e.openEnded ? '' : undefined} data-type={e.type} data-city={e.city} data-place={e.place} data-area={shrineBySlug(e.place)?.area} data-walk={shrineBySlug(e.place)?.walkMinutes} data-kind={shrineBySlug(e.place)?.kind ?? 'shrine'} data-announced={e.announced ? '' : undefined} data-photo={e.place in photos ? '' : undefined} data-crest={e.place in SHRINE_CRESTS ? '' : undefined}>
+              <li id={e.id} data-start={e.start} data-end={e.end} data-open={e.openEnded ? '' : undefined} data-type={e.type} data-city={e.city} data-place={e.place} data-area={shrineBySlug(e.place)?.area} data-walk={shrineBySlug(e.place)?.walkMinutes} data-kind={shrineBySlug(e.place)?.kind ?? 'shrine'} data-announced={e.announced ? '' : undefined} data-photo={e.place in photos ? '' : undefined} data-image={e.id in limitedPhotos ? limitedPhoto(e.id) : undefined} data-crest={e.place in SHRINE_CRESTS ? '' : undefined}>
                 <time datetime={e.start}>
                   <strong>{Number(e.start.slice(8))}</strong>
                   <span>週{weekday(e.start)}</span>

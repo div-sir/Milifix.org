@@ -86,15 +86,15 @@ export function initFestivalChart(items: HTMLLIElement[], today: string): Festiv
   }
 
   function banner(li: HTMLLIElement, left: number, width: number, span: number, lane: number): HTMLElement {
-    const { start = '', open, type = '', place = '', announced, photo, crest } = li.dataset;
+    const { start = '', open, type = '', place = '', announced, photo, image, crest } = li.dataset;
     // 送完為止的不知道哪天結束，右端淡出，不畫天數線
     const bar = el('button', `shrine-gantt__bar is-${type}${open === undefined ? '' : ' is-open'}`) as HTMLButtonElement;
     bar.type = 'button';
     bar.dataset.id = li.id;
     bar.style.cssText = `left:${left}px;width:${width}px;top:${lane * LANE + 16}px`;
-    if (photo !== undefined) {
+    if (image !== undefined || photo !== undefined) {
       const img = document.createElement('img');
-      img.src = shrineThumb(place);
+      img.src = image ?? shrineThumb(place);
       img.alt = '';
       img.loading = 'lazy';
       bar.append(img);

@@ -5,7 +5,9 @@
 // - 只收看得到公告或報導的品項，sourceUrl 必填；查不到的日期、金額就省略，不要猜。
 // - 已結束的會自動隱藏；沒寫 end（送完為止）的，開始 60 天後自動隱藏。
 // - place 填 shrines.ts 裡的 slug；日期用日本日期 YYYY-MM-DD。
-// - summary 一句話說明「特別在哪」，40 字內。圖片有版權，不放。
+// - summary 一句話說明「特別在哪」，40 字內。
+// - 有可用的商品照就填 photoFile（Wikimedia Commons 檔名），執行 npm run fetch:shrine-photos 後，
+//   卡片、時間表與「精選」會自動改用商品照；沒有就用神社的照片。官網商品照有版權，不能直接用。
 // - npm test 會檢查以上格式。
 
 export type LimitedType = 'omamori' | 'goshuin' | 'goshuincho' | 'festival';
@@ -29,6 +31,8 @@ export interface LimitedItem {
   end?: string;
   /** 初穗料（日圓） */
   priceYen?: number;
+  /** 商品照的 Wikimedia Commons 檔名（不含 File:） */
+  photoFile?: string;
   sourceUrl: string;
   sourceName: string;
   /** 最後一次核對來源的日期 */

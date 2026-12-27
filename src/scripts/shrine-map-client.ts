@@ -17,6 +17,7 @@ import {
   matchedItems,
   matches,
   nearest,
+  limitedPhoto,
   omamoriPhoto,
   parseState,
   serializeState,
@@ -83,6 +84,7 @@ interface LimitedEntry {
   end?: string;
   priceYen?: number;
   sourceUrl: string;
+  photo?: ShrinePhoto;
 }
 
 interface OmamoriEntry {
@@ -476,6 +478,11 @@ export function initShrineMapClient(): void {
     Number(Boolean(b.popular)) - Number(Boolean(a.popular)) || Number(Boolean(b.photo)) - Number(Boolean(a.photo));
   const omamoriPrice = (o: OmamoriEntry): string =>
     o.priceYen ? yenText(o.priceYen, o.priceFrom) : PRICE_UNKNOWN;
+  /** 有商品照用商品照，沒有才用神社的 */
+  const goodsThumb = (item: LimitedEntry, place: ShrinePoint): HTMLElement =>
+    item.photo
+      ? h('span', { class: 'shrine-thumb', 'aria-hidden': 'true' }, h('img', { src: limitedPhoto(item.id), alt: '', width: '64', height: '64' }))
+      : thumb(place);
   const omamoriThumb = (o: OmamoriEntry): HTMLElement =>
     h(
       'span',
@@ -502,7 +509,7 @@ export function initShrineMapClient(): void {
       latest.flatMap(({ item, status }) => {
         const place = bySlug.get(item.place);
         const fact = [status.label, item.priceYen && yenText(item.priceYen)].filter(Boolean).join('・');
-        return place ? [pickRow(place, thumb(place), item.title, `${item.typeLabel}・${place.nameZh}`, fact)] : [];
+        return place ? [pickRow(place, goodsThumb(item, place), item.title, `${item.typeLabel}・${place.nameZh}`, fact)] : [];
       }),
     popular: () =>
       recommended.flatMap((slug) => {
@@ -605,6 +612,7 @@ export function initShrineMapClient(): void {
       goods.length > 0 && h('p', {}, '御守款式與金額可能調整，照片不一定是目前的樣式，請以現場為準。'),
       p.photo && h('p', {}, ...credit(p.photo)),
       ...goods.map((o) => o.photo && h('p', {}, ...credit(o.photo, `${o.name}照片`))),
+      ...current.map(({ item }) => item.place === p.slug && item.photo && h('p', {}, ...credit(item.photo, `${item.title}照片`))),
       p.crest && h('p', {}, `浮水印：${p.kind === 'temple' ? '寺紋' : '神紋'}「${p.crest.name}」。`, ...credit(p.crest, '圖')),
     ]);
     return lines.length

@@ -51,7 +51,16 @@ npm run fetch:shrine-photos -- SLUG    # 重抓指定的
 `src/data/omamori.ts` 放平常就能受領的御守（期間限定的放 `limited-items.ts`），會顯示在地點介紹與右側「精選」。
 
 - 價格只填官網或現場看得到的，附 `sourceUrl` 與 `checkedAt`；查不到就不填，介面會寫「金額以現場為準」。
-- 官網商品照有版權，不能直接用。到 Wikimedia Commons 找照片，把檔名填在 `photoFile`，再執行補照片的指令。
+- 照片見下面「商品照」。
+
+## 商品照
+
+限定品與常設御守都一樣：到 Wikimedia Commons 找到**同一款**的照片，把檔名填在 `photoFile`，再執行補照片的指令。
+限定品有了商品照，卡片、時間表與「精選」會自動從神社照片換成商品照；沒有就維持神社照片。
+
+- 去年的款式或別間神社的不要用，寧可留空。
+- 官網商品照有版權，不能直接用。自己拍的或取得書面同意的，先上傳到 Wikimedia Commons 再填檔名（書面同意要依 Commons 的流程附上）。
+- 限定品的照片存成 `public/shrine-map/photos/limited/<id>.webp`，作者與授權在 `src/data/limited-photos.json`，兩個都要提交。
 
 右側「精選」的「推薦」就是 `shrines.ts` 的 `RECOMMENDED`；「最新限定」依 `limited-items.ts` 的開始日自動排。
 
@@ -59,7 +68,7 @@ npm run fetch:shrine-photos -- SLUG    # 重抓指定的
 
 `/zh/shrine-map/festivals/` 有橫向時間表（預設）與清單兩種看法，可依種類（可複選）與地區篩選，合併兩份資料，每一項都能加到日曆。
 限定御守、御朱印、御朱印帳也會出現；沒有結束日的會標「起，送完為止」，60 天後自動消失。
-橫幅照片用該神社的照片，沒有照片就用紋章；補了照片會自動換上。
+橫幅照片優先用商品照，其次是該神社的照片，都沒有就用紋章；補了照片會自動換上。
 
 - `src/data/festivals.ts`：每年固定舉辦的祭典，填日期規則，之後每年自動推算。介面標示「往年日期」。
 - `src/data/limited-items.ts`：限定品，以及 `type: 'festival'` 的活動——神社公告的單次活動，或固定祭典當年的正式日期。

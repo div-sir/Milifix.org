@@ -14,6 +14,9 @@ export const shrineThumb = (slug: string): string => `/shrine-map/photos/thumb/$
 
 export const omamoriPhoto = (id: string): string => `/shrine-map/photos/omamori/${id}.webp`;
 
+/** 限定品自己的照片（640×480） */
+export const limitedPhoto = (id: string): string => `/shrine-map/photos/limited/${id}.webp`;
+
 export const shrineCrest = (slug: string): string => `/shrine-map/crests/${slug}.webp`;
 
 export interface SearchItem {

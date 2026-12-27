@@ -893,7 +893,7 @@ html:not(.js) .shrine-tabs {
   top: 0;
   right: 0;
   width: 50%;
-  height: calc(100% - 3.4rem);
+  height: calc(100% - 3rem);
   object-fit: cover;
 }
 /* 蓋一層同底色的漸層，效果同遮罩但捲動時省得多 */
@@ -904,7 +904,7 @@ html:not(.js) .shrine-tabs {
   top: 0;
   right: 0;
   width: calc(50% + 1px);
-  height: calc(100% - 3.4rem);
+  height: calc(100% - 3rem);
   background: linear-gradient(to right, var(--shrine-field), transparent 75%);
 }
 .shrine-goods__crest {
@@ -963,9 +963,9 @@ a.shrine-goods__name::after {
   align-items: center;
   gap: 0.7rem;
   margin: 0;
-  min-height: 3.4rem;
+  min-height: 3rem;
   box-sizing: border-box;
-  padding: 0.3rem 0.5rem 0.3rem 1rem;
+  padding: 0.3rem 0.6rem 0.3rem 1rem;
   background:
     linear-gradient(rgb(255 255 255 / 0.5) 0 0) 0 3px / 100% 1px no-repeat,
     linear-gradient(rgb(255 255 255 / 0.5) 0 0) 0 calc(100% - 3px) / 100% 1px no-repeat,
@@ -1018,22 +1018,28 @@ a.shrine-goods__name::after {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.3rem;
-  min-width: 2.75rem;
-  min-height: 2.75rem;
+  gap: 0.2rem;
+  min-width: 1.9rem;
+  min-height: 1.9rem;
   box-sizing: border-box;
-  padding: 0 0.8rem;
+  padding: 0 0.6rem;
   border-radius: 999px;
   background: #fff;
   color: var(--type);
-  font-size: 0.88rem;
+  font-size: 0.8rem;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
 }
+/* 看起來小，可點的範圍仍有 44px */
+.shrine-goods__add::before {
+  content: '';
+  position: absolute;
+  inset: -0.45rem;
+}
 .shrine-goods__add .shrine-icon {
-  width: 1.15rem;
-  height: 1.15rem;
+  width: 0.95rem;
+  height: 0.95rem;
 }
 @media (max-width: 339px) {
   .shrine-goods .shrine-goods__band {
