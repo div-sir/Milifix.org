@@ -87,6 +87,7 @@ const places: ShrinePoint[] = ordered.map((s) => ({ s, l: content.bySlug.get(s.s
   whyGo: l.whyGo,
   highlights: l.highlights,
   note: l.note ?? null,
+  photoProhibited: l.photoProhibited ?? false,
   stayMinutes: s.stayMinutes,
   nearestStation: l.nearestStation,
   walkMinutes: s.walkMinutes,

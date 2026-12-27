@@ -49,6 +49,7 @@ export interface ShrinePoint {
   whyGo: string;
   highlights: string[];
   note: string | null;
+  photoProhibited: boolean;
   stayMinutes: [number, number];
   nearestStation: string;
   walkMinutes: number;
