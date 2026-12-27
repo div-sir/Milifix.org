@@ -39,6 +39,11 @@ html[data-theme='light'] {
   --shrine-ink-soft: #6b5c54;
 }
 
+/* 頁面底色和面板一致，手機上下的工具列與回彈區才不會露出一截黑色 */
+html[data-theme]:has(.shrine, .shrine-cal) {
+  --bg: var(--shrine-surface);
+  background: var(--shrine-surface);
+}
 body:has(.shrine, .shrine-cal) {
   font-family: var(--shrine-sans);
 }
@@ -422,6 +427,41 @@ body:has(.shrine--map) {
 .shrine-settings .legal-links {
   justify-content: flex-start;
   padding: 1rem 0 0.6rem;
+}
+.shrine-mcp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+}
+.shrine-mcp code {
+  flex: 1 1 14rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: var(--shrine-r-sm);
+  background: var(--shrine-raised);
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+/* 授權標示：要看得到，但不搶地圖 */
+.shrine-map .maplibregl-ctrl-attrib.maplibregl-compact {
+  background-color: color-mix(in srgb, var(--shrine-surface) 80%, transparent);
+  color: var(--shrine-ink-soft);
+  font-size: 0.7rem;
+}
+.shrine-map .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+.shrine-map .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) {
+  background-color: transparent;
+}
+.shrine-map .maplibregl-ctrl-attrib-button,
+.shrine-map .maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button {
+  background-color: transparent;
+  opacity: 0.45;
+}
+html[data-theme='dark'] .shrine-map .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
 }
 /* 車站小視窗 */
 .shrine-map .maplibregl-popup-content {
@@ -987,7 +1027,9 @@ html:not(.js) .shrine-tabs {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.4rem 0;
+  /* 滿版，捲動時照片才不會從兩側露出來 */
+  margin-inline: calc(-1 * var(--pad));
+  padding: 0.4rem var(--pad);
   background: var(--shrine-surface);
 }
 .shrine-place__bar .shrine-place__back {
@@ -1082,6 +1124,13 @@ html:not(.js) .shrine-tabs {
 }
 .shrine-place__facts dd {
   margin: 0;
+}
+.shrine-place__level {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--shrine-ink-soft);
+  font-size: 0.88rem;
 }
 .shrine-place__note {
   margin: 0 0 0.75rem;
@@ -1373,7 +1422,35 @@ html:not(.js) .shrine-tabs {
   box-shadow: 0 0 0 6px rgb(47 111 222 / 0.25);
 }
 
-@media (max-width: 900px), (max-height: 500px) {
+/* 平板直放：沿用左側面板，縮窄一點把地圖讓出來 */
+@media (min-width: 701px) and (max-width: 900px) and (min-height: 501px) {
+  .shrine-panel {
+    width: 22rem;
+  }
+  .shrine-controls,
+  .shrine-tabs {
+    padding-inline: 1rem;
+  }
+  .shrine-sheet__scroll {
+    --pad: 1rem;
+  }
+  .shrine-controls__title {
+    font-size: 1.35rem;
+  }
+  .shrine-calendar-link {
+    padding: 0 0.7rem;
+    font-size: 0.84rem;
+  }
+  .shrine-tabs {
+    gap: 1rem;
+  }
+  .shrine-toast {
+    left: calc(50% + 9rem);
+    max-width: calc(100% - 31rem);
+  }
+}
+
+@media (max-width: 700px), (max-height: 500px) {
   /* 標題藏起來後，日曆入口縮成圖示，放在搜尋框旁邊 */
   .shrine-controls {
     display: grid;
@@ -1430,8 +1507,13 @@ html:not(.js) .shrine-tabs {
   .shrine-chips__row:last-child {
     padding-right: 2.5rem;
   }
-  .shrine-chips__label {
-    margin-left: 0.4rem;
+  /* 一排放不下：分組名稱與換區提示都拿掉，一眼先看到篩選 */
+  .shrine-chips__label,
+  .shrine-cityhint {
+    display: none;
+  }
+  .shrine-chips__row {
+    gap: 0.4rem;
   }
   .shrine-chip {
     padding: 0 0.75rem;
@@ -1439,13 +1521,13 @@ html:not(.js) .shrine-tabs {
   }
 }
 
-@media (max-width: 900px) and (min-height: 501px), (max-width: 559px) {
+@media (max-width: 700px) and (min-height: 501px), (max-width: 559px) {
   .shrine-map-panel {
     /* 螢幕矮時抽屜讓出高度，右側按鈕才不會被蓋住 */
-    --sheet-h: max(30%, min(46%, calc(100% - 21.5rem - env(safe-area-inset-top))));
+    --sheet-h: max(30%, min(46%, calc(100% - 18.8rem - env(safe-area-inset-top))));
   }
   .shrine-map-panel.is-detail {
-    --sheet-h: max(30%, min(46%, calc(100% - 17.5rem - env(safe-area-inset-top))));
+    --sheet-h: max(30%, min(52%, calc(100% - 14.8rem - env(safe-area-inset-top))));
   }
   .shrine-map-panel[data-sheet='peek'] {
     --sheet-h: max(14%, 5.2rem);
@@ -1466,9 +1548,28 @@ html:not(.js) .shrine-tabs {
     top: 0;
     left: 0;
     right: 0;
-    padding: calc(0.7rem + env(safe-area-inset-top)) 1rem 0.7rem;
+    padding: calc(0.6rem + env(safe-area-inset-top)) 0.8rem 0.6rem;
+    /* 搜尋與篩選浮在地圖上；最上緣淡入頁面底色，和瀏覽器列接起來 */
+    background: linear-gradient(var(--shrine-surface), transparent);
+    pointer-events: none;
+  }
+  .shrine-controls :is(a, label, button) {
+    pointer-events: auto;
+  }
+  .shrine-chips {
+    margin-inline: -0.8rem;
+    padding: 0 0.8rem 0.6rem;
+    margin-bottom: -0.6rem;
+    pointer-events: auto;
+  }
+  .shrine-search,
+  .shrine-calendar-link {
+    border-color: transparent;
     background: var(--shrine-surface);
-    border-bottom: 1px solid var(--shrine-edge);
+    box-shadow: var(--shrine-shadow);
+  }
+  .shrine-controls .shrine-chip {
+    box-shadow: 0 1px 4px rgb(40 20 15 / 0.18);
   }
   /* 標題只留給輔助科技，空間讓給地圖 */
   .shrine-controls__title {
@@ -1501,7 +1602,7 @@ html:not(.js) .shrine-tabs {
     display: grid;
     place-items: center;
     width: 100%;
-    height: 2.1rem;
+    height: 1.75rem;
     padding: 0;
     border: 0;
     background: none;
@@ -1540,9 +1641,14 @@ html:not(.js) .shrine-tabs {
     min-height: 2.9rem;
     font-size: 0.68rem;
   }
-  /* 手機用雙指縮放 */
-  .shrine-tools .shrine-tools__zoom {
+  /* 手機用雙指縮放；鐵路很少切換，收進設定 */
+  .shrine-tools .shrine-tools__zoom,
+  #shrine-rail {
     display: none;
+  }
+  /* 半開的抽屜裡，照片扁一點才看得到名稱與介紹 */
+  .shrine-photo img {
+    aspect-ratio: 2 / 1;
   }
   .shrine-nearby {
     top: calc(5rem + env(safe-area-inset-top));
@@ -1564,8 +1670,8 @@ html:not(.js) .shrine-tabs {
     bottom: var(--sheet-h);
   }
   .shrine-map .maplibregl-ctrl-attrib {
-    margin: 0 0.5rem 0.4rem;
-    font-size: 0.65rem;
+    margin: 0 0.4rem 0.3rem;
+    font-size: 0.62rem;
   }
 }
 

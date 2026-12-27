@@ -96,10 +96,11 @@ test('going back after hopping between places on the map returns to the list', a
   await expect(page).toHaveURL(/shrine-map\/\?city=kyoto$/);
 });
 
-test('tapping a region name moves the map without setting a filter', async ({ page }) => {
+test('tapping a region name moves the map without setting a filter', async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
-  await expect(page.locator('#shrine-city-hint')).toBeVisible();
+  // 手機把這一排留給篩選，不放提示
+  await expect(page.locator('#shrine-city-hint')).toBeVisible({ visible: !isMobile });
   await expect(page.locator('#shrine-chips select, #shrine-chips [data-facet="city"]')).toHaveCount(0);
   for (const [name, place] of [['京都', '北野天滿宮'], ['東北', '大崎八幡宮']]) {
     await zoomOutTo(page, name);
@@ -195,6 +196,55 @@ test('the page never scrolls and the notes live in settings', async ({ page }) =
   await expect(settings).toBeHidden();
 });
 
+test('the browser bars follow the site theme, not the system one', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.addInitScript(() => localStorage.setItem('portfolio-theme', 'light'));
+  await open(page);
+  const bars = () =>
+    page.evaluate(() => {
+      const hex = (color: string) => `#${(color.match(/\d+/g) ?? []).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`;
+      return [
+        ...[...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((m) => m.content),
+        hex(getComputedStyle(document.documentElement).backgroundColor),
+        hex(getComputedStyle(document.body).backgroundColor),
+        hex(getComputedStyle(document.querySelector('.shrine-sheet__scroll')!.closest('.shrine-sheet, .shrine-panel')!).backgroundColor),
+      ].filter((color) => color !== '#000000');
+    });
+  expect(new Set(await bars())).toEqual(new Set(['#fdf9f2']));
+  await page.getByRole('button', { name: '設定', exact: true }).click();
+  await page.getByRole('button', { name: '深色' }).click();
+  await expect.poll(async () => [...new Set(await bars())]).toEqual(['#241e1b']);
+});
+
+test('on a phone the map credit folds away but stays one tap away', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'mobile layout only');
+  await open(page);
+  // 測試用的底圖沒有授權文字，這裡用真的樣式檔格式補一份
+  await page.route('https://tiles.openfreemap.org/**', (route) =>
+    route.fulfill({
+      json: {
+        version: 8,
+        sources: { osm: { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: 'Data from OpenStreetMap' } },
+        layers: [{ id: 'dot', type: 'circle', source: 'osm' }],
+      },
+    }),
+  );
+  await page.reload();
+  const credit = page.locator('.maplibregl-ctrl-attrib');
+  await expect(credit).toHaveClass(/compact-show/);
+  await expect(credit).not.toHaveClass(/compact-show/, { timeout: 8000 });
+  await credit.locator('.maplibregl-ctrl-attrib-button').click();
+  await expect(credit).toHaveClass(/compact-show/);
+});
+
+test('settings tell people how to connect an AI assistant', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: '設定', exact: true }).click();
+  await expect(page.locator('#shrine-mcp-url')).toHaveText('https://milifix.com/mcp/shrine-map');
+  await page.locator('#shrine-mcp-copy').click();
+  await expect(page.locator('#shrine-mcp-copy')).not.toHaveText('複製');
+});
+
 test('photos appear on the map with credits in the panel, and can be turned off', async ({ page }) => {
   await open(page, `?place=${Object.keys(photos)[0]}`);
   const pin = page.locator('.shrine-pin.is-selected');
@@ -205,7 +255,7 @@ test('photos appear on the map with credits in the panel, and can be turned off'
   await expect(pin.locator('img')).toBeHidden();
 });
 
-test('train lines load and the choice to hide them is remembered', async ({ page }) => {
+test('train lines load and the choice to hide them is remembered', async ({ page, isMobile }) => {
   let local = 0;
   page.on('request', (r) => (local += r.url().endsWith('/shrine-map/rail.json') ? 1 : 0));
   const shinkansen = page.waitForResponse('**/shrine-map/shinkansen.json');
@@ -216,11 +266,18 @@ test('train lines load and the choice to hide them is remembered', async ({ page
   const rail = page.waitForResponse('**/shrine-map/rail.json');
   await pickCity(page, '東京');
   expect((await rail).ok()).toBe(true);
-  const toggle = page.getByRole('button', { name: '鐵路' });
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await toggle.click();
+  // 手機的工具列沒有鐵路，改在設定裡；兩個開關是同一個設定
+  const tool = page.locator('#shrine-rail');
+  const setting = page.getByLabel('顯示鐵路與車站');
+  await expect(tool).toBeVisible({ visible: !isMobile });
+  await expect(tool).toHaveAttribute('aria-pressed', 'true');
+  if (isMobile) {
+    await page.getByRole('button', { name: '設定', exact: true }).click();
+    await setting.uncheck();
+  } else await tool.click();
   await page.reload();
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(tool).toHaveAttribute('aria-pressed', 'false');
+  await expect(setting).not.toBeChecked();
 });
 
 test('search needs no exact name and says when nothing matches', async ({ page }) => {
@@ -330,8 +387,8 @@ test('difficulty filters the list and its coloured frames can be turned off', as
   await expect(page.locator('#shrine-map-panel')).not.toHaveClass(/has-levels/);
 });
 
-test('no map button is hidden behind the panel on small or rotated phones', async ({ page }) => {
-  for (const [width, height] of [[320, 568], [375, 553], [390, 664], [667, 331], [844, 390]]) {
+for (const [width, height] of [[320, 568], [375, 553], [390, 664], [667, 331], [844, 390], [768, 1024]]) {
+  test(`no map button is hidden behind the panel at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     for (const query of ['', '?place=kitano-tenmangu']) {
       await open(page, query);
@@ -346,10 +403,10 @@ test('no map button is hidden behind the panel on small or rotated phones', asyn
           })
           .map((el) => el.id),
       );
-      await expect.poll(covered, { message: `${width}x${height} ${query}` }).toEqual([]);
+      await expect.poll(covered, { message: query }).toEqual([]);
     }
-  }
-});
+  });
+}
 
 test('on a phone, picks give the drawer back and are where back returns to', async ({ page, isMobile }) => {
   test.skip(!isMobile);

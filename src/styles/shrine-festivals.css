@@ -1,9 +1,5 @@
 /* 祭典・限定日曆。顏色沿用 shrine-map.css 的 token。 */
 
-html:has(.shrine-cal),
-body:has(.shrine-cal) {
-  background: var(--shrine-surface);
-}
 body:has(.shrine-cal) {
   margin: 0;
 }
@@ -275,52 +271,8 @@ html:not(.js) .shrine-cal__fold {
   color: var(--shrine-ink-soft);
   font-size: 0.8rem;
 }
-.shrine-cal__add {
-  position: relative;
-}
-.shrine-cal__add summary {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: 0 1rem;
-  border: 1px solid var(--shrine-edge);
-  border-radius: 999px;
+.shrine-cal .shrine-cal__add {
   color: var(--shrine-ink);
-  font-size: 0.92rem;
-  list-style: none;
-  cursor: pointer;
-}
-.shrine-cal__add summary::-webkit-details-marker {
-  display: none;
-}
-.shrine-cal__add[open] summary {
-  background: var(--shrine-raised);
-}
-.shrine-cal__add div {
-  position: absolute;
-  z-index: 2;
-  top: calc(100% + 0.3rem);
-  left: 0;
-  width: max-content;
-  overflow: hidden;
-  border: 1px solid var(--shrine-edge);
-  border-radius: 0.8rem;
-  background: var(--shrine-surface);
-  box-shadow: var(--shrine-shadow);
-}
-.shrine-cal__add div a {
-  display: flex;
-  align-items: center;
-  min-height: 2.9rem;
-  padding: 0 1.2rem;
-  color: var(--shrine-ink);
-  text-decoration: none;
-}
-.shrine-cal__add div a + a {
-  border-top: 1px solid var(--shrine-edge);
-}
-.shrine-cal__add div a:hover {
-  background: var(--shrine-raised);
 }
 @media (prefers-reduced-motion: no-preference) {
   html:has(.shrine-cal) {

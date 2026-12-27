@@ -27,7 +27,7 @@ const point = (over: Partial<ShrinePoint>): ShrinePoint => ({
   kindLabel: '神社',
   level: 'easy',
   levelLabel: '輕鬆',
-  levelReason: '步行 5 分鐘',
+  levelReason: '',
   area: '淺草',
   whyGo: '',
   highlights: [],

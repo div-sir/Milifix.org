@@ -342,6 +342,9 @@ const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omam
           <button type="button" data-theme-value="dark" aria-pressed="false">深色</button>
         </div>
         <label class="shrine-settings__row">
+          <input type="checkbox" id="shrine-rail-toggle" checked /> 顯示鐵路與車站
+        </label>
+        <label class="shrine-settings__row">
           <input type="checkbox" id="shrine-photo-toggle" checked /> 在地圖上顯示照片
         </label>
         <label class="shrine-settings__row">
@@ -353,6 +356,14 @@ const mapData = { mainCities: MAIN_CITIES, festivals, limited: limitedData, omam
           <li><span class="shrine-level" data-level="hard" /> 費力：走 20 分鐘以上、要搭渡輪，或階梯山路多</li>
         </ul>
         <p><a href={shrineEtiquettePath()}>第一次參拜？看參拜禮儀</a></p>
+        <h3>接到 AI 助理</h3>
+        <p>
+          在 Claude、ChatGPT 等支援 MCP 的助理裡新增自訂連接器，貼上這個網址，就能直接問它附近的神社、祭典與限定御守。免登入，只讀取本站資料。
+        </p>
+        <p class="shrine-mcp">
+          <code id="shrine-mcp-url">https://milifix.com/mcp/shrine-map</code>
+          <button type="button" class="shrine-btn" id="shrine-mcp-copy" aria-live="polite">複製</button>
+        </p>
         <h3>使用前請知道</h3>
         <p>
           祈願分類（戀愛、學業、財運等）是一般民間說法，不保證效果。開放時間、御朱印受付時間與金額、祭典日期可能變動，

@@ -15,4 +15,6 @@
 
 - [神社地圖](https://milifix.com/zh/shrine-map/): A Traditional Chinese guide to shrines and temples in Tokyo, Kyoto, Osaka, Kamakura, Nikko, Nagoya, Ise, Nara, Kobe, Hiroshima, Fukuoka, Sapporo, and Okinawa, with a map, theme filters (love, study, fortune, goshuin), current limited goshuin and omamori, photos, and train lines. Root path https://milifix.com/shrine-map/ shows the same page.
 - [祭典・限定日曆](https://milifix.com/zh/shrine-map/festivals/): A year-long timeline of shrine and temple festivals in Japan plus limited-time omamori, goshuin and goshuin books, with dates, prices where published, filters by type and area, and a calendar file for each entry.
+- [Shrine Map MCP endpoint](https://milifix.com/mcp/shrine-map): Streamable HTTP, read-only, no authentication. Tools: search_shrines, get_shrine, list_shrine_events. Text is in Traditional Chinese.
+- [Shrine Map data](https://milifix.com/shrine-map/data.json): The same places, omamori, festivals and limited items as JSON, regenerated on every deploy.
 - [參拜禮儀](https://milifix.com/zh/shrine-map/etiquette/): How to visit a shrine — torii, temizuya, two bows / two claps / one bow, goshuin and omamori etiquette.
