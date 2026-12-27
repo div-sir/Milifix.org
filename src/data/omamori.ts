@@ -164,4 +164,7 @@ export const OMAMORI: Omamori[] = [
   { id: 'kiyomizudera-sakura-rin', place: 'kiyomizudera', name: '開運櫻鈴', nameJa: '開運桜鈴（随求桜鈴）', wish: '開運招福、心願成就', sourceUrl: 'https://livejapan.com/ja/in-kansai/in-pref-kyoto/in-gion_kawaramachi_kiyomizu-dera-temple/article-a2000148/', checkedAt: '2026-12-27', popular: true },
   { id: 'hourinji-oshi-hana', place: 'hourinji-tokyo', name: '推花守', nameJa: '推し花まもり（押花守り）', wish: '諸緣吉祥、良緣成就', sourceUrl: 'https://tabizine.jp/article/654272/', checkedAt: '2026-12-27', popular: true },
   { id: 'asakusa-jinja-daijobu', place: 'asakusa-jinja', name: '沒問題守', nameJa: '大丈夫守', wish: '消除煩惱、心安平安', sourceUrl: 'https://asakusajinja.jp/juyohin/', checkedAt: '2026-12-27', popular: true },
+  { id: 'toyokuni-osaka-kinun', place: 'toyokuni-jinja-osaka', name: '金運守', nameJa: '金運守', wish: '金運上升', sourceUrl: 'https://www.osaka-hokokujinja.org/omamori/', checkedAt: '2026-12-27' },
+  { id: 'toyokuni-osaka-hyotan', place: 'toyokuni-jinja-osaka', name: '葫蘆根付守', nameJa: 'ひょうたん根付守', wish: '出世開運', sourceUrl: 'https://www.osaka-hokokujinja.org/omamori/', checkedAt: '2026-12-27' },
+  { id: 'toyokuni-osaka-kachi', place: 'toyokuni-jinja-osaka', name: '勝守', nameJa: '勝守', wish: '勝負必勝', sourceUrl: 'https://www.osaka-hokokujinja.org/omamori/', checkedAt: '2026-12-27' },
 ];
