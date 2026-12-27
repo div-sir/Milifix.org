@@ -1,19 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import handler from '../api/shrine-map/feedback.js';
+import { readdirSync } from 'node:fs';
+import { POST } from '../api/shrine-map/[action].js';
 import { feedbackMail, parseFeedback } from '../src/lib/shrine-feedback.js';
 
 const good = { rating: 5, message: ' 找不到神社 ', page: '/zh/shrine-map/?place=meiji-jingu' };
 
-async function post(body: unknown, headers: Record<string, string> = { origin: 'https://milifix.com' }) {
-  const result = { status: 0, body: {} as unknown };
-  const res = {
-    setHeader: () => {},
-    status: (code: number) => ((result.status = code), res),
-    json: (value: unknown) => ((result.body = value), res),
-  };
-  await handler({ method: 'POST', headers, body }, res);
-  return result;
-}
+const post = (body: unknown, headers: Record<string, string> = { origin: 'https://milifix.com' }): Promise<Response> =>
+  POST(
+    new Request('https://milifix.com/api/shrine-map/feedback', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+    }),
+  );
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -47,4 +46,9 @@ describe('shrine map feedback', () => {
     expect((await post(good, { origin: 'https://evil.example' })).status).toBe(403);
     expect((await post({ rating: 0 })).status).toBe(400);
   });
+});
+
+it('stays within the 12 serverless functions the hosting plan allows', () => {
+  const files = readdirSync('api', { recursive: true, encoding: 'utf8' });
+  expect(files.filter((f) => /\.js$/.test(f) && !f.split('/').pop()!.startsWith('_')).length).toBeLessThanOrEqual(12);
 });
