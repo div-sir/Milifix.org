@@ -1,4 +1,5 @@
 // 時間表的介紹視窗：把清單上的一筆排成卡片。文字與連結都取自清單，不另外帶資料。
+import { initShrineFeedback } from './shrine-feedback';
 import { shrineThumb } from '../lib/shrine-map-state';
 import { externalLink, h, icon } from './shrine-dom';
 import type { Child } from './shrine-dom';
@@ -77,17 +78,20 @@ export function festivalCard(li: HTMLLIElement): HTMLElement[] {
 
 /** 分享目前這一項；沒有系統分享時複製網址，按鈕短暫變成勾號。 */
 export function bindShare(button: HTMLButtonElement, status: HTMLElement): void {
+  const askAfterShare = initShrineFeedback();
   let reset = 0;
   button.addEventListener('click', async () => {
     const url = location.href;
     try {
       if (navigator.share && matchMedia('(pointer: coarse)').matches) {
         await navigator.share({ title: document.getElementById('festival-dialog-title')?.textContent ?? '', url });
+        askAfterShare('謝謝你分享！順便幫我們評個分吧。');
         return;
       }
       await navigator.clipboard.writeText(url);
       status.textContent = '已複製連結';
       button.replaceChildren(icon('check'));
+      askAfterShare('連結已複製。順便幫我們評個分吧。');
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
       status.textContent = '無法複製，請用網址列';

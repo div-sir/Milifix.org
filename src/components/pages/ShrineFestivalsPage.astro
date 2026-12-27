@@ -1,5 +1,6 @@
 ---
 import Icon from '../ShrineIcon.astro';
+import ShrineFeedbackDialog from '../ShrineFeedbackDialog.astro';
 import ShrineThemeInit from '../ShrineThemeInit.astro';
 import PageTransition from '../PageTransition.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
@@ -141,6 +142,7 @@ const cities = Object.entries(CITY_LABELS).filter(([city]) => events.some((e) =>
     </div>
     <div class="shrine-event" id="festival-dialog-body"></div>
   </dialog>
+  <ShrineFeedbackDialog />
   <script>
     import '../../scripts/shrine-festivals-client';
   </script>

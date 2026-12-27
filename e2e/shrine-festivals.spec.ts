@@ -198,6 +198,10 @@ test('the details can be shared, and pulled down to close on a phone', async ({ 
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await dialog.getByRole('button', { name: '分享' }).click();
     await expect(dialog.getByText('已複製連結')).toBeVisible();
+    const rating = page.locator('#shrine-feedback');
+    await expect(rating).toContainText('連結已複製');
+    await rating.getByRole('button', { name: '關閉評價' }).click();
+    await expect(dialog).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
     return;
   }

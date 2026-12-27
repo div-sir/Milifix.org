@@ -356,16 +356,7 @@ export function initShrineMapClient(): void {
     state.view === 'limited' ? places.filter((p) => limitedSlugs.has(p.slug)) : visiblePlaces();
   const visiblePlaces = (): ShrinePoint[] => places.filter((p) => matches(p, state));
 
-  const countUse = initShrineFeedback({
-    canAsk: () =>
-      !state.place &&
-      !(isCompact.matches && picksOpen) &&
-      !(isMobile.matches && panel.dataset.sheet === 'full') &&
-      document.activeElement !== searchEl &&
-      !document.querySelector('dialog[open]'),
-    stored,
-    store,
-  });
+  const askAfterShare = initShrineFeedback();
 
   // ── 狀態更新 ────────────────────────────────────────────
   /** push：從清單開啟地點，手機返回鍵要能關掉它。其他改動只更新網址。 */
@@ -377,7 +368,6 @@ export function initShrineMapClient(): void {
     if (push) history.pushState({ shrineDepth: depth + 1 }, '', url);
     else history.replaceState(history.state, '', url);
     render(before);
-    countUse();
   };
 
   const openPlace = (slug: string): void => {
@@ -395,7 +385,6 @@ export function initShrineMapClient(): void {
     state = parseState(location.search, known);
     searchEl.value = state.query;
     render(before);
-    countUse();
   });
 
   // ── 面板內容 ────────────────────────────────────────────
@@ -412,10 +401,12 @@ export function initShrineMapClient(): void {
       try {
         if (isCompact.matches && navigator.share) {
           await navigator.share({ title, url });
+          askAfterShare('謝謝你分享！順便幫我們評個分吧。');
           return;
         }
         await navigator.clipboard.writeText(url);
         say('已複製連結');
+        askAfterShare('連結已複製。順便幫我們評個分吧。');
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return;
         say('無法複製，請用網址列');
@@ -925,7 +916,7 @@ export function initShrineMapClient(): void {
   }
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !settingsEl.open && state.place) goBack();
+    if (event.key === 'Escape' && !document.querySelector('dialog[open]') && state.place) goBack();
   });
 
   moreEl.addEventListener('click', () => {

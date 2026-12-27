@@ -1,43 +1,49 @@
-// 「你覺得這個網站有多爛？」：用了幾次之後問一次，評分後可以補一句，寄到 support@milifix.com。
+// 「你覺得這個網站有多爛？」：第一次分享連結後問一次，寄到 support@milifix.com。
 import { FEEDBACK_LABELS, FEEDBACK_TO, feedbackMail } from '../lib/shrine-feedback.js';
 
-/** 換地點、篩選等操作滿這麼多次才問 */
-const ASK_AFTER = 6;
-/** 問過之後隔這麼久才會再問 */
-const ASK_AGAIN_DAYS = 90;
 const KEY = 'shrine-asked';
 
-interface FeedbackOptions {
-  /** 現在畫面有沒有空位（沒在看介紹、沒在打字、沒開其他視窗） */
-  canAsk: () => boolean;
-  stored: (key: string) => string | null;
-  store: (key: string, value: string) => void;
-}
+let asked = false;
+/** 存在 sessionStorage：地圖與祭典日曆共用，關掉分頁後重新計算 */
+const wasAsked = (): boolean => {
+  try {
+    return asked || sessionStorage.getItem(KEY) !== null;
+  } catch {
+    return asked;
+  }
+};
+const markAsked = (): void => {
+  asked = true;
+  try {
+    sessionStorage.setItem(KEY, '1');
+  } catch {
+    // 存不了就只記在這一頁
+  }
+};
 
-/** 回傳的函式在每次操作後呼叫 */
-export function initShrineFeedback({ canAsk, stored, store }: FeedbackOptions): () => void {
+/** 回傳的函式在分享成功後呼叫，lead 是視窗開頭的那句話 */
+export function initShrineFeedback(): (lead: string) => void {
   const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
-  const ask = byId('shrine-ask');
   const dialog = byId<HTMLDialogElement>('shrine-feedback');
+  const leadEl = byId('shrine-feedback-lead');
   const form = byId<HTMLFormElement>('shrine-feedback-form');
   const status = byId('shrine-feedback-status');
   const send = byId<HTMLButtonElement>('shrine-feedback-send');
   const mail = byId<HTMLAnchorElement>('shrine-feedback-mail');
 
-  const open = (rating?: number): void => {
-    ask.hidden = true;
+  const open = (lead = ''): void => {
+    markAsked();
+    leadEl.textContent = lead;
+    leadEl.hidden = !lead;
     status.textContent = '';
     send.hidden = false;
     mail.hidden = true;
     form.reset();
-    if (rating) form.querySelector<HTMLInputElement>(`[value="${rating}"]`)!.checked = true;
     dialog.showModal();
   };
 
-  byId('shrine-ask-close').addEventListener('click', () => (ask.hidden = true));
-  for (const btn of ask.querySelectorAll<HTMLButtonElement>('[data-rating]'))
-    btn.addEventListener('click', () => open(Number(btn.dataset.rating)));
-  byId('shrine-feedback-open').addEventListener('click', () => {
+  // 設定裡的入口只有地圖頁有
+  document.getElementById('shrine-feedback-open')?.addEventListener('click', () => {
     byId<HTMLDialogElement>('shrine-settings').close();
     open();
   });
@@ -84,21 +90,7 @@ export function initShrineFeedback({ canAsk, stored, store }: FeedbackOptions): 
     status.textContent = '';
   });
 
-  const last = Date.parse(stored(KEY) ?? '');
-  let done = Date.now() - last < ASK_AGAIN_DAYS * 86_400_000;
-  let count = 0;
-  let timer = 0;
-  return () => {
-    count += 1;
-    if (!ask.hidden && !canAsk()) ask.hidden = true;
-    if (done || count < ASK_AFTER) return;
-    // 等手停下來再出現，不會剛好擋在要點的地方
-    clearTimeout(timer);
-    timer = window.setTimeout(() => {
-      if (done || !canAsk()) return;
-      done = true;
-      store(KEY, new Date().toISOString());
-      ask.hidden = false;
-    }, 1500);
+  return (lead) => {
+    if (!wasAsked() && !dialog.open) open(lead);
   };
 }
