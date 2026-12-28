@@ -1,0 +1,431 @@
+---
+/**
+ * 首頁的作品資料夾。
+ *
+ * 要多放一個項目（例如之後的商店），在 folders 加一筆即可：
+ * 顏色加在 data/project-colors.ts，裡面的「紙」用 paper（截圖、清單、數字或照片；沒有資料就不放）。
+ *
+ * 展開只移動圖層（transform），不改高度，所以不會重新排版：
+ * 永遠有一個資料夾是開的，它後面的全部往下移 --open，整疊的總高度固定。
+ */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import type { Lang } from '../i18n/types';
+import { ui } from '../i18n/ui';
+import { blogPath, konbiniPath, reportsPath, shrineMapPath, spacePath, travelPath } from '../i18n/routes';
+import { getLocalizedSpace } from '../i18n/space-locale';
+import { getAirlines, getCreditCards, getLounges, getPosts, getWorks, localizedPost, workCoverUrl } from '../lib/cms';
+import { averageRating, loadKonbiniProducts } from '../lib/konbini';
+import { chainName } from '../lib/konbini-view';
+import { KONBINI_SAMPLES } from '../data/konbini-samples';
+import { PROJECT_COLORS, type ProjectColor } from '../data/project-colors';
+import { SHRINES } from '../data/shrines';
+import { tripReports } from '../data/trips';
+import shrineZh from '../assets/home/shrine-map-zh.webp';
+import shrineEn from '../assets/home/shrine-map-en.webp';
+import shrineJa from '../assets/home/shrine-map-ja.webp';
+import lumiveilZh from '../assets/home/lumiveil-zh.webp';
+import lumiveilEn from '../assets/home/lumiveil-en.webp';
+import lumiveilJa from '../assets/home/lumiveil-ja.webp';
+import ekispellShot from '../assets/home/ekispell.webp';
+import meridielShot from '../assets/home/meridiel.webp';
+import reportsShot from '../assets/home/reports.webp';
+
+type Paper =
+  | { kind: 'shot'; image: ImageMetadata; centered?: boolean }
+  | { kind: 'list'; rows: { text: string; note?: string }[] }
+  | { kind: 'stats'; rows: { value: number; label: string }[] }
+  | { kind: 'photos'; urls: string[] };
+
+interface Folder {
+  name: string;
+  tagline: string;
+  tab: string;
+  href: string;
+  color: ProjectColor;
+  paper?: Paper;
+}
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const P = ui(lang).platform;
+
+const T = {
+  zh: {
+    places: `${SHRINES.length} 個地點`, konbini: '超商評價', travel: '信用卡權益', ekispell: '車站拼字', meridiel: '飛行足跡',
+    posts: (n: number) => (n ? `${n} 篇文章` : '文章'), reports: `${tripReports.length} 篇報告`, photo: '攝影',
+    cards: '張信用卡', lounges: '間貴賓室', airlines: '家航空公司',
+    ekispellTagline: '用日本車站拼出你的話，預覽 IC 乘車履歷',
+  },
+  en: {
+    places: `${SHRINES.length} places`, konbini: 'Food reviews', travel: 'Card benefits', ekispell: 'Station spelling', meridiel: 'Flight log',
+    posts: (n: number) => (n ? `${n} posts` : 'Posts'), reports: tripReports.length === 1 ? '1 report' : `${tripReports.length} reports`, photo: 'Photography',
+    cards: 'credit cards', lounges: 'lounges', airlines: 'airlines',
+    ekispellTagline: 'Spell a message with Japanese stations and preview IC travel history',
+  },
+  ja: {
+    places: `${SHRINES.length} か所`, konbini: 'コンビニ評価', travel: 'カード特典', ekispell: '駅名あそび', meridiel: 'フライト記録',
+    posts: (n: number) => (n ? `${n} 記事` : '記事'), reports: `${tripReports.length} レポート`, photo: '写真',
+    cards: '枚のカード', lounges: 'か所のラウンジ', airlines: '社の航空会社',
+    ekispellTagline: '駅名で言葉をつくる、IC 利用履歴のプレビュー',
+  },
+}[lang];
+
+const [products, cards, lounges, airlines, allPosts, allWorks] = await Promise.all([
+  loadKonbiniProducts(),
+  getCreditCards(),
+  getLounges(),
+  getAirlines(),
+  getPosts(),
+  getWorks(),
+]);
+
+const konbiniLang = lang === 'ja' ? 'en' : lang;
+// 後台沒資料時 loadKonbiniProducts 會回示範商品，首頁不拿來當真的展示
+const topProducts = (products === KONBINI_SAMPLES ? [] : products)
+  .map((p) => ({ name: p.name, chain: chainName(p.chain), count: p.reviews?.length ?? 0, rating: averageRating(p.reviews ?? []) }))
+  .sort((a, b) => b.rating - a.rating || b.count - a.count)
+  .slice(0, 3);
+const posts = allPosts.filter((p) => !p.draft && !p.hideInBlogIndex);
+const photos = allWorks.filter((w) => w.space === 'solilium').map(workCoverUrl).filter(Boolean).slice(0, 3)
+  // 縮圖不到 200px 寬，Unsplash 的圖改抓小尺寸
+  .map((url) => (url.startsWith('https://images.unsplash.com/') ? url.replace(/([?&]w=)\d+/, (_, w) => `${w}500`) : url));
+const travelStats = [
+  { value: cards.length, label: T.cards },
+  { value: lounges.length, label: T.lounges },
+  { value: airlines.length, label: T.airlines },
+].filter((s) => s.value > 0);
+const solilium = getLocalizedSpace('solilium', lang);
+
+const folders: Folder[] = [
+  {
+    name: P.shrineMapName, tagline: P.shrineMapTagline, tab: T.places, href: shrineMapPath(lang), color: PROJECT_COLORS.shrineMap,
+    paper: { kind: 'shot', image: { zh: shrineZh, en: shrineEn, ja: shrineJa }[lang] },
+  },
+  {
+    name: 'KONBINI', tagline: P.konbiniTagline, tab: T.konbini, href: konbiniPath(konbiniLang), color: PROJECT_COLORS.konbini,
+    paper: topProducts.length
+      ? { kind: 'list', rows: topProducts.map((p) => ({ text: [p.chain, p.name].filter(Boolean).join(' · '), note: p.count ? `★ ${p.rating.toFixed(1)}` : undefined })) }
+      : undefined,
+  },
+  {
+    name: 'TRAVEL', tagline: P.travelTagline, tab: T.travel, href: travelPath('zh'), color: PROJECT_COLORS.travel,
+    paper: travelStats.length ? { kind: 'stats', rows: travelStats } : undefined,
+  },
+  {
+    name: P.reportsName, tagline: P.reportsTagline, tab: T.reports, href: reportsPath(lang), color: PROJECT_COLORS.reports,
+    paper: { kind: 'shot', image: reportsShot },
+  },
+  {
+    name: 'EKISPELL', tagline: T.ekispellTagline, tab: T.ekispell, href: '/ekispell/', color: PROJECT_COLORS.ekispell,
+    paper: { kind: 'shot', image: ekispellShot },
+  },
+  {
+    name: 'MERIDIEL', tagline: P.meridielTagline, tab: T.meridiel, href: '/meridiel/', color: PROJECT_COLORS.meridiel,
+    paper: { kind: 'shot', image: meridielShot, centered: true },
+  },
+  {
+    name: 'LUMIVEIL', tagline: P.lumiveilTagline, tab: 'iOS App', href: lang === 'en' ? '/lumiveil' : `/${lang}/lumiveil`, color: PROJECT_COLORS.lumiveil,
+    paper: { kind: 'shot', image: { zh: lumiveilZh, en: lumiveilEn, ja: lumiveilJa }[lang], centered: true },
+  },
+  {
+    name: 'BLOG', tagline: P.blogTagline, tab: T.posts(posts.length), href: blogPath(lang), color: PROJECT_COLORS.blog,
+    paper: posts.length ? { kind: 'list', rows: posts.slice(0, 3).map((p) => ({ text: localizedPost(p, lang).title })) } : undefined,
+  },
+  {
+    name: solilium.platformName, tagline: solilium.tagline, tab: T.photo, href: spacePath(lang, 'solilium'), color: PROJECT_COLORS.solilium,
+    paper: photos.length ? { kind: 'photos', urls: photos } : undefined,
+  },
+];
+---
+
+<ul id="creators-content" class="folders" data-folders style={`--n:${folders.length}`}>
+  {folders.map((f, i) => (
+    <li class:list={['folder', { 'is-open': i === 0 }]} style={`--i:${i};--slot:${i % 3};--fill:${f.color.fill};--ink:${f.color.ink}`}>
+      <a class="folder__link" href={f.href}>
+        <span class="folder__tab">{f.tab}</span>
+        <span class="folder__body">
+          <span class="folder__text">
+            <span class="folder__name">{f.name}</span>
+            <span class="folder__tagline">{f.tagline}</span>
+          </span>
+          <span class="folder__enter" aria-hidden="true">{P.enter}</span>
+          {f.paper && (
+            <span class:list={['folder__paper', `folder__paper--${f.paper.kind}`, { 'folder__paper--centered': f.paper.kind === 'shot' && f.paper.centered }]} aria-hidden="true">
+              {f.paper.kind === 'shot' && (
+                <Image src={f.paper.image} alt="" widths={[440, 880]} sizes="(max-width: 768px) 90vw, 440px" loading={i === 0 ? 'eager' : 'lazy'} decoding="async" />
+              )}
+              {f.paper.kind === 'list' && f.paper.rows.map((r) => (
+                <span class="folder__row"><span>{r.text}</span>{r.note && <b>{r.note}</b>}</span>
+              ))}
+              {f.paper.kind === 'stats' && f.paper.rows.map((r) => (
+                <span class="folder__stat"><b>{r.value}</b><span>{r.label}</span></span>
+              ))}
+              {f.paper.kind === 'photos' && f.paper.urls.map((url) => (
+                <img src={url} alt="" width="280" height="280" loading="lazy" decoding="async" />
+              ))}
+            </span>
+          )}
+        </span>
+      </a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .folders {
+    --vis: 128px;
+    --open: 212px;
+    --tab: 36px;
+    --pad: 32px;
+    position: relative;
+    height: calc(var(--n) * var(--vis) + var(--open));
+    list-style: none;
+    /* 只裁掉底部：最後一個資料夾收合時，多出來的部分藏在下緣外 */
+    clip-path: inset(-24px -24px 0 -24px round 16px);
+  }
+
+  .folder {
+    --shift: 0;
+    --lit: 0;
+    position: absolute;
+    inset-inline: 0;
+    top: calc(var(--i) * var(--vis));
+    /* 多出一個標籤高，展開時才會墊在下一個標籤後面 */
+    height: calc(var(--vis) + var(--open) + var(--tab));
+    color: var(--ink);
+    transform: translateY(calc(var(--shift) * var(--open)));
+    transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+    /* 標籤旁邊的透明區要讓後面的資料夾收得到滑鼠 */
+    pointer-events: none;
+  }
+
+  /* 預設開啟的（觸控裝置由捲動位置決定） */
+  .folder.is-open { --lit: 1; }
+  .folder.is-open ~ .folder { --shift: 1; }
+
+  /* 鍵盤焦點優先於預設 */
+  .folders:has(.folder__link:focus-visible) .folder { --shift: 0; --lit: 0; }
+  .folders .folder:has(.folder__link:focus-visible) { --lit: 1; }
+  .folders .folder:has(.folder__link:focus-visible) ~ .folder { --shift: 1; }
+
+  /* 滑鼠優先於焦點 */
+  @media (hover: hover) {
+    .folders.folders:has(.folder:hover) .folder.folder { --shift: 0; --lit: 0; }
+    .folders.folders.folders .folder.folder:hover { --lit: 1; }
+    .folders.folders.folders .folder.folder:hover ~ .folder { --shift: 1; }
+  }
+
+  .folder__link {
+    display: block;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .folder__link:focus-visible { outline: none; }
+  .folder__link:focus-visible .folder__body { outline: 3px solid var(--ink); outline-offset: -8px; }
+
+  .folder__tab,
+  .folder__body {
+    background: var(--fill);
+    pointer-events: auto;
+  }
+
+  .folder__tab {
+    position: absolute;
+    top: 0;
+    left: calc(var(--slot) * 190px);
+    display: flex;
+    align-items: center;
+    height: calc(var(--tab) + 1px);
+    min-width: 150px;
+    padding: 2px 12px 0 var(--pad);
+    border-radius: 12px 0 0 0;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .folder__tab::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: -15px;
+    width: 30px;
+    height: 100%;
+    border-radius: 0 10px 0 0;
+    background: inherit;
+    transform: skewX(20deg);
+    z-index: -1;
+  }
+
+  .folder__body {
+    position: absolute;
+    inset: var(--tab) 0 0;
+    display: block;
+    overflow: hidden;
+    border-radius: 14px 14px 0 0;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+  .folder:nth-child(3n + 1) .folder__body { border-top-left-radius: 0; }
+
+  .folder__text {
+    display: block;
+    max-width: calc(100% - 500px);
+    padding: 14px 0 0 var(--pad);
+  }
+
+  .folder__name {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    font-family: var(--mono);
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.15;
+    transform-origin: left top;
+    transform: scale(calc(1 + var(--lit) * 0.12));
+    transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .folder__tagline {
+    display: block;
+    margin-top: 6px;
+    font-size: 16px;
+    line-height: 1.5;
+    transform: translateY(calc(var(--lit) * 12px));
+    transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .folder__enter {
+    position: absolute;
+    left: var(--pad);
+    bottom: calc(var(--tab) + 32px);
+    padding: 12px 22px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--fill);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .folder__paper {
+    position: absolute;
+    top: 20px;
+    right: var(--pad);
+    bottom: 0;
+    width: 440px;
+    overflow: hidden;
+    border-radius: 10px 10px 0 0;
+    background: #fffdf8;
+    color: #16181d;
+    transform-origin: center bottom;
+    transform: translateY(calc((1 - var(--lit)) * 8px)) scale(calc(0.95 + var(--lit) * 0.05));
+    transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .folder__paper--shot :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: left top;
+  }
+
+  .folder__paper--centered :global(img) { object-position: center top; }
+
+  .folder__paper--list { padding: 10px 24px; }
+  .folder__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    height: 84px;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .folder__row + .folder__row { border-top: 1px solid rgba(22, 24, 29, 0.14); }
+  .folder__row > span {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .folder__row > b { flex: none; }
+
+  .folder__paper--stats { padding: 14px 28px; }
+  .folder__stat {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    height: 80px;
+    font-size: 17px;
+  }
+  .folder__stat > b { min-width: 92px; font-size: 52px; line-height: 80px; font-variant-numeric: tabular-nums; }
+
+  .folder__paper--photos {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 6px;
+    background: none;
+  }
+  .folder__paper--photos img { width: 100%; height: 320px; object-fit: cover; }
+
+  @media (max-width: 1000px) {
+    .folder__text { max-width: calc(100% - 340px); }
+    .folder__paper { width: 290px; }
+    .folder__tab { left: calc(var(--slot) * 150px); min-width: 120px; }
+    .folder__name { font-size: 28px; }
+  }
+
+  @media (max-width: 768px) {
+    .folders { --vis: 126px; --open: 196px; --tab: 30px; --pad: 20px; }
+    .folder__tab { left: calc(var(--slot) * 26%); min-width: 0; padding-right: 8px; font-size: 13px; }
+    .folder__text { max-width: none; padding-right: var(--pad); padding-top: 10px; }
+    .folder__name { font-size: 25px; transform: none; }
+    .folder__tagline {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      margin-top: 3px;
+      font-size: 14px;
+      line-height: 1.45;
+      transform: none;
+    }
+    /* 紙在下半部：收合時被下一個資料夾蓋住，展開才看得到 */
+    .folder__paper {
+      top: calc(var(--vis) - var(--tab) - 2px);
+      right: var(--pad);
+      left: var(--pad);
+      width: auto;
+    }
+    .folder__paper--list { padding: 2px 16px; }
+    .folder__row { height: 62px; font-size: 15px; }
+    .folder__paper--stats { padding: 6px 18px; }
+    .folder__stat { height: 58px; font-size: 15px; }
+    .folder__stat > b { min-width: 68px; font-size: 36px; line-height: 58px; }
+    .folder__paper--photos img { height: 230px; }
+    .folder__enter { display: none; }
+    .folder:not(:has(.folder__paper)) .folder__enter { display: block; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .folder,
+    .folder__name,
+    .folder__tagline,
+    .folder__paper { transition: none; }
+  }
+</style>
+
+<script>
+  import { initFolderScroll } from '../scripts/folder-scroll';
+  initFolderScroll();
+</script>

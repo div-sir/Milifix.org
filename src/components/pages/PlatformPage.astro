@@ -2,17 +2,11 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import type { Lang } from '../../i18n/types';
 import { ui } from '../../i18n/ui';
-import { blogPath, konbiniPath, reportsPath, spacePath, travelPath } from '../../i18n/routes';
-import { getWorks, getPosts } from '../../lib/cms';
-import AmbientBackdrop from '../AmbientBackdrop.astro';
 import PageTransition from '../PageTransition.astro';
-import PortfolioChrome from '../PortfolioChrome.astro';
+import HomeFolders from '../HomeFolders.astro';
 import SiteNav from '../SiteNav.astro';
 import '../../styles/theme.css';
 import '../../styles/portfolio-atmosphere.css';
-import { SPACE_IDS, type SpaceId } from '../../data/spaces';
-import { getLocalizedSpace } from '../../i18n/space-locale';
-import { tripReports } from '../../data/trips';
 interface Props {
   lang: Lang;
 }
@@ -20,52 +14,6 @@ interface Props {
 const { lang } = Astro.props;
 const labels = ui(lang);
 const P = labels.platform;
-
-const allWorks = await getWorks();
-const allPosts = await getPosts();
-
-const creators = SPACE_IDS.slice(0, 2).map((id: SpaceId, i) => {
-  const def = getLocalizedSpace(id, lang);
-  return {
-    name: def.platformName,
-    tagline: def.tagline,
-    href: spacePath(lang, id),
-    workCount: allWorks.filter((w) => w.space === id).length,
-    countUnit: P.worksUnit,
-    idx: i,
-  };
-});
-
-creators.push({
-  name: 'BLOG',
-  tagline: P.blogTagline,
-  href: blogPath(lang),
-  workCount: allPosts.filter((p) => !p.draft).length,
-  countUnit: P.blogCountUnit,
-  idx: creators.length,
-});
-
-const projectLang = lang === 'ja' ? 'en' : lang;
-const homepageEntries = [
-  { name: 'TAIWAN TRAFFIC', tagline: lang === 'zh' ? '車型乘員保護評等與五年事故傷亡趨勢' : lang === 'ja' ? '車内乗員保護評価と台湾の5年間の事故動向' : 'Vehicle occupant protection ratings and five-year Taiwan crash trends', href: '/traffic.dashboard/', workCount: 0, countUnit: P.projectCountUnit },
-  { name: 'EKISPELL', tagline: lang === 'zh' ? '用日本車站拼出你的話，預覽 IC 乘車履歷' : lang === 'ja' ? '駅名で言葉をつくる、IC 利用履歴のプレビュー' : 'Spell a message with Japanese stations and preview IC travel history', href: '/ekispell/', workCount: 0, countUnit: P.projectCountUnit },
-  { name: 'LUMIVEIL', tagline: P.lumiveilTagline, href: lang === 'en' ? '/lumiveil' : `/${lang}/lumiveil`, workCount: 0, countUnit: P.projectCountUnit },
-  { name: 'MERIDIEL', tagline: P.meridielTagline, href: '/meridiel/', workCount: 0, countUnit: P.projectCountUnit },
-  { name: 'TRAVEL', tagline: P.travelTagline, href: travelPath('zh'), workCount: 0, countUnit: P.projectCountUnit },
-  { name: P.reportsName, tagline: P.reportsTagline, href: reportsPath(lang), workCount: tripReports.length, countUnit: P.reportsCountUnit },
-  { name: 'KONBINI', tagline: P.konbiniTagline, href: konbiniPath(projectLang), workCount: 0, countUnit: P.projectCountUnit },
-].map((entry, i) => ({
-  ...entry,
-  idx: creators.length + i,
-}));
-
-creators.push(...homepageEntries);
-
-
-const dockSections = [
-  { id: 'platform-intro', label: P.dockIntro },
-  { id: 'creators', label: P.dockSpaces },
-];
 ---
 
 <BaseLayout
@@ -80,11 +28,17 @@ const dockSections = [
       :root {
         --mono: 'Space Mono', monospace;
         --sans: 'Space Grotesk', sans-serif;
-        --accent2: #8fa8e8;
       }
 
+      /* 首頁用中性色，把顏色留給資料夾 */
+      html:root[data-theme='light'] { --bg: #fbfaf7; --accent: #16181d; }
+      html:root[data-theme='dark'],
+      html:root:not([data-theme]) { --accent: #e9ebef; }
+
+      /* 全螢幕的混合模式噪點會讓每一格動畫都重新合成整頁 */
+      body.portfolio-atmo::after { content: none; }
+
       html {
-        scroll-behavior: smooth;
         background: var(--bg);
         min-height: 100%;
       }
@@ -129,802 +83,67 @@ const dockSections = [
         border-color: var(--cursor-ring-hover);
       }
 
-      body::before {
-        content: '';
-        position: fixed;
-        inset: 0;
-        background-image:
-          linear-gradient(var(--line) 1px, transparent 1px),
-          linear-gradient(90deg, var(--line) 1px, transparent 1px);
-        background-size: 60px 60px;
-        pointer-events: none;
-        z-index: 1;
-        opacity: 0.55;
-        animation: gridBreathe 5s ease-in-out infinite;
-      }
-
-      @keyframes gridBreathe {
-        0%, 100% { opacity: 0.48; }
-        50% { opacity: 0.82; }
-      }
-
-      html[data-theme='light'] body::before {
-        opacity: 0.32;
-      }
-      html[data-theme='light'] body.portfolio-atmo::before {
-        animation: gridBreatheLight 5s ease-in-out infinite;
-      }
-      @keyframes gridBreatheLight {
-        0%, 100% { opacity: 0.28; }
-        50% { opacity: 0.45; }
-      }
-
       main {
         position: relative;
         z-index: 2;
-        min-height: 100vh;
-        padding: 120px 32px 80px;
+      }
+
+      /* 首屏只有品牌名；底部留一截，讓第一個資料夾探出頭 */
+      .home-hero {
+        container-type: inline-size;
+        display: grid;
+        align-items: center;
+        min-height: calc(100vh - 104px);
+        min-height: calc(100svh - 104px);
+        padding: 76px clamp(20px, 3vw, 40px) 16px;
+        overflow: clip;
+      }
+
+      .hero-title {
+        position: relative;
+        justify-self: center;
+        font-family: var(--mono);
+        font-size: min(23.6cqw, 62vh);
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.03em;
+        white-space: nowrap;
+        color: var(--text);
+      }
+
+      /* 直式螢幕：等寬字型一行放四個字，疊成 Mili / fix */
+      @media (max-aspect-ratio: 4/5) {
+        .hero-title {
+          justify-self: start;
+          width: 4.05ch;
+          min-height: 1.7em;
+          font-size: min(41cqw, 34vh);
+          line-height: 0.85;
+          letter-spacing: 0;
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
+      }
+
+      #creators {
         max-width: 1120px;
         margin: 0 auto;
-      }
-
-      .platform-section {
-        scroll-margin-top: 112px;
-        scroll-margin-bottom: 5rem;
-      }
-
-      /* 確保首屏只會看到封面內容：
-         main 具有 padding-top（桌機/手機都約 120px），因此用同等尺度扣掉，避免創作者列表露出。 */
-      #platform-intro.platform-hero {
-        /* 不做垂直置中，避免某些視窗高度下內容被推到視窗外。 */
-        min-height: calc(100svh - 120px);
-        position: relative;
-        display: flex;
-        align-items: stretch;
-        padding:
-          clamp(1.75rem, 4.5vw, 3rem)
-          0
-          calc(4.5rem + env(safe-area-inset-bottom, 0px));
-      }
-
-      /* 首屏：內容直接疊在全站網格／背景上，無卡片底色或邊框 */
-      .hero.hero--platform {
-        position: relative;
-        z-index: 1;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto auto 1fr auto;
-        gap: clamp(1.1rem, 2.8vw, 2rem);
-        width: 100%;
-        min-height: 100%;
-        align-content: start;
-        padding: 0;
-        border: none;
-        background: none;
-        box-shadow: none;
-        border-radius: 0;
-      }
-
-      .hero.hero--platform .hero-tag {
-        width: fit-content;
-        font-family: var(--mono);
-        font-size: 11px;
-        letter-spacing: 0.22em;
-        color: color-mix(in srgb, var(--accent) 85%, var(--text));
-        text-transform: uppercase;
-        display: inline-flex;
-        align-items: center;
-        gap: 12px;
-        padding: 0.45rem 0.8rem;
-        border-radius: 999px;
-        border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line2));
-        background: color-mix(in srgb, var(--bg) 65%, transparent);
-        backdrop-filter: blur(6px);
-      }
-      .hero.hero--platform .hero-tag::before {
-        content: '';
-        display: block;
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: var(--accent);
-        box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 50%, transparent);
-      }
-
-      .hero.hero--platform .hero-title {
-        font-family: var(--mono);
-        font-size: clamp(54px, 11vw, 138px);
-        font-weight: 700;
-        line-height: 0.92;
-        letter-spacing: -0.03em;
-        color: var(--text);
-        margin: 0;
-        text-wrap: balance;
-      }
-
-      .hero.hero--platform .hero-line {
-        display: block;
-      }
-
-      .hero.hero--platform .hero-line--fill[data-scramble-text] {
-        position: relative;
-        z-index: 1;
-        text-shadow:
-          0 0 26px color-mix(in srgb, var(--accent) 32%, transparent),
-          0 0 72px color-mix(in srgb, var(--accent) 15%, transparent);
-      }
-
-      .hero.hero--platform .hero-bottom {
-        display: grid;
-        align-content: start;
-        gap: 1.1rem;
-        max-width: 40rem;
-      }
-
-      .hero.hero--platform .hero-desc {
-        font-size: clamp(15px, 1.7vw, 18px);
-        color: var(--muted);
-        line-height: 1.85;
-        max-width: 38rem;
-        letter-spacing: 0.02em;
-        margin: 0;
-      }
-
-      .hero.hero--platform .hero-cta {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.72rem;
-      }
-
-      .hero.hero--platform .hero-cta a {
-        text-decoration: none;
-      }
-
-      .hero.hero--platform .hero-cta-primary,
-      .hero.hero--platform .hero-cta-secondary {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 2.65rem;
-        padding: 0.58rem 1rem;
-        border-radius: 999px;
-        font-family: var(--mono);
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-        transition: transform 0.25s ease, box-shadow 0.3s ease, border-color 0.3s ease;
-      }
-
-      .hero.hero--platform .hero-cta-primary {
-        color: var(--bg);
-        background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 88%, #ffffff 12%), color-mix(in srgb, var(--accent2) 78%, #ffffff 22%));
-        box-shadow: 0 14px 28px -18px color-mix(in srgb, var(--accent) 75%, transparent);
-      }
-
-      .hero.hero--platform .hero-cta-secondary {
-        color: var(--text);
-        border: 1px solid color-mix(in srgb, var(--line2) 70%, var(--accent) 30%);
-        background: color-mix(in srgb, var(--bg) 72%, transparent);
-      }
-
-      .hero.hero--platform .hero-cta-primary:hover,
-      .hero.hero--platform .hero-cta-secondary:hover {
-        transform: translateY(-2px);
-      }
-
-      .hero.hero--platform .hero-cta-primary:hover {
-        box-shadow: 0 18px 34px -20px color-mix(in srgb, var(--accent) 82%, transparent);
-      }
-
-      .hero.hero--platform .hero-cta-secondary:hover {
-        border-color: color-mix(in srgb, var(--accent) 58%, var(--line2));
-      }
-
-      .hero.hero--platform .hero-foot {
-        margin-top: auto;
-        position: relative;
-        display: flex;
-        width: 100%;
-        align-items: center;
-        justify-content: flex-start;
-        gap: 1.1rem;
-        min-height: 1.8rem;
-        padding-top: clamp(1rem, 2.3vw, 1.4rem);
-      }
-      .hero.hero--platform .hero-foot-note {
-        display: inline-flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 0.45rem 0.7rem;
-        font-family: var(--mono);
-        font-size: 10px;
-        letter-spacing: 0.18em;
-        text-transform: uppercase;
-        color: color-mix(in srgb, var(--muted-dim) 58%, var(--accent) 42%);
-      }
-      .hero.hero--platform .hero-foot-note-sep {
-        opacity: 0.42;
-      }
-      .hero.hero--platform .hero-foot-scroll {
-        position: absolute;
-        right: 0;
-        bottom: 0.35rem;
-        font-family: var(--mono);
-        font-size: 12px;
-        letter-spacing: 0.2em;
-        font-weight: 700;
-        text-transform: uppercase;
-        color: color-mix(in srgb, var(--muted-dim) 46%, var(--accent) 54%);
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.55rem;
-        padding: 0.2rem 0;
-        isolation: isolate;
-        transition: transform 0.22s ease, color 0.22s ease;
-      }
-      .hero.hero--platform .hero-foot-scroll::before {
-        content: none;
-      }
-      .hero.hero--platform .hero-foot-scroll::after {
-        content: '↓';
-        line-height: 1;
-        font-size: 12px;
-        transform: translateY(-1px);
-        animation: hero-enter-bob 1.4s ease-in-out infinite;
-      }
-      .hero.hero--platform .hero-foot-scroll:hover {
-        color: var(--accent);
-        transform: translateY(-1px) translateX(2px);
-      }
-      @keyframes hero-enter-bob {
-        0%,
-        100% { transform: translateY(-1px); }
-        50% { transform: translateY(2px); }
-      }
-
-      .platform-hero__frame {
-        position: relative;
-        padding: clamp(1.75rem, 4.5vw, 3rem) clamp(1.35rem, 3.5vw, 2.65rem);
-        border-radius: 20px;
-        border: 1px solid color-mix(in srgb, var(--line2) 88%, var(--accent) 12%);
-        background: linear-gradient(
-          155deg,
-          color-mix(in srgb, var(--bg2) 72%, transparent) 0%,
-          color-mix(in srgb, var(--bg) 48%, transparent) 48%,
-          color-mix(in srgb, var(--bg3) 22%, transparent) 100%
-        );
-        box-shadow:
-          0 0 0 1px color-mix(in srgb, var(--accent) 6%, transparent),
-          0 28px 56px -28px var(--shadow-card),
-          inset 0 1px 0 color-mix(in srgb, #ffffff 5%, transparent);
-        overflow: hidden;
-      }
-
-      html[data-theme='light'] .platform-hero__frame {
-        box-shadow:
-          0 0 0 1px color-mix(in srgb, var(--accent) 8%, transparent),
-          0 22px 48px -26px var(--shadow-card),
-          inset 0 1px 0 color-mix(in srgb, #ffffff 65%, transparent);
-      }
-
-      .platform-hero__frame::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: radial-gradient(
-          120% 80% at 12% -10%,
-          color-mix(in srgb, var(--accent) 14%, transparent),
-          transparent 55%
-        );
-        pointer-events: none;
-        z-index: 0;
-      }
-
-      .platform-hero__corner {
-        position: absolute;
-        width: 28px;
-        height: 28px;
-        pointer-events: none;
-        z-index: 1;
-        border-color: color-mix(in srgb, var(--accent) 45%, var(--line2));
-        opacity: 0.85;
-      }
-
-      .platform-hero__corner--tl {
-        top: 14px;
-        left: 14px;
-        border-top: 2px solid;
-        border-left: 2px solid;
-        border-radius: 4px 0 0 0;
-      }
-
-      .platform-hero__corner--br {
-        right: 14px;
-        bottom: 14px;
-        border-bottom: 2px solid;
-        border-right: 2px solid;
-        border-radius: 0 0 4px 0;
-      }
-
-      .platform-hero__inner {
-        position: relative;
-        z-index: 2;
-        display: grid;
-        grid-template-rows: auto auto auto;
-        gap: clamp(0.9rem, 2.2vw, 1.5rem);
-        align-content: start;
-      }
-
-      .platform-hero__meta {
-        display: flex;
-        align-items: center;
-        gap: 0.65rem;
-        margin-bottom: clamp(1rem, 2.5vw, 1.35rem);
-        font-family: var(--mono);
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 0.28em;
-        text-transform: uppercase;
-        color: color-mix(in srgb, var(--muted-dim) 55%, var(--accent) 45%);
-      }
-
-      .platform-hero__meta-idx {
-        color: var(--accent);
-        letter-spacing: 0.18em;
-      }
-
-      .platform-hero__meta-sep {
-        opacity: 0.45;
-        letter-spacing: 0;
-      }
-      .platform-section + .platform-section {
-        /* 只保留「首屏不露出列表」所需的最小緩衝，避免中段過大空白 */
-        margin-top: clamp(1.6rem, 8vh, 3.2rem);
-      }
-
-      /* 封面主標：放大 + 純色填字（scramble 由腳本處理），避免透明填充問題 */
-      #platform-title {
-        position: relative;
-        font-family: var(--mono);
-        font-size: clamp(52px, 12.5vw, 108px);
-        font-weight: 700;
-        line-height: 1.02;
-        letter-spacing: -0.035em;
-        margin: 0 0 clamp(1rem, 2.5vw, 1.35rem);
-        padding-bottom: 0.42em;
-        color: var(--text);
-        max-width: 100%;
-      }
-      #platform-title::after {
-        content: '';
-        position: absolute;
-        left: 0;
-        bottom: 0;
-        width: min(14rem, 52%);
-        height: 3px;
-        border-radius: 3px;
-        background: linear-gradient(
-          90deg,
-          color-mix(in srgb, var(--accent) 70%, transparent),
-          transparent
-        );
-        opacity: 0.9;
-        transform-origin: left center;
-        animation: platform-hero-title-line 3.2s ease-in-out infinite;
-      }
-      .platform-hero-title__text {
-        display: inline-block;
-        color: var(--text);
-        white-space: nowrap;
-        font-variant-numeric: tabular-nums;
-        animation: platform-hero-title-glow 4s ease-in-out infinite;
-      }
-      @keyframes platform-hero-title-glow {
-        0%,
-        100% {
-          text-shadow:
-            0 0 20px color-mix(in srgb, var(--accent) 28%, transparent),
-            0 0 55px color-mix(in srgb, var(--accent) 12%, transparent);
-        }
-        50% {
-          text-shadow:
-            0 0 32px color-mix(in srgb, var(--accent) 45%, transparent),
-            0 0 85px color-mix(in srgb, var(--accent) 22%, transparent),
-            0 0 120px color-mix(in srgb, #ffffff 12%, transparent);
-        }
-      }
-      @keyframes platform-hero-title-line {
-        0%,
-        100% {
-          transform: scaleX(0.35);
-          opacity: 0.55;
-        }
-        50% {
-          transform: scaleX(1);
-          opacity: 1;
-        }
-      }
-      .hero-kicker {
-        font-family: var(--mono);
-        font-size: clamp(10px, 2.2vw, 12px);
-        font-weight: 700;
-        letter-spacing: 0.22em;
-        text-transform: uppercase;
-        margin: 0 0 clamp(0.85rem, 2vw, 1.1rem);
-        max-width: 28rem;
-        color: color-mix(in srgb, var(--muted-dim) 38%, var(--accent) 62%);
-        text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 35%, transparent);
-        animation: platform-hero-kicker 5s ease-in-out infinite;
-      }
-      .hero-kicker {
-        display: flex;
-        align-items: center;
-        gap: 0.7rem;
-      }
-      .hero-kicker::before {
-        content: '';
-        width: 10px;
-        height: 10px;
-        border-radius: 2px;
-        border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line2));
-        transform: rotate(45deg);
-        box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 32%, transparent);
-        flex-shrink: 0;
-      }
-      @keyframes platform-hero-kicker {
-        0%,
-        100% {
-          opacity: 0.92;
-          letter-spacing: 0.2em;
-        }
-        50% {
-          opacity: 1;
-          letter-spacing: 0.24em;
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .platform-hero-title__text,
-        .hero-kicker,
-        #platform-title::after {
-          animation: none !important;
-        }
-        .hero.hero--platform .hero-foot-scroll::after {
-          animation: none !important;
-        }
-        #platform-title::after {
-          transform: scaleX(1);
-          opacity: 0.75;
-        }
-      }
-
-      @media (max-width: 768px) {
-        .hero.hero--platform .hero-cta {
-          gap: 0.55rem;
-        }
-        .hero.hero--platform .hero-foot {
-          flex-direction: column;
-          align-items: flex-start;
-          gap: 0.7rem;
-          padding-bottom: 2rem;
-        }
-        .hero.hero--platform .hero-foot-note {
-          width: 100%;
-        }
-        .hero.hero--platform .hero-foot-scroll {
-          right: 0;
-          bottom: 0.1rem;
-        }
-
-        .hero.hero--platform .hero-cta-primary,
-        .hero.hero--platform .hero-cta-secondary {
-          width: 100%;
-        }
-
-        .platform-hero__frame {
-          padding: 1.35rem 1.1rem 1.5rem;
-          border-radius: 16px;
-        }
-        .platform-hero__corner {
-          width: 22px;
-          height: 22px;
-        }
-        .platform-hero__corner--tl {
-          top: 10px;
-          left: 10px;
-        }
-        .platform-hero__corner--br {
-          right: 10px;
-          bottom: 10px;
-        }
-      }
-      .hero-desc {
-        font-size: 17px;
-        color: var(--muted);
-        line-height: 1.82;
-        max-width: 36rem;
-        margin: 0;
-        letter-spacing: 0.02em;
-        position: relative;
-        padding-left: 18px;
-      }
-      .hero-desc::before {
-        content: '';
-        position: absolute;
-        left: 0;
-        top: 0.1em;
-        bottom: 0.1em;
-        width: 2px;
-        border-radius: 2px;
-        background: linear-gradient(
-          to bottom,
-          color-mix(in srgb, var(--accent) 55%, transparent),
-          transparent
-        );
-        opacity: 0.85;
-      }
-      .platform-hero-spotlight {
-        margin-bottom: 28px;
-        max-width: 36rem;
-        /* 移除副標的底色/框框：把 SpotlightCard 變成透明排版容器 */
-        padding: 0 !important;
-        border: none !important;
-        border-radius: 0 !important;
-        background: transparent !important;
-        box-shadow: none !important;
-        overflow: visible;
-      }
-      .platform-hero-spotlight::before {
-        /* 關掉 SpotlightCard 的動態亮斑背景 */
-        opacity: 0 !important;
-      }
-
-      [data-onscroll-reveal] {
-        opacity: 0;
-        will-change: opacity, transform;
-      }
-
-      .section-label {
-        font-family: var(--mono);
-        font-size: 11px;
-        letter-spacing: 0.2em;
-        color: color-mix(in srgb, var(--muted) 78%, var(--text));
-        text-transform: uppercase;
-        margin-bottom: 28px;
-        padding-bottom: 16px;
-        border-bottom: 1px solid var(--line2);
-      }
-
-      .creator-rows {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-      }
-
-      .creator-row {
-        position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 24px;
-        padding: 36px 40px;
-        border: 1px solid var(--line);
-        text-decoration: none;
-        color: inherit;
-        overflow: hidden;
-        transition: border-color 0.35s ease, box-shadow 0.45s ease;
-      }
-      .creator-row:hover {
-        border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
-        box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent), 0 12px 40px var(--shadow-card);
-      }
-      .creator-row__fill {
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent) 0%, color-mix(in srgb, var(--accent) 10%, transparent) 55%, transparent 100%);
-        clip-path: inset(0 100% 0 0);
-        transition: clip-path 0.55s cubic-bezier(0.4, 0, 0.2, 1);
-        z-index: 0;
-        pointer-events: none;
-      }
-      .creator-row:hover .creator-row__fill {
-        clip-path: inset(0 0 0 0);
-      }
-      .creator-row__left {
-        position: relative;
-        z-index: 1;
-        display: flex;
-        align-items: baseline;
-        gap: 28px;
-        flex-wrap: wrap;
-      }
-      .creator-row__idx {
-        font-family: var(--mono);
-        font-size: 11px;
-        letter-spacing: 0.2em;
-        color: var(--muted-dim);
-      }
-      .creator-row__name {
-        font-family: var(--mono);
-        font-size: clamp(20px, 4vw, 28px);
-        font-weight: 700;
-        letter-spacing: 0.14em;
-        color: var(--text);
-      }
-      .creator-row__right {
-        position: relative;
-        z-index: 1;
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        gap: 8px;
-        text-align: right;
-      }
-      .creator-row__tagline {
-        font-size: 14px;
-        color: var(--muted);
-        line-height: 1.62;
-        max-width: 22rem;
-      }
-      .creator-row__cta {
-        font-family: var(--mono);
-        font-size: 10px;
-        letter-spacing: 0.22em;
-        color: var(--accent);
-        text-transform: uppercase;
-      }
-      .creator-row:hover .creator-row__cta {
-        color: var(--bg);
-      }
-      .creator-row:hover .creator-row__name {
-        color: var(--bg);
-      }
-      .creator-row:hover .creator-row__idx {
-        color: color-mix(in srgb, var(--bg) 55%, var(--text));
-      }
-      .creator-row:hover .creator-row__tagline {
-        color: color-mix(in srgb, var(--bg) 65%, var(--text));
+        padding: 0 32px 80px;
+        scroll-margin-top: 90px;
       }
 
       footer {
         position: relative;
         z-index: 2;
-        padding: 40px 48px;
+        padding: 40px 32px;
         border-top: 1px solid var(--line);
-      }
-      .footer-copy {
-        font-family: var(--mono);
-        font-size: 11px;
-        letter-spacing: 0.1em;
+        font-size: 14px;
         color: var(--muted-dim);
-        opacity: 0.75;
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 10px 14px;
-      }
-      .footer-copy a {
-        color: var(--accent);
-        text-decoration: none;
-        opacity: 0.9;
-        transition: opacity 0.2s;
-      }
-      .footer-copy a:hover {
-        opacity: 1;
-        text-decoration: underline;
-        text-underline-offset: 4px;
-      }
-      .footer-copy__sep {
-        opacity: 0.45;
-        user-select: none;
       }
 
       @media (max-width: 768px) {
-        main { padding: 110px 16px 64px; }
-        .platform-section {
-          scroll-margin-top: 100px;
-        }
-        #platform-intro.platform-hero {
-          min-height: calc(100svh - 110px);
-          padding-bottom: calc(3.8rem + env(safe-area-inset-bottom, 0px));
-        }
+        #creators { padding: 0 16px 64px; }
         footer { padding: 32px 24px; }
-        .platform-section + .platform-section {
-          margin-top: clamp(1.3rem, 6.5vh, 2.4rem);
-        }
-        .creator-row {
-          flex-direction: column;
-          align-items: flex-start;
-          padding: 28px 22px;
-        }
-        .creator-row__right { align-items: flex-start; text-align: left; }
-      }
-
-      /* 淺色主題：創作空間列預設字色加強（idx／tagline 原本偏淡） */
-      html[data-theme='light'] .creator-row__idx {
-        color: color-mix(in srgb, var(--muted-dim) 45%, var(--text));
-      }
-      html[data-theme='light'] .creator-row__tagline {
-        color: color-mix(in srgb, var(--text) 42%, var(--muted));
-      }
-      html[data-theme='light'] .creator-row {
-        border-color: color-mix(in srgb, var(--line) 70%, var(--text) 30%);
-        background: color-mix(in srgb, var(--bg) 96%, var(--text) 4%);
-      }
-      html[data-theme='light'] .section-label {
-        color: color-mix(in srgb, var(--muted) 48%, var(--text));
-        border-bottom-color: color-mix(in srgb, var(--line2) 75%, var(--text) 25%);
-      }
-
-      /* ── Ambient orbs ─────────────────────────────── */
-      .platform-orb {
-        position: fixed;
-        border-radius: 50%;
-        pointer-events: none;
-        z-index: 0;
-        filter: blur(100px);
-        opacity: 0.1;
-        animation: platform-orb-drift 16s ease-in-out infinite alternate;
-      }
-      .platform-orb--1 {
-        width: 680px; height: 680px;
-        background: var(--accent);
-        top: -250px; left: -180px;
-        animation-duration: 18s;
-      }
-      .platform-orb--2 {
-        width: 480px; height: 480px;
-        background: var(--nav-accent);
-        bottom: -150px; right: -100px;
-        animation-duration: 22s;
-        animation-delay: -8s;
-        opacity: 0.07;
-      }
-      @keyframes platform-orb-drift {
-        from { transform: translate(0, 0) scale(1); }
-        to   { transform: translate(50px, 35px) scale(1.06); }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .platform-orb { animation: none; }
-      }
-
-      /* ── Particle canvas ──────────────────────────── */
-      #platform-canvas {
-        position: fixed;
-        inset: 0;
-        z-index: 0;
-        pointer-events: none;
-      }
-
-      /* ── Creator row: scan line ───────────────────── */
-      .creator-row__scan {
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(
-          180deg,
-          transparent 0%,
-          color-mix(in srgb, var(--accent) 8%, transparent) 50%,
-          transparent 100%
-        );
-        height: 3px;
-        top: -3px;
-        width: 100%;
-        transform: translateY(0);
-        opacity: 0;
-        pointer-events: none;
-        z-index: 1;
-        transition: none;
-      }
-      .creator-row:hover .creator-row__scan {
-        animation: creator-scan 0.7s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-      }
-      @keyframes creator-scan {
-        from { top: -3px; opacity: 0.9; }
-        to   { top: 100%; opacity: 0; }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .creator-row__scan { display: none; }
       }
 
       /* ── Hero title glitch ────────────────────────── */
@@ -944,25 +163,16 @@ const dockSections = [
         pointer-events: none;
       }
       .hero-title--glitch::before {
-        color: color-mix(in srgb, var(--nav-accent) 80%, transparent);
+        color: #a93a24;
         animation: platform-glitch-clip 0.18s steps(1) forwards;
-        mix-blend-mode: screen;
       }
       .hero-title--glitch::after {
-        color: color-mix(in srgb, var(--accent) 70%, transparent);
+        color: #f0b24a;
         animation: platform-glitch-clip 0.18s steps(1) 0.04s forwards;
-        mix-blend-mode: screen;
       }
     </style>
 
-    <AmbientBackdrop />
     <PageTransition />
-
-    <!-- Ambient orbs -->
-    <div class="platform-orb platform-orb--1" aria-hidden="true"></div>
-    <div class="platform-orb platform-orb--2" aria-hidden="true"></div>
-    <!-- Particle canvas -->
-    <canvas id="platform-canvas" aria-hidden="true"></canvas>
 
     <div id="cursor"></div>
     <div id="cursor-ring"></div>
@@ -973,168 +183,34 @@ const dockSections = [
       pathname={Astro.url.pathname}
     />
 
-    <PortfolioChrome
-      lang={lang}
-      pathname={Astro.url.pathname}
-      dockSections={dockSections}
-      dockSectionLinkMode="scroll"
-      showDockScrollTop={false}
-    />
-
     <main id="main-content" tabindex="-1">
-      <section id="platform-intro" class="platform-section platform-hero" aria-label={P.dockIntro}>
-        <div class="hero hero--platform">
-          <div class="hero-tag">{P.heroTag}</div>
-          <h1 class="hero-title" aria-label={P.heroTitle}>
-            <span class="hero-line hero-line--fill" data-scramble-text={P.heroTitle}>
-              {P.heroTitle}
-            </span>
-          </h1>
-          <div class="hero-bottom">
-            <p class="hero-desc">{P.heroDesc}</p>
-            <div class="hero-cta">
-              <a class="hero-cta-primary" href="#creators">{P.sectionCreators}</a>
-            </div>
-          </div>
-          <div class="hero-foot" aria-label="cover details">
-            <div class="hero-foot-note" aria-label="cover details">
-              <span>Milifix Archive</span>
-            </div>
-            <a class="hero-foot-scroll" href="#creators-content">
-              {P.enter.replace(/[→↓↘]/g, '').trim()}
-            </a>
-          </div>
-        </div>
+      <section class="home-hero">
+        <h1 class="hero-title" aria-label={P.heroTitle}>
+          <span data-scramble-text={P.heroTitle}>{P.heroTitle}</span>
+        </h1>
       </section>
 
-      <section id="creators" class="platform-section platform-section--spaces" aria-label={P.dockSpaces}>
-        <p class="section-label" data-anime-splittext="chars-inview">{P.sectionCreators}</p>
-        <div id="creators-content" class="creator-rows">
-          {creators.map((c) => (
-            <a class="creator-row" href={c.href}>
-              <span class="creator-row__fill" aria-hidden="true"></span>
-              <span class="creator-row__scan" aria-hidden="true"></span>
-              <div class="creator-row__left">
-                <span class="creator-row__idx">
-                  /{String(c.idx + 1).padStart(2, '0')} · {c.workCount > 0 ? String(c.workCount).padStart(2, '0') + ' ' : ''}{c.countUnit}
-                </span>
-                <span class="creator-row__name" data-anime-splittext="chars-inview">{c.name}</span>
-              </div>
-              <div class="creator-row__right">
-                <span class="creator-row__tagline">{c.tagline}</span>
-                <span class="creator-row__cta">{P.enter}</span>
-              </div>
-            </a>
-          ))}
-        </div>
+      <section id="creators">
+        <h2 class="sr-only">{P.sectionCreators}</h2>
+        <HomeFolders lang={lang} />
       </section>
     </main>
 
     <footer>
-      <p class="footer-copy">
-        <span>{P.footer}</span>
-      </p>
+      <p>{P.footer}</p>
     </footer>
 
     <script>
-      import { initAnimeOnScrollReveals } from '../../scripts/init-anime-onscroll-reveals';
-      import { initAnimeSplitText } from '../../scripts/init-anime-splittext';
       import { initPlatformHeroScramble } from '../../scripts/platform-hero-scramble';
       import { initPortfolioCursor } from '../../scripts/portfolio-cursor';
 
       initPortfolioCursor();
       initPlatformHeroScramble();
-      initAnimeSplitText();
-      initAnimeOnScrollReveals();
-
-      // ── 粒子背景 ────────────────────────────────────
-      const canvas = document.getElementById('platform-canvas') as HTMLCanvasElement | null;
-      if (canvas) {
-        const ctx = canvas.getContext('2d')!;
-        const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        function resize() {
-          canvas!.width = window.innerWidth;
-          canvas!.height = window.innerHeight;
-        }
-        resize();
-        window.addEventListener('resize', resize, { passive: true });
-
-        interface Particle {
-          x: number; y: number;
-          vx: number; vy: number;
-          size: number;
-          alpha: number;
-          alphaDir: number;
-        }
-
-        // 依螢幕大小與裝置核心數縮放粒子數，避免低階裝置卡頓
-        const cores = (navigator as Navigator & { hardwareConcurrency?: number }).hardwareConcurrency ?? 4;
-        const COUNT = Math.min(38, Math.round((window.innerWidth < 768 ? 16 : 30) * Math.min(1, cores / 4)));
-        const particles: Particle[] = Array.from({ length: COUNT }, () => ({
-          x: Math.random() * window.innerWidth,
-          y: Math.random() * window.innerHeight,
-          vx: (Math.random() - 0.5) * 0.28,
-          vy: (Math.random() - 0.5) * 0.28,
-          size: Math.random() * 1.5 + 0.3,
-          alpha: Math.random() * 0.28 + 0.06,
-          alphaDir: Math.random() > 0.5 ? 1 : -1,
-        }));
-
-        // 快取主題色，只在主題切換時更新（避免每幀 getComputedStyle 觸發 style 重算）
-        let accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#e2b565';
-        const themeObserver = new MutationObserver(() => {
-          accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#e2b565';
-        });
-        themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-
-        let rafId = 0;
-        function draw() {
-          ctx.clearRect(0, 0, canvas!.width, canvas!.height);
-          ctx.fillStyle = accent;
-          for (const p of particles) {
-            if (!prefersReduced) {
-              p.x += p.vx;
-              p.y += p.vy;
-              p.alpha += p.alphaDir * 0.002;
-              if (p.alpha >= 0.34 || p.alpha <= 0.04) p.alphaDir *= -1;
-              if (p.x < 0) p.x = canvas!.width;
-              if (p.x > canvas!.width) p.x = 0;
-              if (p.y < 0) p.y = canvas!.height;
-              if (p.y > canvas!.height) p.y = 0;
-            }
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-            ctx.globalAlpha = p.alpha;
-            ctx.fill();
-          }
-          ctx.globalAlpha = 1;
-          // 靜態偏好：畫一次即停，不持續 rAF
-          if (!prefersReduced) rafId = requestAnimationFrame(draw);
-        }
-
-        function start() { if (!rafId && !prefersReduced) rafId = requestAnimationFrame(draw); }
-        function stop() { cancelAnimationFrame(rafId); rafId = 0; }
-
-        // 分頁切到背景時暫停，省 CPU/GPU
-        document.addEventListener('visibilitychange', () => {
-          if (document.hidden) stop();
-          else start();
-        });
-
-        draw();
-
-        document.addEventListener('astro:before-swap', () => {
-          stop();
-          themeObserver.disconnect();
-        }, { once: true });
-      }
 
       // ── Hero title 偶發 glitch ───────────────────────
       const heroTitle = document.querySelector<HTMLElement>('.hero-title');
       if (heroTitle && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        heroTitle.style.position = 'relative';
-        const glitchText = heroTitle.querySelector('[data-scramble-text]')?.textContent ?? '';
+        const glitchText = heroTitle.querySelector<HTMLElement>('[data-scramble-text]')?.dataset.scrambleText ?? '';
         heroTitle.dataset.glitch = glitchText;
 
         function triggerGlitch() {

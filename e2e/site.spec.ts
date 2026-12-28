@@ -1,12 +1,82 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 test('platform links to all standalone projects', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('main h1')).toBeVisible();
-  for (const href of ['/lumiveil', '/meridiel/', '/zh/travel', '/konbini']) {
+  for (const href of ['/shrine.map', '/lumiveil', '/meridiel/', '/zh/travel', '/konbini']) {
     await expect(page.locator(`main a[href="${href}"]`), href).toHaveCount(1);
   }
+});
+
+test('homepage opens on the brand name alone, with the first folder in view', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.home-hero')).toHaveText(/^\s*\S{7}\s*$/);
+  await expect(page.locator('main h1')).toHaveAccessibleName('Milifix');
+  await expect(page.locator('main h1')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.folder__tab').first()).toBeInViewport({ ratio: 1 });
+});
+
+test('site navigation lists the main sections and marks the current one', async ({ page }) => {
+  await page.goto('/zh/reports');
+  const links = page.locator('#site-nav-menu a');
+  await expect(links).toHaveText(['神社地圖', '超商必吃', '信用卡', '旅行報告', '文章']);
+  await expect(page.locator('#site-nav-menu a[aria-current="page"]')).toHaveText('旅行報告');
+});
+
+test('a photo that fails to load does not widen its card', async ({ page }) => {
+  await page.route('**/missing-photo.jpg', (route) => route.abort());
+  await page.goto('/zh/solilium');
+  // 測試環境沒有後台資料，自己放一張卡片進去
+  await page.evaluate(() =>
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<section class="works"><div class="works-grid"><a class="work-item work-item--standard"><div class="work-item__inner"><img class="work-img" src="/missing-photo.jpg" alt="photo" width="800" height="600"></div></a></div></section>',
+    ),
+  );
+  const image = page.locator('.work-img').last();
+  await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete)).toBe(true);
+  // 直式 3:4 卡片（手機 4:5）；被撐開時會變成照片的 4:3
+  const { width, height } = (await page.locator('.work-item').last().boundingBox())!;
+  expect(width).toBeLessThan(height);
+});
+
+test('platform no longer lists projects taken off the homepage', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.folder').first()).toBeVisible();
+  await expect(page.locator('main a[href*="traffic.dashboard"], main a[href*="voidlane"]')).toHaveCount(0);
+});
+
+const litFolders = (page: Page) =>
+  page.locator('.folder').evaluateAll((folders) =>
+    folders.flatMap((f, i) => (getComputedStyle(f).getPropertyValue('--lit').trim() === '1' ? [i] : [])),
+  );
+
+test('homepage folder opens on hover without changing the page height', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'touch devices open folders by scrolling');
+  await page.goto('/');
+  expect(await litFolders(page)).toEqual([0]);
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.locator('.folder__name').nth(2).hover();
+  await expect.poll(() => litFolders(page)).toEqual([2]);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
+});
+
+test('homepage folder opens on keyboard focus', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'keyboard only');
+  await page.goto('/');
+  await page.locator('.folder__link').nth(2).focus();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.folder__link').nth(3)).toBeFocused();
+  expect(await litFolders(page)).toEqual([3]);
+});
+
+test('homepage folder opens on scroll for touch devices', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'touch only');
+  await page.goto('/');
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  await expect.poll(async () => (await litFolders(page))[0]).toBeGreaterThan(4);
+  expect(await litFolders(page)).toHaveLength(1);
 });
 
 test('platform links directly to Milifix reports', async ({ page }) => {

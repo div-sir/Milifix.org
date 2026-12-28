@@ -248,6 +248,8 @@ body[data-space='voidlane'] {
 }
 .work-item {
   position: relative;
+  /* 照片載入失敗時，瀏覽器會用標示的尺寸把卡片撐寬：卡片互相重疊，手機上選單鈕也被擠出畫面 */
+  min-width: 0;
   overflow: visible;
   background: var(--bg3);
   display: block;

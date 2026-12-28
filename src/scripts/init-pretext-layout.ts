@@ -6,7 +6,6 @@ const TARGET_SELECTOR = [
   '.hero-desc',
   '.post-title',
   '.prose p',
-  '.creator-row__tagline',
   '.section-label',
   'h1',
   'h2',

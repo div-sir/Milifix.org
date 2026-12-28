@@ -30,7 +30,7 @@ Payload CMS（Render）
       └── SubmissionMedia      投稿圖片（private ACL，核准後轉 public）
           ↓ REST API（公眾唯讀，只讀 approved）
 Astro build（Vercel）
-  ├── /                     首頁（Creator spaces）
+  ├── /                     首頁（作品與工具列表）
   ├── /solilium             攝影作品集
   ├── /voidlane             實驗動態作品集
   ├── /lumiveil             Lumiveil iOS App 介紹頁
@@ -140,7 +140,7 @@ const page  = await getPage('home')        // 頁面文案
 
 | 路由 | 說明 |
 |---|---|
-| `/` | 首頁，列出所有 Creator spaces（SOLILIUM、VOID LANE、BLOG、LUMIVEIL、MERIDIEL、TRAVEL、旅行報告書、KONBINI） |
+| `/` | 首頁，以資料夾列出神社地圖、KONBINI、TRAVEL、旅行報告書、EKISPELL、MERIDIEL、LUMIVEIL、BLOG、SOLILIUM（項目在 `src/components/HomeFolders.astro`；TAIWAN TRAFFIC 與 VOID LANE 頁面保留但不列出） |
 | `/solilium` | 攝影作品集首頁 |
 | `/solilium/[slug]` | 作品內頁，含 Lexical 富文字渲染 |
 | `/voidlane` | 實驗動態作品集首頁 |
