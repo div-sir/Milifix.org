@@ -90,7 +90,9 @@ const topProducts = (products === KONBINI_SAMPLES ? [] : products)
   .sort((a, b) => b.rating - a.rating || b.count - a.count)
   .slice(0, 3);
 const posts = allPosts.filter((p) => !p.draft && !p.hideInBlogIndex);
-const photos = allWorks.filter((w) => w.space === 'solilium').map(workCoverUrl).filter(Boolean).slice(0, 3);
+const photos = allWorks.filter((w) => w.space === 'solilium').map(workCoverUrl).filter(Boolean).slice(0, 3)
+  // 縮圖不到 200px 寬，Unsplash 的圖改抓小尺寸
+  .map((url) => (url.startsWith('https://images.unsplash.com/') ? url.replace(/([?&]w=)\d+/, (_, w) => `${w}500`) : url));
 const travelStats = [
   { value: cards.length, label: T.cards },
   { value: lounges.length, label: T.lounges },
