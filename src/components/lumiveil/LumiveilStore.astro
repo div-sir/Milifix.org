@@ -1,0 +1,8 @@
+---
+import { APP_STORE_URL, type LumiveilCopy } from '../../data/lumiveil';
+
+interface Props { copy: LumiveilCopy['store'] }
+const { copy } = Astro.props;
+---
+
+{APP_STORE_URL ? <a class="lv-store" href={APP_STORE_URL}>{copy.download}</a> : <span class="lv-store is-soon">{copy.soon}</span>}

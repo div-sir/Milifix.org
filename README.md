@@ -147,7 +147,7 @@ const page  = await getPage('home')        // 頁面文案
 | `/voidlane/[slug]` | 作品內頁 |
 | `/blog` | 部落格列表，依 bucket 分三大類 |
 | `/blog/[slug]` | 文章頁，含側邊浮動目錄 |
-| `/lumiveil` | Lumiveil iOS App 介紹頁 |
+| `/lumiveil` | Lumiveil iOS App 介紹頁。文案、示範資料與 App Store 網址都在 `src/data/lumiveil.ts`（`APP_STORE_URL` 填入網址後，全頁的「即將推出」會變成下載按鈕）；示範地圖由 `npm run build:lumiveil` 產生 |
 | `/meridiel` | Meridiel 飛行足跡互動地球儀（`public/meridiel/` 靜態 App）|
 | `/linktree` | 連結樹（`noindex`，不列在首頁） |
 | `/reports` · `/zh/reports` · `/ja/reports` | 旅行報告書列表 |

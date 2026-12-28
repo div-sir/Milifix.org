@@ -1,0 +1,21 @@
+---
+/** 護照印章：六種外框輪流用，顏色與歪斜角度由 lumiveil.css 依順序決定。 */
+interface Props { name: string; date: string; shape: number }
+const { name, date, shape } = Astro.props;
+const frames = [
+  'M60 6a54 54 0 1 0 0 108A54 54 0 0 0 60 6z',
+  'M10 26h100v68H10z',
+  'M60 5l48 28v54l-48 28-48-28V33z',
+  'M60 24c30 0 54 16 54 36S90 96 60 96 6 80 6 60s24-36 54-36z',
+  'M36 8h48l28 28v48l-28 28H36L8 84V36z',
+  'M22 22h76a12 12 0 0 1 12 12v52a12 12 0 0 1-12 12H22a12 12 0 0 1-12-12V34a12 12 0 0 1 12-12z',
+];
+---
+
+<svg viewBox="0 0 120 120" aria-hidden="true">
+  <path d={frames[shape % frames.length]} />
+  <path d={frames[shape % frames.length]} transform="translate(60 60) scale(.88) translate(-60 -60)" class="is-thin" />
+  <text x="60" y="58" textLength={name.length > 4 ? 72 : undefined} lengthAdjust="spacingAndGlyphs">{name}</text>
+  <text x="60" y="75" class="is-date">{date}</text>
+  <path d="M34 82h52M46 40h28" class="is-thin" />
+</svg>

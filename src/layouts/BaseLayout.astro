@@ -23,6 +23,8 @@ interface Props {
   /** 強制指定 <html data-theme>（linktree、沈浸式旅行報告固定 dark）。
    *  設定時會略過主題初始化 script，使該頁鎖定該主題。 */
   htmlDataTheme?: string;
+  /** 瀏覽器介面的顏色；未提供則跟著系統深淺色。鎖定主題的頁面用。 */
+  themeColor?: string;
   /** 是否自動產生 hreflang 互指（預設開啟；僅無語系路由的單頁需關閉） */
   hreflangAlternates?: boolean;
   /** 額外的 <body> 屬性（如 space 頁的 data-space） */
@@ -44,6 +46,7 @@ const {
   noindex = false,
   bodyClass = 'portfolio-atmo',
   htmlDataTheme,
+  themeColor,
   hreflangAlternates = true,
   bodyAttrs = {},
   ogType = 'website',
@@ -88,8 +91,14 @@ const ogImageUrl = new URL(resolvedOgImage, Astro.site).href;
     <link rel="icon" type="image/svg+xml" href={icon?.svg ?? '/favicon.svg?v=2'} />
     <link rel="icon" href={icon?.png ?? '/favicon.ico?v=2'} />
     <link rel="apple-touch-icon" href={icon?.apple ?? '/apple-touch-icon.png'} />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111318" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f2ea" />
+    {themeColor ? (
+      <meta name="theme-color" content={themeColor} />
+    ) : (
+      <>
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111318" />
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f2ea" />
+      </>
+    )}
 
     <title>{title}</title>
     {hasDescription && <meta name="description" content={description} />}

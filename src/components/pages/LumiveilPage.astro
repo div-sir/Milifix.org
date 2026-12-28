@@ -1,10 +1,21 @@
 ---
 import '../../styles/theme.css';
-import '../../styles/portfolio-atmosphere.css';
+import '../../styles/lumiveil.css';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SiteNav from '../SiteNav.astro';
-import AmbientBackdrop from '../AmbientBackdrop.astro';
-import PortfolioChrome from '../PortfolioChrome.astro';
+import LegalLinks from '../LegalLinks.astro';
+import LumiveilStore from '../lumiveil/LumiveilStore.astro';
+import LumiveilStamp from '../lumiveil/LumiveilStamp.astro';
+import cityImage from '../../assets/lumiveil/city.webp';
+import worldImage from '../../assets/lumiveil/world.webp';
+import asiaImage from '../../assets/lumiveil/asia.webp';
+import mistImage from '../../assets/lumiveil/mist.webp';
+import ogImage from '../../assets/lumiveil/og.jpg';
+import {
+  APP_STORE_URL, BADGES, DEMO, EARTH_KM, STAMPS, SUPPORT_EMAIL, TAIWAN_LOOP_KM, lumiveilCopy, type BadgeId, type ModeId,
+} from '../../data/lumiveil';
+import { RIVER, nodePoint, routeThrough, toPath, type Node, type Point } from '../../lib/lumiveil-city';
+import { ASIA, TAIPEI, TOKYO, WORLD, flightArc, project } from '../../lib/lumiveil-world';
 import type { Lang } from '../../i18n/types';
 
 interface Props {
@@ -13,154 +24,63 @@ interface Props {
 }
 
 const { lang, pathname } = Astro.props;
+const t = lumiveilCopy[lang];
+const number = (n: number, digits = 0) => n.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const km = (n: number) => `${number(n)} km`;
+/** 中日文標題只在標點後面換行，不把詞切開。 */
+const clauses = (title: string) => title.match(/[^，、。？]+[，、。？]?/g) ?? [title];
+const vars = (values: Record<string, string | number>) => Object.entries(values).map(([k, v]) => `--${k}:${v}`).join(';');
 
-// ── feature icons (inline SVG, no emoji) ──────────────────────────
-const ICONS = {
-  map: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>`,
-  nfc: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8.32a7.43 7.43 0 0 1 0 7.36"/><path d="M9.46 6.21a11.76 11.76 0 0 1 0 11.58"/><path d="M12.91 4.1a15.91 15.91 0 0 1 .01 15.8"/><path d="M16.37 2a20.16 20.16 0 0 1 0 20"/></svg>`,
-  flight: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21 4 21 4s-2 0-3.5 1.5L14 9 5.8 7.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 3.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>`,
-  collection: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>`,
-  passport: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="11" r="3"/><path d="M12 8a5 5 0 0 1 5 5"/><path d="M12 8a5 5 0 0 0-5 5"/><line x1="8" y1="17" x2="16" y2="17"/></svg>`,
+const chapters = ['fog', 'modes', 'passport', 'flight', 'badges', 'stats', 'story', 'privacy'];
+
+// ── 示範城市裡的路線 ─────────────────────────────────
+const line = (...stops: Node[]) => toPath(routeThrough(...stops));
+const heroRoute = routeThrough([24, 9], [21, 9], [21, 5], [14, 5], [14, 8]);
+const stages = [
+  { width: 96, d: line([8, 9], [11, 9], [11, 11]) },
+  { width: 120, d: line([6, 5], [11, 5], [11, 13], [6, 13], [6, 5]) + line([11, 9], [21, 9], [21, 5], [16, 5], [16, 13], [11, 13]) + line([3, 9], [8, 9]) + line([16, 13], [20, 13], [20, 16]) },
+  {
+    width: 190,
+    d: [1, 5, 9, 13, 17].map((v) => line([1, v], [27, v])).join('') + [1, 6, 11, 16, 21, 26].map((u) => line([u, 1], [u, 19])).join('') + line([13, 15], [8, 15]) + line([18, 11], [24, 11]),
+  },
+];
+
+const bank: Point[] = RIVER.slice(14, 62).map(([x, y]): Point => [x - 66, y - 18]).reverse();
+const metroStops = ([[4, 5], [7, 7], [9, 9], [12, 9], [15, 9], [18, 10], [21, 13]] as Node[]).map(nodePoint);
+/** 把地圖上的一點放到手機畫面中央。 */
+const camera = ([x, y]: readonly number[], scale: number) =>
+  `--x:${(150 - x * scale).toFixed(1)}px;--y:${Math.min(0, 325 - y * scale).toFixed(1)}px;--s:${scale}`;
+const modeViews: Record<ModeId, { d: string; camera: string; world?: boolean }> = {
+  walk: { d: line([5, 11], [5, 13], [7, 13], [7, 16], [6, 16]), camera: camera(nodePoint([6, 14]), 1.75) },
+  ride: { d: toPath(bank), camera: camera([800, 560], 1) },
+  drive: { d: line([9, 5], [16, 5], [16, 13], [21, 13]), camera: camera(nodePoint([15, 9]), 0.72) },
+  metro: { d: toPath(metroStops), camera: camera(nodePoint([12, 9]), 0.68) },
+  fly: { d: flightArc(ASIA, TAIPEI, TOKYO), camera: '--x:-96px;--y:118px;--s:0.47', world: true },
+};
+const modeIds = Object.keys(modeViews) as ModeId[];
+
+const [taipei, tokyo] = [project(ASIA, ...TAIPEI), project(ASIA, ...TOKYO)];
+const arc = flightArc(ASIA, TAIPEI, TOKYO);
+const worldTaipei = project(WORLD, ...TAIPEI);
+const storyWalk = line([6, 8], [9, 8], [9, 11], [11, 11]);
+const storyNight = line([11, 11], [11, 13], [9, 13], [9, 15]);
+
+const badgeArt: Record<BadgeId, string> = {
+  first: 'M32 14l5 13 13 5-13 5-5 13-5-13-13-5 13-5z',
+  night: 'M42 38A16 16 0 0 1 26 16a17 17 0 1 0 16 22zM45 17v8M41 21h8',
+  world: 'M32 13a19 19 0 1 0 0 38 19 19 0 0 0 0-38zM13 32h38M32 13c-11 11-11 27 0 38M32 13c11 11 11 27 0 38M17 21c9 6 21 6 30 0M17 43c9-6 21-6 30 0',
+  cloud: 'M14 36l36-15-13 30-6-12zM31 39l19-18',
+  metro: 'M22 14h20a5 5 0 0 1 5 5v18a5 5 0 0 1-5 5H22a5 5 0 0 1-5-5V19a5 5 0 0 1 5-5zM17 30h30M32 14v16M25 36h1M38 36h1M24 42l-5 8M40 42l5 8',
+  unknown: 'M25 25a7 7 0 1 1 10 6c-2 1-3 3-3 5v1M32 45h0',
 };
 
-const t = {
-  en: {
-    htmlTitle: `Lumiveil — Own every mile you've ever moved`,
-    metaDesc: `Every step lifts the fog. Lumiveil maps your world as you move through it — a living record of everywhere you've ever been.`,
-    h1a: 'Own every mile',
-    h1b: "you've ever moved",
-    heroDesc: `Every step lifts the fog. Lumiveil maps your world as you move through it — a living record of everywhere you've ever been.`,
-    featLabel: 'Features',
-    featTitle: 'Built for explorers who never stop moving',
-    featSub: 'From the corner coffee run to a red-eye across continents — nothing gets left off the map.',
-    features: [
-      { icon: 'map',        title: 'Fog Map',           body: 'The whole world starts covered. Walk, bike, drive, ride, or fly — and watch the fog roll back in real time. Your map, earned one mile at a time.' },
-      { icon: 'nfc',        title: 'NFC Stamps',        body: 'Hold your iPhone near a Lumiveil NFC tag and unlock an exclusive spot stamp. Real places, real rewards. Collecting is the new reason to explore.' },
-      { icon: 'flight',     title: 'Flight Log',        body: `Import your FlightRadar24 KML and every flight you've ever taken lands on the map. Your air routes are part of the story too.` },
-      { icon: 'collection', title: 'Collections',       body: 'Airlines, airports, cities, countries, metro lines, landmarks — collect them all. Earn badges. Climb Game Center leaderboards.' },
-      { icon: 'passport',   title: 'Explorer Passport', body: `One glance tells the whole story: a timeline of every journey and a passport stamped with every country you've set foot in.` },
-    ],
-    stepsLabel: 'How it works',
-    stepsTitle: 'Get started in three moves',
-    stepsSub: 'No account. No server. Just you, your iPhone, and iCloud.',
-    steps: [
-      { title: 'Download and hit allow', body: `Open Lumiveil and grant location access. That's it — your footprint log starts immediately. Everything stays on your device and in your personal iCloud. Nothing leaves.` },
-      { title: 'Tap "Start Exploring" and go', body: 'Hit the button at the bottom of the map and start moving. Walk, bike, or take the train — the fog lifts automatically. Your track locks in the moment you stop.' },
-      { title: 'Collect, flex, and keep going', body: `Check your Collections for every airline, city, and landmark you've hit. Tap Stats to generate a share card and show the world where you've been.` },
-    ],
-    faqLabel: 'Support',
-    faqTitle: 'Common questions',
-    faqSub: "Still stuck? Drop us an email.",
-    faqs: [
-      { q: 'Does Lumiveil upload my location data?', a: 'Never. Your tracks live on your device and in your own iCloud — only you can access them. Lumiveil has no backend servers and shares nothing with anyone.' },
-      { q: 'Why does Lumiveil need "Always On" location access?', a: `So it can keep recording while your screen is off. You shouldn't have to babysit the app. You can change this in Settings anytime. When active, iOS shows a blue dot in the status bar — full transparency.` },
-      { q: 'Where can I scan NFC stamps?', a: `Lumiveil NFC tags are placed at partner venues. Tap the scan button (top-right of the map), hold your iPhone near the tag, and it unlocks instantly. We're growing the network across cities worldwide, constantly.` },
-      { q: 'How do I import my flight log?', a: `Export your FlightRadar24 history as KML (app or web), then open Lumiveil's Flight Log tab, tap "Import KML," and pick the file. Your flight history builds itself.` },
-      { q: 'Can I back up or export my data?', a: 'Yes — Settings → Data Export gives you everything as GeoJSON. Take it anywhere: backup drives, other mapping apps, wherever.' },
-      { q: 'Which iPhones are supported?', a: 'Lumiveil runs on iOS 18.0 or later. NFC stamp scanning works on iPhone 7 and up.' },
-    ],
-    contactTitle: 'Need a hand?',
-    contactDesc: `Bug, question, or a feature you can't live without — we read every message.`,
-    dockSections: [
-      { id: 'lv-features', label: 'Features' },
-      { id: 'lv-steps',    label: 'How it works' },
-      { id: 'support',     label: 'Support' },
-    ],
-    back: '← Milifix',
-    footer: '© 2026 Lumiveil. All rights reserved.',
-  },
-  zh: {
-    htmlTitle: 'Lumiveil — 你走過的每一步，都不該被遺忘',
-    metaDesc: '踏出去，霧就散了。Lumiveil 把你的移動軌跡化成地圖，每一步都算數，每一段旅程都有痕跡。',
-    h1a: '你走過的每一步',
-    h1b: '都不該被遺忘',
-    heroDesc: '踏出去，霧就散了。Lumiveil 把你的移動軌跡化成地圖，每一步都算數，每一段旅程都有痕跡。',
-    featLabel: '功能',
-    featTitle: '為停不下來的探索者而生',
-    featSub: '早上去巷口買咖啡，還是飛越半個地球——每一段路都留下來。',
-    features: [
-      { icon: 'map',        title: '霧圖',        body: '整個世界從霧中開始。走過、騎過、開車、搭車、飛越——霧就跟著退。你的地圖，一公里一公里靠自己解鎖。' },
-      { icon: 'nfc',        title: 'NFC 印章',    body: '把 iPhone 靠近 Lumiveil NFC 標籤，解鎖限定景點章戳。真實地點，真實獎勵。探索從此有了新理由。' },
-      { icon: 'flight',     title: '飛行記錄',    body: '匯入 FlightRadar24 KML，你飛過的每一條航線全部落地上圖。飛行軌跡也是你故事的一部分。' },
-      { icon: 'collection', title: '收集系統',    body: '航空公司、機場、城市、國家、捷運線、地標——全部收進去。解鎖徽章，在 Game Center 爬排名。' },
-      { icon: 'passport',   title: '探索護照',    body: '一眼看完整個故事：每段旅程的時間軸，加上你踏過的每個國家章戳。' },
-    ],
-    stepsLabel: '使用方式',
-    stepsTitle: '三步出發',
-    stepsSub: '不用帳號，不經伺服器。只有你、你的 iPhone、還有 iCloud。',
-    steps: [
-      { title: '下載，然後按允許', body: '打開 Lumiveil，給予位置權限，足跡記錄立刻開始。所有資料只存在你的裝置和你的 iCloud，哪裡都不傳。' },
-      { title: '按下「開始探索」，走就對了', body: '點地圖底部的按鈕，開始移動。走路、騎車、搭捷運——霧自動退。停下來的瞬間，軌跡就鎖定存檔。' },
-      { title: '收集、曬圖、繼續探索', body: '在收集頁看你累積的航空、城市、景點清單。到統計頁生成分享卡，告訴世界你去過哪裡。' },
-    ],
-    faqLabel: '支援',
-    faqTitle: '常見問題',
-    faqSub: '還是解決不了？直接寄信給我們。',
-    faqs: [
-      { q: 'Lumiveil 會上傳我的位置資料嗎？', a: '不會，永遠不會。你的軌跡只存在你的裝置和你的 iCloud，只有你能存取。Lumiveil 沒有後端伺服器，任何資料都不會傳出去。' },
-      { q: '為什麼需要「一直」存取位置？', a: '這樣螢幕關掉時 App 才能繼續記錄，你不用一直盯著它。隨時可以在設定裡改。開啟後 iOS 狀態列會顯示藍點，完全透明，沒什麼好藏的。' },
-      { q: 'NFC 印章在哪裡可以掃？', a: 'Lumiveil NFC 標籤放在合作景點。點地圖右上角的掃描按鈕，把 iPhone 靠近標籤，立刻解鎖。全球各城市持續擴點，持續更新。' },
-      { q: '怎麼匯入飛行記錄？', a: '去 FlightRadar24（App 或網頁）把飛行歷史匯出成 KML，在 Lumiveil 的「飛行日誌」頁點「匯入 KML」，選好檔案，航班紀錄自動建立完成。' },
-      { q: '資料可以備份或匯出嗎？', a: '可以。設定 → 資料匯出，把所有探索紀錄存成 GeoJSON。備份、用在別的地圖工具，隨你。' },
-      { q: '支援哪些 iPhone？', a: 'Lumiveil 需要 iOS 18.0 以上。NFC 印章掃描需要 iPhone 7 以上。' },
-    ],
-    contactTitle: '遇到問題？',
-    contactDesc: 'Bug、疑問、或一個你非要不可的新功能——每封信我們都親自看。',
-    dockSections: [
-      { id: 'lv-features', label: '功能' },
-      { id: 'lv-steps',    label: '使用方式' },
-      { id: 'support',     label: '支援' },
-    ],
-    back: '← Milifix',
-    footer: '© 2026 Lumiveil. All rights reserved.',
-  },
-  ja: {
-    htmlTitle: 'Lumiveil — 踏んだ道は、すべて残る',
-    metaDesc: '歩けば、霧が晴れる。Lumiveil は移動のすべてを地図に刻む。どこへ行ったか、ぜんぶ。',
-    h1a: '踏んだ道は、',
-    h1b: 'すべて残る',
-    heroDesc: '歩けば、霧が晴れる。Lumiveil は移動のすべてを地図に刻む。どこへ行ったか、ぜんぶ。',
-    featLabel: '機能',
-    featTitle: '動き続ける人のために作った',
-    featSub: '近所のコンビニでも、深夜の国際線でも——どの移動も地図に残る。',
-    features: [
-      { icon: 'map',        title: 'フォグマップ',     body: '世界は霧に覆われた状態から始まる。歩いても走っても、車でも電車でも飛行機でも——動いた分だけ霧が晴れる。この地図は自分の足で稼ぐもの。' },
-      { icon: 'nfc',        title: 'NFC スタンプ',    body: 'iPhone を Lumiveil の NFC タグにかざすと、限定スポットスタンプが解除される。リアルな場所、リアルなご褒美。探索に新しい理由が生まれる。' },
-      { icon: 'flight',     title: 'フライトログ',     body: 'FlightRadar24 の KML をインポートすれば、これまで乗ったすべての便が地図に着陸する。空の軌跡も、あなたのストーリーの一部。' },
-      { icon: 'collection', title: 'コレクション',     body: '航空会社・空港・都市・国・路線・ランドマーク——全部集める。バッジを解除して、Game Center でランキングを上り詰めろ。' },
-      { icon: 'passport',   title: 'エクスプローラーパスポート', body: 'すべての旅を一覧できるタイムラインと、足を踏み入れた国のスタンプが並ぶパスポート。一目で自分の世界地図がわかる。' },
-    ],
-    stepsLabel: '使い方',
-    stepsTitle: '3ステップで始める',
-    stepsSub: 'アカウント不要。サーバーなし。あなたと iPhone と iCloud だけ。',
-    steps: [
-      { title: 'ダウンロードして、許可を押す', body: 'Lumiveil を開いて位置情報の許可を与えれば、すぐに記録が始まる。データはデバイスと自分の iCloud にだけ保存。どこにも送らない。' },
-      { title: '「探索を開始」をタップして動く', body: 'マップ下部のボタンを押したら、あとは動くだけ。歩いても、自転車でも、電車でも——霧は自動で晴れる。止まった瞬間に軌跡が保存される。' },
-      { title: 'コレクションして、シェアして、また行く', body: 'コレクションタブで航空会社・都市・ランドマークを確認。統計タブでシェアカードを作って、自分がどこに行ったか見せよう。' },
-    ],
-    faqLabel: 'サポート',
-    faqTitle: 'よくある質問',
-    faqSub: '解決しなかったらメールで。',
-    faqs: [
-      { q: 'Lumiveil は位置情報をアップロードしますか？', a: 'しません、絶対に。軌跡データはデバイスと自分の iCloud だけに保存される。アクセスできるのはあなただけ。Lumiveil にサーバーはなく、何も外に出ない。' },
-      { q: 'なぜ「常に」位置情報が必要ですか？', a: '画面を消しても記録を続けるため。アプリをずっと開いておく必要はない。設定でいつでも変更できる。許可すると iOS のステータスバーに青いドットが出る。隠すことは何もない。' },
-      { q: 'NFC スタンプはどこでスキャンできますか？', a: 'Lumiveil の NFC タグはパートナー施設に設置されている。マップ右上のスキャンボタンをタップして iPhone をタグにかざせば即解除。世界の都市で展開中、随時追加中。' },
-      { q: 'フライト記録のインポート方法は？', a: 'FlightRadar24（アプリかウェブ）でフライト履歴を KML でエクスポート。Lumiveil の「フライトログ」タブで「KML をインポート」をタップしてファイルを選ぶだけ。自動で記録が完成する。' },
-      { q: 'データのバックアップや書き出しはできますか？', a: 'できます。設定 → データ書き出しで、すべての探索記録を GeoJSON で書き出せる。バックアップでも、他のマップアプリでも好きに使って。' },
-      { q: '対応している iPhone は？', a: 'iOS 18.0 以降が必要。NFC スタンプスキャンは iPhone 7 以降に対応。' },
-    ],
-    contactTitle: '困ったことがあれば',
-    contactDesc: 'バグ、質問、どうしても欲しい機能——全部のメールを読んでいます。',
-    dockSections: [
-      { id: 'lv-features', label: '機能' },
-      { id: 'lv-steps',    label: '使い方' },
-      { id: 'support',     label: 'サポート' },
-    ],
-    back: '← Milifix',
-    footer: '© 2026 Lumiveil. All rights reserved.',
-  },
-}[lang];
-
+const units = [
+  { id: 'earth', value: DEMO.distanceKm / EARTH_KM, digits: 2 },
+  { id: 'island', value: DEMO.distanceKm / TAIWAN_LOOP_KM, digits: 0 },
+  { id: 'tokyo', value: DEMO.distanceKm / DEMO.flightKm, digits: 0 },
+] as const;
+const modeShare = Object.entries(DEMO.modes) as [keyof typeof DEMO.modes, number][];
+const cityMeta = JSON.stringify({ city: cityImage.src, route: heroRoute.map((p) => p.map(Math.round)) });
 ---
 
 <BaseLayout
@@ -168,424 +88,419 @@ const t = {
   title={t.htmlTitle}
   description={t.metaDesc}
   canonicalPath={pathname}
+  ogImage={ogImage.src}
+  htmlDataTheme="dark"
+  themeColor="#080B12"
+  bodyClass="lumiveil"
+  legalLinks={false}
 >
-  <style is:global>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-    :root {
-      --sans: 'Space Grotesk', sans-serif;
-      --mono: 'Space Mono', monospace;
-      --lv-accent: #39C5BB;
-      --lv-accent-dim: rgba(57, 197, 187, 0.12);
-      --lv-accent-border: rgba(57, 197, 187, 0.28);
-      --lv-card: color-mix(in srgb, var(--bg2) 80%, var(--bg3));
-    }
-
-    html { scroll-behavior: smooth; }
-
-    body {
-      font-family: var(--sans);
-      background: var(--bg);
-      color: var(--text);
-      -webkit-font-smoothing: antialiased;
-      line-height: 1.7;
-    }
-
-    html.has-custom-cursor body {
-      cursor: none;
-    }
-
-    #cursor {
-      width: 8px; height: 8px; background: var(--lv-accent);
-      border-radius: 50%; position: fixed; pointer-events: none;
-      z-index: 9999; transform: translate(-50%, -50%);
-      transition: width 0.2s, height 0.2s;
-    }
-    #cursor-ring {
-      width: 32px; height: 32px; border: 1px solid rgba(57,197,187,0.4);
-      border-radius: 50%; position: fixed; pointer-events: none;
-      z-index: 9998; transform: translate(-50%, -50%);
-      transition: transform 0.12s ease-out, width 0.25s, height 0.25s;
-    }
-    body:has(a:hover) #cursor { width: 12px; height: 12px; }
-    body:has(a:hover) #cursor-ring { width: 48px; height: 48px; }
-
-    @media (max-width: 768px) {
-      body { cursor: auto !important; }
-      #cursor, #cursor-ring { display: none !important; }
-    }
-
-    .divider { border: none; border-top: 1px solid var(--line); margin: 0 24px; }
-
-    /* ── Hero ── */
-    .lv-hero {
-      position: relative;
-      text-align: center;
-      padding: 130px 24px 110px;
-      overflow: hidden;
-    }
-
-    /* Animated radial glow behind hero */
-    .lv-hero::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(ellipse 75% 60% at 50% 0%, rgba(57,197,187,0.14) 0%, transparent 70%);
-      animation: lv-glow-pulse 5s ease-in-out infinite alternate;
-      pointer-events: none;
-    }
-
-    @keyframes lv-glow-pulse {
-      from { opacity: 0.7; transform: scaleX(1) scaleY(1); }
-      to   { opacity: 1;   transform: scaleX(1.08) scaleY(1.12); }
-    }
-
-    /* Floating orbs */
-    .lv-hero__orb {
-      position: absolute;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(57,197,187,0.18) 0%, transparent 70%);
-      pointer-events: none;
-    }
-    .lv-hero__orb--a {
-      width: 320px; height: 320px;
-      top: -80px; left: calc(50% - 400px);
-      animation: lv-orb-a 8s ease-in-out infinite alternate;
-    }
-    .lv-hero__orb--b {
-      width: 240px; height: 240px;
-      top: 20px; right: calc(50% - 380px);
-      animation: lv-orb-b 10s ease-in-out infinite alternate;
-    }
-
-    @keyframes lv-orb-a {
-      from { transform: translate(0, 0) scale(1); }
-      to   { transform: translate(20px, 30px) scale(1.1); }
-    }
-    @keyframes lv-orb-b {
-      from { transform: translate(0, 0) scale(1); }
-      to   { transform: translate(-15px, 20px) scale(0.92); }
-    }
-
-    /* Animated grid lines overlay */
-    .lv-hero::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background-image:
-        linear-gradient(rgba(57,197,187,0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(57,197,187,0.04) 1px, transparent 1px);
-      background-size: 60px 60px;
-      mask-image: radial-gradient(ellipse 80% 80% at 50% 0%, black 0%, transparent 75%);
-      pointer-events: none;
-      animation: lv-grid-drift 12s ease-in-out infinite alternate;
-    }
-
-    @keyframes lv-grid-drift {
-      from { background-position: 0 0; }
-      to   { background-position: 15px 15px; }
-    }
-
-    .lv-hero__inner {
-      position: relative;
-      z-index: 1;
-    }
-
-    .lv-hero h1 {
-      font-size: clamp(2.6rem, 7vw, 4.8rem);
-      font-weight: 800; letter-spacing: 0.02em; line-height: 1.28;
-      margin-bottom: 28px;
-      animation: lv-hero-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-
-    @keyframes lv-hero-in {
-      from { opacity: 0; transform: translateY(24px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-
-    .lv-hero h1 em {
-      font-style: normal;
-      color: var(--lv-accent);
-      position: relative;
-    }
-
-    /* Underline accent on em */
-    .lv-hero h1 em::after {
-      content: '';
-      position: absolute;
-      bottom: -4px; left: 0; right: 0;
-      height: 3px;
-      background: linear-gradient(90deg, var(--lv-accent), rgba(57,197,187,0));
-      border-radius: 2px;
-      animation: lv-underline-in 1.2s 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-
-    @keyframes lv-underline-in {
-      from { transform: scaleX(0); transform-origin: left; }
-      to   { transform: scaleX(1); transform-origin: left; }
-    }
-
-    .lv-hero__desc {
-      max-width: 520px; margin: 0 auto;
-      font-size: 1.1rem; color: var(--muted); line-height: 1.75;
-      animation: lv-hero-in 0.9s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-
-    /* ── Section ── */
-    .lv-section { padding: 96px 24px; max-width: 1100px; margin: 0 auto; }
-    .lv-section-label {
-      font-family: var(--mono); font-size: 0.72rem; font-weight: 700;
-      letter-spacing: 0.18em; text-transform: uppercase;
-      color: var(--lv-accent); margin-bottom: 12px;
-    }
-    .lv-section-title {
-      font-size: clamp(1.7rem, 4vw, 2.6rem);
-      font-weight: 800; letter-spacing: -0.02em; line-height: 1.18; margin-bottom: 16px;
-    }
-    .lv-section-sub { color: var(--muted); max-width: 500px; margin-bottom: 56px; font-size: 1rem; line-height: 1.7; }
-
-    /* ── Feature rows ── */
-    .lv-feature-grid { display: flex; flex-direction: column; gap: 2px; }
-
-    .lv-card {
-      display: grid;
-      grid-template-columns: 64px 220px 1fr;
-      align-items: center;
-      gap: 0;
-      border: 1px solid var(--line2);
-      border-radius: 16px;
-      overflow: hidden;
-      transition: border-color 0.22s, background 0.22s;
-      background: var(--lv-card);
-    }
-
-    .lv-card:first-child { border-radius: 16px 16px 6px 6px; }
-    .lv-card:last-child  { border-radius: 6px 6px 16px 16px; }
-    .lv-card:not(:first-child):not(:last-child) { border-radius: 6px; }
-
-    .lv-card:hover {
-      border-color: var(--lv-accent-border);
-      background: color-mix(in srgb, var(--lv-card) 85%, rgba(57,197,187,0.06));
-    }
-
-    .lv-card__icon {
-      width: 64px; height: 64px;
-      display: flex; align-items: center; justify-content: center;
-      color: var(--lv-accent);
-      flex-shrink: 0;
-      border-right: 1px solid var(--line2);
-    }
-
-    .lv-card__title {
-      padding: 20px 24px;
-      font-size: 0.95rem; font-weight: 700; letter-spacing: -0.01em;
-      border-right: 1px solid var(--line2);
-      height: 100%;
-      display: flex; align-items: center;
-    }
-
-    .lv-card__body {
-      padding: 16px 28px;
-      color: var(--muted); font-size: 0.9rem; line-height: 1.65;
-    }
-
-    @media (max-width: 680px) {
-      .lv-card {
-        grid-template-columns: 52px 1fr;
-        grid-template-rows: auto auto;
-      }
-      .lv-card__icon { width: 52px; height: 52px; border-right: none; border-bottom: 1px solid var(--line2); }
-      .lv-card__title { padding: 14px 16px; border-right: none; border-bottom: none; height: auto; }
-      .lv-card__body { grid-column: 1 / -1; padding: 0 16px 16px; border-top: 1px solid var(--line2); }
-    }
-
-    /* ── Steps ── */
-    .lv-steps { display: flex; flex-direction: column; gap: 0; }
-    .lv-step { display: grid; grid-template-columns: 52px 1fr; gap: 20px; position: relative; padding-bottom: 44px; }
-    .lv-step:last-child { padding-bottom: 0; }
-    .lv-step__num {
-      width: 52px; height: 52px; border-radius: 50%;
-      background: var(--lv-accent-dim); border: 2px solid var(--lv-accent);
-      display: flex; align-items: center; justify-content: center;
-      font-family: var(--mono); font-size: 0.95rem; font-weight: 700; color: var(--lv-accent);
-      flex-shrink: 0;
-    }
-    .lv-step__line {
-      position: absolute; left: 26px; top: 52px; bottom: 0;
-      width: 2px; background: var(--lv-accent-border);
-    }
-    .lv-step:last-child .lv-step__line { display: none; }
-    .lv-step__content { padding-top: 10px; }
-    .lv-step__content h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.01em; }
-    .lv-step__content p { color: var(--muted); font-size: 0.92rem; line-height: 1.68; }
-
-    /* ── FAQ ── */
-    .lv-faq { display: flex; flex-direction: column; gap: 12px; }
-    details {
-      background: var(--lv-card); border: 1px solid var(--line2);
-      border-radius: 16px; overflow: hidden; transition: border-color 0.2s;
-    }
-    details[open] { border-color: var(--lv-accent-border); }
-    summary {
-      padding: 20px 24px; font-weight: 600; font-size: 0.95rem;
-      cursor: pointer; list-style: none;
-      display: flex; justify-content: space-between; align-items: center; gap: 16px;
-    }
-    summary::-webkit-details-marker { display: none; }
-    summary::after {
-      content: "+"; color: var(--lv-accent);
-      font-size: 1.3rem; font-weight: 300; flex-shrink: 0; line-height: 1;
-      font-family: var(--mono);
-    }
-    details[open] summary::after { content: "−"; }
-    .lv-faq-body { padding: 0 24px 20px; color: var(--muted); font-size: 0.92rem; line-height: 1.72; }
-
-    /* ── Contact (smaller) ── */
-    .lv-contact {
-      background: var(--lv-card); border: 1px solid var(--lv-accent-border);
-      border-radius: 20px; padding: 36px 40px; text-align: center;
-    }
-    .lv-contact h2 { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 8px; }
-    .lv-contact p { color: var(--muted); margin-bottom: 24px; font-size: 0.95rem; }
-    .lv-contact-email {
-      display: inline-block;
-      background: var(--lv-accent-dim); border: 1px solid var(--lv-accent-border);
-      color: var(--lv-accent); font-family: var(--mono);
-      font-size: 0.82rem; font-weight: 700; letter-spacing: 0.04em;
-      padding: 10px 24px; border-radius: 100px; text-decoration: none;
-      transition: background 0.2s;
-    }
-    .lv-contact-email:hover { background: rgba(57,197,187,0.2); }
-
-    /* ── Footer ── */
-    .lv-footer {
-      text-align: center; padding: 36px 24px;
-      color: var(--muted-dim); font-family: var(--mono);
-      font-size: 0.75rem; letter-spacing: 0.06em;
-      border-top: 1px solid var(--line);
-    }
-
-    @media (max-width: 640px) {
-      .lv-hero { padding: 88px 24px 72px; }
-      .lv-section { padding: 72px 24px; }
-      .lv-contact { padding: 28px 20px; }
-      .lv-hero__orb { display: none; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .lv-hero::before, .lv-hero::after,
-      .lv-hero__orb, .lv-hero h1, .lv-hero__desc,
-      .lv-hero h1 em::after { animation: none !important; }
-    }
-  </style>
-
-  <AmbientBackdrop />
-  <div id="cursor"></div>
-  <div id="cursor-ring"></div>
-
+  <link slot="head" rel="preload" as="image" href={cityImage.src} />
   <SiteNav
     variant="project"
     lang={lang}
     pathname={pathname}
     projectHref={pathname}
     projectLabel="Lumiveil"
+    projectLinks={[
+      { href: '#fog', label: t.nav.explore },
+      { href: '#passport', label: t.nav.passport },
+      { href: '#badges', label: t.nav.collection },
+      { href: '#stats', label: t.nav.stats },
+      { href: '#privacy', label: t.nav.privacy },
+    ]}
+    projectCta={{ href: APP_STORE_URL ?? '#download', label: APP_STORE_URL ? t.nav.download : t.store.soonShort }}
   />
 
-  <PortfolioChrome
-    lang={lang}
-    pathname={pathname}
-    dockSections={t.dockSections}
-    dockHomeHref={pathname}
-    dockHomeLabel="Lumiveil"
-    dockHomeIcon="home"
-    dockOrder="sections-first"
-  />
+  <main id="main-content" tabindex="-1" style={vars({ mist: `url(${mistImage.src})` })}>
+    {/* 01 首頁 */}
+    <section class="lv-hero" data-chapter="hero" data-lv-scroll data-map={cityMeta}>
+      <div class="lv-hero__stage">
+        <div class="lv-hero__world" style={vars({ ox: `${(worldTaipei[0] / WORLD.width) * 100}%`, oy: `${(worldTaipei[1] / WORLD.height) * 100}%` })}>
+          <img src={worldImage.src} alt="" width={worldImage.width} height={worldImage.height} />
+        </div>
+        <div class="lv-mist lv-hero__mist" aria-hidden="true"></div>
+        <canvas class="lv-hero__reveal" aria-hidden="true"></canvas>
+        <div class="lv-hero__city" aria-hidden="true">
+          <img src={cityImage.src} alt="" width={cityImage.width} height={cityImage.height} />
+        </div>
+        <div class="lv-hero__path" aria-hidden="true">
+          <svg class="lv-trail" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><path d={toPath(heroRoute)} pathLength="1" /></svg>
+          <span class="lv-dot"></span>
+        </div>
+        <div class="lv-hero__device" aria-hidden="true"></div>
+        <p class="lv-hero__caption">{t.hero.phone}</p>
+        <div class="lv-secrets" aria-hidden="true">
+          <span class="lv-secret" data-secret={t.hero.secretNames[0]} style="--sx:.13;--sy:.27"><svg viewBox="0 0 24 24"><path d="M10 8h4l1.5 13h-7zM9.5 8V5h5v3M8 3.5 12 2l4 1.5M3 5l4 1.5M21 5l-4 1.5M7 21h10" /></svg></span>
+          <span class="lv-secret" data-secret={t.hero.secretNames[1]} style="--sx:.84;--sy:.2"><svg viewBox="0 0 24 24"><path d="m3 13 18-9-6 17-4-7zM11 14l10-10" /></svg></span>
+          <span class="lv-secret" data-secret={t.hero.secretNames[2]} style="--sx:.9;--sy:.66"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5.5" /><path d="m9.5 12 2 2 3.5-4" /></svg></span>
+        </div>
+        <div class="lv-hero__copy">
+          <h1>{t.hero.title[0]}<br />{t.hero.title[1]}</h1>
+          {t.hero.body.map((p) => <p>{p}</p>)}
+          <div class="lv-actions">
+            <LumiveilStore copy={t.store} />
+            <a class="lv-link" href="#fog">{t.hero.reveal}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v11M3.5 8.5 8 13l4.5-4.5" /></svg></a>
+          </div>
+        </div>
+        <div class="lv-hero__tools">
+          <p class="lv-hero__hint"><span class="lv-if-mouse">{t.hero.hint}</span><span class="lv-if-touch">{t.hero.hintTouch}</span></p>
+          <p class="lv-hero__found" role="status" data-secrets-label={t.hero.secrets} data-secrets-all={t.hero.allSecrets}>{t.hero.secrets} 0 / 3</p>
+          <button type="button" class="lv-button" data-clear-fog>{t.hero.clear}</button>
+        </div>
+      </div>
+    </section>
 
-  <!-- Hero -->
-  <div class="lv-hero">
-    <div class="lv-hero__orb lv-hero__orb--a"></div>
-    <div class="lv-hero__orb lv-hero__orb--b"></div>
-    <div class="lv-hero__inner">
-      <h1><em>{t.h1a}</em><br>{t.h1b}</h1>
-      <p class="lv-hero__desc">{t.heroDesc}</p>
+    {/* 02 迷霧地圖 */}
+    <section class="lv-section" id="fog" data-chapter="fog">
+      <header class="lv-head">
+        <p class="lv-label">{t.fog.label}</p>
+        <h2>{clauses(t.fog.title).map((c) => <span>{c}</span>)}</h2>
+        <div class="lv-lede">{t.fog.body.map((p) => <p>{p}</p>)}</div>
+      </header>
+      <div class="lv-compare" data-stage="1" style="--cut:34%">
+        <svg class="lv-compare__map" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <filter id="lv-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="20" /></filter>
+            {stages.map((_, i) => (
+              <mask id={`lv-stage-${i}`} maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="1000">
+                <rect width="1600" height="1000" fill="#fff" />
+                <g filter="url(#lv-soft)" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">
+                  {stages.slice(0, i + 1).map((s) => <path d={s.d} stroke-width={s.width} />)}
+                </g>
+              </mask>
+            ))}
+          </defs>
+          <image href={cityImage.src} width="1600" height="1000" />
+          {stages.map((_, i) => (
+            <g class="lv-compare__stage" data-i={i}>
+              <g mask={`url(#lv-stage-${i})`}>
+                <rect width="1600" height="1000" fill="#1a2540" />
+                <image href={mistImage.src} x="0" y="0" width="1000" height="1000" opacity=".34" />
+                <image href={mistImage.src} x="1000" y="0" width="1000" height="1000" opacity=".34" />
+              </g>
+              <g class="lv-trail">{stages.slice(0, i + 1).map((s) => <path d={s.d} />)}</g>
+            </g>
+          ))}
+        </svg>
+        <div class="lv-compare__before" aria-hidden="true"></div>
+        <span class="lv-compare__tag is-before">{t.fog.before}</span>
+        <span class="lv-compare__tag is-after">{t.fog.after}</span>
+        <input class="lv-compare__range" type="range" min="0" max="100" value="34" aria-label={t.fog.slider} />
+        <span class="lv-compare__line" aria-hidden="true"><i></i></span>
+      </div>
+      <div class="lv-segments" role="group" aria-label={t.fog.stagesLabel} data-stage-buttons>
+        {t.fog.stages.map((label, i) => <button type="button" aria-pressed={i === 1 ? 'true' : 'false'} data-value={i}>{label}</button>)}
+      </div>
+
+      <div class="lv-game" data-game data-city={cityImage.src} data-won={t.game.won} data-lost={t.game.lost} data-again={t.game.again}>
+        <div class="lv-game__copy">
+          <h3>{t.game.title}</h3>
+          <p>{t.game.body}</p>
+          <dl class="lv-game__meter">
+            <div><dt>{t.game.time}</dt><dd data-game-time>15.0</dd></div>
+            <div><dt>{t.game.distance}</dt><dd data-game-distance>–</dd></div>
+          </dl>
+          <button type="button" class="lv-button is-primary" data-game-start>{t.game.start}</button>
+          <p class="lv-note">{t.game.keys}</p>
+        </div>
+        <div class="lv-game__board" tabindex="0" role="application" aria-label={t.game.board} data-game-board>
+          <div class="lv-mist" aria-hidden="true"></div>
+          <canvas aria-hidden="true"></canvas>
+          <span class="lv-dot" data-game-dot></span>
+          <span class="lv-game__goal" data-game-goal hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 8h4l1.5 13h-7zM9.5 8V5h5v3M8 3.5 12 2l4 1.5M7 21h10" /></svg></span>
+          <div class="lv-game__result" role="status"><strong data-game-result></strong><span data-game-reward hidden>{t.game.wonBody}</span></div>
+          <div class="lv-game__pad">
+            {(['ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'] as const).map((key, i) => (
+              <button type="button" data-move={key} aria-label={t.game.move[i]}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" /></svg></button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {/* 03 探索方式 */}
+    <section class="lv-steps lv-modes" id="modes" data-chapter="modes" data-lv-scroll data-steps={modeIds.length} data-step="0">
+      <div class="lv-steps__stage">
+        <header class="lv-head">
+          <p class="lv-label">{t.modes.label}</p>
+          <h2>{clauses(t.modes.title).map((c) => <span>{c}</span>)}</h2>
+          <div class="lv-lede">{t.modes.body.map((p) => <p>{p}</p>)}</div>
+        </header>
+        <div class="lv-phone" aria-hidden="true">
+          <svg viewBox="0 0 300 650" preserveAspectRatio="xMidYMid slice">
+            <g class="lv-cam is-city">
+              <image href={cityImage.src} width="1600" height="1000" />
+              {modeIds.filter((id) => !modeViews[id].world).map((id) => (
+                <g class="lv-mode-route" data-i={modeIds.indexOf(id)}>
+                  <path d={modeViews[id].d} pathLength="1" />
+                  {id !== 'metro' && <circle class="is-you" r="9" style={`offset-path:path('${modeViews[id].d}')`} />}
+                  {id === 'metro' && metroStops.map(([x, y], i) => <circle cx={x} cy={y} r="11" style={`--i:${i}`} />)}
+                </g>
+              ))}
+            </g>
+            <g class="lv-cam is-world">
+              <defs><linearGradient id="lv-top-fade" x2="0" y2="1"><stop offset=".1" stop-color="#101a2c" /><stop offset="1" stop-color="#101a2c" stop-opacity="0" /></linearGradient></defs>
+              <image href={asiaImage.src} width={ASIA.width} height={ASIA.height} />
+              <rect y="-10" width="1000" height="330" fill="url(#lv-top-fade)" />
+              <g class="lv-mode-route is-air" data-i="4">
+                <path d={arc} pathLength="1" />
+                <circle cx={taipei[0]} cy={taipei[1]} r="13" /><circle cx={tokyo[0]} cy={tokyo[1]} r="13" />
+              </g>
+            </g>
+          </svg>
+          <span class="lv-phone__bar">{modeIds.map((id, i) => <i data-i={i}>{t.modes.items[id].name}</i>)}</span>
+        </div>
+        <ol class="lv-steps__list">
+          {modeIds.map((id, i) => (
+            <li data-i={i}>
+              <button type="button" data-go={i} aria-current={i === 0 ? 'step' : undefined}>
+                <b>{t.modes.items[id].name}</b><span>{t.modes.items[id].line}</span>
+              </button>
+              <p>{t.modes.items[id].note}</p>
+            </li>
+          ))}
+        </ol>
+        <p class="lv-demo">{t.demo}</p>
+      </div>
+    </section>
+    <style is:inline set:html={modeIds.map((id, i) => `.lv-modes[data-step="${i}"] .lv-cam.${modeViews[id].world ? 'is-world' : 'is-city'}{${modeViews[id].camera}}`).join('')}></style>
+
+    {/* 04 數位護照 */}
+    <section class="lv-section lv-pass" id="passport" data-chapter="passport">
+      <header class="lv-head">
+        <p class="lv-label is-gold">{t.passport.label}</p>
+        <h2>{clauses(t.passport.title).map((c) => <span>{c}</span>)}</h2>
+        <div class="lv-lede">{t.passport.body.map((p) => <p>{p}</p>)}</div>
+      </header>
+      <div class="lv-book" data-reveal>
+        <div class="lv-book__cover">
+          <div class="lv-book__front" aria-hidden="true">
+            <span>LUMIVEIL</span>
+            <svg viewBox="0 0 64 64"><path d={badgeArt.world} /></svg>
+            <span>PASSPORT</span>
+          </div>
+          <div class="lv-book__page is-id">
+            <p class="lv-book__title">{t.passport.heading}</p>
+            <div class="lv-book__who"><span class="lv-book__photo" aria-hidden="true"><svg viewBox="0 0 64 64"><path d={badgeArt.first} /></svg></span><p><b>{t.passport.level}</b>{t.passport.since}</p></div>
+            <dl>
+              <div><dd>{DEMO.countries}</dd><dt>{t.passport.countries}</dt></div>
+              <div><dd>{DEMO.cities}</dd><dt>{t.passport.cities}</dt></div>
+              <div><dd>{DEMO.days}</dd><dt>{t.passport.days}</dt></div>
+            </dl>
+            <p class="lv-book__mrz" aria-hidden="true">P&lt;LUMIVEIL&lt;&lt;EXPLORER&lt;&lt;&lt;&lt;&lt;&lt;<br />LV12&lt;2026&lt;18&lt;48&lt;326&lt;&lt;&lt;&lt;&lt;</p>
+          </div>
+        </div>
+        <div class="lv-book__page is-stamps">
+          <p class="lv-book__title">{t.passport.page}</p>
+          <div class="lv-stamps" role="group" aria-label={t.passport.page}>
+            {STAMPS.map((s, i) => (
+              <button type="button" class="lv-stamp" data-stamp={s.id} aria-pressed="false" style={`--i:${i}`} aria-label={`${t.passport.stamps[s.id].name}，${s.date}`} data-title={t.passport.stamps[s.id].name} data-date={s.date} data-note={t.passport.stamps[s.id].note}>
+                <LumiveilStamp name={s.id} date={s.date} shape={i} />
+              </button>
+            ))}
+          </div>
+          <p class="lv-book__note" role="status">{t.passport.pick}</p>
+        </div>
+      </div>
+      <p class="lv-demo">{t.demo}</p>
+    </section>
+
+    {/* 05 航空收藏 */}
+    <section class="lv-flight" id="flight" data-chapter="flight">
+      <svg class="lv-flight__map" viewBox={`0 0 ${ASIA.width} ${ASIA.height}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" data-reveal>
+        <image href={asiaImage.src} width={ASIA.width} height={ASIA.height} />
+        <g class="lv-air"><path d={arc} pathLength="1" /><circle cx={taipei[0]} cy={taipei[1]} r="7" /><circle cx={tokyo[0]} cy={tokyo[1]} r="7" class="is-arrival" /></g>
+      </svg>
+      <div class="lv-flight__inner">
+        <header class="lv-head">
+          <p class="lv-label is-sky">{t.flight.label}</p>
+          <h2>{clauses(t.flight.title).map((c) => <span>{c}</span>)}</h2>
+          <div class="lv-lede">{t.flight.body.map((p) => <p>{p}</p>)}</div>
+        </header>
+        <div class="lv-flight__cards" data-reveal>
+          <div class="lv-ticket">
+            <div class="lv-ticket__main">
+              <p class="lv-ticket__top"><b>LUMIVEIL</b><span>BOARDING PASS</span></p>
+              <div class="lv-ticket__route">
+                <p><b>TPE</b>{t.flight.from}</p>
+                <svg viewBox="0 0 120 24" aria-hidden="true"><path d="M2 12h44M74 12h44" /><path class="is-plane" d="m50 12 6-1.5L63 3h3l-3 8 7-.8 2.5-3H75L73.5 12l1.5 4.8h-2.5l-2.5-3-7-.8 3 8h-3l-7-7.5z" /></svg>
+                <p><b>NRT</b>{t.flight.to}</p>
+              </div>
+              <dl>
+                <div><dt>{t.flight.passenger}</dt><dd>{t.flight.traveller}</dd></div>
+                <div><dt>{t.flight.date}</dt><dd>2026.04.12</dd></div>
+                <div><dt>{t.flight.aircraft}</dt><dd>A350-900</dd></div>
+                <div><dt>{t.flight.distance}</dt><dd>{km(DEMO.flightKm)}</dd></div>
+              </dl>
+            </div>
+            <div class="lv-ticket__stub" aria-hidden="true"><b>NRT</b><span class="lv-ticket__code"></span></div>
+          </div>
+          <div class="lv-airport">
+            <p class="lv-label is-sky">{t.flight.card}</p>
+            <p class="lv-airport__code">NRT</p>
+            <p>{t.flight.airport}</p>
+            <p class="lv-airport__got"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.2 3.2L13 5" /></svg>{t.flight.collected}</p>
+          </div>
+          <ul class="lv-tally">{t.flight.types.map((x) => <li><b>{x.value}</b>{x.label}</li>)}</ul>
+        </div>
+        <p class="lv-demo">{t.demo}</p>
+      </div>
+    </section>
+
+    {/* 06 成就與收集 */}
+    <section class="lv-section" id="badges" data-chapter="badges">
+      <header class="lv-head">
+        <p class="lv-label is-violet">{t.badges.label}</p>
+        <h2>{clauses(t.badges.title).map((c) => <span>{c}</span>)}</h2>
+        <div class="lv-lede">{t.badges.body.map((p) => <p>{p}</p>)}</div>
+      </header>
+      <ul class="lv-badges" data-reveal>
+        {BADGES.map((b, i) => {
+          const item = t.badges.items[b.id];
+          const done = b.goal !== null && b.value >= b.goal;
+          return (
+            <li class:list={['lv-badge', `is-${b.id}`, done ? 'is-done' : 'is-locked', b.rare && 'is-rare']} style={`--i:${i}`}>
+              <button type="button" aria-expanded={i === 0 ? 'true' : 'false'} aria-controls={`lv-badge-${b.id}`}>
+                <span class="lv-badge__medal" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="is-frame" d="M32 2 58 17v30L32 62 6 47V17z" /><path d={badgeArt[b.id]} /></svg></span>
+                <span class="lv-badge__name">{item.name}{b.rare && <em>{t.badges.rare}</em>}</span>
+              </button>
+              <div class="lv-badge__more" id={`lv-badge-${b.id}`} hidden={i !== 0}>
+                <p>{b.goal === null ? t.badges.secret : item.rule}</p>
+                {b.goal !== null && (
+                  <p class="lv-badge__state"><span class="lv-bar" style={`--v:${Math.min(1, b.value / b.goal)}`}></span>{done ? t.badges.done : `${b.value} / ${b.goal}`}</p>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p class="lv-demo">{t.badges.hint}<br />{t.demo}</p>
+    </section>
+
+    {/* 07 探索統計 */}
+    <section class="lv-section lv-stats" id="stats" data-chapter="stats">
+      <header class="lv-head">
+        <p class="lv-label">{t.stats.label}</p>
+        <h2>{clauses(t.stats.title).map((c) => <span>{c}</span>)}</h2>
+        <div class="lv-lede">{t.stats.body.map((p) => <p>{p}</p>)}</div>
+      </header>
+      <div class="lv-stats__grid" data-reveal data-count>
+        <div class="lv-globe">
+          <svg viewBox="0 0 320 320" aria-hidden="true">
+            <defs><radialGradient id="lv-globe-fill" cx="38%" cy="32%"><stop offset="0" stop-color="#22345a" /><stop offset="1" stop-color="#0c1322" /></radialGradient></defs>
+            <circle cx="160" cy="160" r="112" fill="url(#lv-globe-fill)" />
+            <g class="lv-globe__grid"><circle cx="160" cy="160" r="112" /><ellipse cx="160" cy="160" rx="44" ry="112" /><ellipse cx="160" cy="160" rx="86" ry="112" /><path d="M48 160h224M63 104h194M63 216h194" /></g>
+            <circle class="lv-globe__track" cx="160" cy="160" r="142" />
+            <circle class="lv-globe__ring" cx="160" cy="160" r="142" pathLength="100" style={`--v:${(DEMO.distanceKm / EARTH_KM) * 100}`} />
+          </svg>
+          <p class="lv-globe__value"><b data-number={DEMO.distanceKm}>{number(DEMO.distanceKm)}</b> km<span>{t.stats.distance}</span></p>
+        </div>
+        <div class="lv-stats__side">
+          <dl class="lv-stats__pair">
+            <div><dd data-number={DEMO.countries}>{DEMO.countries}</dd><dt>{t.stats.countries}</dt></div>
+            <div><dd data-number={DEMO.days}>{DEMO.days}</dd><dt>{t.stats.days}</dt></div>
+          </dl>
+          <div class="lv-units">
+            <div class="lv-segments" role="group" aria-label={t.stats.compare} data-unit-buttons>
+              {units.map((u, i) => <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-value={u.id}>{t.stats.unitNames[u.id]}</button>)}
+            </div>
+            <div role="status">
+              {units.map((u, i) => <p class="lv-units__line" data-unit={u.id} hidden={i !== 0}>{t.stats.units[u.id][0]} <b>{number(u.value, u.digits)}</b> {t.stats.units[u.id][1]}</p>)}
+            </div>
+          </div>
+          <div class="lv-share">
+            <h3>{t.stats.share}</h3>
+            <dl>{modeShare.map(([id, value]) => <div><dt>{t.stats.modes[id]}</dt><dd><span class="lv-bar" style={`--v:${value / DEMO.modes.flight}`}></span>{km(value)}</dd></div>)}</dl>
+          </div>
+        </div>
+      </div>
+      <p class="lv-demo">{t.demo}</p>
+    </section>
+
+    {/* 08 旅行故事 */}
+    <section class="lv-steps lv-story" id="story" data-chapter="story" data-lv-scroll data-steps="6" data-step="0">
+      <div class="lv-steps__stage">
+        <header class="lv-head">
+          <p class="lv-label is-sky">{t.story.label}</p>
+          <h2>{clauses(t.story.title).map((c) => <span>{c}</span>)}</h2>
+          <div class="lv-lede">{t.story.body.map((p) => <p>{p}</p>)}</div>
+        </header>
+        <ol class="lv-steps__list">
+          {t.story.stops.map((s, i) => (
+            <li data-i={i}><button type="button" data-go={i} aria-current={i === 0 ? 'step' : undefined}><b>{s.place}</b><span>{s.text}</span></button></li>
+          ))}
+        </ol>
+        <div class="lv-story__map">
+          <svg viewBox="0 0 1000 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <g class="lv-story__asia"><image href={asiaImage.src} width="1000" height="800" /><g class="lv-air"><path class="is-out" d={arc} pathLength="1" /><path class="is-back" d={flightArc(ASIA, TOKYO, TAIPEI, 0.12)} pathLength="1" /><circle cx={taipei[0]} cy={taipei[1]} r="9" /><circle cx={tokyo[0]} cy={tokyo[1]} r="9" class="is-arrival" /></g></g>
+            <g class="lv-story__city"><g transform="translate(-160 -280) scale(1.36)"><image href={cityImage.src} width="1600" height="1000" /><g class="lv-trail"><path class="is-day" d={storyWalk} pathLength="1" /><path class="is-night" d={storyNight} pathLength="1" /></g></g></g>
+          </svg>
+          <div class="lv-story__card">
+            <p>2026.04.12 – 04.15</p>
+            <strong>{t.story.cardTitle}</strong>
+            <p>{t.story.cardDays}<i></i>{km(DEMO.flightKm * 2)}<i></i>{t.story.cardStops}</p>
+            <span>Lumiveil</span>
+          </div>
+        </div>
+        <p class="lv-demo">{t.demo}</p>
+      </div>
+    </section>
+
+    {/* 09 隱私與支援 */}
+    <section class="lv-section lv-privacy" id="privacy" data-chapter="privacy">
+      <header class="lv-head">
+        <p class="lv-label">{t.privacy.label}</p>
+        <h2>{clauses(t.privacy.title).map((c) => <span>{c}</span>)}</h2>
+        <div class="lv-lede">{t.privacy.body.map((p) => <p>{p}</p>)}</div>
+      </header>
+      <div class="lv-faq">
+        {t.privacy.faqs.map((f, i) => <details open={i === 0}><summary>{f.q}</summary><p>{f.a}</p></details>)}
+        <div class="lv-support" id="support">
+          <h3>{t.support.title}</h3>
+          {t.support.faqs.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
+          <p>{t.support.contact}<br /><a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></p>
+        </div>
+      </div>
+    </section>
+
+    {/* 10 結尾 */}
+    <section class="lv-end" id="download" data-chapter="end">
+      <svg class="lv-end__map" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <image href={cityImage.src} width="1600" height="1000" />
+        <g class="lv-trail"><path data-your-trail d={toPath(heroRoute)} /></g>
+      </svg>
+      <div class="lv-end__copy">
+        <h2>{clauses(t.end.title).map((c) => <span>{c}</span>)}</h2>
+        <p>{t.end.body}</p>
+        <LumiveilStore copy={t.store} />
+        <p class="lv-end__brand"><b>Lumiveil</b><i>Lift the veil.</i></p>
+        <p class="lv-end__yours" data-your-note hidden>{t.end.yours}</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="lv-footer">
+    <p>{t.end.footer}</p>
+    <a href="#support">{t.end.support}</a>
+    <LegalLinks lang={lang} />
+  </footer>
+
+  <div class="lv-progress" data-progress data-chapters={chapters.length + 2}>
+    <div class="lv-progress__badge" role="status" data-badge>
+      <template>
+        <span class="lv-badge__medal"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="is-frame" d="M32 2 58 17v30L32 62 6 47V17z" /><path d={badgeArt.first} /></svg></span>
+        <p>{t.progress.badge}</p><strong>{t.progress.badgeName}</strong><p>{t.progress.badgeBody}</p>
+        <button type="button" class="lv-button" data-badge-close>{t.progress.close}</button>
+      </template>
+    </div>
+    <div class="lv-progress__pill" role="progressbar" aria-label={t.progress.label} aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" /><circle class="is-value" cx="10" cy="10" r="8" pathLength="100" /></svg>
+      <span>{t.progress.label} <b data-percent>0%</b></span>
     </div>
   </div>
 
-  <hr class="divider" />
-
-  <!-- Features -->
-  <section class="lv-section" id="lv-features">
-    <p class="lv-section-label">{t.featLabel}</p>
-    <h2 class="lv-section-title">{t.featTitle}</h2>
-    <p class="lv-section-sub">{t.featSub}</p>
-    <div class="lv-feature-grid">
-      {t.features.map((f) => (
-        <div class="lv-card">
-          <div class="lv-card__icon" set:html={ICONS[f.icon as keyof typeof ICONS]} />
-          <div class="lv-card__title">{f.title}</div>
-          <div class="lv-card__body">{f.body}</div>
-        </div>
-      ))}
-    </div>
-  </section>
-
-  <hr class="divider" />
-
-  <!-- How it works -->
-  <section class="lv-section" id="lv-steps">
-    <p class="lv-section-label">{t.stepsLabel}</p>
-    <h2 class="lv-section-title">{t.stepsTitle}</h2>
-    <p class="lv-section-sub">{t.stepsSub}</p>
-    <div class="lv-steps">
-      {t.steps.map((s, i) => (
-        <div class="lv-step">
-          <div class="lv-step__num">{String(i + 1).padStart(2, '0')}</div>
-          <div class="lv-step__line"></div>
-          <div class="lv-step__content">
-            <h3>{s.title}</h3>
-            <p>{s.body}</p>
-          </div>
-        </div>
-      ))}
-    </div>
-  </section>
-
-  <hr class="divider" />
-
-  <!-- FAQ -->
-  <section class="lv-section" id="support">
-    <p class="lv-section-label">{t.faqLabel}</p>
-    <h2 class="lv-section-title">{t.faqTitle}</h2>
-    <p class="lv-section-sub">{t.faqSub}</p>
-    <div class="lv-faq">
-      {t.faqs.map((f) => (
-        <details>
-          <summary>{f.q}</summary>
-          <div class="lv-faq-body">{f.a}</div>
-        </details>
-      ))}
-    </div>
-  </section>
-
-  <hr class="divider" />
-
-  <!-- Contact -->
-  <section class="lv-section">
-    <div class="lv-contact">
-      <h2>{t.contactTitle}</h2>
-      <p>{t.contactDesc}</p>
-      <a class="lv-contact-email" href="mailto:steven33152239@gmail.com">
-        steven33152239@gmail.com
-      </a>
-    </div>
-  </section>
-
-  <footer class="lv-footer">{t.footer}</footer>
-
   <script>
-    import { initPortfolioCursor } from '../../scripts/portfolio-cursor';
-    import { initTheme } from '../../scripts/theme-init';
-    initTheme();
-    initPortfolioCursor();
+    import { initLumiveil } from '../../scripts/lumiveil';
+    initLumiveil();
   </script>
 </BaseLayout>

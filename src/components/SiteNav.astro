@@ -44,6 +44,10 @@ interface Props {
   /** 獨立 Project：品牌只連回 Project 根頁，不連回 Milifix 首頁。 */
   projectHref?: string;
   projectLabel?: string;
+  /** 獨立 Project 的頁內章節連結。 */
+  projectLinks?: NavLink[];
+  /** 獨立 Project 的主要按鈕；手機收合時也留在列上。 */
+  projectCta?: NavLink;
   spaceId?: string;
   spaceLabel?: string;
   workNavItems?: WorkNavItem[];
@@ -59,6 +63,8 @@ const {
   pathname,
   projectHref = '',
   projectLabel = '',
+  projectLinks = [],
+  projectCta,
   spaceId = '',
   spaceLabel = '',
   workNavItems: workNavItemsProp,
@@ -105,6 +111,8 @@ if (variant === 'platform') {
     { type: 'link', href: reportsPath(lang), label: reports, color: PROJECT_COLORS.reports },
     { type: 'link', href: blogPath(lang), label: blog, color: PROJECT_COLORS.blog },
   );
+} else if (variant === 'project') {
+  navBlocks.push(...projectLinks.map((link) => ({ type: 'link' as const, ...link })));
 } else if (variant === 'space-home' && spaceId) {
   navBlocks.push({ type: 'link', href: homePath(lang), label: N.platform });
   if (workNavItems.length > 0) {
@@ -330,6 +338,7 @@ const langUrls = Object.fromEntries(
       </div>
     </div>
     </div>
+    {projectCta && <a class="site-nav__project-cta" href={projectCta.href}>{projectCta.label}</a>}
     <button
       type="button"
       class="site-nav__toggle"
