@@ -1,10 +1,10 @@
 /* global DOMMatrixReadOnly, URL, URLSearchParams, cancelAnimationFrame, clearTimeout, crypto, document, getComputedStyle, history, localStorage, location, matchMedia, navigator, performance, requestAnimationFrame, sessionStorage, setTimeout, window */
-import { pendingOrderMessages } from "/burger-builder/i18n/pending-order.js?v=2";
-import { formatMessage, labels, localizedPhrase, translate } from "/burger-builder/i18n/index.js";
-import * as rules from "/burger-builder/recipe.js?v=8";
-import { createOrderStore } from "/burger-builder/order-store.js?v=5";
-import { mountGroupRoom } from "/burger-builder/group-room.js?v=2";
-import { mountFeedback } from "/burger-builder/feedback.js";
+import { pendingOrderMessages } from "/burger.builder/i18n/pending-order.js?v=2";
+import { formatMessage, labels, localizedPhrase, translate } from "/burger.builder/i18n/index.js";
+import * as rules from "/burger.builder/recipe.js?v=8";
+import { createOrderStore } from "/burger.builder/order-store.js?v=5";
+import { mountGroupRoom } from "/burger.builder/group-room.js?v=3";
+import { mountFeedback } from "/burger.builder/feedback.js";
 
 const {
   sauceNames,
@@ -2358,7 +2358,7 @@ async function copy(v) {
 }
 function clearRecipeParam() {
   const current = new URL(location.href);
-  if (current.pathname === "/burger-builder") current.pathname += "/";
+  if (current.pathname === "/burger.builder") current.pathname += "/";
   current.searchParams.delete("recipe");
   const fragment = new URLSearchParams(current.hash.slice(1));
   if (fragment.has("recipe") || fragment.has("recipeV2")) {
@@ -2887,7 +2887,7 @@ bindText(document.querySelector('footer a[href$="/not-so-secret-menu"]'), () =>
   message("officialNotSoSecretMenu"),
 );
 const integrationLink = el("a");
-integrationLink.href = "/burger-builder/integrations.html";
+integrationLink.href = "/burger.builder/integrations.html";
 bindText(integrationLink, () => message("apiMcpIntegrations"));
 document.querySelector("#iconLicense").before(el("br"), integrationLink);
 localized.push(() => {
@@ -3085,4 +3085,4 @@ renderGroupRoom = mountGroupRoom($("groupRoom"), {
 if (renderGroupRoom) localized.push(renderGroupRoom);
 initializeOrder();
 if ("serviceWorker" in navigator)
-  navigator.serviceWorker.register("/burger-builder/sw.js").catch(() => {});
+  navigator.serviceWorker.register("/burger.builder/sw.js").catch(() => {});

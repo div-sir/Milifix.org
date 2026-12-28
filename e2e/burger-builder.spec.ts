@@ -39,7 +39,7 @@ test.beforeEach(async ({ page }) => {
       },
     });
   });
-  await page.goto('/burger-builder/');
+  await page.goto('/burger.builder/');
   await expect(page.locator('#previewAdd')).toBeEnabled();
 });
 
@@ -218,7 +218,7 @@ test('問卷：給店員看完、關掉後才問，每次造訪只問一次，�
   await survey.getByRole('textbox').fill('字太小');
   await survey.getByRole('button', { name: '送出' }).click();
   await expect(survey.getByRole('link', { name: '用自己的信箱寄' })).toHaveAttribute('href', /^mailto:support@milifix\.com\?subject=.*4%2F5/);
-  expect(sent).toEqual({ rating: 4, message: '字太小', page: '/burger-builder/' });
+  expect(sent).toEqual({ rating: 4, message: '字太小', page: '/burger.builder/' });
   status = 200;
   await survey.getByRole('textbox').fill('字真的太小');
   await survey.getByRole('button', { name: '送出' }).click();

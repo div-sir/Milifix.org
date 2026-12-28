@@ -6,7 +6,7 @@ import { GET as getPublicCatalog, POST as postPublicRecipe, PATCH } from "../api
 import { POST as postPublicMcp } from "../api/burger-builder/mcp-v2.js";
 import { GET as getMcp, POST as postMcp } from "../api/burger-builder/mcp.js";
 import { analyzeRecipe } from "../src/lib/burger-integration.js";
-import { fresh, setCheckedChoice, setFryToppings, sharedPublicRecipe, sharedRecipe, ticket, validate } from "../public/burger-builder/recipe.js";
+import { fresh, setCheckedChoice, setFryToppings, sharedPublicRecipe, sharedRecipe, ticket, validate } from "../public/burger.builder/recipe.js";
 
 const apiUrl = "https://milifix.com/api/burger-builder/v1";
 const mcpUrl = new URL("https://milifix.com/api/burger-builder/mcp");

@@ -14,10 +14,10 @@ import {
   fromPublicRecipe,
   publicRecipeAliases,
   publicRecipe,
-} from "../../public/burger-builder/recipe.js";
+} from "../../public/burger.builder/recipe.js";
 
 export const apiVersion = "1";
-export const builderUrl = "https://milifix.com/burger-builder/";
+export const builderUrl = "https://milifix.com/burger.builder/";
 export const nutritionUrl = "https://www.in-n-out.com/menu/nutrition-info";
 const presetNames = ["animal-style", "protein-style", "flying-dutchman"];
 
