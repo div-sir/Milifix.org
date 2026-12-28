@@ -2,7 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import type { Lang } from '../../i18n/types';
 import { ui } from '../../i18n/ui';
-import { blogPath, konbiniPath, reportsPath, spacePath, travelPath } from '../../i18n/routes';
+import { blogPath, konbiniPath, reportsPath, shrineMapPath, spacePath, travelPath } from '../../i18n/routes';
 import { getWorks, getPosts } from '../../lib/cms';
 import AmbientBackdrop from '../AmbientBackdrop.astro';
 import PageTransition from '../PageTransition.astro';
@@ -10,6 +10,7 @@ import PortfolioChrome from '../PortfolioChrome.astro';
 import SiteNav from '../SiteNav.astro';
 import '../../styles/theme.css';
 import '../../styles/portfolio-atmosphere.css';
+import { SHRINES } from '../../data/shrines';
 import { SPACE_IDS, type SpaceId } from '../../data/spaces';
 import { getLocalizedSpace } from '../../i18n/space-locale';
 import { tripReports } from '../../data/trips';
@@ -24,7 +25,7 @@ const P = labels.platform;
 const allWorks = await getWorks();
 const allPosts = await getPosts();
 
-const creators = SPACE_IDS.slice(0, 2).map((id: SpaceId, i) => {
+const spaceEntries = SPACE_IDS.slice(0, 2).map((id: SpaceId) => {
   const def = getLocalizedSpace(id, lang);
   return {
     name: def.platformName,
@@ -32,35 +33,23 @@ const creators = SPACE_IDS.slice(0, 2).map((id: SpaceId, i) => {
     href: spacePath(lang, id),
     workCount: allWorks.filter((w) => w.space === id).length,
     countUnit: P.worksUnit,
-    idx: i,
   };
 });
 
-creators.push({
-  name: 'BLOG',
-  tagline: P.blogTagline,
-  href: blogPath(lang),
-  workCount: allPosts.filter((p) => !p.draft).length,
-  countUnit: P.blogCountUnit,
-  idx: creators.length,
-});
-
 const projectLang = lang === 'ja' ? 'en' : lang;
-const homepageEntries = [
-  { name: 'TAIWAN TRAFFIC', tagline: lang === 'zh' ? '車型乘員保護評等與五年事故傷亡趨勢' : lang === 'ja' ? '車内乗員保護評価と台湾の5年間の事故動向' : 'Vehicle occupant protection ratings and five-year Taiwan crash trends', href: '/traffic-dashboard/', workCount: 0, countUnit: P.projectCountUnit },
-  { name: 'EKISPELL', tagline: lang === 'zh' ? '用日本車站拼出你的話，預覽 IC 乘車履歷' : lang === 'ja' ? '駅名で言葉をつくる、IC 利用履歴のプレビュー' : 'Spell a message with Japanese stations and preview IC travel history', href: '/ekispell/', workCount: 0, countUnit: P.projectCountUnit },
-  { name: 'LUMIVEIL', tagline: P.lumiveilTagline, href: lang === 'en' ? '/lumiveil' : `/${lang}/lumiveil`, workCount: 0, countUnit: P.projectCountUnit },
-  { name: 'MERIDIEL', tagline: P.meridielTagline, href: '/meridiel/', workCount: 0, countUnit: P.projectCountUnit },
+// 順序：常更新的實用工具在前，部落格與作品集在後
+const creators = [
+  { name: P.shrineMapName, tagline: P.shrineMapTagline, href: shrineMapPath(lang), workCount: SHRINES.length, countUnit: P.placesCountUnit },
+  { name: 'KONBINI', tagline: P.konbiniTagline, href: konbiniPath(projectLang), workCount: 0, countUnit: P.projectCountUnit },
   { name: 'TRAVEL', tagline: P.travelTagline, href: travelPath('zh'), workCount: 0, countUnit: P.projectCountUnit },
   { name: P.reportsName, tagline: P.reportsTagline, href: reportsPath(lang), workCount: tripReports.length, countUnit: P.reportsCountUnit },
-  { name: 'KONBINI', tagline: P.konbiniTagline, href: konbiniPath(projectLang), workCount: 0, countUnit: P.projectCountUnit },
-].map((entry, i) => ({
-  ...entry,
-  idx: creators.length + i,
-}));
-
-creators.push(...homepageEntries);
-
+  { name: 'EKISPELL', tagline: lang === 'zh' ? '用日本車站拼出你的話，預覽 IC 乘車履歷' : lang === 'ja' ? '駅名で言葉をつくる、IC 利用履歴のプレビュー' : 'Spell a message with Japanese stations and preview IC travel history', href: '/ekispell/', workCount: 0, countUnit: P.projectCountUnit },
+  { name: 'TAIWAN TRAFFIC', tagline: lang === 'zh' ? '車型乘員保護評等與五年事故傷亡趨勢' : lang === 'ja' ? '車内乗員保護評価と台湾の5年間の事故動向' : 'Vehicle occupant protection ratings and five-year Taiwan crash trends', href: '/traffic-dashboard/', workCount: 0, countUnit: P.projectCountUnit },
+  { name: 'MERIDIEL', tagline: P.meridielTagline, href: '/meridiel/', workCount: 0, countUnit: P.projectCountUnit },
+  { name: 'LUMIVEIL', tagline: P.lumiveilTagline, href: lang === 'en' ? '/lumiveil' : `/${lang}/lumiveil`, workCount: 0, countUnit: P.projectCountUnit },
+  { name: 'BLOG', tagline: P.blogTagline, href: blogPath(lang), workCount: allPosts.filter((p) => !p.draft).length, countUnit: P.blogCountUnit },
+  ...spaceEntries,
+].map((entry, idx) => ({ ...entry, idx }));
 
 const dockSections = [
   { id: 'platform-intro', label: P.dockIntro },
@@ -993,7 +982,7 @@ const dockSections = [
           <div class="hero-bottom">
             <p class="hero-desc">{P.heroDesc}</p>
             <div class="hero-cta">
-              <a class="hero-cta-primary" href="#creators">{P.sectionCreators}</a>
+              <a class="hero-cta-primary" href="#creators">{P.heroCta}</a>
             </div>
           </div>
           <div class="hero-foot" aria-label="cover details">

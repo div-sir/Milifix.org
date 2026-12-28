@@ -54,6 +54,7 @@ const STRINGS: Record<
       quoteBand: string;
       quoteBandAttr: string;
       sectionCreators: string;
+      heroCta: string;
       worksUnit: string;
       enter: string;
       footer: string;
@@ -68,12 +69,15 @@ const STRINGS: Record<
       meridielTagline: string;
       travelTagline: string;
       konbiniTagline: string;
+      shrineMapName: string;
+      shrineMapTagline: string;
       reportsTagline: string;
       reportsName: string;
       blogCountUnit: string;
       cardsCountUnit: string;
       reportsCountUnit: string;
       projectCountUnit: string;
+      placesCountUnit: string;
     };
     blog: {
       /** 文章頁側欄目錄 */
@@ -259,11 +263,12 @@ const STRINGS: Record<
       heroTag: 'Creative studio',
       heroTitle: 'Milifix',
       heroDesc:
-        'Milifix curates independent creator spaces—each with its own portfolio, language, and rhythm. Start here, then step into a room that fits the work.',
+        'Independent projects and tools: Japanese shrines, convenience store picks, Taiwan travel cards, photography, and trip notes.',
       quoteBand:
         'A portfolio is not a trophy shelf—it is tempo. If the first screen and the last scroll feel like the same hand, the studio did its job.',
       quoteBandAttr: 'Milifix',
-      sectionCreators: 'Creator spaces',
+      sectionCreators: 'Projects & tools',
+      heroCta: 'See all projects',
       worksUnit: 'works',
       enter: 'Enter →',
       footer: '© 2026 Milifix',
@@ -279,18 +284,21 @@ const STRINGS: Record<
       ],
       dockIntro: 'Cover',
       dockBuild: 'Approach',
-      dockSpaces: 'Spaces',
+      dockSpaces: 'Projects',
       blogTagline: 'Travel data archive, indexes, and long-form notes',
       lumiveilTagline: 'Reveal every step you have ever taken',
       meridielTagline: 'Every flight you have ever taken, drawn across a living globe',
       travelTagline: 'Taiwan credit card airline & lounge benefits',
       konbiniTagline: 'Community picks and reviews for Taiwan and Japan convenience stores',
+      shrineMapName: 'SHRINE MAP',
+      shrineMapTagline: 'Shrines and temples across Japan, with limited charms, goshuin, and festivals',
       reportsTagline: 'Illustrated travelogues with live route maps',
       reportsName: 'TRAVEL REPORTS',
       blogCountUnit: 'Posts',
       cardsCountUnit: 'Cards',
       reportsCountUnit: 'Reports',
       projectCountUnit: 'Project',
+      placesCountUnit: 'Places',
     },
     blog: {
       tocAria: 'On this page',
@@ -484,11 +492,12 @@ const STRINGS: Record<
       heroTag: '創作工作室',
       heroTitle: 'Milifix',
       heroDesc:
-        'Milifix 策展獨立創作空間——各自作品集、語系與節奏。從這裡出發，走進最對味的那一間。',
+        '找日本神社與限定御守、看超商必吃評價、比較信用卡旅遊權益，也有攝影作品與旅行紀錄。',
       quoteBand:
         '作品集不是獎盃櫃——是節奏。若第一眼與最後一捲都像同一雙手，工作室就盡責了。',
       quoteBandAttr: 'Milifix',
-      sectionCreators: '創作者',
+      sectionCreators: '作品與工具',
+      heroCta: '看所有作品',
       worksUnit: '件作品',
       enter: '進入 →',
       footer: '© 2026 Milifix',
@@ -504,18 +513,21 @@ const STRINGS: Record<
       ],
       dockIntro: '封面',
       dockBuild: '方法',
-      dockSpaces: '空間',
+      dockSpaces: '作品',
       blogTagline: '旅行資料、分類索引與長文筆記',
       lumiveilTagline: '揭開你走過的每一步',
       meridielTagline: '把你飛過的每一段航線，畫上一顆會呼吸的地球',
       travelTagline: '台灣信用卡航空與貴賓室權益比較',
       konbiniTagline: '台灣與日本便利商店新品、必吃與社群評價',
+      shrineMapName: '神社地圖',
+      shrineMapTagline: '日本神社與寺廟地圖，附限定御守、御朱印與祭典日曆',
       reportsTagline: '圖文旅行報告書，隨行程帶入即時地圖',
       reportsName: '旅行報告書',
       blogCountUnit: '篇文章',
       cardsCountUnit: '張卡片',
       reportsCountUnit: '篇報告',
       projectCountUnit: '獨立專案',
+      placesCountUnit: '個地點',
     },
     blog: {
       tocAria: '本篇章節',
@@ -709,11 +721,12 @@ const STRINGS: Record<
       heroTag: 'クリエイティブスタジオ',
       heroTitle: 'Milifix',
       heroDesc:
-        'Milifix は独立したクリエイタースペースをキュレーション—それぞれにポートフォリオ、言語、リズムがあります。ここから一歩入ってください。',
+        '日本の神社マップ、コンビニ商品のレビュー、台湾のカード特典比較。写真作品と旅の記録もあります。',
       quoteBand:
         'ポートフォリオはトロフィー棚ではない—テンポだ。最初の一瞥と最後のスクロールが同じ手の温度なら、スタジオは役目を果たした。',
       quoteBandAttr: 'Milifix',
-      sectionCreators: 'クリエイタースペース',
+      sectionCreators: '作品とツール',
+      heroCta: '作品一覧を見る',
       worksUnit: '作品',
       enter: '入る →',
       footer: '© 2026 Milifix',
@@ -729,18 +742,21 @@ const STRINGS: Record<
       ],
       dockIntro: 'カバー',
       dockBuild: '進め方',
-      dockSpaces: 'スペース',
+      dockSpaces: '作品',
       blogTagline: '旅行データ、分類インデックス、長文ノート',
       lumiveilTagline: '歩いてきた道を、光で明かす',
       meridielTagline: 'これまでの全フライトを、生きた地球儀に描く',
       travelTagline: '台湾のクレジットカードによる航空・ラウンジ特典比較',
       konbiniTagline: '台湾と日本のコンビニ商品を集めたコミュニティレビュー',
+      shrineMapName: '神社マップ',
+      shrineMapTagline: '日本の神社とお寺の地図。限定お守り・御朱印・祭りのカレンダーつき',
       reportsTagline: 'ライブ路線地図つきの旅行レポート',
       reportsName: '旅行レポート',
       blogCountUnit: '記事',
       cardsCountUnit: 'カード',
       reportsCountUnit: 'レポート',
       projectCountUnit: 'プロジェクト',
+      placesCountUnit: 'か所',
     },
     blog: {
       tocAria: 'このページの見出し',

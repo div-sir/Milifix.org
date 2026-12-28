@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 test('platform links to all standalone projects', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('main h1')).toBeVisible();
-  for (const href of ['/lumiveil', '/meridiel/', '/zh/travel', '/konbini']) {
+  for (const href of ['/shrine-map', '/lumiveil', '/meridiel/', '/zh/travel', '/konbini']) {
     await expect(page.locator(`main a[href="${href}"]`), href).toHaveCount(1);
   }
 });
