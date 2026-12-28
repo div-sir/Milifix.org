@@ -1,9 +1,10 @@
 /* global DOMMatrixReadOnly, URL, URLSearchParams, cancelAnimationFrame, clearTimeout, crypto, document, getComputedStyle, history, localStorage, location, matchMedia, navigator, performance, requestAnimationFrame, sessionStorage, setTimeout, window */
-import { pendingOrderMessages } from "/burger-builder/i18n/pending-order.js";
+import { pendingOrderMessages } from "/burger-builder/i18n/pending-order.js?v=2";
 import { formatMessage, labels, localizedPhrase, translate } from "/burger-builder/i18n/index.js";
 import * as rules from "/burger-builder/recipe.js?v=8";
 import { createOrderStore } from "/burger-builder/order-store.js?v=5";
-import { mountGroupRoom } from "/burger-builder/group-room.js";
+import { mountGroupRoom } from "/burger-builder/group-room.js?v=2";
+import { mountFeedback } from "/burger-builder/feedback.js";
 
 const {
   sauceNames,
@@ -87,6 +88,8 @@ const draftKey = "milifix-burger-last-draft";
 const restoredDraft = history.state?.burgerDraft ??
   readLocal(draftKey) ?? { state: previousStorage?.state };
 draft = validate(restoredDraft.state);
+let renderGroupRoom;
+let ticketShown = false;
 let orderReady = false,
   lastDraft = "";
 function save() {
@@ -2320,6 +2323,7 @@ function renderOrder() {
   $("ticketDetails").hidden = !cart.some(canPrint);
   $("ticket").value = staffOrderText();
   renderCart();
+  renderGroupRoom?.();
 }
 let statusMessage = [];
 let statusTimer;
@@ -2389,7 +2393,7 @@ function closeWithMotion(dialog, value = dialog.returnValue) {
   exit.finished.then(finish, finish);
 }
 
-for (const id of ["cartDialog", "startupDialog", "orderDialog"]) {
+for (const id of ["cartDialog", "startupDialog", "orderDialog", "feedbackDialog"]) {
   const dialog = $(id);
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
@@ -2403,14 +2407,25 @@ $("startupDialog")
     closeWithMotion($("startupDialog"), event.submitter?.value ?? "keep");
   });
 
-function askDecision(title, message, keep, change, destructive = false) {
+function askDecision(
+  title,
+  message,
+  keep,
+  change,
+  destructive = false,
+  { items = [], cancel = "" } = {},
+) {
   const dialog = $("startupDialog");
   if (dialog.open) return Promise.resolve("cancel");
   $("startupTitle").textContent = title;
   $("startupMessage").textContent = message;
+  $("startupItems").replaceChildren(...items.map((item) => el("li", item)));
+  $("startupItems").hidden = !items.length;
   $("startupBack").textContent = keep;
   $("startupAction").textContent = change ?? "";
   $("startupAction").hidden = !change;
+  $("startupCancel").textContent = cancel || "";
+  $("startupCancel").hidden = !cancel;
   $("startupBack").classList.toggle("primary", destructive || !change);
   $("startupAction").classList.toggle("primary", !destructive);
   dialog.returnValue = "cancel";
@@ -2625,33 +2640,60 @@ async function addPendingSelections(kinds) {
   }
 }
 
+// The starting burger looks like part of the order until a burger has been added.
+function burgerNotAdded() {
+  if (pendingBurgerDraft()) return true;
+  return (
+    orderReady &&
+    !editingEntry &&
+    !cart.some((entry) => !entry.side) &&
+    rules.hasBurgerIngredients(draft)
+  );
+}
+
+function pendingItemLabels(burger, sideKinds) {
+  const items = [];
+  if (burger) {
+    const quantity = draft.qty > 1 ? draft.qty + " × " : "";
+    items.push(tr(...pendingOrderMessages.burgerItem) + quantity + previewName());
+  }
+  if (sideKinds.length) {
+    const names = sideKinds.map((kind) =>
+      localizedSides(selectedRecipe(kind))[0].replace(/^1 × /, ""),
+    );
+    items.push(tr(...pendingOrderMessages.sidesItem) + names.join(tr(", ", "、", "、")));
+  }
+  return items;
+}
+
 async function readyToShowOrder() {
   const sides = pendingSideKinds();
-  const burger = pendingBurgerDraft();
+  const burger = burgerNotAdded();
   if (!burger && !sides.length) return true;
 
   const editingBurger = Boolean(editingEntry && burger);
-  const warning = editingBurger ? "editing" : burger ? (sides.length ? "both" : "burger") : null;
+  const text = pendingOrderMessages[editingBurger ? "editing" : "notAdded"];
   const canSave = !editingBurger || rules.hasBurgerIngredients(draft);
-  const change = !canSave
-    ? undefined
-    : editingBurger
-      ? message("saveChanges")
-      : burger && sides.length
-        ? tr(...pendingOrderMessages.addAll)
-        : message(burger ? "addBurger" : "addSelectedSides");
+  const change = editingBurger ? message("saveChanges") : tr(...pendingOrderMessages.addAll);
+  const cancel = tr(...pendingOrderMessages.cancel);
+  const hasOrder = cart.some(canPrint);
   const decision = await askDecision(
-    warning ? tr(...pendingOrderMessages[warning].title) : message("selectedSidesNotInOrder"),
-    warning ? tr(...pendingOrderMessages[warning].description) : message("addSidesBeforeTicket"),
-    message(cart.some(canPrint) ? "showOrderAsIs" : "keepEditing"),
-    change,
+    tr(...text.title),
+    tr(...text.description),
+    hasOrder ? message("showOrderAsIs") : cancel,
+    canSave ? change : undefined,
+    false,
+    { items: editingBurger ? [] : pendingItemLabels(burger, sides), cancel: hasOrder && cancel },
   );
-  if (decision !== "change") return decision === "keep" && cart.some(canPrint);
+  if (decision === "keep" && hasOrder) return true;
+  if (decision !== "change") {
+    ticketShown = false;
+    closeWithMotion($("cartDialog"));
+    return false;
+  }
   if (editingBurger) return (await commitSelection()) && readyToShowOrder();
   const remainingSides = pendingSideKinds();
-  return addPendingSelections(
-    pendingBurgerDraft() ? [undefined, ...remainingSides] : remainingSides,
-  );
+  return addPendingSelections(burgerNotAdded() ? [undefined, ...remainingSides] : remainingSides);
 }
 
 async function commitSelection(kind) {
@@ -2995,9 +3037,48 @@ $("reviewOrder").onclick = async () => {
 $("closeOrder").onclick = () => closeWithMotion($("orderDialog"));
 $("orderDialog").addEventListener("close", () => {
   if (document.fullscreenElement === $("orderDialog")) document.exitFullscreen().catch(() => {});
+  if ($("orderDialog").dataset.view === "order") {
+    ticketShown = true;
+    askAfterTicket();
+  }
 });
-const renderGroupRoom = mountGroupRoom($("groupRoom"), {
-  getRecipe: () => rules.publicRecipe(draft),
+// On phones the ticket opens from the order panel. While that is open, the person may still be ordering.
+function askAfterTicket() {
+  if (!ticketShown || editingEntry || $("cartDialog").open) return;
+  ticketShown = false;
+  feedback.ask("shown");
+}
+$("cartDialog").addEventListener("close", askAfterTicket);
+const feedback = mountFeedback({ getLanguage: () => lang, closeDialog: closeWithMotion });
+localized.push(feedback.render);
+
+function roomItem(recipe, side) {
+  const { onions, ...fields } = rules.publicRecipe({ ...recipe, onions: effectiveOnions(recipe) });
+  const standard = rules.publicRecipe(defaults);
+  // Leaving out the defaults keeps a long order within the request limit.
+  const changed = Object.fromEntries(
+    Object.entries(fields).filter(
+      ([key, value]) => JSON.stringify(value) !== JSON.stringify(standard[key]),
+    ),
+  );
+  return side ? { side, recipe: changed } : { recipe: { ...changed, onions } };
+}
+
+/** What this person sends to the room. Null means they went back to editing. */
+async function roomItems() {
+  if (!cart.length) {
+    if (rules.hasBurgerIngredients(draft)) return [roomItem(draft)];
+    return pendingSideKinds().map((kind) => roomItem(selectedRecipe(kind), kind));
+  }
+  if (!(await readyToShowOrder())) return null;
+  return cart
+    .filter((entry) => entryRecipe(entry) && canPrint(entry))
+    .map((entry) => roomItem(entryRecipe(entry), entry.side));
+}
+renderGroupRoom = mountGroupRoom($("groupRoom"), {
+  hasOrder: () => cart.length > 0,
+  getItems: roomItems,
+  onSaved: () => feedback.ask("room"),
   getLanguage: () => lang,
   showTicket: (ticket) => showOrder(true, ticket),
 });

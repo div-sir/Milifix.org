@@ -9,10 +9,7 @@ export default {
     addSelectedFriesAndDrink: "選択したポテトとドリンクを追加",
     addSelectedFries: "選択したポテトを追加",
     addSelectedDrink: "選択したドリンクを追加",
-    selectedSidesNotInOrder: "選択したサイドがまだ注文に入っていません",
-    addSidesBeforeTicket: "注文を表示・コピーする前に、選択したポテトやドリンクを追加できます。",
     showOrderAsIs: "追加済みの注文だけを使う",
-    addSelectedSides: "選択したサイドを追加",
     combineShakeFlavors: "1種類以上の味を選んでミックスできます。",
     swipeBurgerPreview: "左右にスワイプで回転・タップでプレビュー",
 

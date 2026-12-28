@@ -17,9 +17,27 @@ export function orderCatalog() {
   };
 }
 
-export function analyzeOrder({ items }) {
+/** Items without a burgerQuantity in their recipe contain only fries or drinks. */
+export function combineTickets(items) {
   const burgers = new Map();
   const sides = new Map();
+  for (const { recipe, englishTicket } of items) {
+    const lines = englishTicket.split("\n");
+    if (recipe?.burgerQuantity) {
+      const burger = lines.shift();
+      const modifiers = lines.filter((line) => line.startsWith("  • "));
+      const description = [burger.replace(/^\d+ × /, ""), ...modifiers].join("\n");
+      burgers.set(description, (burgers.get(description) ?? 0) + recipe.burgerQuantity);
+    }
+    for (const line of lines) {
+      const match = /^(\d+) × (.+)$/.exec(line);
+      if (match) sides.set(match[2], (sides.get(match[2]) ?? 0) + Number(match[1]));
+    }
+  }
+  return [...burgers, ...sides].map(([description, count]) => `${count} × ${description}`).join("\n");
+}
+
+export function analyzeOrder({ items }) {
   const excluded = new Set();
   let estimatedKcal = 0;
   const results = items.map(({ name, ...item }, index) => {
@@ -31,14 +49,6 @@ export function analyzeOrder({ items }) {
       throw new RangeError(`Item ${index + 1}: ${error.message}`);
     }
 
-    const [burger, ...lines] = result.englishTicket.split("\n");
-    const modifiers = lines.filter((line) => line.startsWith("  • "));
-    const burgerDescription = [burger.replace(/^\d+ × /, ""), ...modifiers].join("\n");
-    burgers.set(burgerDescription, (burgers.get(burgerDescription) ?? 0) + result.recipe.burgerQuantity);
-    for (const line of lines) {
-      const match = /^(\d+) × (.+)$/.exec(line);
-      if (match) sides.set(match[2], (sides.get(match[2]) ?? 0) + Number(match[1]));
-    }
     estimatedKcal += result.calories.estimatedKcal;
     for (const description of result.calories.excluded) excluded.add(description);
     return name === undefined ? result : { ...result, dinerName: name };
@@ -47,10 +57,7 @@ export function analyzeOrder({ items }) {
   return {
     apiVersion: "2",
     items: results,
-    englishTicket: [
-      ...Array.from(burgers, ([description, count]) => `${count} × ${description}`),
-      ...Array.from(sides, ([description, count]) => `${count} × ${description}`),
-    ].join("\n"),
+    englishTicket: combineTickets(results),
     calories: { estimatedKcal, exact: false, excluded: [...excluded], nutritionUrl },
   };
 }

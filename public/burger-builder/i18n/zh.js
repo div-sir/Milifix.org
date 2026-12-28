@@ -9,10 +9,7 @@ export default {
     addSelectedFriesAndDrink: "加入已選薯條和飲料",
     addSelectedFries: "加入已選薯條",
     addSelectedDrink: "加入已選飲料",
-    selectedSidesNotInOrder: "已選配餐尚未加入點餐單",
-    addSidesBeforeTicket: "可先把已選薯條或飲料加入，再出示或複製點餐單。",
     showOrderAsIs: "只用已加入的品項",
-    addSelectedSides: "加入已選配餐",
     combineShakeFlavors: "可選一種或多種口味混搭。",
     swipeBurgerPreview: "左右滑動可旋轉 · 點一下預覽",
 
