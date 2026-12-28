@@ -1,0 +1,184 @@
+---
+/**
+ * 首頁首屏：Milifix 標題、會動的路線圖背景、作品貼紙。
+ * 文字只有品牌名；貼紙與路線都是裝飾，螢幕報讀會略過。
+ */
+interface Props { title: string }
+const { title } = Astro.props;
+
+/** wide / tall：貼紙中心在首屏的位置（%）。depth 越大，跟著滑鼠動得越多。 */
+const stickers = [
+  { id: 'torii', wide: [9, 27], tall: [17, 21], turn: -8, size: 1.12, depth: 16 },
+  { id: 'plane', wide: [38, 21], tall: [51, 15], turn: 8, size: 0.92, depth: 26 },
+  { id: 'camera', wide: [66, 25], turn: -7, size: 0.9, depth: 12 },
+  { id: 'onigiri', wide: [91, 25], tall: [84, 23], turn: 9, size: 1.02, depth: 20 },
+  { id: 'train', wide: [23, 85], tall: [17, 82], turn: 6, size: 1.05, depth: 22 },
+  { id: 'pin', wide: [55, 86], tall: [53, 79], turn: -8, size: 0.95, depth: 14 },
+  { id: 'card', wide: [87, 82], tall: [84, 84], turn: 10, size: 1.12, depth: 24 },
+];
+const glyph = (char: string) => (char === 'i' ? 'ı' : char);
+let balls = 0;
+---
+
+<section class="home-hero">
+  <canvas class="home-hero__lines" aria-hidden="true"></canvas>
+  <h1 class="hero-title" aria-label={title}>{Array.from(title).map((char) => (
+    <span class="hero-letter" aria-hidden="true"><i data-char={glyph(char)}></i><i data-char={glyph(char)}></i><i data-char={glyph(char)}></i><span class="hero-letter__face">{glyph(char)}</span>{char === 'i' && <b class={`hero-letter__ball is-${++balls}`}></b>}</span>
+  ))}</h1>
+  <div class="stickers" aria-hidden="true">
+    {stickers.map((s, i) => (
+      <div class:list={['sticker', !s.tall && 'is-wide-only']} style={`--x:${s.wide[0]}%;--y:${s.wide[1]}%;--tx:${s.tall?.[0] ?? 0}%;--ty:${s.tall?.[1] ?? 0}%;--turn:${s.turn}deg;--size:${s.size};--i:${i}`} data-depth={s.depth}>
+        <svg viewBox="-8 -8 116 116">
+          {s.id === 'torii' && <Fragment>
+            <path class="edge" d="M8 20q42 10 84 0l-3 16H11zM17 47h66v9H17zM27 36h11l-3 54H22zM62 36h11l5 54H65z" />
+            <path fill="#a93a24" d="M27 34h11l-3 56H22zM62 34h11l5 56H65zM17 47h66v9H17zM45 36h10v12H45z" /><path fill="#232c40" d="M8 20q42 10 84 0l-3 15q-39 8-78 0z" />
+          </Fragment>}
+          {s.id === 'plane' && <Fragment>
+            <circle class="edge" cx="50" cy="50" r="42" /><circle cx="50" cy="50" r="42" fill="#1d4a5c" />
+            <path fill="#fff" d="M77 23c-5-5-11-1-15 3L51 37 24 30l-6 6 22 12-10 12-10-2-4 4 12 7 7 12 4-4-2-10 12-10 12 22 6-6-7-27 11-11c4-4 8-10 4-15z" />
+          </Fragment>}
+          {s.id === 'camera' && <Fragment>
+            <path class="edge" d="M32 28l5-9h26l5 9h16a8 8 0 0 1 8 8v38a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8V36a8 8 0 0 1 8-8z" />
+            <path fill="#3a3c44" d="M32 28l5-9h26l5 9h16a8 8 0 0 1 8 8v38a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8V36a8 8 0 0 1 8-8z" /><circle cx="50" cy="54" r="20" fill="#dedad0" /><circle cx="50" cy="54" r="13" fill="#1d4a5c" /><circle cx="45" cy="49" r="4" fill="#8fd9cf" /><rect x="76" y="35" width="9" height="7" rx="2" fill="#f0b24a" />
+          </Fragment>}
+          {s.id === 'onigiri' && <Fragment>
+            <circle class="edge" cx="50" cy="50" r="42" /><circle cx="50" cy="50" r="42" fill="#f0b24a" />
+            <path fill="#fffdf8" d="M50 20c5 0 8 3 11 8l18 32c4 8 0 15-9 15H30c-9 0-13-7-9-15l18-32c3-5 6-8 11-8z" /><path fill="#1c2b24" d="M37 52h26v23H37z" />
+          </Fragment>}
+          {s.id === 'train' && <Fragment>
+            <path class="edge" d="M32 8h36a15 15 0 0 1 15 15v44a12 12 0 0 1-12 12l9 13H20l9-13a12 12 0 0 1-12-12V23A15 15 0 0 1 32 8z" />
+            <path stroke="#232c40" stroke-width="5" stroke-linecap="round" d="M33 78l-9 12M67 78l9 12M28 85h44" /><path fill="#1f4d3d" d="M32 8h36a15 15 0 0 1 15 15v44a12 12 0 0 1-12 12H29a12 12 0 0 1-12-12V23A15 15 0 0 1 32 8z" /><path fill="#fffdf8" d="M26 27a5 5 0 0 1 5-5h16v24H26zM53 22h16a5 5 0 0 1 5 5v19H53z" /><path fill="#8fd9cf" d="M17 53h66v6H17z" /><circle cx="30" cy="68" r="5" fill="#f0b24a" /><circle cx="70" cy="68" r="5" fill="#f0b24a" />
+          </Fragment>}
+          {s.id === 'pin' && <Fragment>
+            <path class="edge" d="M50 6c19 0 32 14 32 32 0 21-20 36-32 56C38 74 18 59 18 38 18 20 31 6 50 6z" /><path fill="#8fd9cf" d="M50 6c19 0 32 14 32 32 0 21-20 36-32 56C38 74 18 59 18 38 18 20 31 6 50 6z" /><circle cx="50" cy="38" r="14" fill="#232c40" />
+          </Fragment>}
+          {s.id === 'card' && <Fragment>
+            <rect class="edge" x="4" y="22" width="92" height="58" rx="9" /><rect x="4" y="22" width="92" height="58" rx="9" fill="#a93a24" /><path fill="#f0b24a" d="M14 42a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z" /><path stroke="#fff" stroke-width="4" stroke-linecap="round" d="M15 68h28M50 68h12" /><circle cx="73" cy="38" r="8" fill="#e4d3b5" /><circle cx="83" cy="38" r="8" fill="#fff" fill-opacity=".55" />
+          </Fragment>}
+        </svg>
+      </div>
+    ))}
+  </div>
+</section>
+
+<style is:global>
+  /* 首屏只有品牌名；底部留一截，讓第一個資料夾探出頭 */
+  .home-hero {
+    --line-1: #a93a24;
+    --line-2: #f0b24a;
+    --line-3: #1d4a5c;
+    --line-4: #1f4d3d;
+    --line-5: #8fd9cf;
+    container-type: inline-size;
+    position: relative;
+    display: grid;
+    align-items: center;
+    overflow-x: clip;
+    min-height: calc(100vh - 104px);
+    min-height: calc(100svh - 104px);
+    padding: 76px clamp(20px, 3vw, 40px) 16px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html[data-theme='dark'] .home-hero, html:not([data-theme]) .home-hero { --line-1: #c64a31; --line-3: #2f7894; --line-4: #2f7d60; }
+
+  /* 路線往下延伸到資料夾底下 */
+  .home-hero__lines { position: absolute; inset: 0 0 auto; width: 100%; height: calc(100% + 240px); pointer-events: none; }
+
+  .hero-title {
+    --lh: 1;
+    position: relative;
+    justify-self: center;
+    font-family: var(--mono);
+    font-size: min(23.6cqw, 62vh);
+    font-weight: 700;
+    line-height: var(--lh);
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    color: var(--text);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* 字母由下往上：三張彩色紙、正面；滑過時往同一方向散開 */
+  .hero-letter { position: relative; display: inline-block; isolation: isolate; }
+  .hero-letter > i { position: absolute; inset: 0; font-style: normal; visibility: hidden; }
+  .hero-letter.is-open > i { visibility: visible; }
+  .hero-letter > i::before { content: attr(data-char); }
+  .hero-letter > i:nth-of-type(1) { color: var(--c1, #a93a24); }
+  .hero-letter > i:nth-of-type(2) { color: var(--c2, #f0b24a); }
+  .hero-letter > i:nth-of-type(3) { color: var(--c3, #8fd9cf); }
+  .hero-letter:nth-child(3n + 2) { --c1: #1d4a5c; --c2: #8fd9cf; --c3: #f0b24a; }
+  .hero-letter:nth-child(3n) { --c1: #f0b24a; --c2: #1f4d3d; --c3: #c64a31; }
+  .hero-letter__face { position: relative; display: inline-block; }
+  /* i 的點：位置與大小取自 Space Mono Bold 的字形 */
+  .hero-letter__ball {
+    position: absolute;
+    left: 0.222em;
+    top: calc(var(--lh) * 0.5em - 0.3585em);
+    width: 0.19em;
+    height: 0.19em;
+    border-radius: 50%;
+    background: #c64a31;
+  }
+  .hero-letter__ball.is-2 { background: #f0b24a; }
+  .hero-letter__ball.is-3 { background: #8fd9cf; }
+  html[data-theme='light'] .hero-letter__ball.is-3 { background: #57b9ab; }
+
+  .stickers { position: absolute; inset: 0; pointer-events: none; }
+  .sticker {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: calc(clamp(64px, 8.6cqw, 138px) * var(--size));
+    translate: -50% -50%;
+    pointer-events: auto;
+    will-change: transform;
+  }
+  .sticker svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+    fill: none;
+    rotate: var(--turn);
+    filter: drop-shadow(0 3px 5px rgb(22 24 29 / 0.28));
+    transition: scale 0.45s cubic-bezier(0.3, 1.9, 0.5, 1), rotate 0.6s cubic-bezier(0.3, 2.2, 0.5, 1);
+  }
+  .sticker .edge { fill: #fff; stroke: #fff; stroke-width: 11; stroke-linejoin: round; }
+  .sticker:hover svg { scale: 1.16; rotate: calc(var(--turn) * -1.6); }
+  .sticker:active svg { scale: 0.9; }
+  .home-hero__scrap { position: absolute; border-radius: 2px; pointer-events: none; will-change: transform; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sticker { animation: sticker-stick 0.55s calc(0.35s + var(--i) * 0.09s) cubic-bezier(0.3, 1.7, 0.5, 1) backwards; }
+    .sticker svg { animation: sticker-bob 5s calc(var(--i) * -1.3s) ease-in-out infinite alternate; }
+  }
+  @keyframes sticker-stick { from { scale: 1.9; opacity: 0; } }
+  @keyframes sticker-bob { from { transform: translateY(-5px); } to { transform: translateY(6px) rotate(3deg); } }
+  @media (prefers-reduced-motion: reduce) { .sticker svg { transition: none; } }
+
+  /* 手機橫放沒有空間，貼紙會擋到標題 */
+  @media (max-height: 500px) { .stickers { display: none; } }
+
+  /* 直式螢幕：等寬字型一行放四個字，疊成 Mili / fix */
+  @media (max-aspect-ratio: 4/5) {
+    .hero-title {
+      --lh: 0.85;
+      justify-self: start;
+      width: 4.05ch;
+      min-height: 1.7em;
+      font-size: min(41cqw, 34vh);
+      letter-spacing: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .sticker { left: var(--tx); top: var(--ty); width: calc(clamp(62px, 19cqw, 130px) * var(--size)); }
+    .sticker.is-wide-only { display: none; }
+  }
+  /* 又窄又矮的手機：會碰到標題或導覽列的兩張不放 */
+  @media (max-aspect-ratio: 4/5) and (max-height: 640px) { .sticker:is(:nth-child(2), :nth-child(6)) { display: none; } }
+</style>
+
+<script>
+  import { initHomeHero } from '../scripts/home-hero';
+  initHomeHero();
+</script>
