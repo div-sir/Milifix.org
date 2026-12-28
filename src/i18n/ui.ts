@@ -48,20 +48,15 @@ const STRINGS: Record<
       langNames: { en: string; zh: string; ja: string };
     };
     platform: {
-      heroTag: string;
       heroTitle: string;
-      heroDesc: string;
       quoteBand: string;
       quoteBandAttr: string;
       sectionCreators: string;
-      heroCta: string;
       enter: string;
       footer: string;
       /** 首頁跑馬燈關鍵字 */
       marqueeItems: readonly string[];
-      dockIntro: string;
       dockBuild: string;
-      dockSpaces: string;
       /** 首頁創作空間列表：BLOG / LUMIVEIL / TRAVEL 的簡介與計數單位 */
       blogTagline: string;
       lumiveilTagline: string;
@@ -255,15 +250,11 @@ const STRINGS: Record<
       },
     },
     platform: {
-      heroTag: 'Creative studio',
       heroTitle: 'Milifix',
-      heroDesc:
-        'Independent projects and tools: Japanese shrines, convenience store picks, Taiwan travel cards, photography, and trip notes.',
       quoteBand:
         'A portfolio is not a trophy shelf—it is tempo. If the first screen and the last scroll feel like the same hand, the studio did its job.',
       quoteBandAttr: 'Milifix',
       sectionCreators: 'Projects & tools',
-      heroCta: 'See all projects',
       enter: 'Enter →',
       footer: '© 2026 Milifix',
       marqueeItems: [
@@ -276,9 +267,7 @@ const STRINGS: Record<
         'Static',
         'Light & dark',
       ],
-      dockIntro: 'Cover',
       dockBuild: 'Approach',
-      dockSpaces: 'Projects',
       blogTagline: 'Travel data archive, indexes, and long-form notes',
       lumiveilTagline: 'Reveal every step you have ever taken',
       meridielTagline: 'Every flight you have ever taken, drawn across a living globe',
@@ -479,15 +468,11 @@ const STRINGS: Record<
       langNames: { en: 'English', zh: '繁體中文', ja: '日本語' },
     },
     platform: {
-      heroTag: '創作工作室',
       heroTitle: 'Milifix',
-      heroDesc:
-        '找日本神社與限定御守、看超商必吃評價、比較信用卡旅遊權益，也有攝影作品與旅行紀錄。',
       quoteBand:
         '作品集不是獎盃櫃——是節奏。若第一眼與最後一捲都像同一雙手，工作室就盡責了。',
       quoteBandAttr: 'Milifix',
       sectionCreators: '作品與工具',
-      heroCta: '看所有作品',
       enter: '進入 →',
       footer: '© 2026 Milifix',
       marqueeItems: [
@@ -500,9 +485,7 @@ const STRINGS: Record<
         '靜態',
         '深／淺色',
       ],
-      dockIntro: '封面',
       dockBuild: '方法',
-      dockSpaces: '作品',
       blogTagline: '旅行資料、分類索引與長文筆記',
       lumiveilTagline: '揭開你走過的每一步',
       meridielTagline: '把你飛過的每一段航線，畫上一顆會呼吸的地球',
@@ -703,15 +686,11 @@ const STRINGS: Record<
       langNames: { en: 'English', zh: '繁體中文', ja: '日本語' },
     },
     platform: {
-      heroTag: 'クリエイティブスタジオ',
       heroTitle: 'Milifix',
-      heroDesc:
-        '日本の神社マップ、コンビニ商品のレビュー、台湾のカード特典比較。写真作品と旅の記録もあります。',
       quoteBand:
         'ポートフォリオはトロフィー棚ではない—テンポだ。最初の一瞥と最後のスクロールが同じ手の温度なら、スタジオは役目を果たした。',
       quoteBandAttr: 'Milifix',
       sectionCreators: '作品とツール',
-      heroCta: '作品一覧を見る',
       enter: '入る →',
       footer: '© 2026 Milifix',
       marqueeItems: [
@@ -724,9 +703,7 @@ const STRINGS: Record<
         'Static',
         'Light / Dark',
       ],
-      dockIntro: 'カバー',
       dockBuild: '進め方',
-      dockSpaces: '作品',
       blogTagline: '旅行データ、分類インデックス、長文ノート',
       lumiveilTagline: '歩いてきた道を、光で明かす',
       meridielTagline: 'これまでの全フライトを、生きた地球儀に描く',

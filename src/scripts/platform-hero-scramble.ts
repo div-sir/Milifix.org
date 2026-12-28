@@ -1,8 +1,8 @@
 /** 首頁封面：標題 scramble（亂碼收斂到正確文字） */
-const CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789░▒│▀▄█';
+const CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 
 function randomGlyph(): string {
-  return CHARSET[Math.floor(Math.random() * CHARSET.length)] ?? '■';
+  return CHARSET[Math.floor(Math.random() * CHARSET.length)] ?? 'x';
 }
 
 export function initPlatformHeroScramble() {

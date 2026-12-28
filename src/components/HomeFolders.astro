@@ -3,7 +3,7 @@
  * 首頁的作品資料夾。
  *
  * 要多放一個項目（例如之後的商店），在 folders 加一筆即可：
- * 顏色用 fill / ink，裡面的「紙」用 paper（截圖、清單、數字或照片；沒有資料就不放）。
+ * 顏色加在 data/project-colors.ts，裡面的「紙」用 paper（截圖、清單、數字或照片；沒有資料就不放）。
  *
  * 展開只移動圖層（transform），不改高度，所以不會重新排版：
  * 永遠有一個資料夾是開的，它後面的全部往下移 --open，整疊的總高度固定。
@@ -18,6 +18,7 @@ import { getAirlines, getCreditCards, getLounges, getPosts, getWorks, localizedP
 import { averageRating, loadKonbiniProducts } from '../lib/konbini';
 import { chainName } from '../lib/konbini-view';
 import { KONBINI_SAMPLES } from '../data/konbini-samples';
+import { PROJECT_COLORS, type ProjectColor } from '../data/project-colors';
 import { SHRINES } from '../data/shrines';
 import { tripReports } from '../data/trips';
 import shrineZh from '../assets/home/shrine-map-zh.webp';
@@ -41,8 +42,7 @@ interface Folder {
   tagline: string;
   tab: string;
   href: string;
-  fill: string;
-  ink: string;
+  color: ProjectColor;
   paper?: Paper;
 }
 
@@ -102,41 +102,41 @@ const solilium = getLocalizedSpace('solilium', lang);
 
 const folders: Folder[] = [
   {
-    name: P.shrineMapName, tagline: P.shrineMapTagline, tab: T.places, href: shrineMapPath(lang), fill: '#a93a24', ink: '#fff',
+    name: P.shrineMapName, tagline: P.shrineMapTagline, tab: T.places, href: shrineMapPath(lang), color: PROJECT_COLORS.shrineMap,
     paper: { kind: 'shot', image: { zh: shrineZh, en: shrineEn, ja: shrineJa }[lang] },
   },
   {
-    name: 'KONBINI', tagline: P.konbiniTagline, tab: T.konbini, href: konbiniPath(konbiniLang), fill: '#f0b24a', ink: '#1c1408',
+    name: 'KONBINI', tagline: P.konbiniTagline, tab: T.konbini, href: konbiniPath(konbiniLang), color: PROJECT_COLORS.konbini,
     paper: topProducts.length
       ? { kind: 'list', rows: topProducts.map((p) => ({ text: [p.chain, p.name].filter(Boolean).join(' · '), note: p.count ? `★ ${p.rating.toFixed(1)}` : undefined })) }
       : undefined,
   },
   {
-    name: 'TRAVEL', tagline: P.travelTagline, tab: T.travel, href: travelPath('zh'), fill: '#1d4a5c', ink: '#fff',
+    name: 'TRAVEL', tagline: P.travelTagline, tab: T.travel, href: travelPath('zh'), color: PROJECT_COLORS.travel,
     paper: travelStats.length ? { kind: 'stats', rows: travelStats } : undefined,
   },
   {
-    name: P.reportsName, tagline: P.reportsTagline, tab: T.reports, href: reportsPath(lang), fill: '#e4d3b5', ink: '#2a1d0d',
+    name: P.reportsName, tagline: P.reportsTagline, tab: T.reports, href: reportsPath(lang), color: PROJECT_COLORS.reports,
     paper: { kind: 'shot', image: reportsShot },
   },
   {
-    name: 'EKISPELL', tagline: T.ekispellTagline, tab: T.ekispell, href: '/ekispell/', fill: '#1f4d3d', ink: '#fff',
+    name: 'EKISPELL', tagline: T.ekispellTagline, tab: T.ekispell, href: '/ekispell/', color: PROJECT_COLORS.ekispell,
     paper: { kind: 'shot', image: ekispellShot },
   },
   {
-    name: 'MERIDIEL', tagline: P.meridielTagline, tab: T.meridiel, href: '/meridiel/', fill: '#232c40', ink: '#fff',
+    name: 'MERIDIEL', tagline: P.meridielTagline, tab: T.meridiel, href: '/meridiel/', color: PROJECT_COLORS.meridiel,
     paper: { kind: 'shot', image: meridielShot, centered: true },
   },
   {
-    name: 'LUMIVEIL', tagline: P.lumiveilTagline, tab: 'iOS App', href: lang === 'en' ? '/lumiveil' : `/${lang}/lumiveil`, fill: '#8fd9cf', ink: '#0c2624',
+    name: 'LUMIVEIL', tagline: P.lumiveilTagline, tab: 'iOS App', href: lang === 'en' ? '/lumiveil' : `/${lang}/lumiveil`, color: PROJECT_COLORS.lumiveil,
     paper: { kind: 'shot', image: { zh: lumiveilZh, en: lumiveilEn, ja: lumiveilJa }[lang], centered: true },
   },
   {
-    name: 'BLOG', tagline: P.blogTagline, tab: T.posts(posts.length), href: blogPath(lang), fill: '#dedad0', ink: '#16181d',
+    name: 'BLOG', tagline: P.blogTagline, tab: T.posts(posts.length), href: blogPath(lang), color: PROJECT_COLORS.blog,
     paper: posts.length ? { kind: 'list', rows: posts.slice(0, 3).map((p) => ({ text: localizedPost(p, lang).title })) } : undefined,
   },
   {
-    name: solilium.platformName, tagline: solilium.tagline, tab: T.photo, href: spacePath(lang, 'solilium'), fill: '#3a3c44', ink: '#fff',
+    name: solilium.platformName, tagline: solilium.tagline, tab: T.photo, href: spacePath(lang, 'solilium'), color: PROJECT_COLORS.solilium,
     paper: photos.length ? { kind: 'photos', urls: photos } : undefined,
   },
 ];
@@ -144,7 +144,7 @@ const folders: Folder[] = [
 
 <ul id="creators-content" class="folders" data-folders style={`--n:${folders.length}`}>
   {folders.map((f, i) => (
-    <li class:list={['folder', { 'is-open': i === 0 }]} style={`--i:${i};--slot:${i % 3};--fill:${f.fill};--ink:${f.ink}`}>
+    <li class:list={['folder', { 'is-open': i === 0 }]} style={`--i:${i};--slot:${i % 3};--fill:${f.color.fill};--ink:${f.color.ink}`}>
       <a class="folder__link" href={f.href}>
         <span class="folder__tab">{f.tab}</span>
         <span class="folder__body">
