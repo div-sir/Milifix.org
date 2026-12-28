@@ -24,6 +24,9 @@ import { tripReports } from '../data/trips';
 import shrineZh from '../assets/home/shrine-map-zh.webp';
 import shrineEn from '../assets/home/shrine-map-en.webp';
 import shrineJa from '../assets/home/shrine-map-ja.webp';
+import burgerZh from '../assets/home/burger-builder-zh.webp';
+import burgerEn from '../assets/home/burger-builder-en.webp';
+import burgerJa from '../assets/home/burger-builder-ja.webp';
 import lumiveilZh from '../assets/home/lumiveil-zh.webp';
 import lumiveilEn from '../assets/home/lumiveil-en.webp';
 import lumiveilJa from '../assets/home/lumiveil-ja.webp';
@@ -58,18 +61,21 @@ const T = {
     places: `${SHRINES.length} 個地點`, konbini: '超商評價', travel: '信用卡權益', ekispell: '車站拼字', meridiel: '飛行足跡',
     posts: (n: number) => (n ? `${n} 篇文章` : '文章'), reports: `${tripReports.length} 篇報告`, photo: '攝影',
     cards: '張信用卡', lounges: '間貴賓室', airlines: '家航空公司',
+    burger: '點餐工具', burgerTagline: '選好漢堡的每一層，做成看得懂的英文點餐單',
     ekispellTagline: '用日本車站拼出你的話，預覽 IC 乘車履歷',
   },
   en: {
     places: `${SHRINES.length} places`, konbini: 'Food reviews', travel: 'Card benefits', ekispell: 'Station spelling', meridiel: 'Flight log',
     posts: (n: number) => (n ? `${n} posts` : 'Posts'), reports: tripReports.length === 1 ? '1 report' : `${tripReports.length} reports`, photo: 'Photography',
     cards: 'credit cards', lounges: 'lounges', airlines: 'airlines',
+    burger: 'Order helper', burgerTagline: 'Build your burger layer by layer and get a clear English order ticket',
     ekispellTagline: 'Spell a message with Japanese stations and preview IC travel history',
   },
   ja: {
     places: `${SHRINES.length} か所`, konbini: 'コンビニ評価', travel: 'カード特典', ekispell: '駅名あそび', meridiel: 'フライト記録',
     posts: (n: number) => (n ? `${n} 記事` : '記事'), reports: `${tripReports.length} レポート`, photo: '写真',
     cards: '枚のカード', lounges: 'か所のラウンジ', airlines: '社の航空会社',
+    burger: '注文ツール', burgerTagline: 'バーガーを一段ずつ選んで、英語の注文票に',
     ekispellTagline: '駅名で言葉をつくる、IC 利用履歴のプレビュー',
   },
 }[lang];
@@ -114,6 +120,10 @@ const folders: Folder[] = [
   {
     name: 'TRAVEL', tagline: P.travelTagline, tab: T.travel, href: travelPath('zh'), color: PROJECT_COLORS.travel,
     paper: travelStats.length ? { kind: 'stats', rows: travelStats } : undefined,
+  },
+  {
+    name: 'BURGER BUILDER', tagline: T.burgerTagline, tab: T.burger, href: '/burger.builder/', color: PROJECT_COLORS.burger,
+    paper: { kind: 'shot', image: { zh: burgerZh, en: burgerEn, ja: burgerJa }[lang] },
   },
   {
     name: P.reportsName, tagline: P.reportsTagline, tab: T.reports, href: reportsPath(lang), color: PROJECT_COLORS.reports,

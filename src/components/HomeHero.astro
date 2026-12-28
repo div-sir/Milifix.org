@@ -14,6 +14,7 @@ const stickers = [
   { id: 'onigiri', wide: [91, 25], tall: [84, 23], turn: 9, size: 1.02, depth: 20 },
   { id: 'train', wide: [23, 85], tall: [17, 82], turn: 6, size: 1.05, depth: 22 },
   { id: 'pin', wide: [55, 86], tall: [53, 79], turn: -8, size: 0.95, depth: 14 },
+  { id: 'burger', wide: [71, 79], turn: 7, size: 1.05, depth: 18 },
   { id: 'card', wide: [87, 82], tall: [84, 84], turn: 10, size: 1.12, depth: 24 },
 ];
 const glyph = (char: string) => (char === 'i' ? 'ı' : char);
@@ -51,6 +52,10 @@ let balls = 0;
           </Fragment>}
           {s.id === 'pin' && <Fragment>
             <path class="edge" d="M50 6c19 0 32 14 32 32 0 21-20 36-32 56C38 74 18 59 18 38 18 20 31 6 50 6z" /><path fill="#8fd9cf" d="M50 6c19 0 32 14 32 32 0 21-20 36-32 56C38 74 18 59 18 38 18 20 31 6 50 6z" /><circle cx="50" cy="38" r="14" fill="#232c40" />
+          </Fragment>}
+          {s.id === 'burger' && <Fragment>
+            <path class="edge" d="M12 44C12 24 30 14 50 14s38 10 38 30l4 14-4 12v4a12 12 0 0 1-12 12H24a12 12 0 0 1-12-12v-4L8 58z" />
+            <path fill="#e8a04a" d="M12 44C12 24 30 14 50 14s38 10 38 30zM12 72h76v2a12 12 0 0 1-12 12H24a12 12 0 0 1-12-12z" /><path fill="#6b3a24" d="M10 58h80v14H10z" /><path fill="#1f7a4d" d="M8 46h84v6q-7 7-14 0-7 7-14 0-7 7-14 0-7 7-14 0-7 7-14 0-7 7-14 0z" /><path fill="#f7cf4f" d="M12 57h76L70 67z" /><path stroke="#fff3d6" stroke-width="4" stroke-linecap="round" d="M34 29l4-2M50 24h4M64 32l4 2M46 36l4-1" />
           </Fragment>}
           {s.id === 'card' && <Fragment>
             <rect class="edge" x="4" y="22" width="92" height="58" rx="9" /><rect x="4" y="22" width="92" height="58" rx="9" fill="#a93a24" /><path fill="#f0b24a" d="M14 42a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z" /><path stroke="#fff" stroke-width="4" stroke-linecap="round" d="M15 68h28M50 68h12" /><circle cx="73" cy="38" r="8" fill="#e4d3b5" /><circle cx="83" cy="38" r="8" fill="#fff" fill-opacity=".55" />
