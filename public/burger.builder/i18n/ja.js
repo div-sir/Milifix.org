@@ -66,7 +66,6 @@ export default {
     copyOrder: "注文票をコピー",
 
     en: "ja",
-    system: "システム",
     light: "ライト",
     dark: "ダーク",
     fries: "ポテト",

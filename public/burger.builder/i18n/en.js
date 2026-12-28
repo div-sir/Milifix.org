@@ -66,7 +66,6 @@ export default {
     copyOrder: "Copy order",
 
     en: "en",
-    system: "System",
     light: "Light",
     dark: "Dark",
     fries: "Fries",

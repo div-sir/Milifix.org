@@ -66,7 +66,6 @@ export default {
     copyOrder: "複製點餐單",
 
     en: "zh-Hant",
-    system: "跟隨系統",
     light: "淺色",
     dark: "深色",
     fries: "薯條",

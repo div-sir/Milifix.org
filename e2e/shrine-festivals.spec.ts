@@ -243,3 +243,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
   });
 }
+
+test('回神社地圖：網址裡的點不會被當成檔案，換頁動畫照常', async ({ page }) => {
+  await page.goto(path);
+  // 站內換頁會攔下點擊，自己播動畫；被當成檔案的連結則不會攔
+  const intercepted = await page.locator('.shrine-cal__back').evaluate((a) => {
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    a.dispatchEvent(click);
+    return click.defaultPrevented;
+  });
+  expect(intercepted).toBe(true);
+  await expect(page).toHaveURL(/\/zh\/shrine\.map\/?$/);
+});

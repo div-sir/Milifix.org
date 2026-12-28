@@ -51,7 +51,8 @@
       }
       if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return null;
       // 日曆檔（.ics）之類的檔案不會換頁，遮罩蓋上去就再也不會打開
-      if (/\.(?!html?$)[a-z0-9]+$/i.test(url.pathname)) return null;
+      // 專案網址本身就有點（/shrine.map），所以只認得真正的檔案副檔名
+      if (/\.(ics|json|xml|txt|pdf|csv|zip|svg|png|jpe?g|webp|webmanifest)$/i.test(url.pathname)) return null;
       return url;
     };
 

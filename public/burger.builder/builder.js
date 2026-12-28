@@ -187,16 +187,17 @@ function optionIcon(k, v) {
     }[k] || "plus",
   );
 }
-function systemLanguage() {
+// 沒選過語言就用裝置的，選過就照選的
+function deviceLanguage() {
   const code = (navigator.languages?.[0] || navigator.language || "en").toLowerCase();
   return code.startsWith("zh") ? "zh" : code.startsWith("ja") ? "ja" : "en";
 }
-let languageMode = "system";
+let chosenLanguage = null;
 try {
-  languageMode = localStorage.getItem("milifix-burger-language-v2") || "system";
+  chosenLanguage = localStorage.getItem("milifix-burger-language-v2");
 } catch {}
-if (!["system", "en", "zh", "ja"].includes(languageMode)) languageMode = "system";
-let lang = languageMode === "system" ? systemLanguage() : languageMode;
+if (!["en", "zh", "ja"].includes(chosenLanguage)) chosenLanguage = null;
+let lang = chosenLanguage || deviceLanguage();
 const localized = [];
 const message = (key) => translate(lang, key);
 const phrase = (key, values, language = lang) => formatMessage(language, key, values);
@@ -220,9 +221,8 @@ function field(title) {
 }
 function applyLanguage() {
   document.documentElement.lang = message("en");
-  $("language").value = languageMode;
+  $("language").value = lang;
   localized.forEach((fn) => fn());
-  $("language").options[0].textContent = message("system");
   $("language").setAttribute("aria-label", message("language"));
   $("themeToggle").setAttribute("aria-label", message("darkMode"));
   if (typeof draft !== "undefined") render();
@@ -2860,18 +2860,16 @@ caloriesCheckbox.onchange = () => {
 };
 bindText($("caloriesLabel"), () => message("showEstimatedCalories"));
 $("language").onchange = () => {
-  languageMode = $("language").value;
-  lang = languageMode === "system" ? systemLanguage() : languageMode;
+  lang = chosenLanguage = $("language").value;
   try {
-    localStorage.setItem("milifix-burger-language-v2", languageMode);
+    localStorage.setItem("milifix-burger-language-v2", lang);
   } catch {}
   applyLanguage();
 };
 window.addEventListener("languagechange", () => {
-  if (languageMode === "system") {
-    lang = systemLanguage();
-    applyLanguage();
-  }
+  if (chosenLanguage) return;
+  lang = deviceLanguage();
+  applyLanguage();
 });
 bindText($("intro"), () => message("unofficialInNOutBurgerOrderingAssistant"));
 bindText(document.querySelector(".page-header h1"), () => message("burgerBuilder"));

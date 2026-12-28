@@ -260,3 +260,22 @@ test('問卷：送出到多人房間後會問', async ({ page }) => {
   await page.locator('[data-room="save"]').click();
   await expect(page.locator('#feedbackDialog')).toContainText('餐點送出了');
 });
+
+test('語言選單只有三種語言，沒選過就用裝置的語言，選過就記住', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'ja-JP' });
+  const page = await context.newPage();
+  // 以前選過「跟隨系統」的人，瀏覽器裡還留著這個值
+  await page.addInitScript(() => {
+    localStorage.getItem('milifix-burger-language-v2') ?? localStorage.setItem('milifix-burger-language-v2', 'system');
+  });
+  await page.goto('/burger.builder/');
+  const picker = page.locator('#language');
+  await expect(picker.locator('option')).toHaveText(['English', '繁體中文', '日本語']);
+  await expect(picker).toHaveValue('ja');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+  await picker.selectOption('en');
+  await page.reload();
+  await expect(picker).toHaveValue('en');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await context.close();
+});
