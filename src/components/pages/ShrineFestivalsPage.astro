@@ -18,7 +18,6 @@ import { japanToday, monthText, yenText } from '../../lib/limited-items';
 import { shrineContent, shrineText } from '../../i18n/shrine';
 import type { Lang } from '../../i18n/types';
 import { limitedPhoto } from '../../lib/shrine-map-state';
-import { SHRINE_PAGE_ICON } from '../../lib/shrine-page-icon';
 import '../../styles/theme.css';
 import '../../styles/shrine-map.css';
 import '../../styles/shrine-festivals.css';
@@ -42,7 +41,6 @@ const cities = Object.entries(CITY_LABELS).filter(([city]) => events.some((e) =>
 
 <BaseLayout
   lang={lang}
-  icon={SHRINE_PAGE_ICON}
   title={t('祭典・限定日曆｜日本神社祭典、限定御守、御朱印日期 — 日本神社地圖')}
   description={t('祇園祭、天神祭、三社祭、葵祭等日本神社祭典，加上期間限定御守、御朱印、御朱印帳的授與時間，依種類與地區篩選，可加到 Google 日曆或 Apple 行事曆。')}
   canonicalPath={shrineFestivalsPath(lang)}

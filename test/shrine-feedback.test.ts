@@ -3,7 +3,7 @@ import { readdirSync } from 'node:fs';
 import { POST } from '../api/shrine-map/[action].js';
 import { feedbackMail, parseFeedback } from '../src/lib/shrine-feedback.js';
 
-const good = { rating: 5, message: ' 找不到神社 ', page: '/zh/shrine-map/?place=meiji-jingu' };
+const good = { rating: 5, message: ' 找不到神社 ', page: '/zh/shrine.map/?place=meiji-jingu' };
 
 const post = (body: unknown, headers: Record<string, string> = { origin: 'https://milifix.com' }): Promise<Response> =>
   POST(

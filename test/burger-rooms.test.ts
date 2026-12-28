@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleRoom } from '../src/lib/burger-rooms.js';
 import { FEEDBACK_LABELS, feedbackMail } from '../src/lib/shrine-feedback.js';
-import { ratings } from '../public/burger-builder/feedback.js';
+import { ratings } from '../public/burger.builder/feedback.js';
 
 const room = 'a'.repeat(32);
 const amy = 'b'.repeat(32);
@@ -98,5 +98,5 @@ describe('Burger Builder group rooms', () => {
 
 it('uses the same ratings as the shrine map survey and names the site in the mail', () => {
   expect(ratings.map(([, zh]) => zh)).toEqual(FEEDBACK_LABELS);
-  expect(feedbackMail({ rating: 5, message: '', page: '/burger-builder/' }).subject).toBe('漢堡配置器評價：5/5 超爛');
+  expect(feedbackMail({ rating: 5, message: '', page: '/burger.builder/' }).subject).toBe('漢堡配置器評價：5/5 超爛');
 });

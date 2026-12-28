@@ -138,7 +138,7 @@ it('allows geolocation on the shrine map only, otherwise 離我最近 is dead on
   const policy = (source: string): string | undefined =>
     config.headers.find((h) => h.source === source)?.headers.find((h) => h.key === 'Permissions-Policy')?.value;
   expect(policy('/(.*)')).toContain('geolocation=()');
-  for (const source of ['/shrine-map', '/shrine-map/(.*)', '/zh/shrine-map', '/zh/shrine-map/(.*)']) {
+  for (const source of ['/shrine.map', '/shrine.map/(.*)', '/zh/shrine.map', '/zh/shrine.map/(.*)']) {
     expect(policy(source), source).toContain('geolocation=(self)');
   }
 });
@@ -150,7 +150,7 @@ it('sends old per-shrine pages to the map without catching the etiquette and fes
   const slugRules = redirects.filter((r) => r.source.includes('shrine-map/:slug'));
   expect(slugRules).toHaveLength(4);
   for (const rule of slugRules) {
-    expect(rule.destination).toBe('/zh/shrine-map/?place=:slug');
+    expect(rule.destination).toBe('/zh/shrine.map/?place=:slug');
     const pattern = new RegExp(`^${rule.source.replace(/:slug(\(.*\))/, '$1')}$`);
     const prefix = rule.source.split('/:slug')[0];
     const slash = rule.source.endsWith('/') ? '/' : '';

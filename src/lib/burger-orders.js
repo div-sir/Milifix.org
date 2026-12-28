@@ -13,7 +13,7 @@ export function orderCatalog() {
   return {
     apiVersion: "2",
     inputSchema: z.toJSONSchema(orderRequest),
-    recipeCatalog: "https://milifix.com/api/burger-builder/v2",
+    recipeCatalog: "https://milifix.com/api/burger.builder/v2",
   };
 }
 

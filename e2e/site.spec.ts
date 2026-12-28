@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 test('platform links to all standalone projects', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('main h1')).toBeVisible();
-  for (const href of ['/shrine-map', '/lumiveil', '/meridiel/', '/zh/travel', '/konbini']) {
+  for (const href of ['/shrine.map', '/lumiveil', '/meridiel/', '/zh/travel', '/konbini']) {
     await expect(page.locator(`main a[href="${href}"]`), href).toHaveCount(1);
   }
 });
@@ -44,7 +44,7 @@ test('a photo that fails to load does not widen its card', async ({ page }) => {
 test('platform no longer lists projects taken off the homepage', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.folder').first()).toBeVisible();
-  await expect(page.locator('main a[href*="traffic-dashboard"], main a[href*="voidlane"]')).toHaveCount(0);
+  await expect(page.locator('main a[href*="traffic.dashboard"], main a[href*="voidlane"]')).toHaveCount(0);
 });
 
 const litFolders = (page: Page) =>

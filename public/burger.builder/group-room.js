@@ -206,7 +206,7 @@ export function mountGroupRoom(root, { hasOrder, getItems, getLanguage, showTick
   $("show").onclick = () => sync("read", session, undefined, true);
   $("invite").onclick = async () => {
     if (!session || !snapshot) return;
-    const url = new URL("/burger-builder/", location.origin);
+    const url = new URL("/burger.builder/", location.origin);
     url.hash = new URLSearchParams({ room: session.room }).toString();
     try {
       await navigator.clipboard.writeText(url.href);
