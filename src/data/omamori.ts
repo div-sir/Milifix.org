@@ -185,4 +185,11 @@ export const OMAMORI: Omamori[] = [
   { id: 'sumiyoshi-fukuoka-sumiyoshi', place: 'sumiyoshi-fukuoka', name: '住吉守', nameJa: '住吉守', wish: '平安守護', priceYen: 1200, sourceUrl: 'https://www.nihondaiichisumiyoshigu.jp/amulets/', checkedAt: '2026-12-27' },
   { id: 'sumiyoshi-fukuoka-hoshi', place: 'sumiyoshi-fukuoka', name: '星守', nameJa: '星守', wish: '開運', priceYen: 1200, sourceUrl: 'https://www.nihondaiichisumiyoshigu.jp/amulets/', checkedAt: '2026-12-27' },
   { id: 'sumiyoshi-fukuoka-yume', place: 'sumiyoshi-fukuoka', name: '夢叶守', nameJa: '夢叶守', wish: '夢想成真', priceYen: 1000, sourceUrl: 'https://www.nihondaiichisumiyoshigu.jp/amulets/', checkedAt: '2026-12-27' },
+  { id: 'shinagawa-hada', place: 'shinagawa-jinja', name: '肌守', nameJa: '肌守', wish: '隨身護身', priceYen: 500, sourceUrl: 'https://shinagawajinja.tokyo/prayer/gokito_company.pdf', checkedAt: '2026-12-28' },
+  { id: 'shinagawa-kotsu-small', place: 'shinagawa-jinja', name: '交通安全守（小）', nameJa: '交通安全守・小', wish: '交通安全', priceYen: 500, sourceUrl: 'https://shinagawajinja.tokyo/prayer/gokito_company.pdf', checkedAt: '2026-12-28' },
+  { id: 'shinagawa-kotsu-large', place: 'shinagawa-jinja', name: '交通安全守（大）', nameJa: '交通安全守・大', wish: '交通安全', priceYen: 1000, sourceUrl: 'https://shinagawajinja.tokyo/prayer/gokito_company.pdf', checkedAt: '2026-12-28' },
+  { id: 'okunitama-happo', place: 'okunitama-jinja', name: '八方除御守', nameJa: '八方除御守', wish: '八方除', priceYen: 800, sourceUrl: 'https://www.ookunitamajinja.or.jp/ofuda/', checkedAt: '2026-12-28' },
+  { id: 'okunitama-enmusubi', place: 'okunitama-jinja', name: '結緣御守', nameJa: 'えんむすび御守', wish: '良緣', priceYen: 1000, sourceUrl: 'https://www.ookunitamajinja.or.jp/ofuda/', checkedAt: '2026-12-28' },
+  { id: 'okunitama-kozuchi', place: 'okunitama-jinja', name: '開運小槌御守', nameJa: '開運小槌御守', wish: '開運', priceYen: 800, sourceUrl: 'https://www.ookunitamajinja.or.jp/ofuda/', checkedAt: '2026-12-28' },
+  { id: 'okunitama-shintai', place: 'okunitama-jinja', name: '身體安全御守', nameJa: '身体安全御守', wish: '健康安全', priceYen: 800, sourceUrl: 'https://www.ookunitamajinja.or.jp/ofuda/', checkedAt: '2026-12-28' },
 ];
