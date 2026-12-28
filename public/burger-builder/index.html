@@ -102,12 +102,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
   <div class="cart-dialog-toolbar"><button type="button" id="closeCart" autofocus></button></div>
   <div id="cartDialogBody"></div>
 </dialog>
-<dialog id="startupDialog" aria-labelledby="startupTitle" aria-describedby="startupMessage">
+<dialog id="startupDialog" aria-labelledby="startupTitle" aria-describedby="startupMessage startupItems">
   <h2 id="startupTitle"></h2>
   <p id="startupMessage"></p>
+  <ul id="startupItems" hidden></ul>
   <form method="dialog">
     <button id="startupBack" value="keep" autofocus></button>
     <button id="startupAction" value="change" class="primary"></button>
+    <button id="startupCancel" value="cancel" hidden></button>
   </form>
 </dialog>
 <dialog id="orderDialog" lang="en" aria-labelledby="bigName"><div class="dialog-top"><span class="tag">ORDER / FOR STAFF</span><button id="closeOrder" type="button">Close / 關閉 / 閉じる</button></div><svg id="bigBurger" viewBox="0 -80 360 470" aria-hidden="true"></svg><h2 id="bigName"></h2><p id="bigTotals" aria-live="polite" hidden></p><p id="bigRatio"></p><div id="bigMods" class="mods"></div><p id="bigTicket"></p><div id="bigQueue"></div><button id="copyReview" type="button" hidden></button><p id="reviewStatus" role="status"></p></dialog>
@@ -266,6 +268,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 #startupDialog::backdrop{background:#140f0eb5}
 #startupDialog h2{margin:0;font-size:1.25rem}
 #startupDialog p{margin:.75rem 0 1rem}
+#startupItems{margin:0 0 1rem;padding-left:1.25rem}
+#startupItems li+li{margin-top:.35rem}
 #startupDialog form{display:flex;flex-wrap:wrap;gap:.5rem}
 #startupDialog button{min-height:44px;font-size:1rem}
 @media(max-width:760px){
@@ -553,4 +557,4 @@ html[data-theme=dark] .brand-mark .brand-dark{opacity:1}
   }
 }
 </style>
-<script type="module" src="/burger-builder/builder.js?v=17"></script></body></html>
+<script type="module" src="/burger-builder/builder.js?v=18"></script></body></html>

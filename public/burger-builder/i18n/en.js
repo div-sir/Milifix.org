@@ -9,10 +9,7 @@ export default {
     addSelectedFriesAndDrink: "Add selected fries and drink",
     addSelectedFries: "Add selected fries",
     addSelectedDrink: "Add selected drink",
-    selectedSidesNotInOrder: "Selected sides are still pending",
-    addSidesBeforeTicket: "Add your selected fries or drink before showing or copying the order.",
     showOrderAsIs: "Use saved order only",
-    addSelectedSides: "Add selected sides",
     combineShakeFlavors: "Choose one or more flavors to blend.",
     swipeBurgerPreview: "Swipe sideways to rotate · Tap to preview",
 
