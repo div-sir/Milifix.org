@@ -67,7 +67,7 @@ npm run fetch:shrine-photos -- SLUG    # 重抓指定的
 
 ## 祭典・限定日曆
 
-`/zh/shrine-map/festivals/` 有橫向時間表（預設）與清單兩種看法，可依種類（可複選）與地區篩選，合併兩份資料，每一項都能加到日曆。
+`/zh/shrine.map/festivals/` 有橫向時間表（預設）與清單兩種看法，可依種類（可複選）與地區篩選，合併兩份資料，每一項都能加到日曆。
 限定御守、御朱印、御朱印帳也會出現；沒有結束日的會標「起，送完為止」，60 天後自動消失。
 橫幅照片優先用商品照，其次是該神社的照片，都沒有就用紋章；補了照片會自動換上。
 
@@ -106,7 +106,7 @@ threadsUrl: ['https://www.threads.com/@a/post/1', 'https://www.threads.com/@b/po
 
 ## 英文與日文
 
-網站有繁中（`/zh/shrine-map/`）、日文（`/ja/shrine-map/`）、英文（`/shrine-map/`）三版，第一次來依系統語言自動切換，設定裡可以改。
+網站有繁中（`/zh/shrine.map/`）、日文（`/ja/shrine.map/`）、英文（`/shrine.map/`）三版，第一次來依系統語言自動切換，設定裡可以改。
 資料檔一律寫繁中，譯文放在另外兩個檔案，用繁中原文當 key：
 
 - `src/i18n/shrine/data.en.json`、`src/i18n/shrine/data.ja.json`

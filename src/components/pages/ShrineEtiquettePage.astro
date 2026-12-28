@@ -11,7 +11,6 @@ import '../../styles/theme.css';
 import '../../styles/portfolio-atmosphere.css';
 import '../../styles/shrine-map.css';
 import { etiquetteImage } from '../../lib/shrine-map-state';
-import { SHRINE_PAGE_ICON } from '../../lib/shrine-page-icon';
 
 interface Props {
   lang: Lang;
@@ -22,7 +21,6 @@ const copy = ETIQUETTE[lang];
 
 <BaseLayout
   lang={lang}
-  icon={SHRINE_PAGE_ICON}
   title={copy.title}
   description={copy.description}
   canonicalPath={shrineEtiquettePath(lang)}

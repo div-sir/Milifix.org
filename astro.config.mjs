@@ -70,7 +70,7 @@ export default defineConfig({
       customPages: [
         'https://milifix.com/ekispell/',
         'https://milifix.com/meridiel/',
-        'https://milifix.com/traffic-dashboard/',
+        'https://milifix.com/traffic.dashboard/',
       ],
       // linktree 為 noindex 頁，不納入 sitemap
       filter: (page) => !/\/linktree\/?$/.test(page),

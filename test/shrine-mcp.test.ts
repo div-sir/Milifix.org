@@ -10,7 +10,7 @@ import * as shrineMcp from '../src/lib/shrine-mcp.js';
 
 const TODAY = '2026-12-27';
 const data = shrineMapData(TODAY);
-const url = new URL('https://milifix.com/mcp/shrine-map');
+const url = new URL('https://milifix.com/mcp/shrine.map');
 
 async function connect(load: () => Promise<unknown> = async () => data): Promise<Client> {
   const post = mcpPost(() => shrineMcp.createShrineServer(load), 'Test');
@@ -73,7 +73,7 @@ describe('shrine map MCP', () => {
     freeze();
     const client = await connect();
     const place = await call(client, 'get_shrine', { slug: 'shiba-daijingu' });
-    expect(place.structuredContent).toMatchObject({ slug: 'shiba-daijingu', url: 'https://milifix.com/zh/shrine-map/?place=shiba-daijingu' });
+    expect(place.structuredContent).toMatchObject({ slug: 'shiba-daijingu', url: 'https://milifix.com/zh/shrine.map/?place=shiba-daijingu' });
     expect(place.structuredContent.events.length).toBeGreaterThan(0);
     expect((await call(client, 'get_shrine', { slug: 'nope' })).isError).toBe(true);
   });

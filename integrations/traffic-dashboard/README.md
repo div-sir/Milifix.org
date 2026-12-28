@@ -1,10 +1,10 @@
 # Taiwan occupant protection and crash history
 
-Public route: https://milifix.com/traffic-dashboard/
+Public route: https://milifix.com/traffic.dashboard/
 
 The primary view separates the requested real-world passenger fatality metric (currently unavailable) from official TNCAP occupant-protection test scores. It never converts a test score or an insurer claim frequency into a probability of death or survival.
 
-`public/traffic-dashboard/index.html` embeds seven reviewed datasets and its standard Data runtime. Transient local task metadata is stripped. The public route has no dependency on the private ChatGPT Sites deployment. Browser-local filters, source inspection, charts and presentation controls remain available; Sites Worker owner editing and cloud refresh are not part of this static route.
+`public/traffic.dashboard/index.html` embeds seven reviewed datasets and its standard Data runtime. Transient local task metadata is stripped. The public route has no dependency on the private ChatGPT Sites deployment. Browser-local filters, source inspection, charts and presentation controls remain available; Sites Worker owner editing and cloud refresh are not part of this static route.
 
 ## Occupant protection
 
@@ -30,7 +30,7 @@ The detailed vehicle, collision and registration-normalized involvement tabs rem
 
 ## Updates and validation
 
-The source inspector retains the exact successful download URLs, counting methods, definitions and limitations. Authored React/CSS is retained here for future revisions with the supported Data app scaffold. Do not edit the bundled runtime by hand. Rebuild with the Data skill and use `data-app.mjs export-offline` to replace the public artifact; remove transient local-task metadata before publication.
+The source inspector retains the exact successful download URLs, counting methods, definitions and limitations. Authored React/CSS is retained here for future revisions with the supported Data app scaffold. Do not edit the bundled runtime by hand. Rebuild with the Data skill and use `data-app.mjs export-offline` to replace the public artifact; remove transient local-task metadata before publication. The export carries a generic tab icon: replace its `<link rel="icon">` with the three `/icons/traffic*` links.
 
 The route-scoped CSP permits `data:` scripts because the official offline export uses a bundled runtime data URI. Other route policies are unchanged. The complete seed snapshot SHA-256 is `d1a03f109d25d8300c6dc871a3bc90efc5750b85aa4ab68b486397397513f22a`.
 

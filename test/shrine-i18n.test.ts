@@ -71,7 +71,7 @@ describe('shrine map translations', () => {
       expect(events.map((e) => e.id).sort()).toEqual(zh);
       const [event] = events;
       const prefix = lang === 'en' ? '' : '/ja';
-      expect(event.url).toBe(`https://milifix.com${prefix}/shrine-map/?place=${event.place}`);
+      expect(event.url).toBe(`https://milifix.com${prefix}/shrine.map/?place=${event.place}`);
       expect(eventDescription(event, shrineText(lang))).not.toMatch(/日期|介紹：/);
       expect(toIcs([event], today, undefined, shrineText(lang))).toContain(`shrine-map//${lang.toUpperCase()}`);
     }

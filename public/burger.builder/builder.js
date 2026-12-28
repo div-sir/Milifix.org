@@ -1,10 +1,10 @@
 /* global DOMMatrixReadOnly, URL, URLSearchParams, cancelAnimationFrame, clearTimeout, crypto, document, getComputedStyle, history, localStorage, location, matchMedia, navigator, performance, requestAnimationFrame, sessionStorage, setTimeout, window */
-import { pendingOrderMessages } from "/burger-builder/i18n/pending-order.js?v=2";
-import { formatMessage, labels, localizedPhrase, translate } from "/burger-builder/i18n/index.js";
-import * as rules from "/burger-builder/recipe.js?v=8";
-import { createOrderStore } from "/burger-builder/order-store.js?v=5";
-import { mountGroupRoom } from "/burger-builder/group-room.js?v=2";
-import { mountFeedback } from "/burger-builder/feedback.js";
+import { pendingOrderMessages } from "/burger.builder/i18n/pending-order.js?v=2";
+import { formatMessage, labels, localizedPhrase, translate } from "/burger.builder/i18n/index.js";
+import * as rules from "/burger.builder/recipe.js?v=8";
+import { createOrderStore } from "/burger.builder/order-store.js?v=5";
+import { mountGroupRoom } from "/burger.builder/group-room.js?v=3";
+import { mountFeedback } from "/burger.builder/feedback.js";
 
 const {
   sauceNames,
@@ -187,16 +187,17 @@ function optionIcon(k, v) {
     }[k] || "plus",
   );
 }
-function systemLanguage() {
+// 沒選過語言就用裝置的，選過就照選的
+function deviceLanguage() {
   const code = (navigator.languages?.[0] || navigator.language || "en").toLowerCase();
   return code.startsWith("zh") ? "zh" : code.startsWith("ja") ? "ja" : "en";
 }
-let languageMode = "system";
+let chosenLanguage = null;
 try {
-  languageMode = localStorage.getItem("milifix-burger-language-v2") || "system";
+  chosenLanguage = localStorage.getItem("milifix-burger-language-v2");
 } catch {}
-if (!["system", "en", "zh", "ja"].includes(languageMode)) languageMode = "system";
-let lang = languageMode === "system" ? systemLanguage() : languageMode;
+if (!["en", "zh", "ja"].includes(chosenLanguage)) chosenLanguage = null;
+let lang = chosenLanguage || deviceLanguage();
 const localized = [];
 const message = (key) => translate(lang, key);
 const phrase = (key, values, language = lang) => formatMessage(language, key, values);
@@ -220,9 +221,8 @@ function field(title) {
 }
 function applyLanguage() {
   document.documentElement.lang = message("en");
-  $("language").value = languageMode;
+  $("language").value = lang;
   localized.forEach((fn) => fn());
-  $("language").options[0].textContent = message("system");
   $("language").setAttribute("aria-label", message("language"));
   $("themeToggle").setAttribute("aria-label", message("darkMode"));
   if (typeof draft !== "undefined") render();
@@ -2358,7 +2358,7 @@ async function copy(v) {
 }
 function clearRecipeParam() {
   const current = new URL(location.href);
-  if (current.pathname === "/burger-builder") current.pathname += "/";
+  if (current.pathname === "/burger.builder") current.pathname += "/";
   current.searchParams.delete("recipe");
   const fragment = new URLSearchParams(current.hash.slice(1));
   if (fragment.has("recipe") || fragment.has("recipeV2")) {
@@ -2860,18 +2860,16 @@ caloriesCheckbox.onchange = () => {
 };
 bindText($("caloriesLabel"), () => message("showEstimatedCalories"));
 $("language").onchange = () => {
-  languageMode = $("language").value;
-  lang = languageMode === "system" ? systemLanguage() : languageMode;
+  lang = chosenLanguage = $("language").value;
   try {
-    localStorage.setItem("milifix-burger-language-v2", languageMode);
+    localStorage.setItem("milifix-burger-language-v2", lang);
   } catch {}
   applyLanguage();
 };
 window.addEventListener("languagechange", () => {
-  if (languageMode === "system") {
-    lang = systemLanguage();
-    applyLanguage();
-  }
+  if (chosenLanguage) return;
+  lang = deviceLanguage();
+  applyLanguage();
 });
 bindText($("intro"), () => message("unofficialInNOutBurgerOrderingAssistant"));
 bindText(document.querySelector(".page-header h1"), () => message("burgerBuilder"));
@@ -2887,7 +2885,7 @@ bindText(document.querySelector('footer a[href$="/not-so-secret-menu"]'), () =>
   message("officialNotSoSecretMenu"),
 );
 const integrationLink = el("a");
-integrationLink.href = "/burger-builder/integrations.html";
+integrationLink.href = "/burger.builder/integrations.html";
 bindText(integrationLink, () => message("apiMcpIntegrations"));
 document.querySelector("#iconLicense").before(el("br"), integrationLink);
 localized.push(() => {
@@ -3085,4 +3083,4 @@ renderGroupRoom = mountGroupRoom($("groupRoom"), {
 if (renderGroupRoom) localized.push(renderGroupRoom);
 initializeOrder();
 if ("serviceWorker" in navigator)
-  navigator.serviceWorker.register("/burger-builder/sw.js").catch(() => {});
+  navigator.serviceWorker.register("/burger.builder/sw.js").catch(() => {});

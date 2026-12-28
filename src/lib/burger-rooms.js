@@ -5,7 +5,7 @@ import { z } from "zod";
 import { readJson, RequestError } from "./burger-http.js";
 import { analyzePublicRecipe } from "./burger-integration.js";
 import { combineTickets, orderItem } from "./burger-orders.js";
-import { fromPublicRecipe, sides, validate } from "../../public/burger-builder/recipe.js";
+import { fromPublicRecipe, sides, validate } from "../../public/burger.builder/recipe.js";
 import { checkOrigin } from "../../api/_request-security.js";
 
 const roomLifetime = 24 * 60 * 60;

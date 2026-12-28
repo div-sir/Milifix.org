@@ -39,7 +39,7 @@ test.beforeEach(async ({ page }) => {
       },
     });
   });
-  await page.goto('/burger-builder/');
+  await page.goto('/burger.builder/');
   await expect(page.locator('#previewAdd')).toBeEnabled();
 });
 
@@ -218,7 +218,7 @@ test('問卷：給店員看完、關掉後才問，每次造訪只問一次，�
   await survey.getByRole('textbox').fill('字太小');
   await survey.getByRole('button', { name: '送出' }).click();
   await expect(survey.getByRole('link', { name: '用自己的信箱寄' })).toHaveAttribute('href', /^mailto:support@milifix\.com\?subject=.*4%2F5/);
-  expect(sent).toEqual({ rating: 4, message: '字太小', page: '/burger-builder/' });
+  expect(sent).toEqual({ rating: 4, message: '字太小', page: '/burger.builder/' });
   status = 200;
   await survey.getByRole('textbox').fill('字真的太小');
   await survey.getByRole('button', { name: '送出' }).click();
@@ -259,4 +259,23 @@ test('問卷：送出到多人房間後會問', async ({ page }) => {
   await joinRoom(page);
   await page.locator('[data-room="save"]').click();
   await expect(page.locator('#feedbackDialog')).toContainText('餐點送出了');
+});
+
+test('語言選單只有三種語言，沒選過就用裝置的語言，選過就記住', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'ja-JP' });
+  const page = await context.newPage();
+  // 以前選過「跟隨系統」的人，瀏覽器裡還留著這個值
+  await page.addInitScript(() => {
+    localStorage.getItem('milifix-burger-language-v2') ?? localStorage.setItem('milifix-burger-language-v2', 'system');
+  });
+  await page.goto('/burger.builder/');
+  const picker = page.locator('#language');
+  await expect(picker.locator('option')).toHaveText(['English', '繁體中文', '日本語']);
+  await expect(picker).toHaveValue('ja');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+  await picker.selectOption('en');
+  await page.reload();
+  await expect(picker).toHaveValue('en');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await context.close();
 });

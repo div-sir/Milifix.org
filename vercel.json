@@ -30,7 +30,7 @@
       ]
     },
     {
-      "source": "/ja/shrine-map/(.*)",
+      "source": "/ja/shrine.map/(.*)",
       "headers": [
         {
           "key": "Permissions-Policy",
@@ -43,7 +43,7 @@
       ]
     },
     {
-      "source": "/zh/shrine-map/(.*)",
+      "source": "/zh/shrine.map/(.*)",
       "headers": [
         {
           "key": "Permissions-Policy",
@@ -56,7 +56,7 @@
       ]
     },
     {
-      "source": "/ja/shrine-map",
+      "source": "/ja/shrine.map",
       "headers": [
         {
           "key": "Permissions-Policy",
@@ -69,7 +69,7 @@
       ]
     },
     {
-      "source": "/zh/shrine-map",
+      "source": "/zh/shrine.map",
       "headers": [
         {
           "key": "Permissions-Policy",
@@ -82,7 +82,7 @@
       ]
     },
     {
-      "source": "/shrine-map/(.*)",
+      "source": "/shrine.map/(.*)",
       "headers": [
         {
           "key": "Permissions-Policy",
@@ -95,7 +95,7 @@
       ]
     },
     {
-      "source": "/shrine-map",
+      "source": "/shrine.map",
       "headers": [
         {
           "key": "Permissions-Policy",
@@ -108,7 +108,7 @@
       ]
     },
     {
-      "source": "/burger-builder",
+      "source": "/burger.builder",
       "headers": [
         {
           "key": "Referrer-Policy",
@@ -121,7 +121,7 @@
       ]
     },
     {
-      "source": "/burger-builder/(.*)",
+      "source": "/burger.builder/(.*)",
       "headers": [
         {
           "key": "Referrer-Policy",
@@ -134,7 +134,7 @@
       ]
     },
     {
-      "source": "/traffic-dashboard/(.*)",
+      "source": "/traffic.dashboard/(.*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -190,7 +190,15 @@
   ],
   "rewrites": [
     {
+      "source": "/api/burger.builder/v2",
+      "destination": "/api/burger-builder/v2"
+    },
+    {
       "source": "/api/burger-builder/v2/rooms",
+      "destination": "/api/burger-builder/rooms"
+    },
+    {
+      "source": "/api/burger.builder/v2/rooms",
       "destination": "/api/burger-builder/rooms"
     },
     {
@@ -198,7 +206,15 @@
       "destination": "/api/burger-builder/orders"
     },
     {
+      "source": "/api/burger.builder/v2/orders",
+      "destination": "/api/burger-builder/orders"
+    },
+    {
       "source": "/mcp/burger-builder",
+      "destination": "/api/burger-builder/mcp-v2"
+    },
+    {
+      "source": "/mcp/burger.builder",
       "destination": "/api/burger-builder/mcp-v2"
     },
     {
@@ -206,11 +222,23 @@
       "destination": "/api/burger-builder/mcp-v2"
     },
     {
+      "source": "/mcp/burger.builder/",
+      "destination": "/api/burger-builder/mcp-v2"
+    },
+    {
       "source": "/mcp/shrine-map",
       "destination": "/api/shrine-map/mcp"
     },
     {
+      "source": "/mcp/shrine.map",
+      "destination": "/api/shrine-map/mcp"
+    },
+    {
       "source": "/mcp/shrine-map/",
+      "destination": "/api/shrine-map/mcp"
+    },
+    {
+      "source": "/mcp/shrine.map/",
       "destination": "/api/shrine-map/mcp"
     },
     {
@@ -220,8 +248,133 @@
   ],
   "redirects": [
     {
+      "source": "/traffic.dashboard",
+      "destination": "/traffic.dashboard/",
+      "permanent": true
+    },
+    {
       "source": "/traffic-dashboard",
-      "destination": "/traffic-dashboard/",
+      "destination": "/traffic.dashboard/",
+      "permanent": true
+    },
+    {
+      "source": "/traffic-dashboard/",
+      "destination": "/traffic.dashboard/",
+      "permanent": true
+    },
+    {
+      "source": "/agent-ready",
+      "destination": "/agent.ready/",
+      "permanent": true
+    },
+    {
+      "source": "/agent-ready/",
+      "destination": "/agent.ready/",
+      "permanent": true
+    },
+    {
+      "source": "/burger-builder",
+      "destination": "/burger.builder/",
+      "permanent": true
+    },
+    {
+      "source": "/burger-builder/",
+      "destination": "/burger.builder/",
+      "permanent": true
+    },
+    {
+      "source": "/burger-builder/:path((?!sw\\.js$).+)",
+      "destination": "/burger.builder/:path",
+      "permanent": true
+    },
+    {
+      "source": "/shrine-map",
+      "destination": "/shrine.map/",
+      "permanent": true
+    },
+    {
+      "source": "/shrine-map/",
+      "destination": "/shrine.map/",
+      "permanent": true
+    },
+    {
+      "source": "/shrine-map/festivals",
+      "destination": "/shrine.map/festivals/",
+      "permanent": true
+    },
+    {
+      "source": "/shrine-map/festivals/",
+      "destination": "/shrine.map/festivals/",
+      "permanent": true
+    },
+    {
+      "source": "/shrine-map/etiquette",
+      "destination": "/shrine.map/etiquette/",
+      "permanent": true
+    },
+    {
+      "source": "/shrine-map/etiquette/",
+      "destination": "/shrine.map/etiquette/",
+      "permanent": true
+    },
+    {
+      "source": "/zh/shrine-map",
+      "destination": "/zh/shrine.map/",
+      "permanent": true
+    },
+    {
+      "source": "/zh/shrine-map/",
+      "destination": "/zh/shrine.map/",
+      "permanent": true
+    },
+    {
+      "source": "/zh/shrine-map/festivals",
+      "destination": "/zh/shrine.map/festivals/",
+      "permanent": true
+    },
+    {
+      "source": "/zh/shrine-map/festivals/",
+      "destination": "/zh/shrine.map/festivals/",
+      "permanent": true
+    },
+    {
+      "source": "/zh/shrine-map/etiquette",
+      "destination": "/zh/shrine.map/etiquette/",
+      "permanent": true
+    },
+    {
+      "source": "/zh/shrine-map/etiquette/",
+      "destination": "/zh/shrine.map/etiquette/",
+      "permanent": true
+    },
+    {
+      "source": "/ja/shrine-map",
+      "destination": "/ja/shrine.map/",
+      "permanent": true
+    },
+    {
+      "source": "/ja/shrine-map/",
+      "destination": "/ja/shrine.map/",
+      "permanent": true
+    },
+    {
+      "source": "/ja/shrine-map/festivals",
+      "destination": "/ja/shrine.map/festivals/",
+      "permanent": true
+    },
+    {
+      "source": "/ja/shrine-map/festivals/",
+      "destination": "/ja/shrine.map/festivals/",
+      "permanent": true
+    },
+    {
+      "source": "/ja/shrine-map/etiquette",
+      "destination": "/ja/shrine.map/etiquette/",
+      "permanent": true
+    },
+    {
+      "source": "/ja/shrine-map/etiquette/",
+      "destination": "/ja/shrine.map/etiquette/",
       "permanent": true
     },
     {
@@ -306,22 +459,22 @@
     },
     {
       "source": "/zh/shrine-map/:slug((?!etiquette|festivals)[a-z0-9-]+)",
-      "destination": "/zh/shrine-map/?place=:slug",
+      "destination": "/zh/shrine.map/?place=:slug",
       "permanent": true
     },
     {
       "source": "/shrine-map/:slug((?!etiquette|festivals)[a-z0-9-]+)",
-      "destination": "/zh/shrine-map/?place=:slug",
+      "destination": "/zh/shrine.map/?place=:slug",
       "permanent": true
     },
     {
       "source": "/zh/shrine-map/:slug((?!etiquette|festivals)[a-z0-9-]+)/",
-      "destination": "/zh/shrine-map/?place=:slug",
+      "destination": "/zh/shrine.map/?place=:slug",
       "permanent": true
     },
     {
       "source": "/shrine-map/:slug((?!etiquette|festivals)[a-z0-9-]+)/",
-      "destination": "/zh/shrine-map/?place=:slug",
+      "destination": "/zh/shrine.map/?place=:slug",
       "permanent": true
     }
   ]

@@ -22,7 +22,7 @@ export function parseFeedback(body) {
 
 /** @param {{ rating: number, message: string, page: string }} feedback */
 export function feedbackMail({ rating, message, page }) {
-  const site = page.startsWith('/burger-builder') ? '漢堡配置器' : '神社地圖';
+  const site = /^\/burger[.-]builder/.test(page) ? '漢堡配置器' : '神社地圖';
   return {
     subject: `${site}評價：${rating}/5 ${FEEDBACK_LABELS[rating - 1]}`,
     text: `${message || '（沒有留言）'}\n\n評分：${rating}/5 ${FEEDBACK_LABELS[rating - 1]}（1 最好，5 最爛）\n頁面：https://milifix.com${page}`,

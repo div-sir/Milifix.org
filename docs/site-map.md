@@ -95,7 +95,7 @@ Vercel projects.
 | --- | --- | --- | --- |
 | Meridiel | `/meridiel/` | Static React/JSX application in `public/meridiel`; `npm run prebuild` compiles the checked-in source into `app/compiled/app.bundle.js`. Local-first flight data, optional Google Drive `appDataFolder` sync, same-origin pinned reference data. | **Verified: source/build/production**; `/meridiel` returns 308 to the slash route, which returns 200. Not currently included in the generated sitemap. |
 | EkiSpell | `/ekispell/` | Static app in `public/ekispell`; upstream `div-sir/EkiSpell` is pinned by `public/ekispell/release.json` to commit `2163cc48db5229af3fa684c8142cbd7944fdfcef`. Same-origin StationAPI snapshot and self-hosted Leaflet; browser drafts use `localStorage`. | **Verified: source/build/production**; `/ekispell` returns 308 and the slash route returns 200. Explicitly added to the sitemap. |
-| Taiwan occupant-protection and crash dashboard | `/traffic-dashboard/` | Single generated static data application at `public/traffic-dashboard/index.html`; the file contains the report runtime and embedded data snapshot. The embedded source metadata was executed 2026-10-17 and covers 2021–2025. | **Verified: source/build/production**; `/traffic-dashboard` returns 308 and the slash route returns 200. Explicitly added to the sitemap. Generation source outside this checked-in HTML is **Unverified**. |
+| Taiwan occupant-protection and crash dashboard | `/traffic.dashboard/` | Single generated static data application at `public/traffic.dashboard/index.html`; the file contains the report runtime and embedded data snapshot. The embedded source metadata was executed 2026-10-17 and covers 2021–2025. | **Verified: source/build/production**; `/traffic.dashboard` redirects to the slash route and the slash route returns 200. Explicitly added to the sitemap. Generation source outside this checked-in HTML is **Unverified**. |
 
 ### Vercel Functions
 
@@ -111,6 +111,11 @@ Vercel projects.
 The complete redirect list lives in `vercel.json`. The maintained route families are:
 
 - Missing trailing slashes for the three standalone apps redirect to their slash routes.
+- The hyphenated project paths used until 2026-12-28 (`/burger-builder`, `/shrine-map`,
+  `/traffic-dashboard`, `/agent-ready`) redirect to the dotted ones (`/burger.builder/` and so
+  on). `/shrine-map/` still serves shrine photos, `data.json` and calendar files, and
+  `/burger-builder/sw.js` stays in place to retire the old service worker. The hyphenated
+  `/api/…` and `/mcp/…` addresses keep working beside the dotted ones.
 - `/EkiSpell`, `/Meridiel`, and `/Meridiel/{path}` normalize legacy capitalization.
 - `/travel` and `/travel/{path}` redirect to `/zh/travel`.
 - `/zh/travel/reports` redirects to `/zh/reports`.
@@ -118,7 +123,7 @@ The complete redirect list lives in `vercel.json`. The maintained route families
 - Two former program slugs redirect to their canonical Hilton and Marriott program slugs.
 
 All redirect rules were verified from source. Representative production redirects
-(`/travel`, `/ekispell`, `/meridiel`, and `/traffic-dashboard`) returned HTTP 308.
+(`/travel`, `/ekispell`, `/meridiel`, and the former `/traffic-dashboard`) returned HTTP 308.
 
 ## Sitemap behavior
 
@@ -126,7 +131,7 @@ All redirect rules were verified from source. Representative production redirect
 build. CMS-backed slugs reflect the CMS snapshot available at build time.
 
 - `linktree` is intentionally excluded.
-- `/ekispell/`, `/meridiel/`, and `/traffic-dashboard/` are explicitly added through
+- `/ekispell/`, `/meridiel/`, and `/traffic.dashboard/` are explicitly added through
   `customPages`.
 - API endpoints and the 404 page are not public sitemap entries.
 

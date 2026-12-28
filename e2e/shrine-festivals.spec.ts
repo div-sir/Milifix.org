@@ -2,8 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 // 資料會隨執行日往前推，只檢查每年都有的祭典
-const path = '/zh/shrine-map/festivals/?view=list';
-const chartPath = '/zh/shrine-map/festivals/';
+const path = '/zh/shrine.map/festivals/?view=list';
+const chartPath = '/zh/shrine.map/festivals/';
 
 // 頁面會依系統語言換頁；這裡測繁中版
 test.use({ locale: 'zh-TW' });
@@ -118,7 +118,7 @@ test('past festivals disappear and running ones move to the top', async ({ page 
 });
 
 test('the map links to the timeline, and from a shrine to its own festival', async ({ page }) => {
-  await page.goto('/zh/shrine-map/?place=osaka-tenmangu');
+  await page.goto('/zh/shrine.map/?place=osaka-tenmangu');
   await page.locator('.shrine-place__festivals a').first().click();
   await expect(page).toHaveURL(/festivals\/#tenjin-\d{4}$/);
   await expect(page.locator('#festival-dialog')).toContainText('天神祭');
@@ -126,7 +126,7 @@ test('the map links to the timeline, and from a shrine to its own festival', asy
   await expect(page.locator('.shrine-gantt__bar[data-id^="tenjin-"]').first()).toBeInViewport();
   await page.getByRole('link', { name: '← 回神社地圖' }).click();
   await page.locator('.shrine-controls').getByRole('link', { name: '祭典・限定日曆' }).click();
-  await expect(page).toHaveURL(/shrine-map\/festivals/);
+  await expect(page).toHaveURL(/shrine\.map\/festivals/);
 });
 
 test('the chart places banners by date, filters, and opens details', async ({ page }) => {
@@ -243,3 +243,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
   });
 }
+
+test('回神社地圖：網址裡的點不會被當成檔案，換頁動畫照常', async ({ page }) => {
+  await page.goto(path);
+  // 站內換頁會攔下點擊，自己播動畫；被當成檔案的連結則不會攔
+  const intercepted = await page.locator('.shrine-cal__back').evaluate((a) => {
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    a.dispatchEvent(click);
+    return click.defaultPrevented;
+  });
+  expect(intercepted).toBe(true);
+  await expect(page).toHaveURL(/\/zh\/shrine\.map\/?$/);
+});

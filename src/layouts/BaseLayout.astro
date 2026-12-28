@@ -2,6 +2,7 @@
 import type { Lang } from '../i18n/types';
 import { HTML_LANG } from '../i18n/types';
 import { availableLangsForPath, equivalentUrl } from '../i18n/routes';
+import { pageIcon } from '../lib/page-icon';
 import LegalLinks from '../components/LegalLinks.astro';
 
 interface Props {
@@ -32,8 +33,6 @@ interface Props {
   articlePublishedTime?: string;
   /** 頁尾法律連結；全螢幕頁面自己找地方放時可關閉 */
   legalLinks?: boolean;
-  /** 這一頁自己的分頁圖示；預設用全站圖示 */
-  icon?: { svg: string; png: string; apple: string };
 }
 
 const {
@@ -50,10 +49,10 @@ const {
   ogType = 'website',
   articlePublishedTime,
   legalLinks = true,
-  icon,
 } = Astro.props;
 
 const htmlLang = HTML_LANG[lang];
+const icon = pageIcon(Astro.url.pathname);
 const forcedTheme = typeof htmlDataTheme === 'string' && htmlDataTheme.length > 0;
 const hasDescription = typeof description === 'string' && description.trim().length > 0;
 

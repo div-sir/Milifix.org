@@ -22,7 +22,7 @@ const open = async (page: Page, query = ''): Promise<void> => {
     }),
   );
   await page.route(/(threads|instagram)\.com/, (route) => route.abort());
-  await page.goto(`/zh/shrine-map/${query}`);
+  await page.goto(`/zh/shrine.map/${query}`);
   // 地圖好了：拉遠時有地區標記，拉近時有圖釘（只掛畫面附近的）
   await expect(page.locator(':is(.shrine-badge, .shrine-pin):visible').first()).toBeVisible();
 };
@@ -60,7 +60,7 @@ test('the interface uses the sans font; only names use the serif', async ({ page
 test('filters combine, show counts, and survive a reload', async ({ page }) => {
   await open(page);
   await expect(items(page)).toHaveCount(RECOMMENDED.length);
-  await page.goto('/zh/shrine-map/?city=kyoto');
+  await page.goto('/zh/shrine.map/?city=kyoto');
   await expect(items(page)).toHaveCount(inCity('kyoto'));
 
   const temple = page.locator('[data-facet="kind"][data-value="temple"]');
@@ -97,7 +97,7 @@ test('going back after hopping between places on the map returns to the list', a
   await expect(page.locator('#shrine-detail h2')).toHaveText('八坂神社');
   await page.getByRole('button', { name: '← 返回' }).click();
   await expect(page.locator('#shrine-detail')).toBeHidden();
-  await expect(page).toHaveURL(/shrine-map\/\?city=kyoto$/);
+  await expect(page).toHaveURL(/shrine\.map\/\?city=kyoto$/);
 });
 
 test('tapping a region name moves the map without setting a filter', async ({ page, isMobile }) => {
@@ -111,7 +111,7 @@ test('tapping a region name moves the map without setting a filter', async ({ pa
     await pickCity(page, name);
     await expect(page.locator(`.shrine-pin[aria-label="${place}"]`)).toBeInViewport();
     await expect(page.locator('.shrine-badge:visible')).toHaveCount(0);
-    await expect(page).toHaveURL(/shrine-map\/$/);
+    await expect(page).toHaveURL(/shrine\.map\/$/);
     await expect(page.locator('#shrine-city')).toBeHidden();
     await expect(items(page)).toHaveCount(RECOMMENDED.length);
   }
@@ -123,18 +123,18 @@ test('tapping another region releases a region filter that came with the link', 
   await expect(page.getByRole('button', { name: '取消地區：京都' })).toBeVisible();
   await zoomOutTo(page, '東京');
   await pickCity(page, '東京');
-  await expect(page).toHaveURL(/shrine-map\/\?kind=temple$/);
+  await expect(page).toHaveURL(/shrine\.map\/\?kind=temple$/);
   await expect(page.locator('.shrine-pin[aria-label="淺草寺"]')).toBeInViewport();
 
   await open(page, '?city=kyoto');
   await expect(items(page)).toHaveCount(inCity('kyoto'));
   await page.getByRole('button', { name: '取消地區：京都' }).click();
-  await expect(page).toHaveURL(/shrine-map\/$/);
+  await expect(page).toHaveURL(/shrine\.map\/$/);
   await expect(page.locator('#shrine-city')).toBeHidden();
 });
 
 test('a place can show several related posts', async ({ page }) => {
-  await page.route('**/zh/shrine-map/?place=kiyomizudera', async (route) => {
+  await page.route('**/zh/shrine.map/?place=kiyomizudera', async (route) => {
     const response = await route.fetch();
     const html = (await response.text()).replace(
       /("slug":"kiyomizudera".*?"threadsUrls":\[)[^\]]*/,
@@ -157,7 +157,7 @@ test('an Instagram post is embedded, and sized by its page', async ({ page }) =>
       body: `<p>post</p><script>parent.postMessage(JSON.stringify({ type: 'MEASURE', details: { height: 432 } }), '*')</script>`,
     }),
   );
-  await page.goto('/zh/shrine-map/?place=kasuga-taisha');
+  await page.goto('/zh/shrine.map/?place=kasuga-taisha');
   const slot = page.locator('.shrine-place__embed');
   await slot.scrollIntoViewIfNeeded();
   const frame = slot.locator('iframe');
@@ -182,7 +182,7 @@ test('nearby places float beside the map and open in place', async ({ page, isMo
 });
 
 test('nearby only offers places worth a detour', async ({ page }) => {
-  await page.goto('/zh/shrine-map/?place=obihiro-jinja');
+  await page.goto('/zh/shrine.map/?place=obihiro-jinja');
   await expect(page.locator('.shrine-place__title')).toBeVisible();
   await expect(page.locator('#shrine-nearby-toggle')).toBeHidden();
   await expect(page.locator('#shrine-nearby')).toBeHidden();
@@ -246,7 +246,7 @@ test('the map credit starts folded but stays one tap away', async ({ page }) => 
 test('settings tell people how to connect an AI assistant', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: '設定', exact: true }).click();
-  await expect(page.locator('#shrine-mcp-url')).toHaveText('https://milifix.com/mcp/shrine-map');
+  await expect(page.locator('#shrine-mcp-url')).toHaveText('https://milifix.com/mcp/shrine.map');
   await page.locator('#shrine-mcp-copy').click();
   await expect(page.locator('#shrine-mcp-copy')).not.toHaveText('複製');
 });
@@ -320,7 +320,7 @@ test('the place page keeps the links in the bar and tucks the credits away', asy
 
 test('the list still works when the map cannot load', async ({ page }) => {
   await page.route('**/vendor/maplibre-gl/**', (route) => route.abort());
-  await page.goto('/zh/shrine-map/');
+  await page.goto('/zh/shrine.map/');
   await expect(page.locator('#shrine-map-note')).toBeVisible();
   await page.locator('#shrine-list [data-place="meiji-jingu"]').click();
   await expect(page.locator('#shrine-detail h2')).toHaveText('明治神宮');
