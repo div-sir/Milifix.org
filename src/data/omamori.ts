@@ -222,4 +222,21 @@ export const OMAMORI: Omamori[] = [
   { id: 'oriage-gin', place: 'oriage-inari', name: '銀狐守', nameJa: '銀のおきつね様', wish: '開運、良緣、除災病', priceYen: 2000, sourceUrl: 'https://origami-inari.jp/wp/wp-content/uploads/2026/01/moushikomi20260107.pdf', checkedAt: '2026-12-28' },
   { id: 'oriage-shobai', place: 'oriage-inari', name: '生意・集客・工作守', nameJa: '商売・集客・仕事守り', wish: '生意興隆、工作順利', priceYen: 1200, sourceUrl: 'https://origami-inari.jp/wp/wp-content/uploads/2026/01/moushikomi20260107.pdf', checkedAt: '2026-12-28' },
 
+  { id: 'keta-ryoen', place: 'keta-taisha', name: '良緣的中守', nameJa: '良縁の的中守', wish: '良緣命中', priceYen: 600, sourceUrl: 'https://ketataisya.buyshop.jp/', checkedAt: '2026-12-28' },
+  { id: 'keta-kokoro', place: 'keta-taisha', name: '心結守', nameJa: '心むすび守', wish: '結緣、安心', priceYen: 600, sourceUrl: 'https://ketataisya.buyshop.jp/', checkedAt: '2026-12-28' },
+  { id: 'keta-ki', place: 'keta-taisha', name: '運氣上昇氣守', nameJa: '運気上昇 氣守', wish: '運氣上昇', priceYen: 600, sourceUrl: 'https://ketataisya.buyshop.jp/', checkedAt: '2026-12-28' },
+  { id: 'keta-yakuyoke', place: 'keta-taisha', name: '厄除守', nameJa: '厄除守', wish: '厄除、平安', priceYen: 800, sourceUrl: 'https://ketataisya.buyshop.jp/', checkedAt: '2026-12-28' },
+  { id: 'toshodaiji-senju', place: 'toshodaiji', name: '千手觀音御守', nameJa: '千手観音御守り', wish: '平安守護', priceYen: 500, sourceUrl: 'https://toshodaiji.jp/goods/', checkedAt: '2026-12-28' },
+  { id: 'toshodaiji-gakugyo', place: 'toshodaiji', name: '學業御守', nameJa: '学業御守り', wish: '學業進步', priceYen: 500, sourceUrl: 'https://toshodaiji.jp/goods/', checkedAt: '2026-12-28' },
+  { id: 'toshodaiji-anzan', place: 'toshodaiji', name: '安產御守', nameJa: '安産御守り', wish: '安產祈願', priceYen: 800, sourceUrl: 'https://toshodaiji.jp/goods/', checkedAt: '2026-12-28' },
+  { id: 'sumadera-fudo', place: 'sumadera', name: '不動守', nameJa: '不動守', wish: '除災、平安', priceYen: 1000, sourceUrl: 'https://sumadera-juyo.com/products/list', checkedAt: '2026-12-28' },
+  { id: 'sumadera-daishi', place: 'sumadera', name: '大師守', nameJa: '大師守', wish: '平安守護', priceYen: 1000, sourceUrl: 'https://sumadera-juyo.com/products/list', checkedAt: '2026-12-28' },
+  { id: 'sumadera-kannon', place: 'sumadera', name: '觀音守', nameJa: '観音守', wish: '慈悲守護', priceYen: 1000, sourceUrl: 'https://sumadera-juyo.com/products/list', checkedAt: '2026-12-28' },
+  { id: 'nagoya-toshogu-doji', place: 'nagoya-toshogu', name: '童子守', nameJa: '童子守（こどもまもり）', wish: '孩童平安成長', priceYen: 1000, sourceUrl: 'https://nagoyatoshogu.com/', checkedAt: '2026-12-28' },
+  { id: 'nagoya-toshogu-tenka', place: 'nagoya-toshogu', name: '天下守', nameJa: '天下守り', wish: '勝運、開運', priceYen: 1000, sourceUrl: 'https://nagoyatoshogu.com/', checkedAt: '2026-12-28' },
+  { id: 'horyuji-yume', place: 'horyuji', name: '「夢」御守', nameJa: '「夢」御守り', wish: '夢想成真', priceYen: 700, sourceUrl: 'https://www.horyuji.or.jp/goods-juyohin/', checkedAt: '2026-12-28' },
+  { id: 'horyuji-shichiyo', place: 'horyuji', name: '聖德太子七曜御守', nameJa: '聖徳太子七曜御守り', wish: '平安守護', priceYen: 700, sourceUrl: 'https://www.horyuji.or.jp/goods-juyohin/', checkedAt: '2026-12-28' },
+  { id: 'horyuji-yakushi', place: 'horyuji', name: '西圓堂峰藥師御守', nameJa: '西円堂峰薬師御守り', wish: '病氣平癒', priceYen: 700, sourceUrl: 'https://www.horyuji.or.jp/goods-juyohin/', checkedAt: '2026-12-28' },
+  { id: 'horyuji-gakugyo', place: 'horyuji', name: '聖德太子學業御守', nameJa: '聖徳太子学業御守り', wish: '學業進步', priceYen: 700, sourceUrl: 'https://www.horyuji.or.jp/goods-juyohin/', checkedAt: '2026-12-28' },
+
 ];
