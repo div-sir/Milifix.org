@@ -259,9 +259,17 @@ export function initHomeHero(): void {
   if (calm) return draw(1);
   seen.observe(hero);
 
-  hero.addEventListener('pointermove', (event) => {
+  const release = () => {
+    Object.assign(pointer, { x: -9999, y: -9999, px: 0, py: 0, inside: false, onTitle: false });
+  };
+  // 聽整個頁面：剛進站時換頁遮罩還蓋在上面，標題自己收不到
+  document.addEventListener('pointermove', (event) => {
     const box = hero.getBoundingClientRect();
     const [x, y] = [event.clientX - box.left, event.clientY - box.top];
+    if (y < 0 || y > box.height) {
+      if (pointer.inside) release();
+      return;
+    }
     const [vx, vy] = pointer.inside ? [x - pointer.x, y - pointer.y] : [0, 0];
     Object.assign(pointer, { x, y, inside: true, px: (x / box.width) * 2 - 1, py: (y / box.height) * 2 - 1 });
     pointer.onTitle = letters.some((l) => Math.abs(x - l.cx) < l.reach * 0.55 && Math.abs(y - l.cy) < em * 0.5);
@@ -271,9 +279,7 @@ export function initHomeHero(): void {
         if (near > 0) line.speed[i] += Math.max(-9, Math.min(9, (vx * line.nx[i] + vy * line.ny[i]) * near * 0.16));
       }
   }, { signal, passive: true });
-  hero.addEventListener('pointerleave', () => {
-    Object.assign(pointer, { x: -9999, y: -9999, px: 0, py: 0, inside: false, onTitle: false });
-  }, { signal });
+  document.documentElement.addEventListener('pointerleave', release, { signal });
   hero.addEventListener('click', (event) => {
     const box = hero.getBoundingClientRect();
     const [x, y] = [event.clientX - box.left, event.clientY - box.top];
