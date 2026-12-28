@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 test('platform links to all standalone projects', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('main h1')).toBeVisible();
-  for (const href of ['/shrine.map', '/lumiveil', '/meridiel/', '/zh/travel', '/konbini']) {
+  for (const href of ['/shrine.map', '/lumiveil', '/meridiel/', '/zh/travel', '/konbini', '/burger.builder/']) {
     await expect(page.locator(`main a[href="${href}"]`), href).toHaveCount(1);
   }
 });
@@ -15,6 +15,38 @@ test('homepage opens on the brand name alone, with the first folder in view', as
   await expect(page.locator('main h1')).toHaveAccessibleName('Milifix');
   await expect(page.locator('main h1')).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.folder__tab').first()).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('homepage title letters open up under the pointer and settle again', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'mouse only');
+  await page.goto('/');
+  const letter = page.locator('.hero-letter').nth(2);
+  await letter.scrollIntoViewIfNeeded();
+  const box = (await letter.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2 + 8, box.y + box.height / 2, { steps: 5 });
+  await expect(letter).toHaveClass(/is-open/);
+  await page.mouse.move(5, 5);
+  await expect(letter).not.toHaveClass(/is-open/, { timeout: 8000 });
+});
+
+test('homepage scatters paper on click and cleans it up', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.hero-title').click();
+  await expect(page.locator('.home-hero__scrap').first()).toBeAttached();
+  await expect(page.locator('.home-hero__scrap')).toHaveCount(0);
+});
+
+test('homepage hero stays still with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.locator('.hero-title').click();
+  await expect(page.locator('.home-hero__scrap')).toHaveCount(0);
+  // 路線仍然畫得出來
+  expect(await page.locator('.home-hero__lines').evaluate((el) => {
+    const canvas = el as HTMLCanvasElement;
+    return canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data.some((value) => value > 0);
+  })).toBe(true);
 });
 
 test('site navigation lists the main sections and marks the current one', async ({ page }) => {

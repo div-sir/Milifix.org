@@ -4,6 +4,7 @@ import type { Lang } from '../../i18n/types';
 import { ui } from '../../i18n/ui';
 import PageTransition from '../PageTransition.astro';
 import HomeFolders from '../HomeFolders.astro';
+import HomeHero from '../HomeHero.astro';
 import SiteNav from '../SiteNav.astro';
 import '../../styles/theme.css';
 import '../../styles/portfolio-atmosphere.css';
@@ -88,44 +89,8 @@ const P = labels.platform;
         z-index: 2;
       }
 
-      /* 首屏只有品牌名；底部留一截，讓第一個資料夾探出頭 */
-      .home-hero {
-        container-type: inline-size;
-        display: grid;
-        align-items: center;
-        min-height: calc(100vh - 104px);
-        min-height: calc(100svh - 104px);
-        padding: 76px clamp(20px, 3vw, 40px) 16px;
-        overflow: clip;
-      }
-
-      .hero-title {
-        position: relative;
-        justify-self: center;
-        font-family: var(--mono);
-        font-size: min(23.6cqw, 62vh);
-        font-weight: 700;
-        line-height: 1;
-        letter-spacing: -0.03em;
-        white-space: nowrap;
-        color: var(--text);
-      }
-
-      /* 直式螢幕：等寬字型一行放四個字，疊成 Mili / fix */
-      @media (max-aspect-ratio: 4/5) {
-        .hero-title {
-          justify-self: start;
-          width: 4.05ch;
-          min-height: 1.7em;
-          font-size: min(41cqw, 34vh);
-          line-height: 0.85;
-          letter-spacing: 0;
-          white-space: normal;
-          overflow-wrap: anywhere;
-        }
-      }
-
       #creators {
+        position: relative;
         max-width: 1120px;
         margin: 0 auto;
         padding: 0 32px 80px;
@@ -136,39 +101,22 @@ const P = labels.platform;
         position: relative;
         z-index: 2;
         padding: 40px 32px;
-        border-top: 1px solid var(--line);
         font-size: 14px;
         color: var(--muted-dim);
+      }
+
+      /* 路線的終點：五種顏色收成一條 */
+      footer::before {
+        content: '';
+        position: absolute;
+        inset: 0 0 auto;
+        height: 10px;
+        background: linear-gradient(90deg, #a93a24 20%, #f0b24a 0 40%, #1d4a5c 0 60%, #1f4d3d 0 80%, #8fd9cf 0);
       }
 
       @media (max-width: 768px) {
         #creators { padding: 0 16px 64px; }
         footer { padding: 32px 24px; }
-      }
-
-      /* ── Hero title glitch ────────────────────────── */
-      @keyframes platform-glitch-clip {
-        0%   { clip-path: inset(40% 0 50% 0); transform: translate(-3px, 0); }
-        20%  { clip-path: inset(10% 0 80% 0); transform: translate(3px, 0); }
-        40%  { clip-path: inset(70% 0 10% 0); transform: translate(-2px, 0); }
-        60%  { clip-path: inset(20% 0 65% 0); transform: translate(2px, 0); }
-        80%  { clip-path: inset(55% 0 30% 0); transform: translate(-1px, 0); }
-        100% { clip-path: inset(0% 0 0% 0);   transform: translate(0, 0); }
-      }
-      .hero-title--glitch::before,
-      .hero-title--glitch::after {
-        content: attr(data-glitch);
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-      }
-      .hero-title--glitch::before {
-        color: #a93a24;
-        animation: platform-glitch-clip 0.18s steps(1) forwards;
-      }
-      .hero-title--glitch::after {
-        color: #f0b24a;
-        animation: platform-glitch-clip 0.18s steps(1) 0.04s forwards;
       }
     </style>
 
@@ -184,11 +132,7 @@ const P = labels.platform;
     />
 
     <main id="main-content" tabindex="-1">
-      <section class="home-hero">
-        <h1 class="hero-title" aria-label={P.heroTitle}>
-          <span data-scramble-text={P.heroTitle}>{P.heroTitle}</span>
-        </h1>
-      </section>
+      <HomeHero title={P.heroTitle} />
 
       <section id="creators">
         <h2 class="sr-only">{P.sectionCreators}</h2>
@@ -201,26 +145,8 @@ const P = labels.platform;
     </footer>
 
     <script>
-      import { initPlatformHeroScramble } from '../../scripts/platform-hero-scramble';
       import { initPortfolioCursor } from '../../scripts/portfolio-cursor';
 
       initPortfolioCursor();
-      initPlatformHeroScramble();
-
-      // ── Hero title 偶發 glitch ───────────────────────
-      const heroTitle = document.querySelector<HTMLElement>('.hero-title');
-      if (heroTitle && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        const glitchText = heroTitle.querySelector<HTMLElement>('[data-scramble-text]')?.dataset.scrambleText ?? '';
-        heroTitle.dataset.glitch = glitchText;
-
-        function triggerGlitch() {
-          heroTitle!.classList.add('hero-title--glitch');
-          setTimeout(() => heroTitle!.classList.remove('hero-title--glitch'), 220);
-          // 下次隨機觸發：8~22 秒後
-          setTimeout(triggerGlitch, 8000 + Math.random() * 14000);
-        }
-        // 初次等 scramble 完成後再啟動
-        setTimeout(triggerGlitch, 4200);
-      }
     </script>
 </BaseLayout>
