@@ -55,7 +55,6 @@ const STRINGS: Record<
       quoteBandAttr: string;
       sectionCreators: string;
       heroCta: string;
-      worksUnit: string;
       enter: string;
       footer: string;
       /** 首頁跑馬燈關鍵字 */
@@ -73,11 +72,7 @@ const STRINGS: Record<
       shrineMapTagline: string;
       reportsTagline: string;
       reportsName: string;
-      blogCountUnit: string;
       cardsCountUnit: string;
-      reportsCountUnit: string;
-      projectCountUnit: string;
-      placesCountUnit: string;
     };
     blog: {
       /** 文章頁側欄目錄 */
@@ -269,7 +264,6 @@ const STRINGS: Record<
       quoteBandAttr: 'Milifix',
       sectionCreators: 'Projects & tools',
       heroCta: 'See all projects',
-      worksUnit: 'works',
       enter: 'Enter →',
       footer: '© 2026 Milifix',
       marqueeItems: [
@@ -294,11 +288,7 @@ const STRINGS: Record<
       shrineMapTagline: 'Shrines and temples across Japan, with limited charms, goshuin, and festivals',
       reportsTagline: 'Illustrated travelogues with live route maps',
       reportsName: 'TRAVEL REPORTS',
-      blogCountUnit: 'Posts',
       cardsCountUnit: 'Cards',
-      reportsCountUnit: 'Reports',
-      projectCountUnit: 'Project',
-      placesCountUnit: 'Places',
     },
     blog: {
       tocAria: 'On this page',
@@ -498,7 +488,6 @@ const STRINGS: Record<
       quoteBandAttr: 'Milifix',
       sectionCreators: '作品與工具',
       heroCta: '看所有作品',
-      worksUnit: '件作品',
       enter: '進入 →',
       footer: '© 2026 Milifix',
       marqueeItems: [
@@ -523,11 +512,7 @@ const STRINGS: Record<
       shrineMapTagline: '日本神社與寺廟地圖，附限定御守、御朱印與祭典日曆',
       reportsTagline: '圖文旅行報告書，隨行程帶入即時地圖',
       reportsName: '旅行報告書',
-      blogCountUnit: '篇文章',
       cardsCountUnit: '張卡片',
-      reportsCountUnit: '篇報告',
-      projectCountUnit: '獨立專案',
-      placesCountUnit: '個地點',
     },
     blog: {
       tocAria: '本篇章節',
@@ -727,7 +712,6 @@ const STRINGS: Record<
       quoteBandAttr: 'Milifix',
       sectionCreators: '作品とツール',
       heroCta: '作品一覧を見る',
-      worksUnit: '作品',
       enter: '入る →',
       footer: '© 2026 Milifix',
       marqueeItems: [
@@ -752,11 +736,7 @@ const STRINGS: Record<
       shrineMapTagline: '日本の神社とお寺の地図。限定お守り・御朱印・祭りのカレンダーつき',
       reportsTagline: 'ライブ路線地図つきの旅行レポート',
       reportsName: '旅行レポート',
-      blogCountUnit: '記事',
       cardsCountUnit: 'カード',
-      reportsCountUnit: 'レポート',
-      projectCountUnit: 'プロジェクト',
-      placesCountUnit: 'か所',
     },
     blog: {
       tocAria: 'このページの見出し',

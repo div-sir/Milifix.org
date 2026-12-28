@@ -17,13 +17,15 @@ export function initPlatformHeroScramble() {
   if (!target) return;
 
   const len = target.length;
-  const totalFrames = 52;
+  /** 以時間計，慢的裝置也會準時收斂 */
+  const duration = 870;
   const stagger = 0.92;
 
-  let frame = 0;
+  let start = 0;
 
-  function tick() {
-    const t = frame / totalFrames;
+  function tick(now: number) {
+    start ||= now;
+    const t = Math.min(1, (now - start) / duration);
     let out = '';
     for (let i = 0; i < len; i++) {
       const ch = target[i]!;
@@ -41,8 +43,7 @@ export function initPlatformHeroScramble() {
       }
     }
     el.textContent = out;
-    frame += 1;
-    if (frame <= totalFrames) {
+    if (t < 1) {
       requestAnimationFrame(tick);
     } else {
       el.textContent = target;

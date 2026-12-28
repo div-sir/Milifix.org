@@ -136,7 +136,7 @@ const page  = await getPage('home')        // 頁面文案
 
 | 路由 | 說明 |
 |---|---|
-| `/` | 首頁，依序列出神社地圖、KONBINI、TRAVEL、旅行報告書、EKISPELL、TAIWAN TRAFFIC、MERIDIEL、LUMIVEIL、BLOG、SOLILIUM、VOID LANE |
+| `/` | 首頁，以資料夾列出神社地圖、KONBINI、TRAVEL、旅行報告書、EKISPELL、MERIDIEL、LUMIVEIL、BLOG、SOLILIUM（項目在 `src/components/HomeFolders.astro`；TAIWAN TRAFFIC 與 VOID LANE 頁面保留但不列出） |
 | `/solilium` | 攝影作品集首頁 |
 | `/solilium/[slug]` | 作品內頁，含 Lexical 富文字渲染 |
 | `/voidlane` | 實驗動態作品集首頁 |

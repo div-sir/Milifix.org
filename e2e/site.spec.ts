@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 test('platform links to all standalone projects', async ({ page }) => {
@@ -7,6 +7,44 @@ test('platform links to all standalone projects', async ({ page }) => {
   for (const href of ['/shrine-map', '/lumiveil', '/meridiel/', '/zh/travel', '/konbini']) {
     await expect(page.locator(`main a[href="${href}"]`), href).toHaveCount(1);
   }
+});
+
+test('platform no longer lists projects taken off the homepage', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.folder').first()).toBeVisible();
+  await expect(page.locator('main a[href*="traffic-dashboard"], main a[href*="voidlane"]')).toHaveCount(0);
+});
+
+const litFolders = (page: Page) =>
+  page.locator('.folder').evaluateAll((folders) =>
+    folders.flatMap((f, i) => (getComputedStyle(f).getPropertyValue('--lit').trim() === '1' ? [i] : [])),
+  );
+
+test('homepage folder opens on hover without changing the page height', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'touch devices open folders by scrolling');
+  await page.goto('/');
+  expect(await litFolders(page)).toEqual([0]);
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.locator('.folder__name').nth(2).hover();
+  await expect.poll(() => litFolders(page)).toEqual([2]);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
+});
+
+test('homepage folder opens on keyboard focus', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'keyboard only');
+  await page.goto('/');
+  await page.locator('.folder__link').nth(2).focus();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.folder__link').nth(3)).toBeFocused();
+  expect(await litFolders(page)).toEqual([3]);
+});
+
+test('homepage folder opens on scroll for touch devices', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'touch only');
+  await page.goto('/');
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  await expect.poll(async () => (await litFolders(page))[0]).toBeGreaterThan(4);
+  expect(await litFolders(page)).toHaveLength(1);
 });
 
 test('platform links directly to Milifix reports', async ({ page }) => {
