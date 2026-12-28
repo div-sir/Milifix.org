@@ -1,11 +1,12 @@
 /* global caches, self, fetch, URL, setTimeout */
 const cachePrefix = "milifix-burger-builder-";
-const cacheName = cachePrefix + "v27";
+const cacheName = cachePrefix + "v28";
 const root = "/burger-builder/";
 const assets = [
   root,
-  root + "builder.js?v=17",
-  root + "group-room.js",
+  root + "builder.js?v=18",
+  root + "group-room.js?v=2",
+  root + "feedback.js",
   root + "appearance.js?v=1",
   root + "palette.css",
   root + "recipe.js?v=8",
@@ -14,7 +15,7 @@ const assets = [
   root + "logo.svg?v=3",
   root + "logo-dark.svg?v=3",
   root + "i18n/index.js",
-  root + "i18n/pending-order.js",
+  root + "i18n/pending-order.js?v=2",
   root + "i18n/en.js",
   root + "i18n/zh.js",
   root + "i18n/ja.js",
@@ -98,6 +99,7 @@ self.addEventListener("fetch", (event) => {
     url.pathname === root + "recipe.js" ||
     url.pathname === root + "order-store.js" ||
     url.pathname === root + "group-room.js" ||
+    url.pathname === root + "feedback.js" ||
     url.pathname.startsWith(root + "i18n/")
   ) {
     preferNetwork(event, request);

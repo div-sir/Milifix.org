@@ -1,22 +1,14 @@
 export const pendingOrderMessages = {
-  burger: {
-    title: ["Burger hasn't been added", "漢堡尚未加入點餐單", "バーガーがまだ注文に入っていません"],
-    description: [
-      "Add the burger you're building before showing or copying the whole order.",
-      "你可以先加入正在配置的漢堡，再出示或複製整張單。",
-      "注文全体を表示・コピーする前に、作成中のバーガーを追加できます。",
-    ],
-  },
-  both: {
+  notAdded: {
     title: [
-      "Burger and sides haven't been added",
-      "漢堡和配餐尚未加入點餐單",
-      "バーガーとサイドがまだ注文に入っていません",
+      "Some items aren't in your order yet",
+      "有品項還沒加入點餐單",
+      "まだ注文に入っていない品目があります",
     ],
     description: [
-      "Add the burger and selected sides before showing or copying the whole order.",
-      "你可以先加入正在配置的漢堡和已選配餐，再出示或複製整張單。",
-      "注文全体を表示・コピーする前に、作成中のバーガーとサイドを追加できます。",
+      "These won't appear on the order unless you add them:",
+      "以下品項不加入的話，點餐單上不會有：",
+      "追加しない場合、次の品目は注文に表示されません。",
     ],
   },
   editing: {
@@ -31,5 +23,8 @@ export const pendingOrderMessages = {
       "注文には、このバーガーの前回保存した内容が入っています。",
     ],
   },
-  addAll: ["Add burger and sides", "加入漢堡和配餐", "バーガーとサイドを追加"],
+  burgerItem: ["Burger: ", "漢堡：", "バーガー："],
+  sidesItem: ["Sides: ", "配餐：", "サイド："],
+  addAll: ["Add all", "全部加入", "すべて追加"],
+  cancel: ["Cancel", "取消", "キャンセル"],
 };

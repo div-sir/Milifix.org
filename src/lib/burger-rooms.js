@@ -4,16 +4,26 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { readJson, RequestError } from "./burger-http.js";
 import { analyzePublicRecipe } from "./burger-integration.js";
-import { analyzeOrder, orderItem } from "./burger-orders.js";
+import { combineTickets, orderItem } from "./burger-orders.js";
+import { fromPublicRecipe, sides, validate } from "../../public/burger-builder/recipe.js";
 import { checkOrigin } from "../../api/_request-security.js";
 
 const roomLifetime = 24 * 60 * 60;
 const capacity = 20;
 const token = z.string().regex(/^[a-f0-9]{32}$/);
 const credentials = { room: token, member: token };
-const roomRequest = z.discriminatedUnion("action", [
+// Fries and drinks can be ordered without a burger. The other recipe fields are ignored then.
+const roomItem = orderItem.extend({ side: z.enum(["fries", "drink"]).optional() });
+const maxItemsPerMember = 30;
+const roomRequest = z.union([
   z.strictObject({ action: z.literal("create"), ...credentials }),
   z.strictObject({ action: z.literal("read"), ...credentials }),
+  z.strictObject({
+    action: z.literal("save"),
+    ...credentials,
+    items: z.array(roomItem).min(1).max(maxItemsPerMember),
+  }),
+  // Pages opened before a member could send several items still use this form.
   z.strictObject({ action: z.literal("save"), ...credentials, item: orderItem }),
   z.strictObject({ action: z.literal("remove"), ...credentials }),
 ]);
@@ -22,7 +32,7 @@ const roomRequest = z.discriminatedUnion("action", [
 // capacity and updating the field in one operation avoids lost concurrent edits.
 const updateRoom = `
 local key = KEYS[1]
-local action, member, item = ARGV[1], ARGV[2], ARGV[3]
+local action, member, items = ARGV[1], ARGV[2], ARGV[3]
 if action == 'create' then
   if redis.call('EXISTS', key) == 0 then
     redis.call('HSET', key, 'expiresAt', ARGV[4])
@@ -34,7 +44,7 @@ elseif action == 'save' then
   if redis.call('HEXISTS', key, member) == 0 and redis.call('HLEN', key) > tonumber(ARGV[6]) then
     return {'full'}
   end
-  redis.call('HSET', key, member, item)
+  redis.call('HSET', key, member, items)
 elseif action == 'remove' then
   redis.call('HDEL', key, member)
 end
@@ -77,6 +87,18 @@ export function roomAvailability() {
   return json({ available: Boolean(settings()), lifetimeHours: 24, maxItems: capacity });
 }
 
+function analyzeItem({ name, side, ...item }) {
+  if (!side) return { ...analyzePublicRecipe(item), dinerName: name };
+  const recipe = validate(fromPublicRecipe(item.recipe ?? {}));
+  const [line] = sides(
+    side === "fries" ? { ...recipe, drink: "No drink" } : { ...recipe, fries: "No fries" },
+  );
+  if (!line) throw new RangeError("Choose fries or a drink.");
+  const description = line.replace(/^\d+ × /, "");
+  const count = side === "fries" ? recipe.qty : recipe.drinkQty;
+  return { name: description, englishTicket: `${count} × ${description}`, dinerName: name };
+}
+
 function memberField(member) {
   return createHash("sha256").update(member).digest("hex");
 }
@@ -90,8 +112,8 @@ export async function handleRoom(request) {
   try {
     const parsed = roomRequest.safeParse(await readJson(request));
     if (!parsed.success) return json({ error: "input" }, 422);
-    const { room, member, action, item } = parsed.data;
-    if (item) analyzePublicRecipe(item);
+    const { room, member, action, item, items = item && [item] } = parsed.data;
+    items?.forEach(analyzeItem);
 
     const memberKey = memberField(member);
     const ip = request.headers.get("x-vercel-forwarded-for")?.split(",")[0] ?? "unknown";
@@ -104,7 +126,7 @@ export async function handleRoom(request) {
     const expiresAt = Date.now() + roomLifetime * 1000;
     const pairs = await redis(
       connection, "EVAL", updateRoom, 1, `burger:room:${room}`, action, memberKey,
-      JSON.stringify(item ?? null), String(expiresAt), String(roomLifetime), String(capacity),
+      JSON.stringify(items ?? null), String(expiresAt), String(roomLifetime), String(capacity),
     );
     if (pairs[0] === "missing") return json({ error: "expired" }, 404);
     if (pairs[0] === "full") return json({ error: "full" }, 409);
@@ -113,19 +135,23 @@ export async function handleRoom(request) {
     let expiry;
     for (let index = 0; index < pairs.length; index += 2) {
       if (pairs[index] === "expiresAt") expiry = Number(pairs[index + 1]);
-      else entries.push({ item: JSON.parse(pairs[index + 1]), own: pairs[index] === memberKey });
+      else {
+        const own = pairs[index] === memberKey;
+        // Rooms created before members could send several items store a single object.
+        for (const item of [JSON.parse(pairs[index + 1])].flat())
+          entries.push({ ...analyzeItem(item), own });
+      }
     }
-    const order = entries.length ? analyzeOrder({ items: entries.map((entry) => entry.item) }) : null;
     return json({
       room,
       expiresAt: expiry,
-      items: entries.map(({ item }, index) => ({
-        ...(item.name === undefined ? {} : { name: item.name }),
-        recipeName: order.items[index].name,
-        ticket: order.items[index].englishTicket,
-        own: entries[index].own,
+      items: entries.map(({ dinerName, name, englishTicket, own }) => ({
+        ...(dinerName === undefined ? {} : { name: dinerName }),
+        recipeName: name,
+        ticket: englishTicket,
+        own,
       })),
-      englishTicket: order?.englishTicket ?? "",
+      englishTicket: combineTickets(entries),
     });
   } catch (error) {
     if (error instanceof RequestError) return json({ error: "input" }, error.status);
