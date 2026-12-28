@@ -5,7 +5,8 @@ const root = "/burger-builder/";
 const assets = [
   root,
   root + "builder.js?v=18",
-  root + "group-room.js",
+  root + "group-room.js?v=2",
+  root + "feedback.js",
   root + "appearance.js?v=1",
   root + "palette.css",
   root + "recipe.js?v=8",
@@ -98,6 +99,7 @@ self.addEventListener("fetch", (event) => {
     url.pathname === root + "recipe.js" ||
     url.pathname === root + "order-store.js" ||
     url.pathname === root + "group-room.js" ||
+    url.pathname === root + "feedback.js" ||
     url.pathname.startsWith(root + "i18n/")
   ) {
     preferNetwork(event, request);

@@ -17,16 +17,17 @@ const labels = {
   invite: ["Copy invite", "複製邀請連結", "招待リンクをコピー"],
   nickname: ["Nickname (optional)", "暱稱（選填）", "ニックネーム（任意）"],
   save: ["Add current selection", "加入目前選擇", "現在の選択を追加"],
-  replace: ["Replace my item", "更新我的餐點", "自分の品目を更新"],
-  remove: ["Remove my item", "移除我的餐點", "自分の品目を削除"],
+  saveOrder: ["Add my order", "加入我的點餐清單", "自分の注文リストを追加"],
+  replace: ["Replace my items", "更新我的餐點", "自分の品目を更新"],
+  remove: ["Remove my items", "移除我的餐點", "自分の品目を削除"],
   show: ["Show group order", "出示多人點餐單", "グループ注文を表示"],
   empty: ["No items yet.", "目前沒有餐點。", "品目はまだありません。"],
   copied: ["Invite copied.", "已複製邀請連結。", "招待リンクをコピーしました。"],
-  saved: ["Your item was saved.", "已儲存你的餐點。", "品目を保存しました。"],
-  removed: ["Your item was removed.", "已移除你的餐點。", "品目を削除しました。"],
+  saved: ["Your items were saved.", "已儲存你的餐點。", "品目を保存しました。"],
+  removed: ["Your items were removed.", "已移除你的餐點。", "品目を削除しました。"],
   you: ["You", "你", "あなた"],
   expired: ["This room is unavailable or expired.", "房間不存在或已過期。", "ルームが見つからないか、期限が切れています。"],
-  full: ["The room already has 20 items.", "房間已有 20 份餐點。", "ルームにはすでに20件の品目があります。"],
+  full: ["20 people already have items in this room.", "房間裡已有 20 人點餐。", "このルームではすでに20人が注文しています。"],
   recipe: ["Choose a valid burger first.", "請先配好一個漢堡。", "先に有効なバーガーを選んでください。"],
   input: ["Check your nickname and selection.", "請檢查暱稱與配方。", "ニックネームと選択を確認してください。"],
   rate: ["Too many requests. Try again in a minute.", "操作過於頻繁，請稍等一分鐘。", "操作が多すぎます。1分後に再試行してください。"],
@@ -48,11 +49,11 @@ function keepSession(session) {
   } catch {}
 }
 
-async function api(session, action, item) {
+async function api(session, action, items) {
   const response = await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...session, action, ...(item && { item }) }),
+    body: JSON.stringify({ ...session, action, ...(items && { items }) }),
     signal: AbortSignal.timeout(10000),
   });
   const result = await response.json();
@@ -60,7 +61,7 @@ async function api(session, action, item) {
   return result;
 }
 
-export function mountGroupRoom(root, { getRecipe, getLanguage, showTicket }) {
+export function mountGroupRoom(root, { hasOrder, getItems, getLanguage, showTicket, onSaved }) {
   if (!root) return;
   const $ = (key) => root.querySelector(`[data-room="${key}"]`);
   const translate = (key) => labels[key]?.[({ en: 0, zh: 1, ja: 2 })[getLanguage()] ?? 0] ?? "";
@@ -88,7 +89,7 @@ export function mountGroupRoom(root, { getRecipe, getLanguage, showTicket }) {
     $("create").hidden = Boolean(snapshot);
     $("active").hidden = !snapshot;
     const ownItem = snapshot?.items.some((item) => item.own);
-    $("save").textContent = translate(ownItem ? "replace" : "save");
+    $("save").textContent = translate(ownItem ? "replace" : hasOrder() ? "saveOrder" : "save");
     $("remove").hidden = !ownItem;
     $("empty").hidden = Boolean(snapshot?.items.length);
     $("show").disabled = busy || !snapshot?.englishTicket;
@@ -134,11 +135,11 @@ export function mountGroupRoom(root, { getRecipe, getLanguage, showTicket }) {
     render();
   }
 
-  async function sync(action = "read", target = session, item, show = false) {
+  async function sync(action = "read", target = session, items, show = false) {
     if (!target) return;
     if (busy) {
       if (action !== "read" || target !== session || show) {
-        queuedAction = () => sync(action, target, item, show);
+        queuedAction = () => sync(action, target, items, show);
       }
       return;
     }
@@ -146,7 +147,7 @@ export function mountGroupRoom(root, { getRecipe, getLanguage, showTicket }) {
     if (action !== "read" || show) render();
     try {
       const entering = !snapshot || session !== target;
-      snapshot = await api(target, action, item);
+      snapshot = await api(target, action, items);
       if (session !== target) {
         session = target;
         stored = { ...session, active: true };
@@ -156,7 +157,10 @@ export function mountGroupRoom(root, { getRecipe, getLanguage, showTicket }) {
         nickname.value = snapshot.items.find((entry) => entry.own)?.name ?? "";
         clearInvitation();
       }
-      if (action === "save") statusKey = "saved";
+      if (action === "save") {
+        statusKey = "saved";
+        onSaved();
+      }
       else if (action === "remove") statusKey = "removed";
       else if (statusKey === "unavailable" || statusKey === "rate") statusKey = "";
       if (show && snapshot.englishTicket) showTicket(snapshot.englishTicket);
@@ -186,9 +190,17 @@ export function mountGroupRoom(root, { getRecipe, getLanguage, showTicket }) {
     if (busy) queuedAction = leaveRoom;
     else leaveRoom();
   };
-  $("save").onclick = () => {
+  $("save").onclick = async () => {
+    const target = session;
+    const items = await getItems();
+    if (!items) return;
+    if (!items.length) {
+      statusKey = "recipe";
+      render();
+      return;
+    }
     const name = nickname.value.trim();
-    sync("save", session, { recipe: getRecipe(), ...(name && { name }) });
+    sync("save", target, items.map((item) => ({ ...item, ...(name && { name }) })));
   };
   $("remove").onclick = () => sync("remove");
   $("show").onclick = () => sync("read", session, undefined, true);

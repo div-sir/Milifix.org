@@ -90,7 +90,7 @@
   <button type="button" id="quickOrder" aria-haspopup="dialog"></button>
   <button type="button" class="primary" id="quickAdd"></button>
 </div><footer><span id="intro"></span><br><span id="disclaimer"></span>
-<br><a href="https://github.com/tabler/tabler-icons">Tabler Icons (MIT)</a> · <a href="#iconLicense">License</a><br><a href="https://www.in-n-out.com/menu/not-so-secret-menu">Official Not So Secret Menu</a><details id="iconLicense"><summary>Third-party license</summary><pre style="white-space:pre-wrap">MIT License
+<br><a href="https://github.com/tabler/tabler-icons">Tabler Icons (MIT)</a> · <a href="#iconLicense">License</a><br><a href="https://www.in-n-out.com/menu/not-so-secret-menu">Official Not So Secret Menu</a><p><button type="button" id="feedbackOpen"></button></p><details id="iconLicense"><summary>Third-party license</summary><pre style="white-space:pre-wrap">MIT License
 
 Copyright (c) 2020-2026 Paweł Kuna
 
@@ -110,6 +110,18 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     <button id="startupBack" value="keep" autofocus></button>
     <button id="startupAction" value="change" class="primary"></button>
     <button id="startupCancel" value="cancel" hidden></button>
+  </form>
+</dialog>
+<dialog id="feedbackDialog" aria-labelledby="feedbackTitle">
+  <div class="feedback-head"><h2 id="feedbackTitle" data-feedback="title"></h2><button type="button" data-feedback="close">×</button></div>
+  <p data-feedback="lead" hidden></p>
+  <form data-feedback="form">
+    <fieldset><legend data-feedback="scale"></legend><div class="feedback-scale"><label><input type="radio" name="rating" value="1" required><b>1</b><span data-rating></span></label><label><input type="radio" name="rating" value="2" required><b>2</b><span data-rating></span></label><label><input type="radio" name="rating" value="3" required><b>3</b><span data-rating></span></label><label><input type="radio" name="rating" value="4" required><b>4</b><span data-rating></span></label><label><input type="radio" name="rating" value="5" required><b>5</b><span data-rating></span></label></div></fieldset>
+    <label class="feedback-message"><span data-feedback="message"></span><textarea name="message" rows="4" maxlength="1000"></textarea></label>
+    <p class="muted" data-feedback="note"></p>
+    <p data-feedback="status" role="status"></p>
+    <button type="submit" class="primary" data-feedback="send"></button>
+    <a data-feedback="mail" href="mailto:support@milifix.com" hidden></a>
   </form>
 </dialog>
 <dialog id="orderDialog" lang="en" aria-labelledby="bigName"><div class="dialog-top"><span class="tag">ORDER / FOR STAFF</span><button id="closeOrder" type="button">Close / 關閉 / 閉じる</button></div><svg id="bigBurger" viewBox="0 -80 360 470" aria-hidden="true"></svg><h2 id="bigName"></h2><p id="bigTotals" aria-live="polite" hidden></p><p id="bigRatio"></p><div id="bigMods" class="mods"></div><p id="bigTicket"></p><div id="bigQueue"></div><button id="copyReview" type="button" hidden></button><p id="reviewStatus" role="status"></p></dialog>
@@ -270,6 +282,24 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 #startupDialog p{margin:.75rem 0 1rem}
 #startupItems{margin:0 0 1rem;padding-left:1.25rem}
 #startupItems li+li{margin-top:.35rem}
+#feedbackDialog{position:fixed;inset:0;width:min(calc(100% - 2rem),28rem);height:fit-content;max-height:calc(100% - 2rem);margin:auto;padding:1.25rem;border:1px solid var(--line);border-radius:12px;text-align:left;overflow:auto}
+#feedbackDialog::backdrop{background:#140f0eb5}
+#feedbackDialog p{margin:.75rem 0}
+#feedbackDialog [role=status]:empty{display:none}
+.feedback-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+.feedback-head h2{margin:0;font-size:1.25rem}
+.feedback-head button{flex:none;width:44px;height:44px;padding:0;font-size:1.4rem}
+#feedbackDialog fieldset{margin:.75rem 0 1rem;padding:0;border:0}
+.feedback-scale{display:flex;gap:.35rem;margin-top:.35rem}
+.feedback-scale label{position:relative;flex:1;display:grid;justify-items:center;align-content:start;min-width:0;padding:.5rem .1rem;border:1px solid var(--line);border-radius:.375rem;background:var(--panel);font-size:.85rem;text-align:center;cursor:pointer}
+.feedback-scale b{font-size:1.2rem}
+.feedback-scale input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.feedback-scale label:has(:checked){border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.feedback-scale label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.feedback-message{display:grid;gap:.35rem}
+.feedback-message textarea{box-sizing:border-box;width:100%;font:inherit;font-size:1rem;resize:vertical}
+#feedbackDialog form>.primary,#feedbackDialog form>a{box-sizing:border-box;width:100%;min-height:44px;font-size:1rem}
+#feedbackDialog form>a:not([hidden]){display:grid;place-items:center;border-radius:.375rem;background:var(--accent);color:var(--bg);font-weight:700;text-decoration:none}
 #startupDialog form{display:flex;flex-wrap:wrap;gap:.5rem}
 #startupDialog button{min-height:44px;font-size:1rem}
 @media(max-width:760px){
@@ -530,7 +560,7 @@ html[data-theme=dark] .brand-mark .brand-dark{opacity:1}
   #cartDialog[open]:not([data-closing]){
     animation:cart-enter 235ms var(--ui-ease)
   }
-  #startupDialog[open]:not([data-closing]),#orderDialog[open]:not([data-closing]){
+  #startupDialog[open]:not([data-closing]),#feedbackDialog[open]:not([data-closing]),#orderDialog[open]:not([data-closing]){
     animation:dialog-enter 205ms var(--ui-ease)
   }
   dialog::backdrop{transition:opacity 135ms ease-out}

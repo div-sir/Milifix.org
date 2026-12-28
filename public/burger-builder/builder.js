@@ -3,7 +3,8 @@ import { pendingOrderMessages } from "/burger-builder/i18n/pending-order.js?v=2"
 import { formatMessage, labels, localizedPhrase, translate } from "/burger-builder/i18n/index.js";
 import * as rules from "/burger-builder/recipe.js?v=8";
 import { createOrderStore } from "/burger-builder/order-store.js?v=5";
-import { mountGroupRoom } from "/burger-builder/group-room.js";
+import { mountGroupRoom } from "/burger-builder/group-room.js?v=2";
+import { mountFeedback } from "/burger-builder/feedback.js";
 
 const {
   sauceNames,
@@ -87,6 +88,8 @@ const draftKey = "milifix-burger-last-draft";
 const restoredDraft = history.state?.burgerDraft ??
   readLocal(draftKey) ?? { state: previousStorage?.state };
 draft = validate(restoredDraft.state);
+let renderGroupRoom;
+let ticketShown = false;
 let orderReady = false,
   lastDraft = "";
 function save() {
@@ -2320,6 +2323,7 @@ function renderOrder() {
   $("ticketDetails").hidden = !cart.some(canPrint);
   $("ticket").value = staffOrderText();
   renderCart();
+  renderGroupRoom?.();
 }
 let statusMessage = [];
 let statusTimer;
@@ -2389,7 +2393,7 @@ function closeWithMotion(dialog, value = dialog.returnValue) {
   exit.finished.then(finish, finish);
 }
 
-for (const id of ["cartDialog", "startupDialog", "orderDialog"]) {
+for (const id of ["cartDialog", "startupDialog", "orderDialog", "feedbackDialog"]) {
   const dialog = $(id);
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
@@ -2683,6 +2687,7 @@ async function readyToShowOrder() {
   );
   if (decision === "keep" && hasOrder) return true;
   if (decision !== "change") {
+    ticketShown = false;
     closeWithMotion($("cartDialog"));
     return false;
   }
@@ -3032,9 +3037,48 @@ $("reviewOrder").onclick = async () => {
 $("closeOrder").onclick = () => closeWithMotion($("orderDialog"));
 $("orderDialog").addEventListener("close", () => {
   if (document.fullscreenElement === $("orderDialog")) document.exitFullscreen().catch(() => {});
+  if ($("orderDialog").dataset.view === "order") {
+    ticketShown = true;
+    askAfterTicket();
+  }
 });
-const renderGroupRoom = mountGroupRoom($("groupRoom"), {
-  getRecipe: () => rules.publicRecipe(draft),
+// On phones the ticket opens from the order panel. While that is open, the person may still be ordering.
+function askAfterTicket() {
+  if (!ticketShown || editingEntry || $("cartDialog").open) return;
+  ticketShown = false;
+  feedback.ask("shown");
+}
+$("cartDialog").addEventListener("close", askAfterTicket);
+const feedback = mountFeedback({ getLanguage: () => lang, closeDialog: closeWithMotion });
+localized.push(feedback.render);
+
+function roomItem(recipe, side) {
+  const { onions, ...fields } = rules.publicRecipe({ ...recipe, onions: effectiveOnions(recipe) });
+  const standard = rules.publicRecipe(defaults);
+  // Leaving out the defaults keeps a long order within the request limit.
+  const changed = Object.fromEntries(
+    Object.entries(fields).filter(
+      ([key, value]) => JSON.stringify(value) !== JSON.stringify(standard[key]),
+    ),
+  );
+  return side ? { side, recipe: changed } : { recipe: { ...changed, onions } };
+}
+
+/** What this person sends to the room. Null means they went back to editing. */
+async function roomItems() {
+  if (!cart.length) {
+    if (rules.hasBurgerIngredients(draft)) return [roomItem(draft)];
+    return pendingSideKinds().map((kind) => roomItem(selectedRecipe(kind), kind));
+  }
+  if (!(await readyToShowOrder())) return null;
+  return cart
+    .filter((entry) => entryRecipe(entry) && canPrint(entry))
+    .map((entry) => roomItem(entryRecipe(entry), entry.side));
+}
+renderGroupRoom = mountGroupRoom($("groupRoom"), {
+  hasOrder: () => cart.length > 0,
+  getItems: roomItems,
+  onSaved: () => feedback.ask("room"),
   getLanguage: () => lang,
   showTicket: (ticket) => showOrder(true, ticket),
 });
