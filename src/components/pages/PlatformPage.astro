@@ -162,18 +162,10 @@ const dockSections = [
         scroll-margin-bottom: 5rem;
       }
 
-      /* 確保首屏只會看到封面內容：
-         main 具有 padding-top（桌機/手機都約 120px），因此用同等尺度扣掉，避免創作者列表露出。 */
+      /* 高度跟著內容走，讓第一個作品在首屏就看得到。 */
       #platform-intro.platform-hero {
-        /* 不做垂直置中，避免某些視窗高度下內容被推到視窗外。 */
-        min-height: calc(100svh - 120px);
         position: relative;
-        display: flex;
-        align-items: stretch;
-        padding:
-          clamp(1.75rem, 4.5vw, 3rem)
-          0
-          calc(4.5rem + env(safe-area-inset-bottom, 0px));
+        padding: clamp(1.25rem, 3vw, 2rem) 0 clamp(1rem, 2.5vw, 2rem);
       }
 
       /* 首屏：內容直接疊在全站網格／背景上，無卡片底色或邊框 */
@@ -182,10 +174,8 @@ const dockSections = [
         z-index: 1;
         display: grid;
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto auto 1fr auto;
         gap: clamp(1.1rem, 2.8vw, 2rem);
         width: 100%;
-        min-height: 100%;
         align-content: start;
         padding: 0;
         border: none;
@@ -274,20 +264,20 @@ const dockSections = [
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-height: 2.65rem;
-        padding: 0.58rem 1rem;
+        min-height: 3.125rem;
+        padding: 0.75rem 1.5rem;
         border-radius: 999px;
-        font-family: var(--mono);
-        font-size: 10px;
+        font-family: var(--sans);
+        font-size: 1rem;
         font-weight: 700;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
+        line-height: 1.3;
         transition: transform 0.25s ease, box-shadow 0.3s ease, border-color 0.3s ease;
       }
 
       .hero.hero--platform .hero-cta-primary {
         color: var(--bg);
-        background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 88%, #ffffff 12%), color-mix(in srgb, var(--accent2) 78%, #ffffff 22%));
+        /* 單色底：漸層的淺藍端配淺色字，對比只有 1.7:1 */
+        background: var(--accent);
         box-shadow: 0 14px 28px -18px color-mix(in srgb, var(--accent) 75%, transparent);
       }
 
@@ -308,69 +298,6 @@ const dockSections = [
 
       .hero.hero--platform .hero-cta-secondary:hover {
         border-color: color-mix(in srgb, var(--accent) 58%, var(--line2));
-      }
-
-      .hero.hero--platform .hero-foot {
-        margin-top: auto;
-        position: relative;
-        display: flex;
-        width: 100%;
-        align-items: center;
-        justify-content: flex-start;
-        gap: 1.1rem;
-        min-height: 1.8rem;
-        padding-top: clamp(1rem, 2.3vw, 1.4rem);
-      }
-      .hero.hero--platform .hero-foot-note {
-        display: inline-flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 0.45rem 0.7rem;
-        font-family: var(--mono);
-        font-size: 10px;
-        letter-spacing: 0.18em;
-        text-transform: uppercase;
-        color: color-mix(in srgb, var(--muted-dim) 58%, var(--accent) 42%);
-      }
-      .hero.hero--platform .hero-foot-note-sep {
-        opacity: 0.42;
-      }
-      .hero.hero--platform .hero-foot-scroll {
-        position: absolute;
-        right: 0;
-        bottom: 0.35rem;
-        font-family: var(--mono);
-        font-size: 12px;
-        letter-spacing: 0.2em;
-        font-weight: 700;
-        text-transform: uppercase;
-        color: color-mix(in srgb, var(--muted-dim) 46%, var(--accent) 54%);
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.55rem;
-        padding: 0.2rem 0;
-        isolation: isolate;
-        transition: transform 0.22s ease, color 0.22s ease;
-      }
-      .hero.hero--platform .hero-foot-scroll::before {
-        content: none;
-      }
-      .hero.hero--platform .hero-foot-scroll::after {
-        content: '↓';
-        line-height: 1;
-        font-size: 12px;
-        transform: translateY(-1px);
-        animation: hero-enter-bob 1.4s ease-in-out infinite;
-      }
-      .hero.hero--platform .hero-foot-scroll:hover {
-        color: var(--accent);
-        transform: translateY(-1px) translateX(2px);
-      }
-      @keyframes hero-enter-bob {
-        0%,
-        100% { transform: translateY(-1px); }
-        50% { transform: translateY(2px); }
       }
 
       .platform-hero__frame {
@@ -469,7 +396,6 @@ const dockSections = [
         letter-spacing: 0;
       }
       .platform-section + .platform-section {
-        /* 只保留「首屏不露出列表」所需的最小緩衝，避免中段過大空白 */
         margin-top: clamp(1.6rem, 8vh, 3.2rem);
       }
 
@@ -579,9 +505,6 @@ const dockSections = [
         #platform-title::after {
           animation: none !important;
         }
-        .hero.hero--platform .hero-foot-scroll::after {
-          animation: none !important;
-        }
         #platform-title::after {
           transform: scaleX(1);
           opacity: 0.75;
@@ -592,20 +515,6 @@ const dockSections = [
         .hero.hero--platform .hero-cta {
           gap: 0.55rem;
         }
-        .hero.hero--platform .hero-foot {
-          flex-direction: column;
-          align-items: flex-start;
-          gap: 0.7rem;
-          padding-bottom: 2rem;
-        }
-        .hero.hero--platform .hero-foot-note {
-          width: 100%;
-        }
-        .hero.hero--platform .hero-foot-scroll {
-          right: 0;
-          bottom: 0.1rem;
-        }
-
         .hero.hero--platform .hero-cta-primary,
         .hero.hero--platform .hero-cta-secondary {
           width: 100%;
@@ -814,10 +723,6 @@ const dockSections = [
         .platform-section {
           scroll-margin-top: 100px;
         }
-        #platform-intro.platform-hero {
-          min-height: calc(100svh - 110px);
-          padding-bottom: calc(3.8rem + env(safe-area-inset-bottom, 0px));
-        }
         footer { padding: 32px 24px; }
         .platform-section + .platform-section {
           margin-top: clamp(1.3rem, 6.5vh, 2.4rem);
@@ -984,14 +889,6 @@ const dockSections = [
             <div class="hero-cta">
               <a class="hero-cta-primary" href="#creators">{P.heroCta}</a>
             </div>
-          </div>
-          <div class="hero-foot" aria-label="cover details">
-            <div class="hero-foot-note" aria-label="cover details">
-              <span>Milifix Archive</span>
-            </div>
-            <a class="hero-foot-scroll" href="#creators-content">
-              {P.enter.replace(/[→↓↘]/g, '').trim()}
-            </a>
           </div>
         </div>
       </section>
