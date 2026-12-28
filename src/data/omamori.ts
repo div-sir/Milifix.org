@@ -210,4 +210,16 @@ export const OMAMORI: Omamori[] = [
   { id: 'ujigami-usagi-shippo', place: 'ujigami-jinja', name: '兔子七寶守', nameJa: 'うさぎ七宝守', wish: '平安守護', priceYen: 700, sourceUrl: 'https://www.ujikamijinja.jp/cont5/13.html', checkedAt: '2026-12-28' },
   { id: 'ujigami-usagi-suzu', place: 'ujigami-jinja', name: '兔子鈴守', nameJa: 'うさぎ鈴守', wish: '平安守護', priceYen: 800, sourceUrl: 'https://www.ujikamijinja.jp/cont5/13.html', checkedAt: '2026-12-28' },
   { id: 'ujigami-enmusubi', place: 'ujigami-jinja', name: '結緣守', nameJa: '縁結守', wish: '良緣', priceYen: 700, sourceUrl: 'https://www.ujikamijinja.jp/cont5/11.html', checkedAt: '2026-12-28' },
+  { id: 'awata-tabitachi', place: 'awata-jinja', name: '旅立守護守', nameJa: '旅立守護 お守り', wish: '人生轉機、旅途平安', priceYen: 800, sourceUrl: 'https://awatajinja.jp/conferment/', checkedAt: '2026-12-28' },
+  { id: 'awata-ryoko', place: 'awata-jinja', name: '旅行守護守', nameJa: '旅行守護 お守り', wish: '旅行安全', priceYen: 800, sourceUrl: 'https://awatajinja.jp/conferment/', checkedAt: '2026-12-28' },
+  { id: 'awata-tachi', place: 'awata-jinja', name: '鍛冶神社太刀守', nameJa: '鍛冶神社太刀 お守り', wish: '除災、勝負運', priceYen: 1000, sourceUrl: 'https://awatajinja.jp/conferment/', checkedAt: '2026-12-28' },
+  { id: 'daishogun-happo', place: 'daishogun-hachi', name: '八方除守', nameJa: '八方除守', wish: '方位除厄', priceYen: 1000, sourceUrl: 'https://daishogun.or.jp/ofuda/cat02/#ofuda-01', checkedAt: '2026-12-28' },
+  { id: 'daishogun-fusui', place: 'daishogun-hachi', name: '八角風水守', nameJa: '八角風水守（紐無し）', wish: '風水、方位守護', priceYen: 1000, sourceUrl: 'https://daishogun.or.jp/ofuda/cat02/#ofuda-01', checkedAt: '2026-12-28' },
+  { id: 'daishogun-hokuto', place: 'daishogun-hachi', name: '北斗十二支守', nameJa: '北斗十二支守（各十二支）', wish: '本命年守護', priceYen: 800, sourceUrl: 'https://daishogun.or.jp/ofuda/cat02/#ofuda-01', checkedAt: '2026-12-28' },
+  { id: 'kawai-bikyo', place: 'kawai-jinja', name: '美鏡守', nameJa: '日本第一美麗神 御守 美鏡守', wish: '美麗祈願', priceYen: 2000, sourceUrl: 'https://www.shimogamo-jinja.or.jp/bireikigan', checkedAt: '2026-12-28' },
+  { id: 'kumano-kyoto-soccer', place: 'kumano-jinja-kyoto', name: '足球守', nameJa: 'サッカー守り', wish: '足球進步、身心健全', priceYen: 1000, sourceUrl: 'https://www.kyoto-16sha.jp/kumanojinja/', checkedAt: '2026-12-28' },
+  { id: 'oriage-kin', place: 'oriage-inari', name: '金狐守', nameJa: '金のおきつね様', wish: '生意興隆、金運、工作運', priceYen: 2000, sourceUrl: 'https://origami-inari.jp/wp/wp-content/uploads/2026/01/moushikomi20260107.pdf', checkedAt: '2026-12-28' },
+  { id: 'oriage-gin', place: 'oriage-inari', name: '銀狐守', nameJa: '銀のおきつね様', wish: '開運、良緣、除災病', priceYen: 2000, sourceUrl: 'https://origami-inari.jp/wp/wp-content/uploads/2026/01/moushikomi20260107.pdf', checkedAt: '2026-12-28' },
+  { id: 'oriage-shobai', place: 'oriage-inari', name: '生意・集客・工作守', nameJa: '商売・集客・仕事守り', wish: '生意興隆、工作順利', priceYen: 1200, sourceUrl: 'https://origami-inari.jp/wp/wp-content/uploads/2026/01/moushikomi20260107.pdf', checkedAt: '2026-12-28' },
+
 ];
