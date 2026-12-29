@@ -336,6 +336,7 @@ main{max-width:78rem;padding-inline:clamp(1rem,4vw,3rem)}
 .stage h2{letter-spacing:-.035em;overflow-wrap:normal}
 #ratio{text-transform:none;letter-spacing:0}
 .extras{gap:2rem}
+#extras>.module>h2>.ui-icon{display:none}
 .pos{padding-top:1.25rem;border-top:2px solid var(--ink)}
 .pos-panel{padding:0;border:0;background:transparent}
 #queue li{background:var(--panel);border-radius:.375rem}
@@ -506,12 +507,22 @@ dialog{overscroll-behavior:contain}
   #extras{row-gap:1.4rem}
   #extras>.module{border-top:0;padding-top:0}
   #extras>.module>h2{
+    display:flex;
+    align-items:center;
+    gap:.5rem;
     margin:0 0 .75rem;
     padding:.625rem .75rem;
     border-inline-start:4px solid var(--accent);
     border-radius:.375rem;
     background:var(--panel);
     font-size:1.5rem;
+  }
+  #extras>.module>h2>.ui-icon{
+    display:block;
+    flex:none;
+    width:1.4rem;
+    height:1.4rem;
+    color:var(--accent);
   }
   .segment-track:has(input[name=frycook]){grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));border:0;padding:0;gap:.25rem;background:transparent}
   .segment-track:has(input[name=frycook]) .segment-thumb{display:none}
@@ -596,4 +607,4 @@ html[data-theme=dark] .brand-mark .brand-dark{opacity:1}
   }
 }
 </style>
-<script type="module" src="/burger.builder/builder.js?v=19"></script></body></html>
+<script type="module" src="/burger.builder/builder.js?v=20"></script></body></html>

@@ -248,11 +248,12 @@ function el(tag, text) {
   if (text !== undefined) e.textContent = text;
   return e;
 }
-function section(parent, title) {
+function section(parent, title, headingIcon) {
   const panel = el("section");
   panel.className = "module";
   const heading = el("h2");
-  bindText(heading, () => field(title));
+  if (headingIcon) bindWithIcon(heading, headingIcon, () => field(title));
+  else bindText(heading, () => field(title));
   panel.append(heading);
   $(parent).append(panel);
   return panel;
@@ -905,10 +906,10 @@ function setupSideActions(parent, kind) {
   actions.append(add, cancel);
   parent.append(actions);
 }
-m = section("extras", labels("fries"));
+m = section("extras", labels("fries"), "fries");
 setupFries(m);
 setupSideActions(m, "fries");
-m = section("extras", labels("drinks"));
+m = section("extras", labels("drinks"), "cup");
 setupDrinks(m);
 const drinkAmount = el("div");
 m.append(drinkAmount);
