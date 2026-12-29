@@ -503,6 +503,16 @@ dialog{overscroll-behavior:contain}
   #quickNotice{margin:0}
   #cartDialog{margin:auto 0 0;padding:.75rem 1rem calc(1rem + env(safe-area-inset-bottom));max-height:88dvh;border-radius:1rem 1rem 0 0;width:100%}
   #orderDialog[data-view=order] #bigQueue{font-size:clamp(2rem,9.5vw,3.25rem)}
+  #extras{row-gap:1.4rem}
+  #extras>.module{border-top:0;padding-top:0}
+  #extras>.module>h2{
+    margin:0 0 .75rem;
+    padding:.625rem .75rem;
+    border-inline-start:4px solid var(--accent);
+    border-radius:.375rem;
+    background:var(--panel);
+    font-size:1.5rem;
+  }
   .segment-track:has(input[name=frycook]){grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));border:0;padding:0;gap:.25rem;background:transparent}
   .segment-track:has(input[name=frycook]) .segment-thumb{display:none}
   .segment-track:has(input[name=frycook]) label{border:1px solid var(--line);border-radius:.375rem;padding:.375rem .2rem}
