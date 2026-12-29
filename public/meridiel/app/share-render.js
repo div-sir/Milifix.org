@@ -6,6 +6,8 @@
    unit tests.
    ============================================================ */
 
+import { wordmark } from "./pixel-type.js";
+
 // Layouts are authored on a 1080-px-wide grid and scaled to the canvas.
 export const FORMATS = {
   story: { width: 1080, height: 1920 },
@@ -14,6 +16,11 @@ export const FORMATS = {
 };
 
 export const THEMES = {
+  meridiel: {
+    bg: "#fbfaf7", panel: "#1d4a5c", land: "#a2e1d7", landEdge: "#568e89",
+    ink: "#16181d", soft: "#383e48", route: "#a93a24", dot: "#fbfaf7",
+    lines: ["#f0b24a", "#c64a31", "#1f4d3d", "#e8793a"], glow: "#fbfaf788",
+  },
   paper: { bg: "#F3EAD6", panel: "#EADCBF", land: "#D8C59E", landEdge: "#C4AE82", ink: "#16181D", soft: "#5A5348", route: "#B04A30", dot: "#16181D", glow: "rgba(176,74,48,0.25)" },
   night: { bg: "#0E1820", panel: "#132530", land: "#22404F", landEdge: "#2E5263", ink: "#F3EAD6", soft: "#A9B7BE", route: "#E8A33D", dot: "#F3EAD6", glow: "rgba(232,163,61,0.35)" },
   minimal: { bg: "#FFFFFF", panel: "#F4F4F2", land: "#E3E3DF", landEdge: "#D2D2CC", ink: "#111111", soft: "#6B6B6B", route: "#111111", dot: "#111111", glow: "rgba(17,17,17,0.12)" },
@@ -21,7 +28,7 @@ export const THEMES = {
 
 const SERIF = "'DM Serif Display', Georgia, 'Noto Serif TC', 'Songti TC', 'Hiragino Mincho ProN', serif";
 const MONO = "'Space Mono', 'SFMono-Regular', Menlo, 'PingFang TC', 'Hiragino Sans', 'Noto Sans TC', monospace";
-export const FONT_FAMILIES = ["DM Serif Display", "Space Mono"];
+export const FONT_FAMILIES = ["DM Serif Display", "Space Mono", "Space Grotesk"];
 
 /* ---------- geometry ---------- */
 const RAD = Math.PI / 180;
@@ -157,7 +164,7 @@ function fitText(ctx, text, font, size, maxWidth) {
   return s;
 }
 
-function drawLand(ctx, land, view, rect, theme) {
+export function drawLand(ctx, land, view, rect, theme) {
   ctx.save();
   roundRect(ctx, rect.x, rect.y, rect.w, rect.h, 28);
   ctx.clip();
@@ -192,7 +199,7 @@ function drawLand(ctx, land, view, rect, theme) {
   ctx.restore();
 }
 
-function drawRoutes(ctx, routes, view, rect, theme, p, u) {
+export function drawRoutes(ctx, routes, view, rect, theme, p, u) {
   ctx.save();
   roundRect(ctx, rect.x, rect.y, rect.w, rect.h, 28);
   ctx.clip();
@@ -206,12 +213,13 @@ function drawRoutes(ctx, routes, view, rect, theme, p, u) {
   routes.forEach((route, i) => {
     const f = routeProgress(i, n, p);
     if (f <= 0) return;
+    const stroke = theme.lines ? theme.lines[i % theme.lines.length] : theme.route;
     const pts = route.points;
     const upto = Math.max(1, Math.round(f * (pts.length - 1)));
     offsets.forEach((off) => {
       const xy = pts.slice(0, upto + 1).map((q) => project(view, q.lng + off, q.lat, rect));
       // soft glow, then the line itself
-      [[theme.glow, 10 * u], [theme.route, 3.6 * u]].forEach(([color, width]) => {
+      [[theme.glow, 10 * u], [stroke, (theme.lines ? 5 : 3.6) * u]].forEach(([color, width]) => {
         ctx.strokeStyle = color;
         ctx.lineWidth = width;
         ctx.beginPath();
@@ -223,7 +231,7 @@ function drawRoutes(ctx, routes, view, rect, theme, p, u) {
       else {
         // the plane: a bright point at the head of the line
         const [hx, hy] = xy[xy.length - 1];
-        ctx.fillStyle = theme.route;
+        ctx.fillStyle = stroke;
         ctx.beginPath();
         ctx.arc(hx, hy, 7 * u, 0, Math.PI * 2);
         ctx.fill();
@@ -233,8 +241,13 @@ function drawRoutes(ctx, routes, view, rect, theme, p, u) {
   ctx.fillStyle = theme.dot;
   dots.forEach(([x, y]) => {
     ctx.beginPath();
-    ctx.arc(x, y, 5.5 * u, 0, Math.PI * 2);
+    ctx.arc(x, y, (theme.lines ? 7 : 5.5) * u, 0, Math.PI * 2);
     ctx.fill();
+    if (theme.lines) {
+      ctx.strokeStyle = theme.ink;
+      ctx.lineWidth = 3 * u;
+      ctx.stroke();
+    }
   });
   ctx.restore();
 }
@@ -285,7 +298,8 @@ export function layoutFor(format) {
 export function drawCard(ctx, card, scene, land, progress) {
   const p = progress == null ? 1 : clamp01(progress);
   const L = layoutFor(card.format);
-  const theme = THEMES[card.theme] || THEMES.paper;
+  const theme = THEMES[card.theme] || THEMES.meridiel;
+  const displayFont = theme.lines ? '700 {s}px "Space Grotesk", sans-serif' : `400 {s}px ${SERIF}`;
   const scale = ctx.canvas.width / L.width;
   const u = 1;
   ctx.save();
@@ -299,12 +313,23 @@ export function drawCard(ctx, card, scene, land, progress) {
   // header fades/slides in over the first moments
   const head = easeOut(p / TIMELINE.routesStart);
   ctx.globalAlpha = head;
-  ctx.fillStyle = theme.route;
-  ctx.font = `700 26px ${MONO}`;
-  ctx.fillText(card.brand.toUpperCase(), L.header.x, L.header.y);
+  if (theme === THEMES.meridiel) {
+    const unit = 5;
+    let left = L.header.x;
+    for (const { blocks, width } of wordmark) {
+      ctx.fillStyle = theme.ink;
+      for (const [x, y, w, h] of blocks) {
+        ctx.fillRect(left + x * unit, L.header.y + (y - 9) * unit, w * unit, h * unit);
+      }
+      left += (width + 1) * unit;
+    }
+  } else {
+    ctx.fillStyle = theme.route;
+    ctx.font = `700 26px ${MONO}`;
+    ctx.fillText(card.brand.toUpperCase(), L.header.x, L.header.y);
+  }
   ctx.fillStyle = theme.ink;
-  const titleSize = fitText(ctx, card.title, `400 {s}px ${SERIF}`, card.format === "square" ? 84 : 100, L.width - 2 * L.header.x);
-  ctx.font = `400 ${titleSize}px ${SERIF}`;
+  const titleSize = fitText(ctx, card.title, displayFont, card.format === "square" ? 84 : 100, L.width - 2 * L.header.x);
   ctx.fillText(card.title, L.header.x, L.header.y + 24 + titleSize);
   ctx.fillStyle = theme.soft;
   ctx.font = `400 28px ${MONO}`;
@@ -330,8 +355,7 @@ export function drawCard(ctx, card, scene, land, progress) {
     ctx.fillStyle = theme.ink;
     const shown = stat.value * count;
     const text = card.formatNumber(stat.decimals ? shown : Math.round(shown), stat.decimals) + (stat.suffix || "");
-    const size = fitText(ctx, text, `400 {s}px ${SERIF}`, rows === 1 ? 76 : 88, cellW - 24);
-    ctx.font = `400 ${size}px ${SERIF}`;
+    const size = fitText(ctx, text, displayFont, rows === 1 ? 76 : 88, cellW - 24);
     ctx.fillText(text, cx, cy + size);
     ctx.fillStyle = theme.soft;
     ctx.font = `400 26px ${MONO}`;

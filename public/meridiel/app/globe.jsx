@@ -1,6 +1,6 @@
 /* ============================================================
    MERIDIEL — GlobeView (globe.gl wrapper, React)
-   Vintage-map globe + animated flight arcs.
+   Milifix globe + animated flight arcs.
    Supports: theme (light/dark), unified camera focus (selection
    AND flight-by-flight replay), draw-on arc entrances.
    ============================================================ */
@@ -12,26 +12,47 @@ const { useRef, useEffect } = React;
 function paletteFor(theme) {
   if (theme === "dark") {
     return {
-      ocean: "#0E1F26", land: "#C2AC76", landEdge: "rgba(120,95,55,0.5)",
+      ocean: "#162338", land: "#81beb7", landEdge: "rgba(31,77,61,0.5)",
       // selected/focused route: a brighter, higher-contrast version of the same
       // ochre→vermilion hues (not an unrelated color) so it reads as "this one,
       // lit up" rather than a swap to a flat, washed-out highlight color.
       arcA: "#E0B158", arcB: "#E06A4F", arcSelA: "#FFDD8A", arcSelB: "#FF8B6C",
-      point: "#E0B158", atmosphere: "#5E8088", emissive: "#0E1F26",
+      point: "#E0B158", atmosphere: "#5E8088", emissive: "#162338",
       specular: "#13343b",
     };
   }
   return {
-    ocean: "#15303A", land: "#E3CE9E", landEdge: "rgba(120,95,55,0.55)",
-    arcA: "#D29A3C", arcB: "#C24A33", arcSelA: "#F6C563", arcSelB: "#E85F42",
-    point: "#D29A3C", atmosphere: "#C8923C", emissive: "#15303A",
+    ocean: "#1b4355", land: "#a2e1d7", landEdge: "rgba(31,77,61,0.55)",
+    arcA: "#f0b24a", arcB: "#cd4126", arcSelA: "#F6C563", arcSelB: "#E85F42",
+    point: "#be3216", atmosphere: "#8fb7cf", emissive: "#1b4355",
     specular: "#1c4a52",
   };
 }
 
 export const COUNTRIES_URL = "data/ne_110m_admin_0_countries.geojson?v=20260716j";
 
-function GlobeView({ flights, selectedId, onSelect, autoRotate = true, onReady, focusFlight = null, theme = "light", paused = false }) {
+// Frame the latest visible route, including trips across the date line.
+UI.centerOf = (flights) => {
+  const f = flights.find((r) => [r.from.lat, r.to.lat, r.from.lng, r.to.lng].every(Number.isFinite));
+  if (!f) return { lat: 24, lng: 124, altitude: 2.28 };
+  const delta = (f.to.lng - f.from.lng + 540) % 360 - 180;
+  return { lat: (f.from.lat + f.to.lat) / 2, lng: f.from.lng + delta / 2, altitude: matchMedia("(max-width: 550px)").matches ? 1.76 : 2.14 };
+};
+
+// globe.gl accepts HTML in labels. Build with textContent so airport data
+// from public links and backups can never inject markup.
+function tooltip(...lines) {
+  const div = document.createElement("div");
+  div.className = "globe-tip";
+  lines.forEach((text, i) => {
+    const el = document.createElement(i ? "span" : "b");
+    el.textContent = text;
+    div.appendChild(el);
+  });
+  return div.outerHTML;
+}
+
+function GlobeView({ flights, selectedId, onSelect, autoRotate = true, onReady, onError, focusFlight = null, theme = "light", paused = false }) {
   // While a modal covers the stage there is nothing to see, so the WebGL loop
   // stops entirely instead of burning CPU/battery (and starving the modal's
   // own frames on slow phones).
@@ -44,6 +65,9 @@ function GlobeView({ flights, selectedId, onSelect, autoRotate = true, onReady, 
   const palRef = useRef(paletteFor(theme));
   const flyTween = useRef(null);
 
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const isHot = (d) => d.id === selRef.current || d.id === focusRef.current;
 
   // GSAP-driven camera that travels the great-circle arc origin → destination,
@@ -54,6 +78,11 @@ function GlobeView({ flights, selectedId, onSelect, autoRotate = true, onReady, 
     world.controls().autoRotate = false;
     if (flyTween.current) flyTween.current.kill();
 
+    if (reduced) {
+      world.pointOfView({ lat: to.lat, lng: to.lng, altitude: 1.5 }, 0);
+      return;
+    }
+
     const toRad = (d) => d * Math.PI / 180;
     const φ1 = toRad(from.lat), λ1 = toRad(from.lng);
     const φ2 = toRad(to.lat),   λ2 = toRad(to.lng);
@@ -62,10 +91,10 @@ function GlobeView({ flights, selectedId, onSelect, autoRotate = true, onReady, 
 
     // camera altitude envelope: rise over the arc, zoom in on arrival
     const dist = km || 8000;
-    const startAlt = 1.55;
-    const endAlt   = 1.05;
+    const startAlt = 1.8;
+    const endAlt   = 1.38;
     const peakBump = Math.min(2.0, dist / 7000); // taller bump for longer routes
-    const durationSec = Math.min(5.0, Math.max(2.8, dist / 3800));
+    const durationSec = Math.min(3.2, Math.max(1.65, dist / 4400));
 
     const proxy = { t: 0 };
     flyTween.current = window.gsap.to(proxy, {
@@ -116,21 +145,14 @@ function GlobeView({ flights, selectedId, onSelect, autoRotate = true, onReady, 
     const from = repairEndpoint(f.from, f.o || (f.from && f.from.code));
     const to = repairEndpoint(f.to, f.d || (f.to && f.to.code));
     if (!from || !to) {
-      console.warn("Meridiel: dropping a flight with no usable coordinates", f);
       return null;
     }
     return from === f.from && to === f.to ? f : { ...f, from, to };
   };
 
-  // Push the current flight list onto the globe as arcs + airport points.
-  // Called from BOTH the flights-change effect and right after the globe is
-  // created — because if the flights effect happens to run in a commit where
-  // the globe isn't initialized yet, it bails out, and with a static flight
-  // list it may never re-run, leaving the globe with land but no arcs/points.
-  // Applying again at init close the loop regardless of effect ordering.
+  // The init effect runs before the data effect, even on a static atlas.
   const applyFlights = (world, list) => {
     const valid = (list || []).map(sanitizeFlight).filter(Boolean);
-    console.log(`Meridiel: globe drawing ${valid.length} of ${(list || []).length} flight(s)`);
     world.arcsData(valid);
     const seen = {};
     const pts = [];
@@ -146,12 +168,17 @@ function GlobeView({ flights, selectedId, onSelect, autoRotate = true, onReady, 
   useEffect(() => {
     if (!window.Globe || !elRef.current) return;
     const P = palRef.current;
-    const world = Globe({ rendererConfig: { preserveDrawingBuffer: true, antialias: true } })(elRef.current)
-      .backgroundColor("rgba(0,0,0,0)")
-      .showAtmosphere(true)
-      .atmosphereColor(P.atmosphere)
-      .atmosphereAltitude(0.17)
-      .showGraticules(true);
+    let world;
+    try {
+      world = Globe({ rendererConfig: { antialias: true }, animateIn: !reduced })(elRef.current)
+        .backgroundColor("rgba(0,0,0,0)")
+        .width(elRef.current.clientWidth).height(elRef.current.clientHeight)
+        .showAtmosphere(true).atmosphereColor(P.atmosphere)
+        .atmosphereAltitude(0.11).showGraticules(true);
+    } catch {
+      onError();
+      return;
+    }
 
     // ocean sphere
     const mat = world.globeMaterial();
@@ -190,24 +217,21 @@ function GlobeView({ flights, selectedId, onSelect, autoRotate = true, onReady, 
           ? [palRef.current.arcSelA, palRef.current.arcSelB]
           : [palRef.current.arcA, palRef.current.arcB]
       )
-      .arcStroke((d) => (isHot(d) ? 2.2 : 0.55))
+      .arcStroke((d) => (isHot(d) ? 1.4 : 0.68))
       // altitude: longer routes arc much higher so transoceanic paths are visible
       .arcAltitude((d) => {
         const km = d.km || Math.round((d.miles || 0) * 1.60934);
-        return Math.min(0.82, Math.max(0.09, km / 19000));
+        return Math.min(0.46, Math.max(0.075, km / 29000));
       })
       // non-hot: solid static line; hot: a short bright pulse chases along the
       // route (from → to) on a loop, so the selected flight reads as "in motion".
-      .arcDashLength((d) => (isHot(d) ? 0.3 : 1))
-      .arcDashGap((d) => (isHot(d) ? 1.2 : 0))
+      .arcDashLength((d) => (isHot(d) && !reduced ? 0.55 : 1))
+      .arcDashGap((d) => (isHot(d) && !reduced ? 0.45 : 0))
       .arcDashInitialGap(0)
-      .arcDashAnimateTime((d) => (isHot(d) ? 1600 : 0))
-      .arcsTransitionDuration(700)
-      .arcLabel(
-        (d) =>
-          `<div class="globe-tip"><b>${d.from.code} → ${d.to.code}</b><span>${d.from.city} – ${d.to.city}</span><span>${d.miles.toLocaleString()} mi · ${d.year}</span></div>`
-      )
-      .onArcClick((d) => onSelect && onSelect(d.id));
+      .arcDashAnimateTime((d) => (isHot(d) && !reduced ? 1600 : 0))
+      .arcsTransitionDuration(reduced ? 0 : 440)
+      .arcLabel((d) => tooltip(`${d.from.code} → ${d.to.code}`, `${d.from.city} – ${d.to.city}`, `${UI.fmtNum(d.miles)} mi · ${d.year}`))
+      .onArcClick((d) => onSelectRef.current?.(d.id));
 
     // airport points
     world
@@ -217,17 +241,14 @@ function GlobeView({ flights, selectedId, onSelect, autoRotate = true, onReady, 
       .pointAltitude(0.012)
       .pointRadius((d) => (focusRef.current && (d.code === focusEnd(0) || d.code === focusEnd(1)) ? 0.4 : 0.22))
       .pointsMerge(false)
-      .pointsTransitionDuration(700)
-      .pointLabel(
-        (d) =>
-          `<div class="globe-tip"><b>${d.code}</b><span>${d.city}, ${d.country}</span></div>`
-      )
+      .pointsTransitionDuration(reduced ? 0 : 440)
+      .pointLabel((d) => tooltip(d.code, `${d.city}, ${d.country}`))
       .onPointClick((d) => {
         // clicking an airport highlights the first connected flight
         const match = flightsRef.current.find(
           (f) => (f.from && f.from.code) === d.code || (f.to && f.to.code) === d.code
         );
-        if (match) onSelect && onSelect(match.id);
+        if (match) onSelectRef.current?.(match.id);
       });
 
     function focusEnd(i) {
@@ -251,7 +272,7 @@ function GlobeView({ flights, selectedId, onSelect, autoRotate = true, onReady, 
     controls.enableDamping = true;
     controls.dampingFactor = 0.12;
     controls.minDistance = 180;
-    controls.maxDistance = 520;
+    controls.maxDistance = 600;
     controls.addEventListener("start", () => {
       controls.autoRotate = false;
       if (flyTween.current) flyTween.current.kill();
@@ -262,7 +283,7 @@ function GlobeView({ flights, selectedId, onSelect, autoRotate = true, onReady, 
       resumeT = setTimeout(() => { controls.autoRotate = autoRotateRef.current; }, 2600);
     });
 
-    world.pointOfView({ lat: 22, lng: -40, altitude: 2.6 }, 0);
+    world.pointOfView(UI.centerOf(flightsRef.current), 0);
 
     // Vintage land polygons are a pinned same-origin asset. Browser/CDN caching
     // now handles repeat visits without duplicating ~500 KB in localStorage or
@@ -271,37 +292,24 @@ function GlobeView({ flights, selectedId, onSelect, autoRotate = true, onReady, 
       world
         .polygonsData(features.filter((f) => f.properties && f.properties.ISO_A2 !== "AQ"))
         .polygonCapColor(() => palRef.current.land)
-        .polygonSideColor(() => "rgba(120,95,55,0.25)")
+        .polygonSideColor(() => "rgba(31,77,61,0.25)")
         .polygonStrokeColor(() => palRef.current.landEdge)
         .polygonAltitude(0.008);
     };
-    fetch(COUNTRIES_URL)
+    const ctrl = new AbortController();
+    fetch(COUNTRIES_URL, { signal: ctrl.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status))))
       .then((geo) => drawLand(geo.features))
-      .catch((error) => console.error("Meridiel: land data failed to load —", error));
+      .catch(() => { if (!ctrl.signal.aborted) onError(); });
 
     globeRef.current = world;
-    window.__GLOBE = world;
-    // Draw the flights we already have right now, so arcs/points appear on the
-    // first paint even if the flights-change effect ran before this init did.
-    applyFlights(world, flightsRef.current);
     onReady && onReady(world);
 
-    // --- Self-healing render watchdog (browser pauses rAF on hidden tabs) ---
-    let lastFrame = -1;
     const renderer = world.renderer();
-    const watchdog = setInterval(() => {
-      const f = renderer.info.render.frame;
-      if (f === lastFrame && !pausedRef.current) {
-        try { world._animationCycle && world._animationCycle(); } catch (e) {}
-      }
-      lastFrame = renderer.info.render.frame;
-    }, 200);
-
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     const onVis = () => {
-      if (!document.hidden && !pausedRef.current) {
-        try { world.resumeAnimation && world.resumeAnimation(); } catch (e) {}
-      }
+      if (document.hidden || pausedRef.current) world.pauseAnimation();
+      else world.resumeAnimation();
     };
     document.addEventListener("visibilitychange", onVis);
 
@@ -313,7 +321,14 @@ function GlobeView({ flights, selectedId, onSelect, autoRotate = true, onReady, 
 
     return () => {
       ro.disconnect();
-      clearInterval(watchdog);
+      ctrl.abort();
+      clearTimeout(resumeT);
+      flyTween.current?.kill();
+      world.pauseAnimation();
+      world._destructor?.();
+      renderer.dispose();
+      renderer.forceContextLoss?.();
+      globeRef.current = null;
       document.removeEventListener("visibilitychange", onVis);
     };
   }, []);
@@ -323,7 +338,7 @@ function GlobeView({ flights, selectedId, onSelect, autoRotate = true, onReady, 
     const world = globeRef.current;
     if (!world) return;
     try {
-      if (paused) world.pauseAnimation && world.pauseAnimation();
+      if (paused || document.hidden) world.pauseAnimation && world.pauseAnimation();
       else world.resumeAnimation && world.resumeAnimation();
     } catch (e) { /* older globe.gl without pause support — keep rendering */ }
   }, [paused]);
@@ -357,14 +372,9 @@ function GlobeView({ flights, selectedId, onSelect, autoRotate = true, onReady, 
   useEffect(() => {
     flightsRef.current = flights;
     const world = globeRef.current;
-    if (!world) {
-      // Not an error: init hasn't run yet. The init effect will call
-      // applyFlights(flightsRef.current) as soon as the globe exists, so this
-      // exact list still gets drawn — it's just deferred to init.
-      console.warn("Meridiel: flights changed before the globe was ready — will draw on init", { count: flights.length });
-      return;
-    }
+    if (!world) return;
     applyFlights(world, flights);
+    if (!focusFlight) world.pointOfView(UI.centerOf(flights), reduced ? 0 : 420);
   }, [flights]);
 
   // ---- highlight (selection) recolor without moving camera ----
@@ -391,10 +401,12 @@ function GlobeView({ flights, selectedId, onSelect, autoRotate = true, onReady, 
 
     const focus = sanitizeFlight(focusFlight);
     if (focus) {
-      world.ringsData([focus.from, focus.to]);
+      world.ringsData(reduced ? [] : [focus.from, focus.to]);
       flyAlongArc(focus.from, focus.to, focus.km);
     } else {
+      flyTween.current?.kill();
       world.ringsData([]);
+      world.pointOfView(UI.centerOf(flightsRef.current), reduced ? 0 : 420);
     }
   }, [focusFlight]);
 

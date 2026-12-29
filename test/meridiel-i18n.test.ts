@@ -9,7 +9,7 @@ const tools = TOOL_MESSAGES as Table;
 // What the app has once the tools bundle has loaded.
 const messages: Table = Object.fromEntries(LOCALES.map((l) => [l, { ...core[l], ...tools[l] }]));
 const read = (f: string) => readFile(new URL(`../public/meridiel/app/${f}`, import.meta.url), 'utf8');
-const MAIN_FILES = ['app.jsx', 'components.jsx', 'panels.jsx', 'modals.jsx', 'login.jsx', 'shared.jsx', 'globe.jsx'];
+const MAIN_FILES = ['app.jsx', 'atlas.jsx', 'components.jsx', 'panels.jsx', 'modals.jsx', 'login.jsx', 'shared.jsx', 'globe.jsx'];
 const TOOL_FILES = ['tools.jsx'];
 const keysIn = (src: string) => [...src.matchAll(/\bt\("([\w.]+)"/g)].map((m) => m[1]);
 const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();

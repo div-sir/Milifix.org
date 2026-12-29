@@ -11,7 +11,8 @@ import { sharedIdFrom } from "./share-client.js";
 import { ATLAS } from "./data.js";
 import { MeridielData } from "./model.js";
 import { MeridielAuth, MeridielStore } from "./store.js";
-import { loadGlobeRuntime } from "./globe-runtime.js";
+import { MapStage, Panels, useAtlas } from "./atlas.jsx";
+import { loadTheme } from "./theme.js";
 import { UI } from "./ui-registry.js";
 import { getLocale, setLocale, t } from "./i18n.js";
 
@@ -20,9 +21,6 @@ const { useState: useStateA, useEffect: useEffectA, useLayoutEffect: useLayoutEf
 /* ---------- persisted helpers ---------- */
 function loadAccount() {
   return MeridielData.readJson(localStorage, "fa-account", null);
-}
-function loadTheme() {
-  try { return localStorage.getItem("fa-theme") || "light"; } catch (e) { return "light"; }
 }
 function loadFlights() {
   const value = MeridielData.readJson(localStorage, "fa-flights", []);
@@ -41,6 +39,10 @@ function supportsThemeViewTransition() {
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+// Opt-in comparison links can preview either cover without signing out.
+const coverParam = new URLSearchParams(location.search).get("cover");
+const preview = ["airport", "window"].includes(coverParam) ? coverParam : null;
+
 function App() {
   const ALL = ATLAS.FLIGHTS;
   const LOCAL_ACCOUNT = { name: "Explorer", handle: "Local atlas", initial: "E", mode: "local" };
@@ -48,37 +50,19 @@ function App() {
   /* ---- language: t() reads a module-level locale, so bumping this state
      re-renders the whole tree in the new language ---- */
   const [locale, setLocaleState] = useStateA(getLocale);
-  useLayoutEffectA(() => { document.documentElement.lang = locale; }, [locale]);
+  useLayoutEffectA(() => {
+    document.documentElement.lang = locale;
+    document.title = "Meridiel — " + t("brand.tagline");
+    document.querySelector('meta[name="description"]').content = t("login.tag");
+  }, [locale]);
   const changeLocale = (next) => setLocaleState(setLocale(next));
 
   /* ---- auth + theme ---- */
   const [account, setAccount] = useStateA(loadAccount);
   const [theme, setTheme] = useStateA(loadTheme);
   const [acctMenu, setAcctMenu] = useStateA(false);
-  const [runtimeStatus, setRuntimeStatus] = useStateA(
-    () => (window.Globe && window.gsap ? "ready" : "idle")
-  );
-  const [runtimeAttempt, setRuntimeAttempt] = useStateA(0);
-
-  // The welcome screen does not need WebGL. Load the heavy globe and animation
-  // runtimes only after a visitor enters (or a remembered account resumes),
-  // and do not mount GlobeView until both globals are actually available.
-  useEffectA(() => {
-    if (!account) return;
-    if (window.Globe && window.gsap) {
-      setRuntimeStatus("ready");
-      return;
-    }
-    let cancelled = false;
-    setRuntimeStatus("loading");
-    loadGlobeRuntime()
-      .then(() => { if (!cancelled) setRuntimeStatus("ready"); })
-      .catch((error) => {
-        console.error("Meridiel: 3D runtime failed to load —", error);
-        if (!cancelled) setRuntimeStatus("error");
-      });
-    return () => { cancelled = true; };
-  }, [account, runtimeAttempt]);
+  const [demo, setDemo] = useStateA(false);
+  const [showPreview, setShowPreview] = useStateA(!!preview);
 
   // useLayoutEffect (not useEffect) so the DOM attribute flips synchronously —
   // required for the view-transition screenshot below to capture the new theme.
@@ -91,7 +75,9 @@ function App() {
 
   const toggleTheme = (ev) => {
     setThemeTransitionOrigin(ev);
-    const flip = () => setTheme((t) => (t === "dark" ? "light" : "dark"));
+    const next = theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem("portfolio-theme", next); } catch { /* Keep the session setting. */ }
+    const flip = () => setTheme(next);
     if (supportsThemeViewTransition()) {
       document.startViewTransition(() => ReactDOM.flushSync(flip));
     } else {
@@ -100,15 +86,19 @@ function App() {
   };
 
   const onLogin = (acct) => {
+    setShowPreview(false);
     setAccount(acct);
     const result = MeridielData.writeJson(localStorage, "fa-account", acct);
     if (!result.ok) console.error("Meridiel: account cache could not be saved —", result.error);
   };
   const onExplore = () => {
-    setAccount(LOCAL_ACCOUNT);
+    if (account) setShowPreview(false);
+    else onLogin(LOCAL_ACCOUNT);
   };
   const onLogout = () => {
     MeridielAuth.signOut();
+    view.reset();
+    setSyncStatus("local");
     setAccount(null);
     setAcctMenu(false);
     cloudLoaded.current = false;
@@ -121,9 +111,9 @@ function App() {
   const [extra, setExtra] = useStateA(loadFlights);   // user-added flights
   const [syncStatus, setSyncStatus] = useStateA("local"); // local | syncing | synced | offline | reauth | storage-full
   const [storageError, setStorageError] = useStateA(false);
-  const extraRef = useRefA(extra);
+  const lastSaved = useRefA(extra);
+  const pendingSave = useRefA(Promise.resolve());
   const cloudLoaded = useRefA(false);
-  extraRef.current = extra;
   const cloudSync = !!(account && account.mode !== "local" && MeridielAuth.enabled && MeridielStore);
 
   // A failed *silent* refresh (browser blocking the hidden iframe GIS needs,
@@ -142,19 +132,18 @@ function App() {
     setSyncStatus("syncing");
     MeridielStore.load().then((data) => {
       if (cancelled) return;
-      if (Array.isArray(data)) setExtra((local) => MeridielData.mergeByFlightId(local, data));
-      else MeridielStore.save(extraRef.current).catch(() => {});
+      if (data !== null && !Array.isArray(data)) throw new Error("invalid drive data");
       cloudLoaded.current = true;
-      setSyncStatus("synced");
+      setExtra((local) => MeridielData.mergeByFlightId(local, data || []));
     }).catch((e) => { if (!cancelled) setSyncStatus(statusForSyncError(e)); });
     return () => { cancelled = true; };
   }, [account]);
 
-  // Always cache locally; push to Drive right away once the cloud copy is
-  // loaded. Each add/edit/delete/photo change is one discrete user action —
-  // not continuous typing — so there's nothing to debounce; every change
-  // gets its own sync instead of waiting on an artificial delay.
+  // Never rewrite storage on the welcome page or demo. Only save after an
+  // actual change or a successful Drive pull (including an empty Drive).
   useEffectA(() => {
+    if (lastSaved.current === extra) return;
+    lastSaved.current = extra;
     const localResult = MeridielData.writeJson(localStorage, "fa-flights", extra);
     if (!localResult.ok) {
       console.error("Meridiel: local flight save failed —", localResult.error);
@@ -162,10 +151,15 @@ function App() {
     } else setStorageError(false);
     if (!cloudLoaded.current || !cloudSync) return;
     setSyncStatus("syncing");
-    MeridielStore.save(extra)
-      .then(() => setSyncStatus("synced"))
-      .catch((e) => setSyncStatus(statusForSyncError(e)));
-  }, [extra]);
+    let active = true;
+    // Queue writes from the current page. If another change overtakes a
+    // queued snapshot, only the latest one needs to reach Drive.
+    pendingSave.current = pendingSave.current
+      .then(() => active && MeridielStore.save(extra))
+      .then(() => { if (active) setSyncStatus("synced"); })
+      .catch((e) => { if (active) setSyncStatus(statusForSyncError(e)); });
+    return () => { active = false; };
+  }, [extra, account]);
 
   // Manual reconnect: an interactive sign-in works even when the browser
   // blocks the silent refresh, since it's a real user gesture, not a hidden
@@ -176,10 +170,9 @@ function App() {
     MeridielAuth.signIn()
       .then(() => MeridielStore.load())
       .then((data) => {
-        if (Array.isArray(data)) setExtra((local) => MeridielData.mergeByFlightId(local, data));
-        else MeridielStore.save(extraRef.current).catch(() => {});
+        if (data !== null && !Array.isArray(data)) throw new Error("invalid drive data");
         cloudLoaded.current = true;
-        setSyncStatus("synced");
+        setExtra((local) => MeridielData.mergeByFlightId(local, data || []));
       })
       .catch((e) => setSyncStatus(statusForSyncError(e)));
   };
@@ -194,15 +187,17 @@ function App() {
       .map((f) => ATLAS.hydrateFlight(f));
   }, [extra]);
 
-  const [selectedId, setSelectedId] = useStateA(null);
-  const [autoRotate, setAutoRotate] = useStateA(true);
-  const [loading, setLoading] = useStateA(true);
-  const [modal, setModal] = useStateA(null);          // 'share' | 'add' | 'edit' | null
-  const [addTab, setAddTab] = useStateA("manual");    // which Add-flight tab opens
-  const openAdd = (tab) => { setAddTab(tab || "manual"); setModal("add"); };
+  const view = useAtlas(flightsAll);
+  const [modal, setModal] = useStateA(null);
+  const [addTab, setAddTab] = useStateA("manual");
+  const [returnOf, setReturnOf] = useStateA(null);
+  const openAdd = (tab = "manual", outbound = null) => {
+    setReturnOf(outbound);
+    setAddTab(tab);
+    setModal("add");
+  };
   const [editingFlight, setEditingFlight] = useStateA(null);
   const [present, setPresent] = useStateA(false);
-  const [mobileTab, setMobileTab] = useStateA("globe"); // globe | log | stats
   const [pushToast, toastNode] = UI.useToast();
 
   const connectGoogle = () => {
@@ -230,27 +225,6 @@ function App() {
     });
   };
 
-  const selectedFlight = useMemoA(
-    () => flightsAll.find((f) => f.id === selectedId) || null,
-    [flightsAll, selectedId]
-  );
-
-  // single source of truth for the camera
-  const focusFlight = selectedFlight;
-
-  // ---- Globe ready ----
-  const globeApiRef = useRefA(null);
-  const onGlobeReady = (world) => {
-    globeApiRef.current = world;
-    setTimeout(() => setLoading(false), 600);
-  };
-
-  const handleSelect = (id) => {
-    setSelectedId((cur) => (cur === id ? null : id));
-    setAutoRotate(false);
-    if (window.innerWidth <= 900) setMobileTab("globe");
-  };
-
   // Shared by manual add, edit, and CSV import so every path stores the
   // same record shape.
   const flightFields = (form) => {
@@ -275,6 +249,7 @@ function App() {
   const addFlight = (form) => {
     const f = { id: MeridielData.createId(), ...flightFields(form) };
     celebrateFirst();
+    view.reset();
     setExtra((e) => [...e, f]);
   };
 
@@ -284,6 +259,7 @@ function App() {
     const records = forms.map((form) => ({ id: MeridielData.createId(), ...flightFields(form) }));
     if (!records.length) return;
     celebrateFirst();
+    view.reset();
     setExtra((e) => [...e, ...records]);
   };
 
@@ -293,7 +269,7 @@ function App() {
 
   const deleteFlight = (id) => {
     setExtra((e) => MeridielData.markDeleted(e, id));
-    setSelectedId((sid) => (sid === id ? null : sid));
+    view.setSelectedId(null);
   };
 
   // dataUrl (a compressed photo) or null to remove — synced to Drive/local
@@ -303,23 +279,45 @@ function App() {
     setExtra((e) => e.map((f) => (f.id !== id ? f : { ...f, photo: dataUrl || undefined, updatedAt: Date.now() })));
   };
 
-  // present mode → spin, no selection
-  useEffectA(() => {
-    if (present) { setSelectedId(null); setAutoRotate(true); }
-  }, [present]);
+  const toggleFavourite = (id) => {
+    setExtra((e) => e.map((f) => f.id === id ? { ...f, fav: !f.fav, updatedAt: Date.now() } : f));
+  };
 
-  // keyboard
+  const startPresent = () => {
+    view.setSelectedId(null);
+    view.setSpin(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+    setAcctMenu(false);
+    setPresent(true);
+  };
+  const openBackup = () => { setAcctMenu(false); setModal("backup"); };
+  const restore = (records) => {
+    // Commit only when the merged log fits. A failed restore must leave
+    // the previous records untouched, including the Drive copy.
+    if (!MeridielData.writeJson(localStorage, "fa-flights", records).ok) {
+      pushToast(t("backup.quota"));
+      return false;
+    }
+    view.reset();
+    setExtra(records);
+    setModal(null);
+    return true;
+  };
+
   useEffectA(() => {
     const onKey = (e) => {
-      if (e.key === "Escape" && !e.defaultPrevented) { setPresent(false); setModal(null); setSelectedId(null); setAcctMenu(false); }
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (modal) setModal(null);
+      else if (acctMenu) setAcctMenu(false);
+      else if (present) setPresent(false);
+      else view.setSelectedId(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [modal, acctMenu, present]);
 
-  // ---- not logged in → gate ----
-  if (!account) {
-    return <UI.LoginGate theme={theme} onToggleTheme={toggleTheme} onLogin={onLogin} onExplore={onExplore} onLanguage={changeLocale} />;
+  if (demo) return <UI.SharedAtlas demo onBack={() => setDemo(false)} onStart={() => { setDemo(false); onExplore(); }} />;
+  if (!account || showPreview) {
+    return <UI.LoginGate preview={preview} returning={!!account} theme={theme} onToggleTheme={toggleTheme} onLogin={onLogin} onDemo={() => setDemo(true)} onExplore={onExplore} onLanguage={changeLocale} />;
   }
 
   // The local explorer's placeholder identity follows the UI language; a
@@ -329,57 +327,20 @@ function App() {
   const displayHandle = isLocal ? t("account.localHandle") : account.handle;
   const displayInitial = isLocal ? displayName[0] : (account.initial || account.name[0]);
 
-  const liveStats = ATLAS.statsFor(flightsAll);
-  const presentCountries = ATLAS.countryList(flightsAll);
+  const liveStats = present && ATLAS.statsFor(view.flights);
+  const presentCountries = present && ATLAS.countryList(view.flights);
+  const empty = !flightsAll.length;
+  const syncing = syncStatus === "syncing";
 
   return (
-    <div className="app">
-      {/* ---- Globe stage ---- */}
-      <div className="stage">
-        {runtimeStatus === "ready" && (
-          <UI.GlobeView
-            flights={flightsAll}
-            selectedId={selectedId}
-            onSelect={handleSelect}
-            autoRotate={autoRotate}
-            onReady={onGlobeReady}
-            focusFlight={focusFlight}
-            theme={theme}
-            paused={!!modal || acctMenu}
-          />
-        )}
-        <svg className="compass-wm" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="0.8">
-          <circle cx="12" cy="12" r="11" />
-          <circle cx="12" cy="12" r="8" strokeDasharray="1 2" />
-          <path d="M12 2v20M2 12h20" strokeWidth="0.5" />
-          <path d="M15 9l-2.4 5.6L7 17l2.4-5.6z" fill="currentColor" stroke="none" opacity="0.8" />
-          <text x="12" y="5.5" fontSize="2.4" textAnchor="middle" fill="currentColor" fontFamily="monospace">N</text>
-        </svg>
-        {(runtimeStatus !== "ready" || loading) && (
-          <div className="loader">
-            <div style={{ textAlign: "center" }}>
-              {runtimeStatus === "error" ? (
-                <React.Fragment>
-                  <div className="lbl">{t("loader.globeError")}</div>
-                  <button className="btn btn-solid" onClick={() => setRuntimeAttempt((attempt) => attempt + 1)}>{t("loader.retry")}</button>
-                </React.Fragment>
-              ) : (
-                <React.Fragment>
-                  <div className="spin" style={{ margin: "0 auto" }} />
-                  <div className="lbl">{runtimeStatus === "ready" ? t("loader.charting") : t("loader.engine")}</div>
-                </React.Fragment>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-
+    <div className={"app" + (present ? " presenting" : empty ? " is-empty" : "") + (view.selected ? " has-selection" : "")}>
+      <MapStage view={view} theme={theme} paused={!!modal || acctMenu} present={present} />
       {present ? (
         /* ---------- PRESENT MODE ---------- */
         <React.Fragment>
           <div className="present-ui present-title">
             <b>{t("present.title", { name: displayName })}</b>
-            <small>{ATLAS.sinceOf(flightsAll)} — {new Date().getFullYear()}</small>
+            <small>{ATLAS.sinceOf(view.flights)} — {new Date().getFullYear()}</small>
           </div>
 
           {/* countries visited so far */}
@@ -408,17 +369,7 @@ function App() {
         <React.Fragment>
           {/* Top bar */}
           <header className="topbar">
-            <div className="brand">
-              <svg className="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
-                <circle cx="12" cy="12" r="10" />
-                <path d="M2 12h20M12 2c2.6 2.7 4 5.9 4 10s-1.4 7.3-4 10c-2.6-2.7-4-5.9-4-10s1.4-7.3 4-10z" />
-              </svg>
-              <div className="wordmark">
-                <b>Meridiel</b>
-                <small>{t("brand.tagline")}</small>
-              </div>
-            </div>
-
+            <UI.Brand />
             <div className="account-control">
               <button
                 type="button"
@@ -458,7 +409,11 @@ function App() {
                               {t("sync.reconnect")}
                             </button>
                           )
-                        : syncStatus === "offline" ? t("sync.offline")
+                        : syncStatus === "offline" ? (
+                            <button type="button" className="am-sync-reconnect" onClick={reconnectSync}>
+                              {t("sync.offline")} · {t("sync.reconnect")}
+                            </button>
+                          )
                         : t("sync.browser")}
                     </div>
                   ) : (
@@ -471,10 +426,13 @@ function App() {
                       <UI.Icon.google /> {t("sync.connect")}
                     </button>
                   )}
+                  <button className="am-item" onClick={openBackup}>
+                    <UI.Icon.download /> {t("menu.backup")}
+                  </button>
                   <button className="am-item" onClick={() => { setAcctMenu(false); setModal("share"); }}>
                     <UI.Icon.share /> {t("menu.share")}
                   </button>
-                  <button className="am-item" onClick={() => { setAcctMenu(false); setPresent(true); }}>
+                  <button className="am-item" onClick={startPresent}>
                     <UI.Icon.present /> {t("menu.present")}
                   </button>
                   <button className="am-item" onClick={(e) => toggleTheme(e)}>
@@ -485,69 +443,47 @@ function App() {
                     <UI.LanguageSelect onChange={changeLocale} />
                   </div>
                   <button className="am-item" onClick={onLogout}>
-                    <UI.Icon.logout /> {t("menu.signOut")}
+                    <UI.Icon.logout /> {isLocal ? t("menu.home") : t("menu.signOut")}
                   </button>
                 </div>
               )}
             </div>
 
             <div className="top-actions">
-              <button className="icon-btn top-action-secondary" title={autoRotate ? t("top.pauseSpin") : t("top.resumeSpin")} aria-label={autoRotate ? t("top.pauseSpin") : t("top.resumeSpin")} onClick={() => setAutoRotate((r) => !r)}>
-                <UI.Icon.rotate />
+              <button className="icon-btn top-action-secondary" title={t("theme.toggle")} onClick={toggleTheme}>
+                {theme === "dark" ? <UI.Icon.sun /> : <UI.Icon.moon />}
               </button>
-              <button className="btn btn-ghost top-action-secondary" title={t("menu.share")} onClick={() => setModal("share")}><UI.Icon.share /> <span className="btn-label">{t("top.share")}</span></button>
+              {!empty && <button className="icon-btn top-action-secondary" onClick={startPresent} title={t("menu.present")}><UI.Icon.present /></button>}
+              {!empty && <button className="btn btn-ghost top-action-secondary" title={t("menu.share")} onClick={() => setModal("share")}><UI.Icon.share /> <span className="btn-label">{t("top.share")}</span></button>}
               <button className="btn btn-accent" title={t("top.addFlight")} aria-label={t("top.addFlight")} onClick={() => openAdd()}><UI.Icon.plus /> <span className="btn-label">{t("top.addFlight")}</span></button>
             </div>
           </header>
 
-          {/* First run: an empty globe explains itself and offers the three
-              ways in, easiest first. */}
-          {flightsAll.length === 0 && !modal && (
+          {storageError && <button className="storage-warning" role="alert" onClick={openBackup}>
+            {cloudSync ? t("sync.storageFullCloud") : t("sync.storageFullLocal")} · {t("menu.backup")}
+          </button>}
+          {empty ? (
             <section className="onboard-card paper-tex" aria-labelledby="meridiel-onboard-title">
-              <h2 id="meridiel-onboard-title">{t("onboard.title")}</h2>
-              <p>{t("onboard.body")}</p>
-              <div className="onboard-actions">
-                <button type="button" className="btn btn-accent" onClick={() => openAdd("manual")}><UI.Icon.plus /> {t("onboard.manual")}</button>
-                <button type="button" className="btn btn-ghost" onClick={() => openAdd("paste")}>{t("onboard.paste")}</button>
-                <button type="button" className="btn btn-ghost" onClick={() => openAdd("import")}>{t("onboard.csv")}</button>
+              <div className="onboard-airport" aria-hidden="true">
+                <img src="art/tower.png" alt="" /><img src="art/jet.png" alt="" />
+              </div>
+              <div className="onboard-content">
+                <h2 id="meridiel-onboard-title">{t("onboard.title")}</h2>
+                <p>{t("onboard.body")}</p>
+                <div className="onboard-actions">
+                  <button className="btn btn-accent" onClick={() => openAdd()}><UI.Icon.plus /> {t("onboard.manual")}</button>
+                  <button className="btn btn-ghost" onClick={() => openAdd("paste")}><UI.Icon.list /> {t("onboard.paste")}</button>
+                  <button className="btn btn-ghost" onClick={() => openAdd("import")}><UI.Icon.download /> {t("onboard.csv")}</button>
+                </div>
+                <button className="backup-link" onClick={openBackup}>{t("menu.backup")}</button>
               </div>
             </section>
-          )}
-
-          {/* Panels */}
-          <UI.FlightLog
-            flights={flightsAll}
-            selectedId={selectedId}
-            onSelect={handleSelect}
-            onAddFlight={() => openAdd()}
-            syncing={syncStatus === "syncing"}
-            className={mobileTab === "log" ? "" : "hidden-mobile"}
-          />
-
-          {selectedFlight ? (
-            <UI.FlightDetail
-              flight={selectedFlight}
-              onClose={() => setSelectedId(null)}
-              onEdit={(f) => { setEditingFlight(f); setModal("edit"); }}
-              onDelete={deleteFlight}
-              onSetPhoto={setFlightPhoto}
-              syncing={syncStatus === "syncing"}
-              className={mobileTab === "stats" || mobileTab === "globe" ? "" : "hidden-mobile"}
-            />
           ) : (
-            <UI.StatsRail
-              flights={flightsAll}
-              allFlights={flightsAll}
-              className={mobileTab === "stats" ? "" : "hidden-mobile"}
-            />
+            <Panels view={view} syncing={syncing} onAdd={() => openAdd()}
+              onEdit={(f) => { setEditingFlight(f); setModal("edit"); }}
+              onDelete={deleteFlight} onSetPhoto={setFlightPhoto}
+              onFav={toggleFavourite} onReturn={(f) => openAdd("manual", f)} />
           )}
-
-          {/* Mobile tab switch */}
-          <div className="mobile-tabs" role="tablist" aria-label={t("tabs.label")}>
-            <button role="tab" aria-selected={mobileTab === "log"} className={mobileTab === "log" ? "on" : ""} onClick={() => setMobileTab("log")}>{t("tabs.log")}</button>
-            <button role="tab" aria-selected={mobileTab === "globe"} className={mobileTab === "globe" ? "on" : ""} onClick={() => setMobileTab("globe")}>{t("tabs.globe")}</button>
-            <button role="tab" aria-selected={mobileTab === "stats"} className={mobileTab === "stats" ? "on" : ""} onClick={() => setMobileTab("stats")}>{t("tabs.stats")}</button>
-          </div>
         </React.Fragment>
       )}
 
@@ -555,7 +491,9 @@ function App() {
       {acctMenu && <div style={{ position: "fixed", inset: 0, zIndex: 29 }} onClick={() => setAcctMenu(false)} />}
 
       {/* Modals */}
-      {modal === "share" && <UI.ShareModal flights={flightsAll} account={isLocal ? { name: displayName, handle: displayHandle } : account} onClose={() => setModal(null)} pushToast={pushToast} />}
+      {modal === "backup" && <UI.BackupModal records={extra} onRestore={restore} disabled={syncing || (cloudSync && !cloudLoaded.current)}
+        onClose={() => setModal(null)} pushToast={pushToast} />}
+      {modal === "share" && <UI.ShareModal flights={view.flights} account={isLocal ? { name: displayName, handle: displayHandle } : account} onClose={() => setModal(null)} pushToast={pushToast} />}
       {modal === "add" && (
         <UI.AddFlightModal
           onClose={() => setModal(null)}
@@ -563,6 +501,7 @@ function App() {
           onImport={importFlights}
           existingFlights={flightsAll}
           pushToast={pushToast}
+          returnOf={returnOf}
           initialTab={addTab}
           defaultOrigin={flightsAll.length ? ATLAS.homeOf(flightsAll) : ""}
         />
@@ -570,6 +509,7 @@ function App() {
       {modal === "edit" && editingFlight && (
         <UI.AddFlightModal
           initial={editingFlight}
+          existingFlights={flightsAll}
           onClose={() => { setModal(null); setEditingFlight(null); }}
           onSubmit={(form) => updateFlight(editingFlight.id, form)}
           pushToast={pushToast}

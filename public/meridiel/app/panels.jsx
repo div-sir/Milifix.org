@@ -3,56 +3,66 @@
    ============================================================ */
 import { UI } from "./ui-registry.js";
 import { ATLAS } from "./data.js";
+import { defaults, highlights } from "./journal.js";
 import { t } from "./i18n.js";
 import { ALLIANCES_CHECKED, allianceSummary, alliancePageUrl } from "./alliances.js";
 
 const { useMemo: useMemoP } = React;
 
 /* ---------- Flight Log (left) ---------- */
-// While a Drive sync is in flight (initial pull/merge on sign-in, or an
-// immediate push right after an edit), editing is locked — an edit made
-// mid-sync could race an in-flight network response and get clobbered by a
-// stale one landing after it. The overlay makes that wait visible instead
-// of leaving the log clickable but silently unsafe to touch.
-function FlightLog({ flights, selectedId, onSelect, onAddFlight, syncing, className }) {
+function FlightLog({ view, onAddFlight, syncing, className }) {
+  const { flights, selected, select, filters, filter, years } = view;
+  const active = React.useRef(null);
+  React.useEffect(() => {
+    active.current?.scrollIntoView({ block: "nearest" });
+  }, [selected?.id]);
   return (
-    <section className={"panel log paper-tex " + (className || "")}>
+    <section className={"panel log paper-tex " + className}>
       <div className="panel-head">
         <h3>{t("log.title")}</h3>
-        <span className="count">{t("log.count", { count: UI.fmtNum(flights.length) })}</span>
+        <span className="count" aria-live="polite">{t("log.count", { count: UI.fmtNum(flights.length) })}</span>
       </div>
-      <div className={"log-list" + (syncing ? " log-list--locked" : "")}>
-        {flights.map((f) => (
-          <div
-            key={f.id}
-            className={"log-row" + (f.id === selectedId ? " active" : "")}
-            onClick={() => !syncing && onSelect(f.id)}
-          >
-            {f.fav && <span className="lr-fav">★</span>}
-            <div className="lr-route">
-              <span>{f.from.code}</span>
-              <span className="arrow">→</span>
-              <span>{f.to.code}</span>
-            </div>
-            <div className="lr-date">{UI.fmtDate(f.date)}</div>
-            <div className="lr-sub">{f.airline}</div>
-            <div className="lr-miles">{UI.fmtNum(f.miles)} {t("unit.mi")}</div>
-          </div>
-        ))}
-        {/* Always-present closing CTA — gives a short log somewhere to land
-            instead of trailing off into blank panel space. */}
+      <div className="log-filters">
+        <label className="log-search"><UI.Icon.search />
+          <input type="search" aria-label={t("log.search")} placeholder={t("log.search")}
+            value={filters.query} onChange={(e) => filter({ query: e.target.value })} />
+        </label>
+        <select aria-label={t("log.year")} value={filters.year} onChange={(e) => filter({ year: e.target.value })}>
+          <option value="">{t("log.all")}</option>
+          {years.map((year) => <option key={year}>{year}</option>)}
+        </select>
+        <select aria-label={t("log.sort")} value={filters.sort} onChange={(e) => filter({ sort: e.target.value })}>
+          <option value="new">{t("log.new")}</option>
+          <option value="old">{t("log.old")}</option>
+          <option value="far">{t("log.far")}</option>
+        </select>
         {onAddFlight && (
-          <button className="log-add-hint" onClick={onAddFlight} disabled={syncing}>
-            <UI.Icon.plus />
-            {flights.length === 0 ? t("log.first") : t("log.next")}
+          <button className="icon-btn" title={t("log.fav")} aria-pressed={filters.fav} onClick={() => filter({ fav: !filters.fav })}>
+            <UI.Icon.star fill={filters.fav ? "currentColor" : "none"} />
           </button>
         )}
       </div>
-      {syncing && (
-        <div className="log-sync-veil">
-          <span className="log-sync-spin" />
-        </div>
-      )}
+      <div className="log-list">
+        {!flights.length && <div className="log-empty">
+          <p>{t("log.none")}</p>
+          <button className="btn btn-ghost" onClick={() => filter(defaults)}>{t("log.clear")}</button>
+        </div>}
+        {flights.map((f) => (
+          <button key={f.id} className={"log-row" + (f === selected ? " active" : "")}
+            aria-pressed={f === selected} ref={f === selected ? active : null} onClick={() => select(f.id)}>
+            <span className="lr-route">
+              {f.from.code} <UI.Icon.planeFill className="arrow" /> {f.to.code}
+              {f.fav && <UI.Icon.star fill="currentColor" className="lr-fav" />}
+            </span>
+            <time className="lr-date" dateTime={f.date}>{UI.fmtDate(f.date)}</time>
+            <span className="lr-sub">{[f.flightNo, f.airline].filter(Boolean).join(" · ")}</span>
+            <span className="lr-miles">{UI.fmtNum(f.miles)} {t("unit.mi")}</span>
+          </button>
+        ))}
+        {onAddFlight && <button className="log-add-hint" onClick={onAddFlight} disabled={syncing}>
+          <UI.Icon.plus /> {t("log.next")}
+        </button>}
+      </div>
     </section>
   );
 }
@@ -97,14 +107,15 @@ function AllianceBreakdown({ flights }) {
 }
 
 /* ---------- Stats + Flag wall (right rail) ---------- */
-function StatsRail({ flights, allFlights, className }) {
+function StatsRail({ flights, onSelect, className }) {
   const s = useMemoP(() => ATLAS.statsFor(flights), [flights]);
+  const { longest, busiest } = useMemoP(() => highlights(flights), [flights]);
   const countries = useMemoP(() => ATLAS.countryList(flights), [flights]);
   return (
     <section className={"panel rail paper-tex " + (className || "")}>
       <div className="panel-head">
         <h3>{t("rail.title")}</h3>
-        <span className="count">{t("rail.since", { year: ATLAS.sinceOf(allFlights || flights) })}</span>
+        {!!flights.length && <span className="count">{t("rail.since", { year: ATLAS.sinceOf(flights) })}</span>}
       </div>
       <div className="panel-body">
         <div className="stat-grid">
@@ -136,14 +147,30 @@ function StatsRail({ flights, allFlights, className }) {
           </div>
         </div>
 
-        <AllianceBreakdown flights={flights} />
+        {longest && <>
+          <div className="section-label">{t("rail.long")}</div>
+          <button className="longest" onClick={() => onSelect(longest.id)}>
+            <span>{longest.o} → {longest.d}</span>
+            <small>{UI.fmtNum(longest.km)} {t("unit.km")}</small>
+            <UI.Icon.arrow />
+          </button>
+          <div className="section-label">{t("rail.frequent")}</div>
+          {busiest.map((p) => (
+            <div className="airport-bar" key={p.code}>
+              <b>{p.code}</b><span>{p.city}</span>
+              <i><i style={{ width: (100 * p.visits / busiest[0].visits) + "%" }} /></i>
+              <small>{UI.fmtNum(p.visits)}</small>
+            </div>
+          ))}
+        </>}
 
         <div className="section-label">{t("rail.passport", { count: countries.length })}</div>
         <div className="flagwall">
           {countries.map((c) => (
-            <UI.Flag key={c.country} cc={c.cc} label={c.country} />
+            <span className="country" key={c.country}><UI.Flag cc={c.cc} label={c.country} size={22} />{c.country}</span>
           ))}
         </div>
+        <AllianceBreakdown flights={flights} />
       </div>
     </section>
   );
@@ -151,7 +178,7 @@ function StatsRail({ flights, allFlights, className }) {
 UI.StatsRail = StatsRail;
 
 /* ---------- Flight Detail (replaces rail when a flight is picked) ---------- */
-function FlightDetail({ flight, onClose, onEdit, onDelete, onSetPhoto, syncing, className }) {
+function FlightDetail({ flight, onClose, onEdit, onDelete, onSetPhoto, onFav, onReturn, syncing, className }) {
   if (!flight) return null;
   const f = flight;
   const remove = () => {
@@ -164,6 +191,8 @@ function FlightDetail({ flight, onClose, onEdit, onDelete, onSetPhoto, syncing, 
       <div className="panel-head" style={{ background: "var(--paper-3)" }}>
         <h3>{t("detail.title")}</h3>
         <div style={{ display: "flex", gap: 6 }}>
+          {onFav && <button className="icon-btn icon-btn-sm" aria-pressed={!!f.fav} title={t("detail.favourite")}
+            disabled={syncing} onClick={() => onFav(f.id)}><UI.Icon.star fill={f.fav ? "currentColor" : "none"} /></button>}
           {/* A shared (read-only) atlas passes no edit handlers. */}
           {onEdit && (
             <button className="icon-btn icon-btn-sm" onClick={() => onEdit(f)} title={t("detail.edit")} aria-label={t("detail.edit")} disabled={syncing}>
@@ -184,7 +213,7 @@ function FlightDetail({ flight, onClose, onEdit, onDelete, onSetPhoto, syncing, 
         <div className="detail-hero">
           <div className="detail-route">
             <div className="detail-ap">
-              <span className="code">{f.from.code}</span>
+              <span className="code" role="img" aria-label={f.from.code}>{Array.from(f.from.code, (letter, i) => <b key={i}>{letter}</b>)}</span>
               <span className="city">{f.from.city}</span>
             </div>
             <div className="detail-mid">
@@ -193,12 +222,15 @@ function FlightDetail({ flight, onClose, onEdit, onDelete, onSetPhoto, syncing, 
               <span style={{ fontFamily: "var(--mono)", fontSize: 10 }}>{UI.fmtNum(f.miles)} {t("unit.mi")}</span>
             </div>
             <div className="detail-ap to">
-              <span className="code">{f.to.code}</span>
+              <span className="code" role="img" aria-label={f.to.code}>{Array.from(f.to.code, (letter, i) => <b key={i}>{letter}</b>)}</span>
               <span className="city">{f.to.city}</span>
             </div>
           </div>
         </div>
 
+        {onReturn && <button className="btn btn-ghost return-btn" disabled={syncing} onClick={() => onReturn(f)}>
+          <UI.Icon.swap /> {t("detail.return")}
+        </button>}
         {onSetPhoto && (
           <figure className="detail-photo">
             <UI.ImageSlotMaybe flight={f} onSetPhoto={onSetPhoto} disabled={syncing} />
@@ -222,7 +254,6 @@ function FlightDetail({ flight, onClose, onEdit, onDelete, onSetPhoto, syncing, 
           </div>
         </div>
         {f.notes && <div className="detail-notes">{f.notes}</div>}
-        {f.fav && <div style={{ padding: "0 16px 18px" }}><span className="stamp">{t("detail.favourite")}</span></div>}
       </div>
     </section>
   );

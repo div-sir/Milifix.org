@@ -6,9 +6,10 @@
    The main bundle passes in its own UI registry, translator and
    ATLAS so both bundles share one copy of that state.
    ============================================================ */
+import { exportBackup, exportCsv, previewBackup } from "./backup.js";
 import { analyzeCsv, analyzeDrafts, CSV_TEMPLATE } from "./csv-import.js";
 import { extractFlightsFromText, parseBoardingPass } from "./text-import.js";
-import { FORMATS, FONT_FAMILIES, drawCard, layoutFor, prepareScene } from "./share-render.js";
+import { FORMATS, FONT_FAMILIES, THEMES, drawLand, drawRoutes, drawCard, layoutFor, prepareScene } from "./share-render.js";
 import {
   createShare, deleteShare, loadShareRecord, newOwnerSecret, saveShareRecord, shareUrl, toSnapshot, updateShare,
 } from "./share-client.js";
@@ -303,6 +304,7 @@ const FORMAT_OPTIONS = () => [
   { value: "square", label: t("share.format.square") },
 ];
 const THEME_OPTIONS = () => [
+  { value: "meridiel", label: "Meridiel" },
   { value: "paper", label: t("share.theme.paper") },
   { value: "night", label: t("share.theme.night") },
   { value: "minimal", label: t("share.theme.minimal") },
@@ -417,7 +419,7 @@ function ShareLinkPanel({ flights, account, pushToast }) {
   return (
     <section className="share-link" aria-labelledby="meridiel-link-title">
       <h3 id="meridiel-link-title">{t("link.title")}</h3>
-      <p className="hint">{t("link.intro")}</p>
+      <p className="hint">{t("link.intro", { count: snapshot.length })}</p>
       <label className="share-control">
         <span className="share-control-label">{t("link.name")}</span>
         <input className="share-name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} disabled={busy} />
@@ -443,7 +445,7 @@ function ShareLinkPanel({ flights, account, pushToast }) {
 
 function ShareStudio({ flights, account, pushToast }) {
   const [format, setFormat] = React.useState("story");
-  const [theme, setTheme] = React.useState("paper");
+  const [theme, setTheme] = React.useState("meridiel");
   const [year, setYear] = React.useState("all");
   const [land, setLand] = React.useState(null);
   const [busy, setBusy] = React.useState("");          // "" | "image" | "video"
@@ -507,6 +509,10 @@ function ShareStudio({ flights, account, pushToast }) {
     canvas.height = Math.round((height / 3) * ratio);
     drawCard(canvas.getContext("2d"), card, sceneFor(format), land, 1);
   }, [card, land, format]);
+
+  // A file generated with a different selection may include private routes
+  // the user has since filtered out.
+  React.useEffect(() => setLastFile(null), [shown, theme, format]);
 
   const fileBase = `meridiel-${format}${year === "all" ? "" : "-" + year}`;
 
@@ -618,10 +624,10 @@ function ShareStudio({ flights, account, pushToast }) {
       {!flights.length && <p className="hint">{t("share.empty")}</p>}
 
       <div className="import-actions">
-        <button type="button" className="btn btn-solid" onClick={exportImage} disabled={!!busy || !land}>
+        <button type="button" className="btn btn-solid" onClick={exportImage} disabled={!!busy || !land || !shown.length}>
           <UI.Icon.download /> {busy === "image" ? t("share.rendering") : t("share.download")}
         </button>
-        <button type="button" className="btn btn-ghost" onClick={exportVideo} disabled={!!busy || !land}>
+        <button type="button" className="btn btn-ghost" onClick={exportVideo} disabled={!!busy || !land || !shown.length}>
           <UI.Icon.play /> {busy === "video" ? t("share.recording", { pct: videoPct }) : t("share.video")}
         </button>
         {lastFile && canShareFile(lastFile) && (
@@ -631,10 +637,97 @@ function ShareStudio({ flights, account, pushToast }) {
         )}
       </div>
       <p className="hint" style={{ marginTop: 12 }}>{t("share.hint")}</p>
-      {flights.length > 0 && <ShareLinkPanel flights={flights} account={account} pushToast={pushToast} />}
+      {(flights.length > 0 || loadShareRecord(localStorage)) && <ShareLinkPanel flights={shown} account={account} pushToast={pushToast} />}
     </div>
   );
 }
 
-return { ImportPanel, PastePanel, ShareStudio };
+function FlatMap({ flights, theme }) {
+  const ref = React.useRef(null);
+  const [land, setLand] = React.useState([]);
+  React.useEffect(() => {
+    const ctrl = new AbortController();
+    fetch(landUrl, { signal: ctrl.signal }).then((r) => r.json()).then((data) => setLand(data.features))
+      .catch(() => { if (!ctrl.signal.aborted) setLand(null); });
+    return () => ctrl.abort();
+  }, []);
+  React.useEffect(() => {
+    const canvas = ref.current;
+    const rect = { x: 0, y: 0, w: canvas.width, h: canvas.height };
+    const ctx = canvas.getContext("2d");
+    const { routes, view } = prepareScene(flights, rect.w / rect.h);
+    const palette = theme === "dark" ? THEMES.night : THEMES.meridiel;
+    ctx.clearRect(0, 0, rect.w, rect.h);
+    drawLand(ctx, land, view, rect, palette);
+    drawRoutes(ctx, routes, view, rect, palette, 1, 1.7);
+  }, [flights, land, theme]);
+  return <>
+    <canvas width="1440" height="960" ref={ref} role="img" aria-label={t("log.count", { count: flights.length })} />
+    {!land && <span role="alert">{t("tools.failed")}</span>}
+  </>;
+}
+
+function BackupPanel({ records, onRestore, disabled, pushToast }) {
+  const [incoming, setIncoming] = React.useState(null);
+  const [error, setError] = React.useState("");
+  const [loading, setLoading] = React.useState(false);
+  const input = React.useRef(null);
+  const preview = incoming?.records === records ? incoming.result : null;
+  const download = (format) => {
+    try {
+      const csv = format === "csv";
+      const data = csv ? exportCsv(records) : exportBackup(records, ATLAS);
+      const type = csv ? "text/csv;charset=utf-8" : "application/json";
+      saveBlob(new Blob([data], { type }), "meridiel-" + new Date().toISOString().slice(0, 10) + "." + format);
+    } catch { setError(t("backup.failed")); }
+  };
+  const read = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setError("");
+    setIncoming(null);
+    setLoading(true);
+    try {
+      if (file.size > 32 * 1024 * 1024) throw new Error("oversize");
+      setIncoming({ records, result: previewBackup(await file.text(), records, ATLAS) });
+    } catch { setError(t("backup.invalid")); }
+    finally { setLoading(false); }
+  };
+  const confirm = () => {
+    if (preview && !disabled && onRestore(preview.merged)) pushToast(t("backup.done"));
+  };
+  return (
+    <div className="backup">
+      <p>{t("backup.intro")}</p>
+      <div className="import-actions">
+        <button className="btn btn-solid" onClick={() => download("json")}><UI.Icon.download /> {t("backup.json")}</button>
+        <button className="btn btn-ghost" onClick={() => download("csv")}><UI.Icon.download /> {t("backup.csv")}</button>
+      </div>
+      <h3>{t("backup.restore")}</h3>
+      <p>{disabled ? t("backup.wait") : t("backup.policy")}</p>
+      <input type="file" accept=".json,application/json" hidden ref={input} onChange={read} data-testid="backup-input" />
+      <button className="btn btn-ghost" disabled={disabled || loading} onClick={() => input.current.click()}>
+        {loading ? t("tools.loading") : t("backup.select")}
+      </button>
+      {error && <p role="alert" className="import-error">{error}</p>}
+      {preview && !disabled && <>
+        <p className="import-summary" role="status">{t("backup.summary", preview.counts)}</p>
+        {preview.counts.tombstones > 0 && <p>{t("backup.history", { count: preview.counts.tombstones })}</p>}
+        {preview.changes.length > 0 && <ul className="import-rows">
+          {preview.changes.map(({ action, flight }) => (
+            <li className="import-row" key={flight.id}>
+              <b>{t(`backup.${action}`)}</b> {flight.date} · {flight.o} → {flight.d} {flight.flightNo}
+            </li>
+          ))}
+        </ul>}
+        {preview.changes.length || preview.counts.tombstones
+          ? <button className="btn btn-accent" onClick={confirm}>{t("backup.apply")}</button>
+          : <p>{t("backup.empty")}</p>}
+      </>}
+    </div>
+  );
+}
+
+return { ImportPanel, PastePanel, ShareStudio, FlatMap, BackupPanel };
 }

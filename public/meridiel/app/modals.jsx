@@ -1,6 +1,8 @@
 /* ============================================================
    MERIDIEL — Modals: Share card, Add flight, Present overlay
    ============================================================ */
+import { localDate } from "./journal.js";
+import { flightKey, normalizeDate } from "./flight-utils.js";
 import { UI } from "./ui-registry.js";
 import { ATLAS } from "./data.js";
 import { addMessages, t } from "./i18n.js";
@@ -42,6 +44,25 @@ function LazyTool({ name, ...props }) {
   const Tool = tools[name];
   return <Tool {...props} />;
 }
+
+UI.LazyTool = LazyTool;
+
+UI.BackupModal = function BackupModal({ onClose, ...props }) {
+  const ref = React.useRef(null);
+  UI.useDialog(ref);
+  return (
+    <div className="backdrop" onClick={onClose}>
+      <div className="modal paper-tex" ref={ref} tabIndex={-1} role="dialog" aria-modal="true"
+        aria-labelledby="backup-title" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <h2 id="backup-title">{t("menu.backup")}</h2>
+          <button className="icon-btn" onClick={onClose} aria-label={t("common.close")}><UI.Icon.x /></button>
+        </div>
+        <div className="modal-body"><LazyTool name="BackupPanel" {...props} /></div>
+      </div>
+    </div>
+  );
+};
 
 /* ---------- Share modal ---------- */
 function ShareModal({ flights, account, onClose, pushToast }) {
@@ -122,7 +143,7 @@ function searchAirlines(query) {
   ));
 }
 
-function AddFlightModal({ onClose, onSubmit, onImport, existingFlights, pushToast, initial, initialTab, defaultOrigin }) {
+function AddFlightModal({ onClose, onSubmit, onImport, existingFlights, pushToast, initial, initialTab, defaultOrigin, returnOf }) {
   const dialogRef = React.useRef(null);
   UI.useDialog(dialogRef);
   const isEdit = !!initial;
@@ -141,7 +162,11 @@ function AddFlightModal({ onClose, onSubmit, onImport, existingFlights, pushToas
           o: initial.o, d: initial.d, date: initial.date, airline: initial.airline, craft: initial.craft, seat: initial.seat,
           flightNo: initial.flightNo || "", reg: initial.reg || "", notes: initial.notes || "",
         }
-      : { o: defaultOrigin || "", d: "", date: new Date().toISOString().slice(0, 10), airline: "", craft: "", seat: "", flightNo: "", reg: "", notes: "" }
+      : {
+          o: returnOf?.d || defaultOrigin || "", d: returnOf?.o || "",
+          date: returnOf?.date || localDate(), airline: returnOf?.airline || "",
+          craft: "", seat: "", flightNo: "", reg: "", notes: "",
+        }
   ));
   // Only route and date are needed; the rest waits behind "More details",
   // which opens by itself when editing a flight that already has them.
@@ -156,10 +181,19 @@ function AddFlightModal({ onClose, onSubmit, onImport, existingFlights, pushToas
     try { dateRef.current.showPicker(); } catch (e) { dateRef.current.focus(); }
   };
 
+  const route = form.o !== form.d && ATLAS.AIRPORTS[form.o] && ATLAS.AIRPORTS[form.d]
+    ? ATLAS.distKm(ATLAS.AIRPORTS[form.o], ATLAS.AIRPORTS[form.d]) : null;
+
   const submit = () => {
     if (!ATLAS.AIRPORTS[form.o] || !ATLAS.AIRPORTS[form.d]) { pushToast(t("add.invalidAirport")); return; }
     if (form.o === form.d) { pushToast(t("add.sameAirport")); return; }
-    onSubmit(form);
+    if (!normalizeDate(form.date)) { pushToast(t("add.dateRequired")); return; }
+    const key = flightKey(form);
+    if (existingFlights.some((f) => f.id !== initial?.id && flightKey(f) === key)) {
+      pushToast(t("add.duplicate"));
+      return;
+    }
+    onSubmit({ ...form, flightNo: form.flightNo.trim().toUpperCase() });
     pushToast(isEdit ? t("add.updated") : t("add.added"));
     onClose();
   };
@@ -182,10 +216,10 @@ function AddFlightModal({ onClose, onSubmit, onImport, existingFlights, pushToas
 
           {(isEdit || tab === "manual") && (
             <div className="tab-panel">
-              <div className="field-row">
+              <div className="field-row route-row">
                 <div className="field">
-                  <label>{t("add.from")}</label>
-                  <UI.SuggestField
+                  <label htmlFor="flight-from">{t("add.from")}</label>
+                  <UI.SuggestField id="flight-from"
                     value={form.o}
                     onCommit={setVal("o")}
                     getDisplay={(code) => (ATLAS.AIRPORTS[code] ? `${code} — ${ATLAS.AIRPORTS[code].city}` : code)}
@@ -193,9 +227,11 @@ function AddFlightModal({ onClose, onSubmit, onImport, existingFlights, pushToas
                     placeholder={t("add.airportPlaceholder")}
                   />
                 </div>
+                <button type="button" className="icon-btn" title={t("add.swap")}
+                  onClick={() => setForm((v) => ({ ...v, o: v.d, d: v.o }))}><UI.Icon.swap /></button>
                 <div className="field">
-                  <label>{t("add.to")}</label>
-                  <UI.SuggestField
+                  <label htmlFor="flight-to">{t("add.to")}</label>
+                  <UI.SuggestField id="flight-to"
                     value={form.d}
                     onCommit={setVal("d")}
                     getDisplay={(code) => (ATLAS.AIRPORTS[code] ? `${code} — ${ATLAS.AIRPORTS[code].city}` : code)}
@@ -204,14 +240,17 @@ function AddFlightModal({ onClose, onSubmit, onImport, existingFlights, pushToas
                   />
                 </div>
               </div>
+              {route != null && <p className="route-info" role="status">
+                {UI.fmtNum(route)} {t("unit.km")} · {t("add.route")} {UI.fmtDur(ATLAS.durMin(route))}
+              </p>}
               <div className="field field-date" onClick={openDatePicker}>
                 <label>{t("add.date")}</label>
-                <input ref={dateRef} type="date" value={form.date} onChange={set("date")} />
+                <input ref={dateRef} aria-label={t("add.date")} type="date" required min="1900-01-01" value={form.date} onChange={set("date")} />
               </div>
               <div className="field-row">
                 <div className="field">
-                  <label>{t("add.airline")}</label>
-                  <UI.SuggestField
+                  <label htmlFor="flight-airline">{t("add.airline")}</label>
+                  <UI.SuggestField id="flight-airline"
                     value={form.airline}
                     onCommit={setVal("airline")}
                     getDisplay={(v) => v}
@@ -221,12 +260,12 @@ function AddFlightModal({ onClose, onSubmit, onImport, existingFlights, pushToas
                   />
                 </div>
                 <div className="field">
-                  <label>{t("add.flightNo")}</label>
-                  <input placeholder={t("add.flightNoPlaceholder")} value={form.flightNo} onChange={set("flightNo")} />
+                  <label htmlFor="flight-flightNo">{t("add.flightNo")}</label>
+                  <input id="flight-flightNo" placeholder={t("add.flightNoPlaceholder")} value={form.flightNo} onChange={set("flightNo")} />
                 </div>
               </div>
 
-              <button type="button" className="advanced-toggle" onClick={() => setShowAdvanced((v) => !v)}>
+              <button type="button" className="advanced-toggle" aria-expanded={showAdvanced} onClick={() => setShowAdvanced((v) => !v)}>
                 <UI.Icon.chevron className={"advanced-toggle-chev" + (showAdvanced ? " open" : "")} />
                 {t("add.advanced")}
               </button>
@@ -234,21 +273,21 @@ function AddFlightModal({ onClose, onSubmit, onImport, existingFlights, pushToas
                 <div className="advanced-collapse-inner">
                   <div className="field-row">
                     <div className="field">
-                      <label>{t("add.aircraft")}</label>
-                      <input placeholder={t("add.aircraftPlaceholder")} value={form.craft} onChange={set("craft")} tabIndex={showAdvanced ? 0 : -1} />
+                      <label htmlFor="flight-aircraft">{t("add.aircraft")}</label>
+                      <input id="flight-aircraft" placeholder={t("add.aircraftPlaceholder")} value={form.craft} onChange={set("craft")} tabIndex={showAdvanced ? 0 : -1} />
                     </div>
                     <div className="field">
-                      <label>{t("add.seat")}</label>
-                      <input placeholder={t("add.seatPlaceholder")} value={form.seat} onChange={set("seat")} tabIndex={showAdvanced ? 0 : -1} />
+                      <label htmlFor="flight-seat">{t("add.seat")}</label>
+                      <input id="flight-seat" placeholder={t("add.seatPlaceholder")} value={form.seat} onChange={set("seat")} tabIndex={showAdvanced ? 0 : -1} />
                     </div>
                   </div>
                   <div className="field">
-                    <label>{t("add.registration")}</label>
-                    <input placeholder={t("add.registrationPlaceholder")} value={form.reg} onChange={set("reg")} tabIndex={showAdvanced ? 0 : -1} />
+                    <label htmlFor="flight-registration">{t("add.registration")}</label>
+                    <input id="flight-registration" placeholder={t("add.registrationPlaceholder")} value={form.reg} onChange={set("reg")} tabIndex={showAdvanced ? 0 : -1} />
                   </div>
                   <div className="field">
-                    <label>{t("add.notes")}</label>
-                    <textarea rows={2} placeholder={t("add.notesPlaceholder")} value={form.notes} onChange={set("notes")} tabIndex={showAdvanced ? 0 : -1} />
+                    <label htmlFor="flight-notes">{t("add.notes")}</label>
+                    <textarea id="flight-notes" rows={2} placeholder={t("add.notesPlaceholder")} value={form.notes} onChange={set("notes")} tabIndex={showAdvanced ? 0 : -1} />
                   </div>
                 </div>
               </div>
