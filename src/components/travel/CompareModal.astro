@@ -63,9 +63,9 @@ const compareLabelsData = {
 <!-- ── 比較 Modal ── -->
 <div class="compare-modal" id="compare-modal" aria-hidden="true">
   <div class="compare-modal__backdrop" id="compare-modal-backdrop"></div>
-  <div class="compare-modal__panel">
+  <div class="compare-modal__panel" role="dialog" aria-modal="true" aria-labelledby="compare-title">
     <div class="compare-modal__header">
-      <h2 class="compare-modal__title">
+      <h2 class="compare-modal__title" id="compare-title">
         {t.compareModalTitle}
         <span class="compare-modal__count" id="compare-count">0</span>
       </h2>
@@ -222,6 +222,8 @@ const compareLabelsData = {
     function updateBadge() {
       const n = selected.size;
       compareCount.textContent = String(n);
+      const headerCount = document.getElementById('travel-compare-count');
+      if (headerCount) headerCount.textContent = n + '/' + MAX_COMPARE;
       const badge = document.getElementById('compare-dock-badge');
       if (badge) badge.textContent = String(n);
       comparePillLi.style.display = n > 0 ? '' : 'none';
@@ -233,6 +235,7 @@ const compareLabelsData = {
     function renderCompare() {
       persistSelection();
       const picks = allCards.filter((c) => selected.has(c.slug));
+      compareContent.style.setProperty('--cg-cols', String(picks.length));
       compareEmpty.style.display = picks.length ? 'none' : '';
 
       if (!picks.length) {
@@ -241,7 +244,6 @@ const compareLabelsData = {
         return;
       }
 
-      const cols = picks.length;
       function fmtNT(n: number) { return `NT$ ${n.toLocaleString()}`; }
       function fmtWan(n: number) { return formatInsuranceAmount(n, isZh ? 'zh' : 'en'); }
       const STRIP_RE = /(?:貴賓室網路|飯店計畫|航空聯盟|機場貴賓室|旅遊保險|機場接送|航空會員|機票折扣|免稅折扣|機場停車)[：:]\s*/g;
@@ -258,7 +260,7 @@ const compareLabelsData = {
       function esc(s: string) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 
       // ── Header (sticky) ──
-      const headerHtml = `<div class="cg__header" style="--cg-cols:${cols}">
+      const headerHtml = `<div class="cg__header">
         ${picks.map((c) => `<div class="cg__card">
           <span class="cg__bank">${esc(c.bank)}</span>
           <a class="cg__name" href="${travelBase}/cards/${c.slug}">${esc(c.name)}</a>
@@ -397,12 +399,12 @@ const compareLabelsData = {
         html += `<div class="cg__section">`;
         html += `<div class="cg__section-title">${sec.title}</div>`;
         if (singleRow) {
-          html += `<div class="cg__row cg__row--no-label" style="--cg-cols:${cols}">`;
+          html += `<div class="cg__row cg__row--no-label">`;
           html += sec.rows[0].values.map((v) => `<div class="cg__cell">${v}</div>`).join('');
           html += `</div>`;
         } else {
           for (const row of sec.rows) {
-            html += `<div class="cg__row" style="--cg-cols:${cols}">`;
+            html += `<div class="cg__row">`;
             html += `<div class="cg__label">${row.label}</div>`;
             html += row.values.map((v) => `<div class="cg__cell">${v}</div>`).join('');
             html += `</div>`;
@@ -427,7 +429,10 @@ const compareLabelsData = {
     function toggleSlug(slug: string) {
       if (!slug) return;
       if (selected.has(slug)) selected.delete(slug);
-      else { if (selected.size >= MAX_COMPARE) return; selected.add(slug); }
+      else if (selected.size >= MAX_COMPARE) {
+        openModal();
+        return;
+      } else selected.add(slug);
       renderCompare();
     }
 
@@ -445,11 +450,12 @@ const compareLabelsData = {
     }
     function closeModal() {
       compareModal!.classList.remove('is-open');
-      compareModal!.setAttribute('aria-hidden', 'true');
       document.body.style.overflow = '';
-      lastFocused?.focus();
+      lastFocused?.focus({ preventScroll: true });
+      compareModal!.setAttribute('aria-hidden', 'true');
     }
 
+    document.getElementById('travel-compare')?.addEventListener('click', openModal);
     compareDockBtn?.addEventListener('click', openModal);
     document.getElementById('compare-modal-backdrop')?.addEventListener('click', closeModal);
     document.getElementById('compare-modal-close')?.addEventListener('click', closeModal);

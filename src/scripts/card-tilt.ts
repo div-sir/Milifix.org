@@ -1,4 +1,4 @@
-// 擬真信用卡互動：滑鼠移動 3D 傾斜 + 反光，點擊 ↻ 翻面。
+// 擬真信用卡互動：滑鼠移動 3D 傾斜 + 反光，懸停翻面。
 // 效能：rAF 節流、僅在 hover 時更新、離開即歸位；尊重 reduced-motion 與觸控裝置。
 export function initCardTilt(): void {
   const cards = document.querySelectorAll<HTMLElement>('[data-cc-tilt]');
@@ -7,11 +7,13 @@ export function initCardTilt(): void {
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const coarse = window.matchMedia('(pointer: coarse)').matches;
 
+  if (prefersReduced || coarse) return;
+
   cards.forEach((card) => {
     // hover 進入翻面、離開復原
     card.addEventListener('pointerenter', () => {
       card.classList.add('is-flipped');
-      if (!prefersReduced && !coarse) card.classList.add('is-tilting');
+      card.classList.add('is-tilting');
     });
     card.addEventListener('pointerleave', () => {
       card.classList.remove('is-flipped');
@@ -20,10 +22,7 @@ export function initCardTilt(): void {
       card.style.setProperty('--ry', '0deg');
     });
 
-    // 觸控／省動效裝置不啟用傾斜
-    if (prefersReduced || coarse) return;
-
-    const MAX = 10;
+    const MAX = 5;
     let raf = 0;
     let rx = 0;
     let ry = 0;

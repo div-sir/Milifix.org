@@ -445,6 +445,41 @@ test('Travel has one canonical Traditional Chinese entry', async ({ page }) => {
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/zh\/travel\/?$/);
 });
 
+test('Travel filters, restores default order and compares cards by keyboard', async ({ page, isMobile }) => {
+  await page.goto('/zh/travel/');
+  const cards = page.locator('#card-grid > [data-slug]');
+  const count = await cards.count();
+  test.skip(!count, 'The offline build has no CMS card records');
+  const first = cards.first();
+  const original = await first.getAttribute('data-slug');
+  await expect(first.locator('.cc3d__compare-btn')).toBeVisible();
+
+  const filter = page.locator(isMobile ? '[data-panel="filter"]' : '[data-panel="bank"]');
+  await filter.click();
+  const bank = page.locator('[data-filter="bank"]').first();
+  await bank.click();
+  await expect(cards.filter({ visible: true }).first()).toHaveAttribute('data-bank', (await bank.getAttribute('data-value'))!);
+  await page.keyboard.press('Escape');
+  await expect(filter).toBeFocused();
+  await page.locator('#card-clear').click();
+  await page.locator('#card-search').fill('no such issuer or card');
+  await expect(page.locator('#card-empty')).toBeVisible();
+  await page.locator('#card-empty-clear').click();
+  await expect(cards.filter({ visible: true })).toHaveCount(count);
+  await page.locator('#card-sort').selectOption('fee-desc');
+  await page.locator('#card-sort').selectOption('default');
+  await expect(first).toHaveAttribute('data-slug', original!);
+
+  await first.locator('.cc3d__compare-btn').press('Enter');
+  await expect(page.locator('#travel-compare-count')).toHaveText('1/4');
+  const compare = page.locator('#travel-compare');
+  await compare.press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.locator('.cg__remove')).toHaveAttribute('data-remove-slug', original!);
+  await page.keyboard.press('Escape');
+  await expect(compare).toBeFocused();
+});
+
 test('primary public pages have no critical axe violations', async ({ page }) => {
   for (const path of ['/', '/konbini', '/zh/travel', '/zh/privacy', '/zh/terms']) {
     await page.goto(path);

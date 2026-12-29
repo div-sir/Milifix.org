@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 202" fill="none">
+  <defs>
+    <radialGradient id="ocean" cx=".75" cy=".35" r=".7">
+      <stop stop-color="#b9edff" stop-opacity=".3"/><stop offset="1" stop-color="#031638" stop-opacity=".16"/>
+    </radialGradient>
+    <pattern id="dots" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx="1.4" cy="1.4" r=".85" fill="#d0eeff"/></pattern>
+    <clipPath id="edge"><circle cx="251" cy="93" r="98"/></clipPath>
+    <linearGradient id="trail"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+  </defs>
+  <g transform="rotate(-20 251 93)" stroke="#b6dcff" stroke-width=".45">
+    <circle cx="251" cy="93" r="98" fill="url(#ocean)" stroke-opacity=".75"/>
+    <g opacity=".58">
+      <ellipse cx="251" cy="93" rx="90" ry="98"/><ellipse cx="251" cy="93" rx="69" ry="98"/>
+      <ellipse cx="251" cy="93" rx="37" ry="98"/><path d="M251-5v196"/>
+      <path d="M153 93h196M160 56Q251 79 342 56M182 23Q251 50 320 23M214 2Q251 17 288 2M160 130Q251 107 342 130M182 163Q251 136 320 163M214 184Q251 169 288 184"/>
+    </g>
+    <g clip-path="url(#edge)" opacity=".72" stroke="none" fill="url(#dots)">
+      <path d="m153 45 28-14 10-16 43 1 9 10-13 3 13 7 13-3 5 9-11 8-11 2-7 11-13 1-9 7-2 10-15-6-1 8-13 2-10-17-11-1Zm24 46 10-6 9 10 17 4 8 14 11 2-4 12 3 8-10 7-6-5-8-19-14-4-10 5-13-11Zm67-80 11 2 4 6-8 1Zm-4 62 8-8 9-3-3 14-10 5-3 8-6-3 8-6Zm-45 68 10-10 8 10 12 3 11 14-4 14-17-5-8-11-16-5ZM269 8l17-8 46 5 20 43-21 11-14-9-18 3-19-18 11-7-14-3Z"/>
+    </g>
+  </g>
+  <g stroke="url(#trail)"><path d="M38 140Q153 150 254 84" stroke-width="1.5"/><path d="M0 130Q134 159 250 80" stroke-width=".6"/></g>
+  <path transform="translate(264 74) rotate(52)" fill="#fff" d="M-2-3v-12q2-8 4 0V-3L19 7v3L2 5l-1 11 5 4v2l-6-2-6 2v-2l5-4-1-11-17 5V7Z"/>
+</svg>

@@ -1,8 +1,7 @@
 ---
 import { getCardsByLounge } from '../../lib/cms';
-import SiteNav from '../SiteNav.astro';
+import TravelHeader from '../travel/TravelHeader.astro';
 import PageTransition from '../PageTransition.astro';
-import AmbientBackdrop from '../AmbientBackdrop.astro';
 import CreditCardCard from '../travel/CreditCardCard.astro';
 import '../../styles/theme.css';
 import '../../styles/portfolio-atmosphere.css';
@@ -27,17 +26,15 @@ const heroImage = lounge.images?.[0]?.image?.url;
 ---
 
 <BaseLayout
+  bodyClass="portfolio-atmo travel-site"
   lang={lang}
   title={`${lounge.name} — ${t.sectionLounges} — Milifix`}
   description={lounge.description}
   canonicalPath={Astro.url.pathname}
 >
-  <AmbientBackdrop />
   <PageTransition />
-  <div id="cursor"></div>
-  <div id="cursor-ring"></div>
 
-  <SiteNav lang={lang} variant="project" pathname={Astro.url.pathname} projectHref={travelPath(lang)} projectLabel="Travel" />
+  <TravelHeader lang={lang} current="lounges" />
 
   <main id="main-content">
     <article class="travel-detail">
@@ -128,9 +125,5 @@ const heroImage = lounge.images?.[0]?.image?.url;
 
   <footer class="travel-footer">{ui(lang).platform.footer}</footer>
 
-  <script>
-    import { initPortfolioCursor } from '../../scripts/portfolio-cursor';
-    initPortfolioCursor();
-  </script>
   <TravelBottomNav lang={lang} current="lounges" />
 </BaseLayout>

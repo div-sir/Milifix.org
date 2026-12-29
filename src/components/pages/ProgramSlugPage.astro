@@ -1,9 +1,8 @@
 ---
 import { getLounges, getAirlines, getCreditCards, getPrograms } from '../../lib/cms';
 import type { CmsLounge, CmsProgram } from '../../lib/cms';
-import SiteNav from '../SiteNav.astro';
+import TravelHeader from '../travel/TravelHeader.astro';
 import PageTransition from '../PageTransition.astro';
-import AmbientBackdrop from '../AmbientBackdrop.astro';
 import LoungeCard from '../travel/LoungeCard.astro';
 import AirlineCard from '../travel/AirlineCard.astro';
 import CreditCardCard from '../travel/CreditCardCard.astro';
@@ -93,17 +92,15 @@ const relatedCards = allCards.filter((card) =>
 ---
 
 <BaseLayout
+  bodyClass="portfolio-atmo travel-site"
   lang={lang}
   title={`${program.name} — ${sectionContext} — Milifix`}
   description={program.summary}
   canonicalPath={Astro.url.pathname}
 >
-  <AmbientBackdrop />
   <PageTransition />
-  <div id="cursor"></div>
-  <div id="cursor-ring"></div>
 
-  <SiteNav lang={lang} variant="project" pathname={Astro.url.pathname} projectHref={travelPath(lang)} projectLabel="Travel" />
+  <TravelHeader lang={lang} current={backSection} />
 
   <main id="main-content">
     <article class="travel-detail">
@@ -222,9 +219,5 @@ const relatedCards = allCards.filter((card) =>
   </main>
 
   <footer class="travel-footer">{ui(lang).platform.footer}</footer>
-  <script>
-    import { initPortfolioCursor } from '../../scripts/portfolio-cursor';
-    initPortfolioCursor();
-  </script>
   <TravelBottomNav lang={lang} current={backSection} />
 </BaseLayout>

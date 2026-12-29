@@ -1,0 +1,37 @@
+---
+import SiteNav from '../SiteNav.astro';
+import TravelIcon from './TravelIcon.astro';
+import type { Lang } from '../../i18n/types';
+import { ui } from '../../i18n/ui';
+import { travelPath } from '../../i18n/routes';
+
+interface Props {
+  lang: Lang;
+  current?: 'cards' | 'airlines' | 'lounges' | 'programs';
+  compare?: boolean;
+}
+const { lang, current, compare } = Astro.props;
+const t = ui(lang).travel;
+const tabs = [
+  ['cards', t.sectionCards],
+  ['airlines', t.sectionAirlines],
+  ['lounges', t.sectionLounges],
+  ['programs', t.programs],
+] as const;
+---
+<SiteNav lang={lang} variant="project" pathname={Astro.url.pathname} projectHref={travelPath(lang)} projectLabel="Travel">
+  <div slot="project-nav" class="travel-tabs" role="group" aria-label={t.jumpSectionAria}>
+    {tabs.map(([id, label]) => (
+      <a href={`${current ? travelPath(lang) : ''}#${id}`} data-tab={id} aria-current={(current ?? 'cards') === id ? 'location' : undefined}>
+        <TravelIcon name={id} />{label}
+      </a>
+    ))}
+  </div>
+  {compare && (
+    <button slot="project-action" type="button" class="travel-compare" id="travel-compare" aria-haspopup="dialog" aria-controls="compare-modal">
+      <TravelIcon name="compare" />
+      {t.compareModalTitle}
+      <span id="travel-compare-count" aria-live="polite">0</span>
+    </button>
+  )}
+</SiteNav>
