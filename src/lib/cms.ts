@@ -1,6 +1,7 @@
 import type { Lang } from '../i18n/types'
 import postTranslations from '../data/post-translations.json'
 import { getCmsUrl, isFailFast, isProd } from './cms-env'
+import { cardComparisonIndex } from '../data/card-comparison'
 import { reviewCards } from './travel-cards'
 
 const CMS_API = `${getCmsUrl()}/api`
@@ -348,9 +349,8 @@ export async function getCardDirectory() {
     fetchCollection<CmsCreditCard>('credit-cards', { sort: 'bank,name', depth: 2 }),
     getAirlines(), getLounges(), getPrograms(),
   ])
-  // Preserve the original numeric IDs in shared ?compare= links across archive gaps.
   return reviewCards(cards, airlines, lounges, programs)
-    .map((card, comparisonIndex) => ({ ...card, comparisonIndex }))
+    .map((card, i) => ({ ...card, comparisonIndex: cardComparisonIndex(card.slug, i) }))
 }
 
 export const getCreditCards = async (opts?: { bank?: string }) =>
