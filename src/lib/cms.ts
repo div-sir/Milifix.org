@@ -1,6 +1,7 @@
 import type { Lang } from '../i18n/types'
 import postTranslations from '../data/post-translations.json'
 import { getCmsUrl, isFailFast, isProd } from './cms-env'
+import { reviewCards } from './travel-cards'
 
 const CMS_API = `${getCmsUrl()}/api`
 
@@ -333,6 +334,8 @@ export type CmsCreditCard = {
   cardNetwork: CmsCardNetwork
   officialUrl?: string
   lastVerifiedAt?: string
+  sources?: { label: string; url: string }[]
+  comparisonIndex?: number
   tags: { id: string; tag: string }[]
   benefits: CmsCardBenefit[]
   description?: string
@@ -340,15 +343,22 @@ export type CmsCreditCard = {
   renewalBonus?: string
 }
 
-export const getCreditCards = (opts?: { bank?: string }) =>
-  fetchCollection<CmsCreditCard>('credit-cards', {
-    where: opts?.bank ? { bank: { equals: opts.bank } } : undefined,
-    sort: 'bank,name',
-    depth: 2,
-  })
+export async function getCardDirectory() {
+  const [cards, airlines, lounges, programs] = await Promise.all([
+    fetchCollection<CmsCreditCard>('credit-cards', { sort: 'bank,name', depth: 2 }),
+    getAirlines(), getLounges(), getPrograms(),
+  ])
+  // Preserve the original numeric IDs in shared ?compare= links across archive gaps.
+  return reviewCards(cards, airlines, lounges, programs)
+    .map((card, comparisonIndex) => ({ ...card, comparisonIndex }))
+}
 
-export const getCreditCard = (slug: string) =>
-  fetchDoc<CmsCreditCard>('credit-cards', slug)
+export const getCreditCards = async (opts?: { bank?: string }) =>
+  (await getCardDirectory()).filter((card) => card.annualFee !== null)
+    .filter((card) => !opts?.bank || opts.bank === card.bank)
+
+export const getCreditCard = async (slug: string) =>
+  (await getCardDirectory()).find((card) => card.slug === slug) ?? null
 
 // ── Travel: Airlines ──────────────────────────────────────
 
@@ -400,19 +410,13 @@ export const getLounge = (slug: string) =>
 
 // ── Travel: Cross-references ──────────────────────────────
 
-export const getCardsByAirline = (airlineId: string) =>
-  fetchCollection<CmsCreditCard>('credit-cards', {
-    where: { 'benefits.airline': { equals: airlineId } },
-    sort: 'bank,name',
-    depth: 2,
-  })
+export const getCardsByAirline = async (airlineId: string) =>
+  (await getCreditCards()).filter((card) => card.benefits.some(({ airline }) =>
+    (typeof airline === 'string' ? airline : airline?.id) === airlineId))
 
-export const getCardsByLounge = (loungeId: string) =>
-  fetchCollection<CmsCreditCard>('credit-cards', {
-    where: { 'benefits.lounge': { equals: loungeId } },
-    sort: 'bank,name',
-    depth: 2,
-  })
+export const getCardsByLounge = async (loungeId: string) =>
+  (await getCreditCards()).filter((card) => card.benefits.some(({ lounge }) =>
+    (typeof lounge === 'string' ? lounge : lounge?.id) === loungeId))
 
 // ── Travel: Programs / Networks ───────────────────────
 

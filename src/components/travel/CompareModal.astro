@@ -13,6 +13,7 @@ const { lang, cards } = Astro.props;
 const t = ui(lang).travel;
 
 const compareCardsData = cards.map((c) => ({
+  comparisonIndex: c.comparisonIndex,
   slug: c.slug, name: c.name, bank: c.bank, annualFee: c.annualFee,
   annualFeeNote: c.annualFeeNote ?? '', cardNetwork: c.cardNetwork,
   annualFeeWaivable: c.annualFeeWaivable ?? 'unknown',
@@ -111,6 +112,7 @@ const compareLabelsData = {
 </script>
 
 <script>
+  import { formatInsuranceAmount } from '../../lib/travel-amount';
   // ── 卡片比較 Modal（自包覆元件，可在任何含 dock 的頁面使用）──
   // 對外事件介面：
   //   監聽 window 'compare:toggle' (detail:{slug})  → 切換選取
@@ -135,7 +137,7 @@ const compareLabelsData = {
       programs: { slug: string; name: string }[];
     };
     const allCards: Array<{
-      slug: string; name: string; bank: string; annualFee: number;
+      slug: string; name: string; bank: string; annualFee: number; comparisonIndex?: number;
       annualFeeNote: string; cardNetwork: string;
       annualFeeWaivable: string; supplementaryCardFee: number | null;
       supplementaryCardMax: number | null; signUpBonus: string; renewalBonus: string;
@@ -150,7 +152,11 @@ const compareLabelsData = {
     // slug ↔ index 映射（讓 URL 更短：?compare=2.5.8）
     const slugToIdx: Record<string, number> = {};
     const idxToSlug: Record<number, string> = {};
-    allCards.forEach((c, i) => { slugToIdx[c.slug] = i; idxToSlug[i] = c.slug; });
+    allCards.forEach((c, i) => {
+      const index = c.comparisonIndex ?? i;
+      slugToIdx[c.slug] = index;
+      idxToSlug[index] = c.slug;
+    });
 
     function persistSelection() {
       const slugs = [...selected];
@@ -237,7 +243,7 @@ const compareLabelsData = {
 
       const cols = picks.length;
       function fmtNT(n: number) { return `NT$ ${n.toLocaleString()}`; }
-      function fmtWan(n: number) { return n >= 10000000 ? `NT$ ${(n / 10000000).toLocaleString()} ${isZh ? '萬' : 'M'}` : fmtNT(n); }
+      function fmtWan(n: number) { return formatInsuranceAmount(n, isZh ? 'zh' : 'en'); }
       const STRIP_RE = /(?:貴賓室網路|飯店計畫|航空聯盟|機場貴賓室|旅遊保險|機場接送|航空會員|機票折扣|免稅折扣|機場停車)[：:]\s*/g;
       const PURGE_RE = /浦東機場推薦[^。]*[。]?/g;
       function cleanText(text: string): string {
@@ -286,17 +292,8 @@ const compareLabelsData = {
         return parts.join('<br>');
       }));
 
-      // 年費備註：剔除附卡/附屬卡描述（有獨立列）＋ 剔除「不可減免」等（年費列已顯示）
-      const NOTE_STRIP = /(?:^|[，,；;]\s*)(?:附卡|副卡|附屬卡)[^，；。]*(?=[，；。]|$)/g;
-      const NOTE_STRIP_FEE = /(?:^|[，,；;]\s*)(?:正卡)?年費不可減免/g;
-      addRow(meta, isZh ? '年費備註' : 'Fee Note', picks.map((c) => {
-        if (!c.annualFeeNote) return '—';
-        const note = c.annualFeeNote
-        .replace(NOTE_STRIP, '')
-        .replace(NOTE_STRIP_FEE, '')
-        .replace(/^[，,；;\s。]+/, '').replace(/[，,；;\s]+$/, '');
-        return note || '—';
-      }));
+      // Tiered supplementary fees and waiver conditions can only be expressed in the note.
+      addRow(meta, isZh ? '年費備註' : 'Fee Note', picks.map((c) => esc(c.annualFeeNote || '—')));
 
       // 附卡：年費 + 最多幾張；從 annualFeeNote 提取附卡/附屬卡 max 數（若 CMS 欄位未填）
       addRow(meta, cmpL.supplementaryCard || '附卡', picks.map((c) => {
@@ -366,6 +363,7 @@ const compareLabelsData = {
             { key: 'insuranceTravel', label: cmpL.insuranceTravel || '旅平險' },
             { key: 'insuranceOverseas', label: cmpL.insuranceOverseas || '海外意外險' },
             { key: 'insuranceFlightDelay', label: cmpL.insuranceFlightDelay || '班機延誤' },
+            { key: 'insuranceBaggageDelay', label: cmpL.insuranceBaggageDelay || '行李延誤' },
             { key: 'insuranceBaggageLost', label: cmpL.insuranceBaggageLost || '行李遺失' },
             { key: 'insuranceTripCancel', label: cmpL.insuranceTripCancel || '行程取消' },
           ] as const;
@@ -378,7 +376,8 @@ const compareLabelsData = {
               if (val > 0) parts.push(`${f.label} ${fmtWan(val)}`);
             }
             if (!parts.length) return ins.map((b) => cleanText(b.title)).join('<br>');
-            return `<ul class="cg__list">${parts.map((p) => `<li>${p}</li>`).join('')}</ul>`;
+            for (const item of ins) if (item.conditions) parts.push(cleanText(item.conditions));
+            return `<ul class="cg__list">${parts.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>`;
           });
           if (!values.every((v) => v === '—')) {
             sections.push({ title: label, rows: [{ label, values, isList: true }] });

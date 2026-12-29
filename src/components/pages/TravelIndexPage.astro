@@ -1,10 +1,11 @@
 ---
 import {
-  getCreditCards,
+  getCardDirectory,
   getAirlines,
   getLounges,
   getPrograms,
 } from '../../lib/cms';
+import { archiveLabel } from '../../lib/travel-cards';
 import SiteNav from '../SiteNav.astro';
 import PageTransition from '../PageTransition.astro';
 import AmbientBackdrop from '../AmbientBackdrop.astro';
@@ -29,12 +30,14 @@ interface Props {
 const { lang } = Astro.props;
 const t = ui(lang).travel;
 
-const [cards, lounges, airlines, allPrograms] = await Promise.all([
-  getCreditCards(),
+const [directory, lounges, airlines, allPrograms] = await Promise.all([
+  getCardDirectory(),
   getLounges(),
   getAirlines(),
   getPrograms(),
 ]);
+const cards = directory.filter((card) => card.annualFee !== null);
+const archived = directory.filter((card) => card.annualFee === null);
 
 // ── Stats ──
 const bankCount = new Set(cards.map((c) => c.bank)).size;
@@ -137,7 +140,7 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
     </header>
 
     <!-- ── 信用卡 ── -->
-    {cards.length > 0 && (
+    {directory.length > 0 && (
       <section class="travel-section" id="cards">
         <div class="travel-section__header">
           <h2 class="travel-section__title">{t.sectionCards}</h2>
@@ -272,6 +275,14 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
             {t.clearFiltersLabel}
           </button>
         </div>
+        {archived.length > 0 && (
+          <aside class="travel-info card-archive">
+            <span class="travel-info__label">未列入比較的卡別</span>
+            {archived.map((card) => (
+              <a href={cardSlugPath(lang, card.slug)}>{card.name}（{archiveLabel(card)}）</a>
+            ))}
+          </aside>
+        )}
       </section>
     )}
 

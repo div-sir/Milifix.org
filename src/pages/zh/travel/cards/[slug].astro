@@ -1,9 +1,9 @@
 ---
 import CardSlugPage from '../../../../components/pages/CardSlugPage.astro';
-import { getCreditCards } from '../../../../lib/cms';
+import { getCardDirectory } from '../../../../lib/cms';
 
 export async function getStaticPaths() {
-  const cards = await getCreditCards();
+  const cards = await getCardDirectory();
   return cards.map((card) => ({
     params: { slug: card.slug },
     props: { card },

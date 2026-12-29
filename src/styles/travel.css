@@ -1443,6 +1443,25 @@ html:not([data-theme]) .airline-tile:focus-visible img {
   background: var(--travel-card-bg);
 }
 
+.travel-info.card-archive {
+  margin-top: 2rem;
+  grid-template-columns: 1fr;
+  gap: 0.55rem;
+}
+.card-sources { margin-bottom: 1.5rem; }
+.card-sources .travel-info__value {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+.card-archive a, .card-sources a {
+  color: var(--travel-accent);
+  text-underline-offset: 0.2em;
+}
+@media (max-width: 600px) {
+  .travel-info.card-sources { grid-template-columns: 1fr; }
+}
+
 .travel-info__label {
   font-family: var(--mono);
   font-size: 0.75rem;
