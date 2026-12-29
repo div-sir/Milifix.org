@@ -181,9 +181,7 @@ const relatedCards = allCards.filter((card) =>
           <h2 class="travel-related__title">{t.sectionLounges}</h2>
           {[...loungesByAirport.entries()].map(([airport, lounges]) => (
             <div style="margin-bottom: 1.5rem;">
-              <h3 style="font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: color-mix(in srgb, var(--text) 50%, transparent); margin-bottom: 0.75rem;">
-                {airport}
-              </h3>
+              <h3 class="travel-section__subtitle">{airport}</h3>
               <div class="travel-grid">
                 {lounges.map((l) => (
                   <LoungeCard lang={lang} lounge={l} programs={allPrograms} />

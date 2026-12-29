@@ -18,6 +18,7 @@ html:has(.travel-site) {
   --line: #263950;
   --line2: #324760;
   --accent: #87beff;
+  --travel-danger: #ff9e9e;
   --on-accent: #081e3c;
   --nav-accent: var(--accent);
   --travel-accent: var(--accent);
@@ -42,7 +43,8 @@ html[data-theme='light']:has(.travel-site) {
   --muted-dim: #586e86;
   --line: #e6ebf3;
   --line2: #d6dfea;
-  --accent: #115dcb;
+  --accent: #1059bf;
+  --travel-danger: #b92336;
   --on-accent: #fff;
   --shadow-card: rgb(15 45 84 / 14%);
   --travel-network: #215c99;
@@ -524,7 +526,8 @@ a.wallet-card__link:hover h3 { color: var(--accent); }
 .travel-site .cg__remove { min-height: 32px; font-size: .8rem; margin: auto 0 0; }
 .travel-site .cg__name { font-size: .9rem; line-height: 1.45; }
 .travel-site .cg__cell, .travel-site .cg__list li { font-size: .87rem; }
-.travel-site :is(.cg__bank, .cg__label, .cg__sub, .compare-empty,
+.travel-site :is(.cg__bank, .cg__label, .cg__sub, .compare-empty, .travel-section__subtitle,
+  .travel-detail__overline, .program-tier-col__qualify, .travel-benefit__cond,
   .travel-info__label, .travel-detail__fee-note, .travel-detail__desc, .travel-detail__summary,
   .card-benefit-item__cond, .card-benefit-item__desc, .card-benefit-item__insurance dt,
   .travel-card__subtitle, .travel-card__overline, .travel-footer) { color: var(--muted); }
@@ -537,6 +540,8 @@ a.wallet-card__link:hover h3 { color: var(--accent); }
 .travel-site .card-benefit-item__title { font-size: 1rem; font-weight: 620; }
 .travel-site .card-benefit-item__desc { font-size: .94rem; line-height: 1.65; }
 .travel-site .travel-tag { font-size: .78rem; }
+.travel-site .program-tier-col__badge { color: var(--text); font-size: .75rem; }
+.travel-site .program-tier-col__qualify { font-size: .8rem; }
 .travel-site .travel-info { padding: .85rem 1rem; line-height: 1.55; }
 .travel-site .travel-info__value { overflow-wrap: anywhere; }
 .travel-site .travel-card { padding: 1rem; gap: .35rem; }
