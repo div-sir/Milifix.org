@@ -327,7 +327,7 @@ export type CmsCreditCard = {
   name: string
   slug: string
   bank: string
-  image?: { url: string; alt?: string; sourceUrl?: string; credit?: string }
+  image?: { url: string; filename?: string; alt?: string; sourceUrl?: string; credit?: string }
   annualFee: number
   annualFeeNote?: string
   annualFeeWaivable?: CmsAnnualFeeWaivable

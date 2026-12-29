@@ -12,7 +12,10 @@ const sources: Record<string, FaceSource> = faces
 export function cardArtwork(
   card: Pick<CmsCreditCard, 'slug' | 'bank' | 'image'>,
 ): Partial<Pick<CmsCreditCard, 'image' | 'cardNetwork'>> {
-  if (card.image?.url || !Object.hasOwn(sources, card.slug)) return {}
+  if (!Object.hasOwn(sources, card.slug)) return {}
+  // The CMS mirror uses the exact same files. Keep the local URL for those
+  // images so a sleeping CMS never blocks the list or drops source credits.
+  if (card.image?.url && card.image.filename !== `travel-face-${card.slug}.webp`) return {}
 
   const source = sources[card.slug]
   return {

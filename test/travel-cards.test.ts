@@ -27,6 +27,13 @@ describe('travel card faces', () => {
     }
   })
 
+  it('keeps local sources for matching Payload mirrors only', () => {
+    const card = oldCard('sinopac-dawho')
+    const image = { url: 'https://example.test/api/media/file/face.webp', filename: 'travel-face-sinopac-dawho.webp' }
+    expect(cardArtwork({ ...card, image })).toEqual(cardArtwork(card))
+    expect(cardArtwork({ ...card, image: { ...image, filename: 'new.webp' } })).toEqual({})
+  })
+
   it('keeps CMS uploads and never borrows a face from a different tier', () => {
     const uploaded = { ...oldCard('ctbc-ana-infinite'), image: { url: '/new.webp' } }
     expect(cardArtwork(uploaded)).toEqual({})
