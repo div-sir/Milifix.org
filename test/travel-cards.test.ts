@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
+import { cardComparisonIndex } from '../src/data/card-comparison'
 import { cardReviews } from '../src/data/card-reviews'
 import { getCardsByAirline, getCreditCard, getCreditCards, type CmsCreditCard } from '../src/lib/cms'
 import { reviewCards } from '../src/lib/travel-cards'
@@ -13,10 +14,10 @@ const oldCard = (slug: string): CmsCreditCard => ({
 describe('travel card reviews', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  it('keeps an official reference and a dated decision for each of the 48 listings', () => {
+  it('keeps an official reference and a dated decision for each listing', () => {
     const entries = Object.values(cardReviews)
-    expect(entries).toHaveLength(48)
-    expect(entries.filter((r) => r.status === 'active')).toHaveLength(45)
+    expect(entries).toHaveLength(70)
+    expect(entries.filter((r) => r.status === 'active')).toHaveLength(67)
     const bankDomain = /(^|\.)(americanexpress\.com|cathaybk\.com\.tw|ctbcbank\.com|dbs\.com\.tw|esunbank\.com|fubon\.com|hsbc\.com\.tw|sc\.com|sinopac\.com|taishinbank\.com\.tw|ubot\.com\.tw|yuantabank\.com\.tw)$/
     for (const entry of entries) {
       expect(Date.parse(entry.verifiedAt)).toBeGreaterThan(0)
@@ -57,11 +58,37 @@ describe('travel card reviews', () => {
     }))
     const active = await getCreditCards()
     expect(active.map((c) => c.slug)).toEqual(['ctbc-ana-infinite'])
-    expect(active[0].comparisonIndex).toBe(2)
+    expect(active[0].comparisonIndex).toBe(0)
     expect(await getCreditCard('esun-only')).toMatchObject({ status: 'retired', annualFee: null })
     expect(await getCreditCard('cathay-eva-world')).toMatchObject({ status: 'unmatched' })
     expect(await getCardsByAirline('NH')).toEqual(active)
     expect(await getCardsByAirline('wrong')).toEqual([])
+  })
+
+  it('keeps published comparison links stable when a new card sorts ahead of an old one', async () => {
+    const docs = ['ctbc-ana-business-signature', 'ctbc-ana-infinite', 'yuanta-diamond', 'unreviewed'].map(oldCard)
+    vi.stubGlobal('fetch', async (url: string) => Response.json({
+      docs: url.includes('credit-cards') ? docs : [],
+    }))
+    const cards = await getCreditCards()
+    expect(cards.map((c) => c.comparisonIndex)).toEqual([53, 0, 6, 73])
+    const slots = Object.keys(cardReviews).map((slug, i) => cardComparisonIndex(slug, i))
+    expect(slots.sort((a, b) => a - b)).toEqual(Array.from({ length: 70 }, (_, i) => i))
+  })
+
+  it('separates paid services, restricted products and benefits specific to each tier', () => {
+    const cards = Object.keys(cardReviews).map(oldCard)
+    const reviewed = reviewCards(cards, [], [], [{ id: 'MB', slug: 'marriott-bonvoy', name: 'Marriott Bonvoy', programType: 'hotel-program', summary: '飯店會籍', highlights: [] }])
+    const bySlug = new Map(reviewed.map((c) => [c.slug, c]))
+    expect(bySlug.get('ctbc-marriott-prestige-limited')?.annualFeeNote).toContain('邀約')
+    const signature = bySlug.get('ctbc-marriott-signature')
+    expect(signature?.benefits.some((b) => b.benefitType === 'lounge')).toBe(false)
+    expect(signature?.benefits[0].program).toMatchObject([{ id: 'MB' }])
+    expect(bySlug.get('taishin-cathay-basic-titanium')?.annualFee).toBe(0)
+    expect(bySlug.get('taishin-cathay-titanium')?.annualFee).toBe(2400)
+    const legacy = reviewed.filter((c) => c.slug.startsWith('fubon-amiles-'))
+    expect(legacy.map((c) => c.annualFee)).toEqual([800, 1200, 1500])
+    expect(legacy.every((c) => c.name.includes('停止受理申請'))).toBe(true)
   })
 
   it('uses the correct unit for policy limits in the card view and comparison', () => {
