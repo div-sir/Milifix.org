@@ -8,6 +8,8 @@ import {
 import { archiveLabel } from '../../lib/travel-cards';
 import TravelHeader from '../travel/TravelHeader.astro';
 import PageTransition from '../PageTransition.astro';
+import BenefitChanges from '../travel/BenefitChanges.astro';
+import { benefitChanges, changesFor, railChanges } from '../../data/benefit-changes';
 import CardSummary from '../travel/CardSummary.astro';
 import LoungeCard from '../travel/LoungeCard.astro';
 import AirlineDome from '../travel/AirlineDome.jsx';
@@ -35,6 +37,11 @@ const [directory, lounges, airlines, allPrograms] = await Promise.all([
   getPrograms(),
 ]);
 const cards = directory.filter((card) => card.annualFee !== null);
+const changed = cards.filter(card => changesFor(card.slug).length > 0);
+const available = (change: typeof benefitChanges[number]) => changed.some(card => change.cards.includes(card.slug));
+const individualCount = changed.filter(card => benefitChanges.some(change => change.cards.includes(card.slug))).length;
+const railCount = changed.filter(card => railChanges.some(change => change.cards.includes(card.slug))).length;
+const overlapCount = individualCount + railCount - changed.length;
 const archived = directory.filter((card) => card.annualFee === null);
 
 // Interleave issuers for display only. Comparison links keep the CMS indices.
@@ -133,6 +140,30 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
 
     {directory.length > 0 && (
       <section class="travel-section" id="cards">
+        {changed.length > 0 && (
+          <div class="delta-panel">
+            <details id="changes-2027">
+              <summary>
+                <strong>{lang === 'zh' ? '2027 權益異動' : '2027 changes'}</strong>
+                <span>{lang === 'zh' ? changed.length + ' 張 · 新舊對照' : changed.length + ' cards'}</span>
+              </summary>
+              <h2 class="sr-only">{lang === 'zh' ? '依權益項目查看新舊對照' : 'Changes by benefit'}</h2>
+              <div class="delta-overview">
+                <strong>{lang === 'zh' ? '卡別權益 ' + individualCount + ' 張' : individualCount + ' issuer-specific'}</strong>
+                {railCount > 0 && <a href="#changes-rail">{lang === 'zh' ? '高鐵升等 ' + railCount + ' 張' : railCount + ' THSR upgrades'} ↓</a>}
+                {overlapCount > 0 && <span>{lang === 'zh' ? '其中 ' + overlapCount + ' 張兩者都有' : overlapCount + ' in both groups'}</span>}
+              </div>
+              <p class="delta-intro">{lang === 'zh'
+                ? '查核至 2026/12/29。只列已公告的權益差異，單純延長活動不列入。點卡名看該卡的所有異動。'
+                : 'Reviewed 29 Dec 2026. Announced changes only. Select a card to see its details.'}</p>
+              <BenefitChanges lang={lang} cards={changed} changes={benefitChanges.filter(available)} rail={railChanges.filter(available)} />
+              <button type="button" id="collapse-changes">{lang === 'zh' ? '收合對照，回到卡片清單' : 'Close and return to cards'} ↑</button>
+            </details>
+            <button type="button" id="changes-only" aria-pressed="false" aria-controls="card-grid">
+              {lang === 'zh' ? '只看異動卡' : 'Changes only'}
+            </button>
+          </div>
+        )}
         <div class="card-toolbar">
           <h2>{t.cardListTitle}</h2>
           <span class="card-filters__count" id="card-result-count" role="status">{cards.length}</span>
@@ -240,6 +271,7 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
           {wallet.map(({ card }, index) => (
             <div
               data-order={index}
+              data-changes={changed.includes(card) ? '2027' : undefined}
               data-bank={card.bank}
               data-name={`${card.bank} ${card.name}`.toLowerCase()}
               data-benefits={card.benefits.map((b) => b.benefitType).join(',')}
@@ -457,6 +489,37 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
       }
     });
 
+    var changeBtn = document.getElementById('changes-only');
+    var changesOnly = !!changeBtn && new URLSearchParams(location.search).get('changes') === '2027';
+    function setChangesOnly(value) {
+      if (value === changesOnly) return;
+      changesOnly = value;
+      var url = new URL(location.href);
+      if (value) url.searchParams.set('changes', '2027');
+      else url.searchParams.delete('changes');
+      history.replaceState(history.state, '', url);
+    }
+
+    var changesPanel = document.getElementById('changes-2027');
+    function closeChanges() {
+      if (!changesPanel) return;
+      changesPanel.open = false;
+      if (['#changes-2027', '#changes-rail'].includes(location.hash)) history.replaceState(history.state, '', '#cards');
+    }
+    changesPanel?.addEventListener('toggle', function() {
+      if (!changesPanel.open) closeChanges();
+    });
+    if (changeBtn) changeBtn.addEventListener('click', function() {
+      closeChanges();
+      setChangesOnly(!changesOnly);
+      applyFilters();
+    });
+    document.getElementById('collapse-changes')?.addEventListener('click', function() {
+      closeChanges();
+      changesPanel.querySelector('summary').focus();
+      changesPanel.scrollIntoView();
+    });
+
     function applyFilters() {
       if (!grid) return;
       var visibleCount = 0;
@@ -467,7 +530,7 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
         var fee = parseInt(item.dataset.fee || '0', 10);
         var matchFee = fee >= feeMin && (feeMax >= feeCap ? true : fee < feeMax);
         var matchSearch = searchTerm === '' || (item.dataset.name || '').indexOf(searchTerm) !== -1;
-        var show = matchBank && matchBenefit && matchFee && matchSearch;
+        var show = matchBank && matchBenefit && matchFee && matchSearch && (!changesOnly || item.dataset.changes === '2027');
         item.hidden = !show;
         if (show) visibleCount++;
       }
@@ -481,7 +544,8 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
         tally.hidden = !count;
         tally.textContent = count || '';
       });
-      var anyFilter = counts.filter > 0 || searchTerm !== '';
+      if (changeBtn) changeBtn.setAttribute('aria-pressed', String(changesOnly));
+      var anyFilter = changesOnly || counts.filter > 0 || searchTerm !== '';
       if (clearBtn) clearBtn.hidden = !anyFilter;
       if (emptyEl) emptyEl.hidden = visibleCount !== 0;
       if (grid) grid.style.display = visibleCount === 0 ? 'none' : '';
@@ -503,6 +567,7 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
 
     function clearAll() {
       if (document.activeElement === emptyClearBtn || document.activeElement === clearBtn) searchInput?.focus();
+      setChangesOnly(false);
       active.bank.clear();
       active.benefit.clear();
       tags.forEach(function(tag) { tag.classList.remove('is-active'); tag.setAttribute('aria-pressed', 'false'); });
@@ -729,11 +794,21 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
       });
     });
 
+    function showChanges(hash: string) {
+      const details = document.querySelector<HTMLDetailsElement>('#changes-2027');
+      if (!details) return;
+      if (currentTab !== 'cards') showTab('cards', false, false);
+      details.open = true;
+      const target = hash === 'changes-rail' ? document.getElementById(hash) : details;
+      (target ?? details).scrollIntoView();
+    }
     const initHash = window.location.hash.slice(1);
     showTab(TAB_IDS.includes(initHash) ? initHash : 'cards', false, false);
+    if (initHash === 'changes-2027' || initHash === 'changes-rail') showChanges(initHash);
 
     window.addEventListener('hashchange', () => {
       const h = window.location.hash.slice(1);
+      if (h === 'changes-2027' || h === 'changes-rail') showChanges(h);
       if (TAB_IDS.includes(h)) showTab(h, false);
     });
 
