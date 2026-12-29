@@ -39,6 +39,9 @@ const [directory, lounges, airlines, allPrograms] = await Promise.all([
 const cards = directory.filter((card) => card.annualFee !== null);
 const changed = cards.filter(card => changesFor(card.slug).length > 0);
 const available = (change: typeof benefitChanges[number]) => changed.some(card => change.cards.includes(card.slug));
+const individualCount = changed.filter(card => benefitChanges.some(change => change.cards.includes(card.slug))).length;
+const railCount = changed.filter(card => railChanges.some(change => change.cards.includes(card.slug))).length;
+const overlapCount = individualCount + railCount - changed.length;
 const archived = directory.filter((card) => card.annualFee === null);
 
 // Interleave issuers for display only. Comparison links keep the CMS indices.
@@ -144,6 +147,12 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
                 <strong>{lang === 'zh' ? '2027 權益異動' : '2027 changes'}</strong>
                 <span>{lang === 'zh' ? changed.length + ' 張 · 新舊對照' : changed.length + ' cards'}</span>
               </summary>
+              <h2 class="sr-only">{lang === 'zh' ? '依權益項目查看新舊對照' : 'Changes by benefit'}</h2>
+              <div class="delta-overview">
+                <strong>{lang === 'zh' ? '卡別權益 ' + individualCount + ' 張' : individualCount + ' issuer-specific'}</strong>
+                {railCount > 0 && <a href="#changes-rail">{lang === 'zh' ? '高鐵升等 ' + railCount + ' 張' : railCount + ' THSR upgrades'} ↓</a>}
+                {overlapCount > 0 && <span>{lang === 'zh' ? '其中 ' + overlapCount + ' 張兩者都有' : overlapCount + ' in both groups'}</span>}
+              </div>
               <p class="delta-intro">{lang === 'zh'
                 ? '查核至 2026/12/29。只列已公告的權益差異，單純延長活動不列入。點卡名看該卡的所有異動。'
                 : 'Reviewed 29 Dec 2026. Announced changes only. Select a card to see its details.'}</p>
@@ -495,8 +504,11 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
     function closeChanges() {
       if (!changesPanel) return;
       changesPanel.open = false;
-      if (location.hash === '#changes-2027') history.replaceState(history.state, '', '#cards');
+      if (['#changes-2027', '#changes-rail'].includes(location.hash)) history.replaceState(history.state, '', '#cards');
     }
+    changesPanel?.addEventListener('toggle', function() {
+      if (!changesPanel.open) closeChanges();
+    });
     if (changeBtn) changeBtn.addEventListener('click', function() {
       closeChanges();
       setChangesOnly(!changesOnly);
@@ -782,20 +794,21 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
       });
     });
 
-    function showChanges() {
+    function showChanges(hash: string) {
       const details = document.querySelector<HTMLDetailsElement>('#changes-2027');
       if (!details) return;
       if (currentTab !== 'cards') showTab('cards', false, false);
       details.open = true;
-      details.scrollIntoView();
+      const target = hash === 'changes-rail' ? document.getElementById(hash) : details;
+      (target ?? details).scrollIntoView();
     }
     const initHash = window.location.hash.slice(1);
     showTab(TAB_IDS.includes(initHash) ? initHash : 'cards', false, false);
-    if (initHash === 'changes-2027') showChanges();
+    if (initHash === 'changes-2027' || initHash === 'changes-rail') showChanges(initHash);
 
     window.addEventListener('hashchange', () => {
       const h = window.location.hash.slice(1);
-      if (h === 'changes-2027') showChanges();
+      if (h === 'changes-2027' || h === 'changes-rail') showChanges(h);
       if (TAB_IDS.includes(h)) showTab(h, false);
     });
 

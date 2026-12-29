@@ -574,6 +574,9 @@ test('Travel links confirmed 2027 changes to the affected cards and preserves co
   test.skip(!await cards.count(), 'The offline build has no CMS card records');
   const changes = page.locator('#changes-2027');
   await expect(changes).toHaveAttribute('open', '');
+  await page.locator('.delta-overview a').click();
+  await expect(page).toHaveURL(/#changes-rail$/);
+  await expect(page.locator('#changes-rail h3')).toBeInViewport();
   const affected = await cards.locator('.wallet-change').count();
   await page.locator('#changes-only').click();
   await expect(cards.filter({ visible: true })).toHaveCount(affected);

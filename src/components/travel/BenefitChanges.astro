@@ -40,7 +40,7 @@ const railSources = [...new Set(rail.flatMap(change => change.references))];
     </article>
   ))}
   {shared && (
-    <article class="delta-row">
+    <article class="delta-row" id="changes-rail">
       <header>
         <h3>{zh ? '跨行異動 · 高鐵商務車廂升等' : 'THSR business class upgrades'}</h3>
         <span>{shared.period}</span>

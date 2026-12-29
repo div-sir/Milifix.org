@@ -563,7 +563,10 @@ html[data-theme='light']:has(.travel-site) {
 .delta-panel button:hover, .delta-back:hover { text-decoration: underline; text-underline-offset: .2em; }
 .delta-panel h2 { margin: 1.45rem 0 .5rem; }
 .delta-row { padding: 1.45rem 0; border-top: 1px solid var(--line2); font-size: .96rem; line-height: 1.65; }
-.delta-row header, .delta-sources, .delta-cards {
+.delta-overview { color: var(--muted); font-size: .94rem; margin-bottom: .5rem; }
+.delta-overview strong { color: var(--text); }
+.delta-overview a { color: var(--accent); text-underline-offset: .2em; }
+.delta-row header, .delta-sources, .delta-cards, .delta-overview {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
