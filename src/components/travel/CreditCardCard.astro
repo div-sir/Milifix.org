@@ -3,7 +3,7 @@ import type { Lang } from '../../i18n/types';
 import type { CmsCreditCard } from '../../lib/cms';
 import { ui } from '../../i18n/ui';
 import { cardSlugPath } from '../../i18n/routes';
-import CardFace from './CardFace.astro';
+import CardFlip from './CardFlip.astro';
 
 interface Props {
   lang: Lang;
@@ -24,18 +24,20 @@ const benefitTypes = [
 ];
 ---
 
-<a class="travel-card" href={href}>
-  <CardFace card={card} />
-  <span class="travel-card__overline">{card.bank}</span>
-  <span class="travel-card__title">{card.name}</span>
-  <span class="travel-card__subtitle">
-    {t.annualFee}: {feeDisplay}
-    {card.annualFeeNote && ` · ${card.annualFeeNote}`}
-  </span>
-  <span class="travel-card__tags">
-    <span class="travel-tag">{card.cardNetwork.toUpperCase()}</span>
-    {benefitTypes.map((bt) => (
-      <span class="travel-tag">{t.benefitTypes[bt] ?? bt}</span>
-    ))}
-  </span>
-</a>
+<article class="travel-card related-credit-card">
+  <CardFlip card={card} lang={lang} />
+  <a href={href}>
+    <span class="travel-card__overline">{card.bank}</span>
+    <span class="travel-card__title">{card.name}</span>
+    <span class="travel-card__subtitle">
+      {t.annualFee}: {feeDisplay}
+      {card.annualFeeNote && ` · ${card.annualFeeNote}`}
+    </span>
+    <span class="travel-card__tags">
+      <span class="travel-tag">{card.cardNetwork.toUpperCase()}</span>
+      {benefitTypes.map((bt) => (
+        <span class="travel-tag">{t.benefitTypes[bt] ?? bt}</span>
+      ))}
+    </span>
+  </a>
+</article>

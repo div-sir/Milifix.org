@@ -9,7 +9,7 @@ import { archiveLabel } from '../../lib/travel-cards';
 import TravelHeader from '../travel/TravelHeader.astro';
 import PageTransition from '../PageTransition.astro';
 import BenefitChanges from '../travel/BenefitChanges.astro';
-import { benefitChanges, changesFor, railChanges } from '../../data/benefit-changes';
+import { benefitChanges, changesCheckedOn, changesFor, railChanges } from '../../data/benefit-changes';
 import CardSummary from '../travel/CardSummary.astro';
 import LoungeCard from '../travel/LoungeCard.astro';
 import AirlineDome from '../travel/AirlineDome.jsx';
@@ -154,7 +154,7 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
                 {overlapCount > 0 && <span>{lang === 'zh' ? '其中 ' + overlapCount + ' 張兩者都有' : overlapCount + ' in both groups'}</span>}
               </div>
               <p class="delta-intro">{lang === 'zh'
-                ? '查核至 2026/12/29。只列已公告的權益差異，單純延長活動不列入。點卡名看該卡的所有異動。'
+                ? '查核至 ' + changesCheckedOn + '。只列已公告的權益差異，單純延長活動不列入。點卡名看該卡的所有異動。'
                 : 'Reviewed 29 Dec 2026. Announced changes only. Select a card to see its details.'}</p>
               <BenefitChanges lang={lang} cards={changed} changes={benefitChanges.filter(available)} rail={railChanges.filter(available)} />
               <button type="button" id="collapse-changes">{lang === 'zh' ? '收合對照，回到卡片清單' : 'Close and return to cards'} ↑</button>

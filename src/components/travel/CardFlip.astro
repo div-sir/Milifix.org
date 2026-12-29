@@ -1,0 +1,78 @@
+---
+import type { Lang } from '../../i18n/types';
+import type { CmsCreditCard } from '../../lib/cms';
+import { changesCheckedOn, changesFor } from '../../data/benefit-changes';
+import CardFace from './CardFace.astro';
+
+interface Props {
+  card: CmsCreditCard;
+  lang: Lang;
+  detail?: boolean;
+}
+
+const { card, lang, detail = false } = Astro.props;
+const zh = lang === 'zh';
+const changes = changesFor(card.slug);
+const highlights = card.benefits.slice(0, changes.length > 1 ? 2 : 3);
+const backId = 'card-back-' + card.slug;
+---
+
+<button type="button" class="card-flip" aria-pressed="false" aria-controls={backId}
+  aria-label={zh ? card.name + '，翻面看權益' : 'Flip for benefits, ' + card.name}>
+  <span class="card-flip__stage">
+    <span class="card-flip__front" aria-hidden="true">
+      {card.image?.url ? <CardFace card={card} detail={detail} /> : (
+        <span class="card-flip__placeholder">
+          <span>{card.bank}</span>
+          <strong>{card.name}</strong>
+          <span>{zh ? '尚無卡面圖片' : 'Image unavailable'}</span>
+        </span>
+      )}
+    </span>
+    <span id={backId} class="card-flip__back" aria-hidden="true">
+      <span class="card-flip__heading">{zh ? '重點權益' : 'Key benefits'}</span>
+      {highlights.map(benefit => <span class="card-flip__line">{benefit.title}</span>)}
+      <span class="card-flip__heading card-flip__year">
+        {zh ? '2027 權益異動' : '2027 changes'}
+        <small>{zh ? '查核至 ' : 'As of '}{changesCheckedOn}</small>
+      </span>
+      {changes.length ? changes.map(change =>
+        <span class="card-flip__line">{change.summary}</span>
+      ) : (
+        <span class="card-flip__pending">{zh ? '尚未查到已公告的異動' : 'No confirmed changes found yet'}</span>
+      )}
+    </span>
+  </span>
+  <span class="card-flip__hint" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="5" width="18" height="12" rx="2" />
+      <path d="M8 10c-3 .8-6 2.9-6 5 0 3.2 4.3 5 10 5s10-1.8 10-5c0-1.1-.6-2.1-1.6-3M5 8l3 2-2 3" />
+    </svg>
+    <span>{zh ? '翻面看權益' : 'Flip for benefits'}</span>
+    <span>{zh ? '翻回正面' : 'Show front'}</span>
+  </span>
+</button>
+
+<script>
+  // Keep the hit target stationary as its two faces turn. Touch pointerenter
+  // precedes click, so only a real mouse may trigger the hover preview.
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.card-flip')) {
+    const back = button.querySelector<HTMLElement>('.card-flip__back')!;
+    function flip(open: boolean) {
+      button.setAttribute('aria-pressed', String(open));
+      back.setAttribute('aria-hidden', String(!open));
+      if (open) button.setAttribute('aria-describedby', back.id);
+      else button.removeAttribute('aria-describedby');
+    }
+    button.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse') flip(true);
+    });
+    button.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'mouse') flip(false);
+    });
+    button.addEventListener('click', () => flip(button.getAttribute('aria-pressed') !== 'true'));
+    button.addEventListener('keydown', event => {
+      if (event.key === 'Escape') flip(false);
+    });
+  }
+</script>
