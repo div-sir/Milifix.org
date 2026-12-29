@@ -1,7 +1,7 @@
 /* Scoped to the travel directory. Trip reports retain their own palette. */
 @font-face {
   font-family: 'Instrument Sans';
-  src: url('/travel/instrument-sans.woff2') format('woff2');
+  src: url('/zh/travel/instrument-sans.woff2') format('woff2');
   font-weight: 400 700;
   font-display: swap;
 }
@@ -69,7 +69,7 @@ html[data-theme='light']:has(.travel-site) {
   content: '';
   width: 36px;
   height: 36px;
-  background: url('/travel/mark.svg') center / contain no-repeat;
+  background: url('/zh/travel/mark.svg') center / contain no-repeat;
 }
 
 .travel-tabs {
@@ -193,7 +193,7 @@ html[data-theme='light']:has(.travel-site) {
   position: absolute;
   inset: 0;
   z-index: -2;
-  background: url('/travel/sky.webp') 50% 52% / cover no-repeat;
+  background: url('/zh/travel/sky.webp') 50% 52% / cover no-repeat;
 }
 .travel-hero::after {
   content: '';
@@ -418,10 +418,10 @@ a.wallet-card__link:hover h3 { color: var(--accent); }
 .cc3d[data-issuer='玉山銀行'] { --ink: #152d2c; --foil: #387873; }
 .cc3d[data-issuer='美國運通'] { --ink: #393a3c; --foil: #a29b92; }
 .cc3d[data-issuer='聯邦銀行'] { --ink: #2a2656; --foil: #6368a8; }
-.cc3d[data-art='flight'] { --art: url('/travel/flight.svg'); }
-.cc3d[data-art='prism'] { --art: url('/travel/prism.svg'); }
-.cc3d[data-art='weave'] { --art: url('/travel/weave.svg'); }
-.cc3d[data-art='peaks'] { --art: url('/travel/peaks.svg'); }
+.cc3d[data-art='flight'] { --art: url('/zh/travel/flight.svg'); }
+.cc3d[data-art='prism'] { --art: url('/zh/travel/prism.svg'); }
+.cc3d[data-art='weave'] { --art: url('/zh/travel/weave.svg'); }
+.cc3d[data-art='peaks'] { --art: url('/zh/travel/peaks.svg'); }
 .cc3d__tilt {
   position: relative;
   width: 100%;
