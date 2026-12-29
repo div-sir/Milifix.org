@@ -445,6 +445,22 @@ test('Travel has one canonical Traditional Chinese entry', async ({ page }) => {
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/zh\/travel\/?$/);
 });
 
+test('Travel uses the same issuer face in the directory, comparison and card page', async ({ page }) => {
+  await page.goto('/zh/travel/');
+  test.skip(!await page.locator('#card-grid > [data-slug]').count(), 'The offline build has no CMS card records');
+  const card = page.locator('#card-grid > [data-slug="ctbc-ana-infinite"]');
+  const image = card.locator('.card-face img');
+  await image.scrollIntoViewIfNeeded();
+  await image.evaluate((el: HTMLImageElement) => el.decode());
+  const src = await image.getAttribute('src');
+  await card.locator('[data-compare-slug]').click();
+  await page.locator('#travel-compare').click();
+  await expect(page.locator('.cg__header img')).toHaveAttribute('src', src!);
+  await page.locator('.cg__name').click();
+  await expect(page.locator('.card-detail__face img')).toHaveAttribute('src', src!);
+  await expect(page.locator('.card-detail__face a')).toHaveAttribute('href', /^https:\/\//);
+});
+
 test('Travel filters, restores default order and compares cards by keyboard', async ({ page, isMobile }) => {
   await page.goto('/zh/travel/');
   const cards = page.locator('#card-grid > [data-slug]');

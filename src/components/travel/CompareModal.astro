@@ -14,6 +14,7 @@ const t = ui(lang).travel;
 
 const compareCardsData = cards.map((c) => ({
   comparisonIndex: c.comparisonIndex,
+  face: c.image?.url,
   slug: c.slug, name: c.name, bank: c.bank, annualFee: c.annualFee,
   annualFeeNote: c.annualFeeNote ?? '', cardNetwork: c.cardNetwork,
   annualFeeWaivable: c.annualFeeWaivable ?? 'unknown',
@@ -137,7 +138,7 @@ const compareLabelsData = {
       programs: { slug: string; name: string }[];
     };
     const allCards: Array<{
-      slug: string; name: string; bank: string; annualFee: number; comparisonIndex?: number;
+      slug: string; name: string; bank: string; annualFee: number; comparisonIndex?: number; face?: string;
       annualFeeNote: string; cardNetwork: string;
       annualFeeWaivable: string; supplementaryCardFee: number | null;
       supplementaryCardMax: number | null; signUpBonus: string; renewalBonus: string;
@@ -414,6 +415,17 @@ const compareLabelsData = {
       }
 
       compareContent.innerHTML = html;
+      compareContent.querySelectorAll('.cg__card').forEach((cell, i) => {
+        const face = picks[i].face;
+        if (!face) return;
+        const frame = document.createElement('span');
+        frame.className = 'card-face';
+        const thumb = new Image();
+        thumb.alt = '';
+        thumb.src = face;
+        frame.append(thumb);
+        cell.prepend(frame);
+      });
 
       // Bind remove buttons
       compareContent.querySelectorAll<HTMLButtonElement>('[data-remove-slug]').forEach((btn) => {

@@ -1,0 +1,282 @@
+{
+  "amex-credit-platinum": {
+    "page": "https://www.americanexpress.com/zh-tw/credit-cards/grcc-plat/",
+    "image": "https://icm.aexp-static.com/Internet/internationalcardshop/zh_tw/images/cards/grcc-plat.png"
+  },
+  "amex-eva-gold": {
+    "page": "https://www.americanexpress.com/zh-tw/charge-cards/eva-gold/",
+    "image": "https://icm.aexp-static.com/Internet/internationalcardshop/zh_tw/images/cards/EVAGold_480x304.png"
+  },
+  "amex-eva-platinum": {
+    "page": "https://www.americanexpress.com/zh-tw/charge-cards/eva-plat/",
+    "image": "https://icm.aexp-static.com/Internet/internationalcardshop/zh_tw/images/cards/eva-plat.png"
+  },
+  "amex-gold": {
+    "page": "https://www.americanexpress.com/zh-tw/charge-cards/gold/",
+    "image": "https://icm.aexp-static.com/Internet/internationalcardshop/zh_tw/images/cards/chg_gold_dod_480x304.png"
+  },
+  "amex-green": {
+    "page": "https://www.americanexpress.com/zh-tw/charge-cards/green/",
+    "image": "https://icm.aexp-static.com/Internet/internationalcardshop/zh_tw/images/cards/green.png"
+  },
+  "amex-platinum": {
+    "page": "https://www.americanexpress.com/zh-tw/charge-cards/plat/",
+    "image": "https://icm.aexp-static.com/Internet/internationalcardshop/zh_tw/images/cards/plat.png"
+  },
+  "cathay-asiamiles-basic": {
+    "page": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/asia-miles",
+    "image": "https://www.cathay-cube.com.tw/content/dam/cub-aem-cs/Image/Personal/overview/credit-card/%E5%9C%8B%E5%85%A7%E5%A4%96%E6%97%85%E9%81%8A/01_AM%E5%8D%A1/AMcard_Journey_240x150.png"
+  },
+  "cathay-asiamiles-titanium": {
+    "page": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/asia-miles",
+    "image": "https://www.cathay-cube.com.tw/content/dam/cub-aem-cs/Image/Personal/overview/credit-card/%E5%9C%8B%E5%85%A7%E5%A4%96%E6%97%85%E9%81%8A/01_AM%E5%8D%A1/AMcard_BT_240x150.png"
+  },
+  "cathay-asiamiles-world": {
+    "page": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/asia-miles",
+    "image": "https://www.cathay-cube.com.tw/content/dam/cub-aem-cs/Image/Personal/overview/credit-card/%E5%9C%8B%E5%85%A7%E5%A4%96%E6%97%85%E9%81%8A/01_AM%E5%8D%A1/AMcard_world%20.png"
+  },
+  "cathay-cube": {
+    "page": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube",
+    "image": "https://www.cathay-cube.com.tw/content/dam/cub-aem-cs/Image/Personal/product/credit-card/digicard/cube/M_Titanium.png"
+  },
+  "cathay-eva-eternity-infinite": {
+    "page": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/eva",
+    "image": "https://www.cathay-cube.com.tw/content/dam/cub-aem-cs/Image/Personal/product/credit-card/eva/%E5%A4%A7%E7%84%A1%E9%99%90_240x150.png"
+  },
+  "cathay-eva-infinite": {
+    "page": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/eva",
+    "image": "https://www.cathay-cube.com.tw/content/dam/cub-aem-cs/Image/Personal/product/credit-card/eva/%E5%B0%8F%E7%84%A1%E9%99%90_240x150.png"
+  },
+  "cathay-eva-premium-signature": {
+    "page": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/eva",
+    "image": "https://www.cathay-cube.com.tw/content/dam/cub-aem-cs/Image/Personal/product/credit-card/eva/%E5%A4%A7%E5%BE%A1%E7%92%BD_240x150.png"
+  },
+  "cathay-eva-signature": {
+    "page": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/eva",
+    "image": "https://www.cathay-cube.com.tw/content/dam/cub-aem-cs/Image/Personal/product/credit-card/eva/%E5%B0%8F%E5%BE%A1%E7%92%BD_240x150.png"
+  },
+  "ctbc-ana-business-signature": {
+    "page": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index.html",
+    "image": "https://www.ctbcbank.com/content/dam/twrbo/images/creditcard/card/C_ANA_VEBH_8533.jpg"
+  },
+  "ctbc-ana-infinite": {
+    "page": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index.html",
+    "image": "https://www.ctbcbank.com/content/dam/twrbo/images/creditcard/card/C_ANA_VTH_8530.jpg"
+  },
+  "ctbc-ana-precious": {
+    "page": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index.html",
+    "image": "https://www.ctbcbank.com/content/dam/twrbo/images/creditcard/card/C_ANA_JTH_8530.png"
+  },
+  "ctbc-ana-premium": {
+    "page": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index.html",
+    "image": "https://www.ctbcbank.com/content/dam/twrbo/images/creditcard/card/C_ANA_JEH_8530.jpg"
+  },
+  "ctbc-cal-brilliant-infinite": {
+    "page": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index.html",
+    "image": "https://www.ctbcbank.com/content/dam/twrbo/images/creditcard/card/C_CAL_8539_VTBH_00.jpg"
+  },
+  "ctbc-cal-business-signature": {
+    "page": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index.html",
+    "image": "https://www.ctbcbank.com/content/dam/twrbo/images/creditcard/card/C_CAL_8538_VEBH_00.jpg"
+  },
+  "ctbc-cal-dignity-infinite": {
+    "page": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index.html",
+    "image": "https://www.ctbcbank.com/content/dam/twrbo/images/creditcard/card/C_CAL_8538_VTBH_00.png"
+  },
+  "ctbc-linepay": {
+    "page": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index.html",
+    "image": "https://www.ctbcbank.com/content/dam/twrbo/images/creditcard/card/C_LINEPay_VEH_8710.jpg"
+  },
+  "ctbc-marriott-infinite": {
+    "page": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index.html",
+    "image": "https://www.ctbcbank.com/content/dam/twrbo/images/creditcard/card/C_Marriott_VTH_8888.png"
+  },
+  "ctbc-marriott-prestige": {
+    "page": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index.html",
+    "image": "https://www.ctbcbank.com/content/dam/twrbo/images/creditcard/card/C_Marriott_VTH_8889.png"
+  },
+  "ctbc-marriott-prestige-limited": {
+    "page": "https://mkt.ctbcbank.com/long/creditcard/Marriott/index.html",
+    "image": "https://mkt.ctbcbank.com/long/creditcard/Marriott/content/images/cards/plan-card-01.png"
+  },
+  "ctbc-marriott-signature": {
+    "page": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index.html",
+    "image": "https://www.ctbcbank.com/content/dam/twrbo/images/creditcard/card/C_Marriott_VEH_8888.png"
+  },
+  "ctbc-top": {
+    "page": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index.html",
+    "image": "https://www.ctbcbank.com/content/dam/twrbo/images/creditcard/card/B_CTBC_VTH_0000.png"
+  },
+  "dbs-eco": {
+    "page": "https://tw-card-catalog.gnehs.net/banks/dbs-tw/cards/eco-sustainable-card",
+    "image": "https://tw-card-catalog.gnehs.net/assets/cards/810/eco-sustainable-card/card-default.webp",
+    "credit": "TW Card Catalog"
+  },
+  "dbs-insignia": {
+    "page": "https://tw-card-catalog.gnehs.net/banks/dbs-tw/cards/insignia-infinite-card",
+    "image": "https://tw-card-catalog.gnehs.net/assets/cards/810/insignia-infinite-card/card-default.webp",
+    "credit": "TW Card Catalog"
+  },
+  "dbs-travel-titanium": {
+    "page": "https://tw-card-catalog.gnehs.net/banks/dbs-tw/cards/travel-card",
+    "image": "https://tw-card-catalog.gnehs.net/assets/cards/810/travel-card/card-titanium.webp",
+    "credit": "TW Card Catalog"
+  },
+  "dbs-travel-world-business": {
+    "page": "https://tw-card-catalog.gnehs.net/banks/dbs-tw/cards/travel-card",
+    "image": "https://tw-card-catalog.gnehs.net/assets/cards/810/travel-card/card-world-business.webp",
+    "credit": "TW Card Catalog"
+  },
+  "dbs-travel-world-elite": {
+    "page": "https://tw-card-catalog.gnehs.net/banks/dbs-tw/cards/travel-card",
+    "image": "https://tw-card-catalog.gnehs.net/assets/cards/810/travel-card/card-world-elite.webp",
+    "credit": "TW Card Catalog"
+  },
+  "esun-eztravel": {
+    "page": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/co-branded-card/eztravel",
+    "image": "https://www.esunbank.com/zh-tw/-/media/New-ESUNBANK/Credit-Card/Card-Intro/co-branded-card/eztravel/ez-card_288x460_2204.png?h=288&w=460&hash=94858EC85A0AC5A71E8561118B00C5DF"
+  },
+  "esun-only": {
+    "page": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/only-card",
+    "image": "https://www.esunbank.com/zh-tw/-/media/New-ESUNBANK/Credit-Card/Card-Intro/bank-card/only-card/only-card_460x288_2022.webp?h=288&w=460&hash=C551D59CE23DA2A5CBA5A90B2CCC72C5"
+  },
+  "esun-starlux-business": {
+    "page": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/co-branded-card/starlux-card",
+    "image": "https://www.esunbank.com/bank/-/media/new-esunbank/credit-card/Card%20Intro/co-branded-card/starlux/s_b_n"
+  },
+  "esun-starlux-supreme": {
+    "page": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/co-branded-card/starlux-card",
+    "image": "https://www.esunbank.com/bank/-/media/new-esunbank/credit-card/Card%20Intro/co-branded-card/starlux/s_ti_n"
+  },
+  "esun-starlux-titanium": {
+    "page": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/co-branded-card/starlux-card",
+    "image": "https://www.esunbank.com/bank/-/media/new-esunbank/credit-card/Card%20Intro/co-branded-card/starlux/s_t_n"
+  },
+  "esun-starlux-world": {
+    "page": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/co-branded-card/starlux-card",
+    "image": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/co-branded-card/-/media/new-esunbank/credit-card/Card%20Intro/co-branded-card/starlux/WORLD"
+  },
+  "esun-world": {
+    "page": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/world-card/world",
+    "image": "https://www.esunbank.com/zh-tw/-/media/New-ESUNBANK/Credit-Card/Card-Intro/world-card/world/world_460x288_2022.webp?h=288&w=460&hash=5903086B85B1C6CD0373B4CAAA6B74E1"
+  },
+  "fubon-amiles-gold": {
+    "page": "https://www.cardu.com.tw/card/card_list_cc.php?gid=582",
+    "image": "https://imgcloud.cardu.com.tw/image_upload/credit/20061129172812.jpg",
+    "credit": "卡優新聞網（歷史卡面）"
+  },
+  "fubon-amiles-platinum": {
+    "page": "https://www.fubon.com/banking/personal/credit_card/all_card/amiles/amiles.htm",
+    "image": "https://www.fubon.com/banking/images/personal/credit_card/TW/a%20miles%20Card"
+  },
+  "fubon-costco-world": {
+    "page": "https://www.fubon.com/banking/event/credit_card/costcoweb/index.html",
+    "image": "https://www.fubon.com/banking/event/credit_card/costcoweb/images/kv/card1.png"
+  },
+  "fubon-imperial-world": {
+    "page": "https://www.fubon.com/banking/Personal/credit_card/all_card/imperial/imperial.htm",
+    "image": "https://www.fubon.com/banking/images/personal/credit_card/TW/imperial.jpg"
+  },
+  "fubon-infinite": {
+    "page": "https://www.fubon.com/banking/Personal/credit_card/all_card/infinite/infinite.htm",
+    "image": "https://www.fubon.com/banking/images/personal/credit_card/TW/Infinite%20Card.jpg"
+  },
+  "fubon-j-card": {
+    "page": "https://www.fubon.com/banking/personal/credit_card/all_card/omiyage/omiyage.htm",
+    "image": "https://www.fubon.com/banking/images/personal/credit_card/TW/J%E5%8D%A1.gif",
+    "frame": 0
+  },
+  "hsbc-cashback-signature": {
+    "page": "https://www.hsbc.com.tw/credit-cards/products/cashback-signature/",
+    "image": "https://www.hsbc.com.tw/content/dam/hsbc/tw/images/credit-cards/signature.jpg"
+  },
+  "hsbc-traveller": {
+    "page": "https://www.hsbc.com.tw/zh-tw/credit-cards/products/travel/visa-signature/",
+    "image": "https://www.hsbc.com.tw/content/dam/hsbc/tw/images/credit-cards/7745/7745-signature-green-front-cmyk-1600x900.jpg/_jcr_content/renditions/cq5dam.web.1280.1280.jpeg"
+  },
+  "hsbc-traveller-infinite": {
+    "page": "https://www.hsbc.com.tw/zh-tw/credit-cards/products/travel/visa-infinite/",
+    "image": "https://www.hsbc.com.tw/content/dam/hsbc/tw/images/credit-cards/7745/7745-infinite-black-front-cmyk-1600x900.jpg/_jcr_content/renditions/cq5dam.web.1280.1280.jpeg"
+  },
+  "hsbc-traveller-light": {
+    "page": "https://www.hsbc.com.tw/credit-cards/",
+    "image": "https://www.hsbc.com.tw/content/dam/hsbc/tw/images/credit-cards/16-9/16557-travel-one-1600x900.jpg/_jcr_content/renditions/cq5dam.web.1280.1280.jpeg"
+  },
+  "sc-beyond-world-elite": {
+    "page": "https://www.sc.com/tw/credit-cards/beyond-card/",
+    "image": "https://www.sc.com/content/dam/sc/tw/zh_tw/credit-cards/beyond-card/beyond%20card%20face.png"
+  },
+  "sc-priority-infinite": {
+    "page": "https://www.sc.com/tw/credit-cards/",
+    "image": "https://www.sc.com/content/dam/sc/tw/zh_tw/credit-cards/tw-product-category-infinite-card-400x-400y.png"
+  },
+  "sinopac-dawho": {
+    "page": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWHO.html",
+    "image": "https://bank.sinopac.com/upload/sinopac/picture/1a031bf3e0700000aa0f.png",
+    "network": "visa",
+    "networkSource": "https://bank.sinopac.com/sinopacBT/webevents/dawho/about/card/"
+  },
+  "sinopac-dual-currency": {
+    "page": "https://bank.sinopac.com/sinopacbt/personal/credit-card/introduction/bankcard/dual-currency-card.html",
+    "image": "https://bank.sinopac.com/upload/sinopac/picture/1a031bf87bf00000132f.png"
+  },
+  "sinopac-wbch-world": {
+    "page": "https://bank.sinopac.com/sinopacbt/personal/credit-card/introduction/bankcard/WBCH.html",
+    "image": "https://bank.sinopac.com/upload/sinopac/picture/18bae49fecc000004d68.png"
+  },
+  "sinopac-wbfu-world": {
+    "page": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/WBFU.html",
+    "image": "https://bank.sinopac.com/upload/sinopac/picture/18bf6347f2d0000032c7.png"
+  },
+  "taishin-cathay-basic-titanium": {
+    "page": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg003/card002/",
+    "image": "https://www.taishinbank.com.tw/TSB/export/sites/TSB/images/2019/creditcard_intro/158x286_20231128_green.png"
+  },
+  "taishin-cathay-titanium": {
+    "page": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg003/card001/",
+    "image": "https://www.taishinbank.com.tw/TSB/export/sites/TSB/images/2019/creditcard_intro/158x286_20231128_blue1.png"
+  },
+  "taishin-cathay-world": {
+    "page": "https://web.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg002/card001/",
+    "image": "https://web.taishinbank.com.tw/TSB/export/sites/TSB/images/2019/creditcard_intro/158x286_.png"
+  },
+  "taishin-distinguished-infinite": {
+    "page": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg045/card001/",
+    "image": "https://www.taishinbank.com.tw/TSB/images/creditcard/cg045_639x1011_2023.png"
+  },
+  "taishin-dual-currency": {
+    "page": "https://web.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg039/card001/",
+    "image": "https://web.taishinbank.com.tw/TSB/export/sites/TSB/images/2019/creditcard_intro/c-250x190-052.gif",
+    "frame": 0
+  },
+  "taishin-everrich-infinite": {
+    "page": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg007/card001/",
+    "image": "https://www.taishinbank.com.tw/TSB/export/sites/TSB/images/2019/creditcard_intro/c-250x190-cg007.png"
+  },
+  "taishin-flygo": {
+    "page": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg047/card001/",
+    "image": "https://www.taishinbank.com.tw/TSB/export/sites/TSB/images/creditcard/R111.gif",
+    "frame": 1
+  },
+  "taishin-jko": {
+    "page": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/cg038/card001/",
+    "image": "https://www.taishinbank.com.tw/TSB/export/sites/TSB/images/2019/creditcard_intro/c-250x190-001JKO.gif",
+    "frame": 0
+  },
+  "union-jiho": {
+    "page": "https://card.ubot.com.tw/eCard_source/html/CardDetail/cardDetail202.htm",
+    "image": "https://activity.ubot.com.tw/eCardWeb/images/cardInfo/JST59.png"
+  },
+  "union-line-points": {
+    "page": "https://card.ubot.com.tw/eCard_source/html/CardDetail/cardDetail201.htm",
+    "image": "https://activity.ubot.com.tw/eCardWeb/images/cardInfo/VSB99.png"
+  },
+  "yuanta-diamond": {
+    "page": "https://yuantabank.com.tw/bank/creditCard/creditCard/in.do?id=275bac7b2e000004dddb",
+    "image": "https://www.yuantabank.com.tw/bankwebIMG/img/IMG_6845b0248a0000000ed72ae9b7e45f2a.png"
+  },
+  "yuanta-diamond-ipass": {
+    "page": "https://yuantabank.com.tw/bank/creditCard/creditCard/in.do?id=275b98b7ce00000140e1",
+    "image": "https://www.yuantabank.com.tw/bankwebIMG/img/IMG_275b98b79f0000005464e796e314bd32.png"
+  }
+}

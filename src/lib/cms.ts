@@ -3,6 +3,7 @@ import postTranslations from '../data/post-translations.json'
 import { getCmsUrl, isFailFast, isProd } from './cms-env'
 import { cardComparisonIndex } from '../data/card-comparison'
 import { reviewCards } from './travel-cards'
+import { cardArtwork } from './card-faces'
 
 const CMS_API = `${getCmsUrl()}/api`
 
@@ -326,7 +327,7 @@ export type CmsCreditCard = {
   name: string
   slug: string
   bank: string
-  image?: { url: string; alt?: string }
+  image?: { url: string; alt?: string; sourceUrl?: string; credit?: string }
   annualFee: number
   annualFeeNote?: string
   annualFeeWaivable?: CmsAnnualFeeWaivable
@@ -350,7 +351,7 @@ export async function getCardDirectory() {
     getAirlines(), getLounges(), getPrograms(),
   ])
   return reviewCards(cards, airlines, lounges, programs)
-    .map((card, i) => ({ ...card, comparisonIndex: cardComparisonIndex(card.slug, i) }))
+    .map((card, i) => ({ ...card, ...cardArtwork(card), comparisonIndex: cardComparisonIndex(card.slug, i) }))
 }
 
 export const getCreditCards = async (opts?: { bank?: string }) =>

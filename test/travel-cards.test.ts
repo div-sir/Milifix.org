@@ -1,6 +1,9 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import faces from '../src/data/card-faces.json'
 import { cardComparisonIndex } from '../src/data/card-comparison'
 import { cardReviews } from '../src/data/card-reviews'
+import { cardArtwork } from '../src/lib/card-faces'
 import { getCardsByAirline, getCreditCard, getCreditCards, type CmsCreditCard } from '../src/lib/cms'
 import { reviewCards } from '../src/lib/travel-cards'
 import { formatInsuranceAmount } from '../src/lib/travel-amount'
@@ -9,6 +12,29 @@ const oldCard = (slug: string): CmsCreditCard => ({
   id: slug, slug, name: slug, bank: '測試銀行', cardNetwork: 'visa', annualFee: 999,
   tags: [{ id: '1', tag: '舊標籤' }], signUpBonus: '舊活動', supplementaryCardMax: 9,
   benefits: [{ id: 'old', benefitType: 'miles', airline: 'wrong', title: '過期優惠' }],
+})
+
+describe('travel card faces', () => {
+  it('serves each documented face from a local WebP at the published route', () => {
+    for (const [slug, source] of Object.entries(faces)) {
+      expect(cardReviews[slug]?.status).toMatch(/^(active|retired)$/)
+      expect(new URL(source.image).protocol).toBe('https:')
+      const { image } = cardArtwork(oldCard(slug))
+      expect(image?.sourceUrl).toEqual(source.page)
+      expect(image?.url).toBe(`/zh/travel/faces/${slug}.webp`)
+      const asset = readFileSync(`public${image!.url}`)
+      expect(asset.toString('ascii', 8, 12)).toBe('WEBP')
+    }
+  })
+
+  it('keeps CMS uploads and never borrows a face from a different tier', () => {
+    const uploaded = { ...oldCard('ctbc-ana-infinite'), image: { url: '/new.webp' } }
+    expect(cardArtwork(uploaded)).toEqual({})
+    for (const slug of ['fubon-amiles-classic', 'cathay-eva-world', 'cathay-eva-titanium', 'new-card']) {
+      expect(cardArtwork(oldCard(slug))).toEqual({})
+    }
+    expect(cardArtwork(oldCard('sinopac-dawho')).cardNetwork).toBe('visa')
+  })
 })
 
 describe('travel card reviews', () => {
