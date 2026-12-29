@@ -6,9 +6,9 @@ import {
   getPrograms,
 } from '../../lib/cms';
 import { archiveLabel } from '../../lib/travel-cards';
-import SiteNav from '../SiteNav.astro';
+import TravelIcon from '../travel/TravelIcon.astro';
+import TravelHeader from '../travel/TravelHeader.astro';
 import PageTransition from '../PageTransition.astro';
-import AmbientBackdrop from '../AmbientBackdrop.astro';
 import RealisticCreditCard from '../travel/RealisticCreditCard.astro';
 import LoungeCard from '../travel/LoungeCard.astro';
 import AirlineDome from '../travel/AirlineDome.jsx';
@@ -17,11 +17,10 @@ import CompareModal from '../travel/CompareModal.astro';
 import '../../styles/theme.css';
 import '../../styles/portfolio-atmosphere.css';
 import '../../styles/travel.css';
-import '../../styles/trip-report.css';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import type { Lang } from '../../i18n/types';
 import { ui } from '../../i18n/ui';
-import { programSlugPath, cardSlugPath, travelPath } from '../../i18n/routes';
+import { programSlugPath, cardSlugPath } from '../../i18n/routes';
 
 interface Props {
   lang: Lang;
@@ -39,17 +38,18 @@ const [directory, lounges, airlines, allPrograms] = await Promise.all([
 const cards = directory.filter((card) => card.annualFee !== null);
 const archived = directory.filter((card) => card.annualFee === null);
 
-// ── Stats ──
-const bankCount = new Set(cards.map((c) => c.bank)).size;
-const stats = [
-  { value: String(cards.length), label: t.statCardsLabel },
-  { value: String(bankCount), label: t.statBanksLabel },
-  { value: String(airlines.length), label: t.statAirlinesLabel },
-  { value: String(lounges.length), label: t.statLoungesLabel },
-];
-
-// ── Card filters data ──
-const banks = [...new Set(cards.map((c) => c.bank))].sort();
+// Interleave issuers for display only. Comparison links keep the CMS indices.
+const issuers = Map.groupBy(cards, (card) => card.bank);
+const banks = [...issuers.keys()].sort();
+const wallet = [...issuers.values()].flatMap((group) =>
+  group.map((card, index) => ({ card, index }))
+).sort((a, b) => a.index - b.index);
+const filters = [
+  ['bank', t.bank],
+  ['benefit', lang === 'zh' ? '旅遊權益' : t.benefits],
+  ['fee', t.feeRangeLabel],
+  ['filter', lang === 'zh' ? '篩選' : 'Filters'],
+] as const;
 const allBenefitTypes = Object.keys(t.benefitTypes).filter((bt) => bt !== 'other');
 const maxFee = cards.length ? Math.max(...cards.map((c) => c.annualFee)) : 0;
 const FEE_CAP = Math.ceil(maxFee / 10000) * 10000 || 30000;
@@ -61,12 +61,10 @@ const FEE_LAST = FEE_BUCKETS.length - 1;
 
 // 各權益類型對應的卡片數（用於 tag 顯示數量 / 灰掉無資料者）
 const benefitCounts: Record<string, number> = {};
-const bankCounts: Record<string, number> = {};
 for (const c of cards) {
   for (const bt of new Set(c.benefits.map((b) => b.benefitType))) {
     benefitCounts[bt] = (benefitCounts[bt] ?? 0) + 1;
   }
-  bankCounts[c.bank] = (bankCounts[c.bank] ?? 0) + 1;
 }
 
 // ── 各航空對應的卡片（給航空彈窗用）──
@@ -105,82 +103,74 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
 ---
 
 <BaseLayout
+  bodyClass="portfolio-atmo travel-site"
   lang={lang}
   title={`${t.metaTitle} — Milifix`}
   description={t.heroDesc}
   canonicalPath={Astro.url.pathname}
 >
-  <AmbientBackdrop />
   <PageTransition />
-  <div id="cursor"></div>
-  <div id="cursor-ring"></div>
 
-  <SiteNav lang={lang} variant="project" pathname={Astro.url.pathname} projectHref={travelPath(lang)} projectLabel="Travel" />
+  <TravelHeader lang={lang} compare={cards.length > 0} />
 
   <main id="main-content">
-    <!-- ── Hero ── -->
-    <header class="travel-hero travel-hero--index">
-      <span class="travel-hero__tag">{t.heroTag}</span>
-      <h1 class="travel-hero__title">{t.heroTitle}</h1>
-      <p class="travel-hero__desc">{t.heroDesc}</p>
-      <div class="travel-stats">
-        {stats.map((s) => (
-          <div class="travel-stats__item">
-            <span class="travel-stats__value">{s.value}</span>
-            <span class="travel-stats__label">{s.label}</span>
+    <header class="travel-hero">
+      <div class="travel-hero__inner">
+        <h1>{lang === 'zh' ? '旅遊信用卡比較' : t.heroTitle}</h1>
+        <p>{lang === 'zh' && banks.length
+          ? `比較 ${banks.length} 家銀行的哩程回饋、機場接送與貴賓室權益。`
+          : t.heroDesc}</p>
+        {cards.length > 0 && (
+          <div class="card-toolbar__search">
+            <TravelIcon name="search" size={21} />
+            <input type="search" id="card-search" class="card-toolbar__search-input"
+              placeholder={t.searchCardPlaceholder} autocomplete="off" aria-label={t.searchCardAria} />
           </div>
-        ))}
+        )}
       </div>
-      <nav class="travel-hero__jump" aria-label={t.jumpSectionAria}>
-        <button type="button" class="travel-hero__jump-btn" data-tab="cards">{t.sectionCards}</button>
-        <button type="button" class="travel-hero__jump-btn" data-tab="airlines">{t.sectionAirlines}</button>
-        <button type="button" class="travel-hero__jump-btn" data-tab="lounges">{t.sectionLounges}</button>
-        <button type="button" class="travel-hero__jump-btn" data-tab="programs">{t.programs}</button>
-      </nav>
     </header>
 
-    <!-- ── 信用卡 ── -->
     {directory.length > 0 && (
       <section class="travel-section" id="cards">
-        <div class="travel-section__header">
-          <h2 class="travel-section__title">{t.sectionCards}</h2>
-        </div>
         <div class="card-toolbar">
-          <div class="card-toolbar__search">
-            <svg class="card-toolbar__search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input
-              type="search"
-              id="card-search"
-              class="card-toolbar__search-input"
-              placeholder={t.searchCardPlaceholder}
-              autocomplete="off"
-              aria-label={t.searchCardAria}
-            />
-          </div>
-          <div class="card-toolbar__sort">
-            <label class="card-toolbar__sort-label" for="card-sort">{t.sortLabel}</label>
-            <select id="card-sort" class="card-toolbar__sort-select">
-              <option value="default">{t.sortDefault}</option>
-              <option value="fee-asc">{t.sortFeeAsc}</option>
-              <option value="fee-desc">{t.sortFeeDesc}</option>
-              <option value="name">{t.sortNameAsc}</option>
-              <option value="benefits">{t.sortMostBenefits}</option>
-            </select>
+          <h2>{t.cardListTitle}</h2>
+          <span class="card-filters__count" id="card-result-count" role="status">{cards.length}</span>
+          <button type="button" class="card-filters__clear" id="card-clear" hidden>{t.clearAllLabel}</button>
+          <div class="card-toolbar__tools">
+            {filters.map(([key, label]) => (
+              <button type="button" class="filter-toggle" data-panel={key} aria-expanded="false" aria-controls="card-filters">
+                <TravelIcon name={key} />
+                {label}
+                <span hidden></span>
+                {key !== 'filter' && <TravelIcon name="down" size={15} />}
+              </button>
+            ))}
+            <div class="card-toolbar__sort">
+              <TravelIcon name="sort" size={17} />
+              <select id="card-sort" aria-label={t.sortLabel}>
+                <option value="default">{lang === 'zh' ? '預設排序' : t.sortDefault}</option>
+                <option value="fee-asc">{t.sortFeeAsc}</option>
+                <option value="fee-desc">{t.sortFeeDesc}</option>
+                <option value="name">{t.sortNameAsc}</option>
+                <option value="benefits">{t.sortMostBenefits}</option>
+              </select>
+              <TravelIcon name="down" size={15} />
+            </div>
           </div>
         </div>
-        <div class="card-filters" id="card-filters">
-          <div class="card-filters__section">
+        <div class="card-filters" id="card-filters" hidden>
+          <div class="card-filters__section" data-group="bank">
             <span class="card-filters__label">{t.bankFilterLabel}</span>
             <div class="card-filters__group">
               {banks.map((b) => (
                 <button type="button" class="card-filters__tag" data-filter="bank" data-value={b} aria-pressed="false">
-                  {b}<span class="card-filters__tag-count">{bankCounts[b] ?? 0}</span>
+                  {b}<span class="card-filters__tag-count">{issuers.get(b)?.length}</span>
                 </button>
               ))}
             </div>
           </div>
-          <div class="card-filters__section">
-            <span class="card-filters__label">{t.benefitFilterLabel}</span>
+          <div class="card-filters__section" data-group="benefit">
+            <span class="card-filters__label">{lang === 'zh' ? '旅遊權益' : t.benefits}</span>
             <div class="card-filters__group">
               {allBenefitTypes.map((bt) => {
                 const n = benefitCounts[bt] ?? 0;
@@ -199,7 +189,7 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
               })}
             </div>
           </div>
-          <div class="card-filters__section card-filters__section--fee">
+          <div class="card-filters__section card-filters__section--fee" data-group="fee">
             <div class="fee-head">
               <span class="card-filters__label">{t.feeRangeLabel}</span>
               <span class="fee-readout">
@@ -248,16 +238,11 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
               </div>
             </div>
           </div>
-          <div class="card-filters__result">
-            <span class="card-filters__count" id="card-result-count">{cards.length}</span>
-            <button type="button" class="card-filters__clear" id="card-clear" hidden>
-              {t.clearAllLabel}
-            </button>
-          </div>
         </div>
         <div class="travel-grid travel-grid--wallet" id="card-grid">
-          {cards.map((card) => (
+          {wallet.map(({ card }, index) => (
             <div
+              data-order={index}
               data-bank={card.bank}
               data-name={`${card.bank} ${card.name}`.toLowerCase()}
               data-benefits={card.benefits.map((b) => b.benefitType).join(',')}
@@ -313,7 +298,7 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
         </div>
         <div class="card-toolbar">
           <div class="card-toolbar__search">
-            <svg class="card-toolbar__search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <TravelIcon name="search" size={21} />
             <input type="search" id="lounge-search" class="card-toolbar__search-input" autocomplete="off"
               placeholder={t.searchLoungePlaceholder}
               aria-label={t.searchLoungeAria} />
@@ -426,7 +411,7 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
   <script is:inline define:vars={{ feeCap: FEE_CAP, feeBuckets: FEE_BUCKETS }}>
     // Tag-based card filters + dual range fee slider + search + sort
     var grid = document.getElementById('card-grid');
-    var tags = document.querySelectorAll('.card-filters__tag');
+    var tags = document.querySelectorAll('#card-filters [data-filter]');
     var active = { bank: new Set(), benefit: new Set() };
     var sliderMin = document.getElementById('fee-slider-min');
     var sliderMax = document.getElementById('fee-slider-max');
@@ -442,15 +427,41 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
     var feeLast = feeBuckets.length - 1;
     var feeMin = feeBuckets[0];
     var feeMax = feeBuckets[feeLast];
-    var searchTerm = '';
+    var searchTerm = searchInput ? searchInput.value.trim().toLowerCase() : '';
     var isZh = (window.__compareLang || 'zh') === 'zh';
-    var totalCards = grid ? grid.children.length : 0;
+    var panels = document.querySelectorAll('.filter-toggle');
+    var filterBox = document.getElementById('card-filters');
+    var panelTrigger = null;
 
-    var EXIT_MS = 550;
+    function showFilters(trigger) {
+      panelTrigger = trigger;
+      filterBox.hidden = !trigger;
+      panels.forEach(function(btn) { btn.setAttribute('aria-expanded', String(btn === trigger)); });
+      if (!trigger) return;
+      var key = trigger.dataset.panel;
+      filterBox.querySelectorAll('[data-group]').forEach(function(group) {
+        group.hidden = key !== 'filter' && key !== group.dataset.group;
+      });
+    }
+
+    panels.forEach(function(btn) {
+      btn.addEventListener('click', function() { showFilters(btn === panelTrigger ? null : btn); });
+    });
+    window.matchMedia('(max-width: 860px)').addEventListener('change', function() {
+      if (panelTrigger) showFilters(null);
+    });
+    window.addEventListener('travel:tab', function() {
+      if (panelTrigger) showFilters(null);
+    });
+    document.addEventListener('keydown', function(event) {
+      if (event.key === 'Escape' && panelTrigger && !document.querySelector('.compare-modal.is-open, .site-nav.is-open')) {
+        panelTrigger.focus();
+        showFilters(null);
+      }
+    });
 
     function applyFilters() {
       if (!grid) return;
-      var visibleIdx = 0;
       var visibleCount = 0;
       for (var i = 0; i < grid.children.length; i++) {
         var item = grid.children[i];
@@ -460,45 +471,20 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
         var matchFee = fee >= feeMin && (feeMax >= feeCap ? true : fee < feeMax);
         var matchSearch = searchTerm === '' || (item.dataset.name || '').indexOf(searchTerm) !== -1;
         var show = matchBank && matchBenefit && matchFee && matchSearch;
-        var isHidden = item.classList.contains('card-hidden');
-        var isExiting = item.classList.contains('card-exiting');
-
+        item.hidden = !show;
         if (show) visibleCount++;
-
-        if (show && (isHidden || isExiting)) {
-          item.classList.remove('card-hidden', 'card-exiting');
-          item.classList.add('card-entering');
-          item.style.setProperty('--stagger', String(visibleIdx));
-          visibleIdx++;
-          (function(el) {
-            el.addEventListener('animationend', function handler() {
-              el.classList.remove('card-entering');
-              el.removeEventListener('animationend', handler);
-            });
-          })(item);
-        } else if (show) {
-          item.style.setProperty('--stagger', String(visibleIdx));
-          visibleIdx++;
-        } else if (!show && !isHidden && !isExiting) {
-          item.classList.add('card-exiting');
-          (function(el) {
-            setTimeout(function() {
-              if (el.classList.contains('card-exiting')) {
-                el.classList.remove('card-exiting');
-                el.classList.add('card-hidden');
-              }
-            }, EXIT_MS);
-          })(item);
-        }
       }
 
-      if (resultCountEl) {
-        resultCountEl.textContent = isZh
-          ? (visibleCount + ' / ' + totalCards + ' 張')
-          : (visibleCount + ' / ' + totalCards + ' cards');
-      }
-      var anyFilter = active.bank.size > 0 || active.benefit.size > 0 ||
-        searchTerm !== '' || feeMin > 0 || feeMax < feeCap;
+      if (resultCountEl) resultCountEl.textContent = visibleCount + (isZh ? ' 張' : ' cards');
+      var counts = { bank: active.bank.size, benefit: active.benefit.size, fee: Number(feeMin > 0 || feeMax < feeCap) };
+      counts.filter = counts.bank + counts.benefit + counts.fee;
+      panels.forEach(function(btn) {
+        var tally = btn.querySelector('span');
+        var count = counts[btn.dataset.panel];
+        tally.hidden = !count;
+        tally.textContent = count || '';
+      });
+      var anyFilter = counts.filter > 0 || searchTerm !== '';
       if (clearBtn) clearBtn.hidden = !anyFilter;
       if (emptyEl) emptyEl.hidden = visibleCount !== 0;
       if (grid) grid.style.display = visibleCount === 0 ? 'none' : '';
@@ -507,19 +493,19 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
     function applySort() {
       if (!grid || !sortSelect) return;
       var mode = sortSelect.value;
-      if (mode === 'default') return;
       var items = Array.prototype.slice.call(grid.children);
       items.sort(function(a, b) {
         if (mode === 'fee-asc') return (+a.dataset.fee || 0) - (+b.dataset.fee || 0);
         if (mode === 'fee-desc') return (+b.dataset.fee || 0) - (+a.dataset.fee || 0);
         if (mode === 'benefits') return (+b.dataset.benefitCount || 0) - (+a.dataset.benefitCount || 0);
         if (mode === 'name') return (a.dataset.name || '').localeCompare(b.dataset.name || '');
-        return 0;
+        return Number(a.dataset.order) - Number(b.dataset.order);
       });
       items.forEach(function(el) { grid.appendChild(el); });
     }
 
     function clearAll() {
+      if (document.activeElement === emptyClearBtn || document.activeElement === clearBtn) searchInput?.focus();
       active.bank.clear();
       active.benefit.clear();
       tags.forEach(function(tag) { tag.classList.remove('is-active'); tag.setAttribute('aria-pressed', 'false'); });
@@ -559,8 +545,6 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
           tag.classList.add('is-active');
           tag.setAttribute('aria-pressed', 'true');
         }
-        tag.classList.add('is-bouncing');
-        setTimeout(function() { tag.classList.remove('is-bouncing'); }, 300);
         applyFilters();
       });
     });
@@ -582,6 +566,8 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
       if (!feeTrack) return;
       var loIdx = parseInt(sliderMin.value, 10);
       var hiIdx = parseInt(sliderMax.value, 10);
+      sliderMin.setAttribute('aria-valuetext', feeFmt(feeBuckets[loIdx]));
+      sliderMax.setAttribute('aria-valuetext', hiIdx === feeLast ? (isZh ? '不限' : 'All') : feeFmt(feeBuckets[hiIdx]));
       if (loIdx > hiIdx) { var t = loIdx; loIdx = hiIdx; hiIdx = t; }
       feeTrack.style.left = (loIdx / feeLast * 100) + '%';
       feeTrack.style.right = (100 - hiIdx / feeLast * 100) + '%';
@@ -633,7 +619,8 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
       refreshFeeUI();
     }
 
-    // 初始化結果數量
+    // Match form values restored on back navigation.
+    if (sortSelect && sortSelect.value !== 'default') applySort();
     applyFilters();
 
     // ── 航空 / 貴賓室區塊：搜尋 + (航空)聯盟篩選 ──
@@ -678,19 +665,17 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
     initSearchGrid('lounge-grid', 'lounge-search', 'lounge-count', 'lounge-empty', '.lounge-airport-pill', 'airport');
   </script>
   <script>
-    import { initPortfolioCursor } from '../../scripts/portfolio-cursor';
     import { initCardTilt } from '../../scripts/card-tilt';
-    initPortfolioCursor();
     initCardTilt();
 
     // ── 頁內分頁：帶動畫的 tab 切換 ──
     const TAB_IDS = ['cards', 'airlines', 'lounges', 'programs'];
     const sections = TAB_IDS.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
     const pills = document.querySelectorAll<HTMLElement>('.dock-nav__section');
-    const jumpBtns = document.querySelectorAll<HTMLElement>('.travel-hero__jump-btn');
+    const jumpBtns = document.querySelectorAll<HTMLElement>('.travel-tabs [data-tab]');
     let currentTab = '';
 
-    const heroEl = document.querySelector<HTMLElement>('.travel-hero--index');
+    const heroEl = document.querySelector<HTMLElement>('.travel-hero');
     const IMMERSIVE_TABS = ['airlines'];
 
     function showTab(id: string, pushHash = true, animate = true) {
@@ -699,7 +684,7 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
       const direction = nextIdx >= prevIdx ? 1 : -1;
       const immersive = IMMERSIVE_TABS.includes(id);
 
-      if (heroEl) heroEl.style.display = immersive ? 'none' : '';
+      if (heroEl) heroEl.hidden = id !== 'cards';
       document.body.classList.toggle('tab-immersive', immersive);
 
       for (const sec of sections) {
@@ -716,6 +701,7 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
         }
       }
       currentTab = id;
+      window.dispatchEvent(new Event('travel:tab'));
       pills.forEach((pill) => {
         const pillId = pill.getAttribute('data-dock-scroll-id') || pill.getAttribute('href')?.replace('#', '');
         const on = pillId === id;
@@ -724,10 +710,11 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
         else pill.removeAttribute('aria-current');
       });
       jumpBtns.forEach((btn) => {
-        btn.classList.toggle('is-active', btn.dataset.tab === id);
+        if (btn.dataset.tab === id) btn.setAttribute('aria-current', 'location');
+        else btn.removeAttribute('aria-current');
       });
       if (pushHash) history.replaceState(null, '', `#${id}`);
-      window.scrollTo({ top: 0 });
+      window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
     pills.forEach((pill) => {
@@ -740,7 +727,9 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
     });
 
     jumpBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
         const id = btn.dataset.tab;
         if (id && TAB_IDS.includes(id)) showTab(id);
       });
@@ -775,9 +764,10 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
         const slug = btn.dataset.compareSlug!;
         const on = set.has(slug);
         btn.classList.toggle('is-selected', on);
-        btn.setAttribute('aria-label', on
+        btn.setAttribute('aria-pressed', String(on));
+        btn.setAttribute('aria-label', btn.dataset.cardName + ' ' + (on
           ? (isZhCompare ? '移除比較' : 'Remove from compare')
-          : (isZhCompare ? '加入比較' : 'Add to compare'));
+          : (isZhCompare ? '加入比較' : 'Add to compare')));
       });
     }) as EventListener);
 

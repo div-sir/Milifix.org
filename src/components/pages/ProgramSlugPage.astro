@@ -1,9 +1,8 @@
 ---
 import { getLounges, getAirlines, getCreditCards, getPrograms } from '../../lib/cms';
 import type { CmsLounge, CmsProgram } from '../../lib/cms';
-import SiteNav from '../SiteNav.astro';
+import TravelHeader from '../travel/TravelHeader.astro';
 import PageTransition from '../PageTransition.astro';
-import AmbientBackdrop from '../AmbientBackdrop.astro';
 import LoungeCard from '../travel/LoungeCard.astro';
 import AirlineCard from '../travel/AirlineCard.astro';
 import CreditCardCard from '../travel/CreditCardCard.astro';
@@ -93,17 +92,15 @@ const relatedCards = allCards.filter((card) =>
 ---
 
 <BaseLayout
+  bodyClass="portfolio-atmo travel-site"
   lang={lang}
   title={`${program.name} — ${sectionContext} — Milifix`}
   description={program.summary}
   canonicalPath={Astro.url.pathname}
 >
-  <AmbientBackdrop />
   <PageTransition />
-  <div id="cursor"></div>
-  <div id="cursor-ring"></div>
 
-  <SiteNav lang={lang} variant="project" pathname={Astro.url.pathname} projectHref={travelPath(lang)} projectLabel="Travel" />
+  <TravelHeader lang={lang} current={backSection} />
 
   <main id="main-content">
     <article class="travel-detail">
@@ -184,9 +181,7 @@ const relatedCards = allCards.filter((card) =>
           <h2 class="travel-related__title">{t.sectionLounges}</h2>
           {[...loungesByAirport.entries()].map(([airport, lounges]) => (
             <div style="margin-bottom: 1.5rem;">
-              <h3 style="font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: color-mix(in srgb, var(--text) 50%, transparent); margin-bottom: 0.75rem;">
-                {airport}
-              </h3>
+              <h3 class="travel-section__subtitle">{airport}</h3>
               <div class="travel-grid">
                 {lounges.map((l) => (
                   <LoungeCard lang={lang} lounge={l} programs={allPrograms} />
@@ -222,9 +217,5 @@ const relatedCards = allCards.filter((card) =>
   </main>
 
   <footer class="travel-footer">{ui(lang).platform.footer}</footer>
-  <script>
-    import { initPortfolioCursor } from '../../scripts/portfolio-cursor';
-    initPortfolioCursor();
-  </script>
   <TravelBottomNav lang={lang} current={backSection} />
 </BaseLayout>

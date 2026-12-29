@@ -172,6 +172,7 @@ const langUrls = Object.fromEntries(
       {variant === 'platform' && <img class="site-nav__mark" src="/favicon.svg" alt="" width="36" height="36" />}
       <span class="site-nav__wordmark">{logoText}</span>
     </a>
+    <slot name="project-nav" />
     <div class="site-nav__flyout" id="site-nav-flyout">
         <ul class="site-nav__links" id="site-nav-menu">
         {
@@ -338,6 +339,7 @@ const langUrls = Object.fromEntries(
       </div>
     </div>
     </div>
+    <slot name="project-action" />
     {projectCta && <a class="site-nav__project-cta" href={projectCta.href}>{projectCta.label}</a>}
     <button
       type="button"
