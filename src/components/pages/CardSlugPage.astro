@@ -9,8 +9,9 @@ import '../../styles/travel.css';
 import TravelBottomNav from '../travel/TravelBottomNav.astro';
 import CompareModal from '../travel/CompareModal.astro';
 import BenefitChanges from '../travel/BenefitChanges.astro';
-import { changesFor } from '../../data/benefit-changes';
+import { changesCheckedOn, changesFor } from '../../data/benefit-changes';
 import CardFace from '../travel/CardFace.astro';
+import CardFlip from '../travel/CardFlip.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import type { Lang } from '../../i18n/types';
 import { ui } from '../../i18n/ui';
@@ -149,10 +150,10 @@ const jsonLd = card.annualFee === null ? null : {
       <a class="travel-detail__back" href={`${travelPath(lang)}#cards`}>{t.backToTravel}</a>
 
       <div class="card-detail__intro">
-        {card.image?.url && (
+        {(card.annualFee !== null || card.image?.url) && (
           <figure class="card-detail__face">
-            <CardFace card={card} detail />
-            {card.image.sourceUrl && (
+            {card.annualFee === null ? <CardFace card={card} detail /> : <CardFlip card={card} lang={lang} detail />}
+            {card.image?.sourceUrl && (
               <figcaption>
                 {lang === 'zh' ? '卡面來源' : 'Card image'} · <a href={card.image.sourceUrl} target="_blank" rel="noopener noreferrer">{card.image.credit}</a>
               </figcaption>
@@ -182,7 +183,7 @@ const jsonLd = card.annualFee === null ? null : {
       {changes.length > 0 && (
         <section class="delta-panel" id="changes-2027">
           <h2>{lang === 'zh' ? '2027 權益異動' : '2027 changes'}</h2>
-          <p class="delta-intro">{lang === 'zh' ? '查核至 2026/12/29。下方常態權益如有差異，請依這裡列出的生效日與適用卡等判斷。' : 'Reviewed 29 Dec 2026. Check effective dates and eligible tiers below.'}</p>
+          <p class="delta-intro">{lang === 'zh' ? '查核至 ' + changesCheckedOn + '。下方常態權益如有差異，請依這裡列出的生效日與適用卡等判斷。' : 'Reviewed 29 Dec 2026. Check effective dates and eligible tiers below.'}</p>
           <BenefitChanges lang={lang} changes={changes} />
           <a class="delta-back" href={travelPath(lang) + '#changes-2027'}>{lang === 'zh' ? '查看所有異動卡片' : 'See all changes'} →</a>
         </section>

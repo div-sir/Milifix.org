@@ -8,6 +8,7 @@ describe('TRAVEL 2027 comparisons', () => {
     for (const change of [...benefitChanges, ...railChanges]) {
       expect(change.period).toContain('2027')
       expect(change.before).not.toEqual(change.after)
+      expect(change.summary.trim().length).toBeGreaterThan(0)
       expect(change.references.length).toBeGreaterThan(0)
       expect(change.cards.length).toBeGreaterThan(0)
       for (const ref of change.references) expect(new URL(ref.url).protocol).toBe('https:')

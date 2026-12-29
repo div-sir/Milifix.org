@@ -4,7 +4,7 @@ import type { CmsCreditCard } from '../../lib/cms';
 import { ui } from '../../i18n/ui';
 import { cardSlugPath } from '../../i18n/routes';
 import { changesFor } from '../../data/benefit-changes';
-import CardFace from './CardFace.astro';
+import CardFlip from './CardFlip.astro';
 
 interface Props {
   lang: Lang;
@@ -20,13 +20,13 @@ const highlights = card.benefits.slice(0, 2);
 ---
 
 <article class="wallet-card">
+  <CardFlip card={card} lang={lang} />
   <a class="wallet-card__link" href={cardSlugPath(lang, card.slug)} aria-label={card.name}>
-    <CardFace card={card} />
     <div class="wallet-card__issuer">
       <span>{card.bank}</span>
       <span>{network}</span>
     </div>
-    <h3>{card.name}</h3>
+    <h3>{card.name} <span aria-hidden="true">↗</span></h3>
     {highlights.length > 0 && (
       <ul>
         {highlights.map((benefit) => <li>{benefit.title}</li>)}

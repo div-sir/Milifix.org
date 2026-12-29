@@ -597,3 +597,58 @@ test('Travel links confirmed 2027 changes to the affected cards and preserves co
   await expect(page.locator('section#changes-2027')).toContainText('2,000 萬元');
   await expect(page.locator('.delta-sources').first().locator('a').first()).toHaveAttribute('href', /^https:/);
 });
+
+test('Travel cards flip on hover or tap and keep details and comparison separate', async ({ page, isMobile }) => {
+  await page.goto('/zh/travel/');
+  const cards = page.locator('#card-grid > [data-slug]');
+  const total = await cards.count();
+  test.skip(!total, 'The offline build has no CMS card records');
+  await expect(cards.locator('button.card-flip')).toHaveCount(total);
+  const tile = page.locator('[data-slug="taishin-jko"]');
+  const flip = tile.locator('.card-flip');
+  const back = flip.locator('.card-flip__back');
+  await flip.scrollIntoViewIfNeeded();
+  const before = await tile.boundingBox();
+  if (isMobile) await flip.tap();
+  else await flip.hover();
+  await expect(flip).toHaveAttribute('aria-pressed', 'true');
+  await expect(back).toHaveAttribute('aria-hidden', 'false');
+  await expect(back).toContainText('重點權益');
+  await expect(back).toContainText('2027 權益異動');
+  await expect(back.locator('.card-flip__year ~ .card-flip__line')).toHaveCount(4);
+  await expect(back).toContainText('33,500');
+  await expect(flip.locator('.card-flip__stage')).toHaveCSS('transform', /matrix3d\(-1,/);
+  expect((await tile.boundingBox())?.height).toBe(before?.height);
+  if (isMobile) await flip.tap();
+  else await page.mouse.move(0, 0);
+  await expect(flip).toHaveAttribute('aria-pressed', 'false');
+  await expect(flip.locator('.card-flip__stage')).toHaveCSS('transform', 'none');
+  await tile.locator('[data-compare-slug]').click();
+  await expect(page.locator('#travel-compare-count')).toHaveText('1/4');
+  await tile.locator('.wallet-card__link').click();
+  const detail = page.locator('.card-detail__face .card-flip');
+  await expect(detail).toHaveAttribute('aria-pressed', 'false');
+  if (isMobile) await detail.tap();
+  else await detail.hover();
+  await expect(detail).toHaveAttribute('aria-pressed', 'true');
+  await expect(detail.locator('.card-flip__back')).toContainText('33,500');
+});
+
+test('Travel card flip works by keyboard with reduced motion and without artwork', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/zh/travel/');
+  test.skip(!await page.locator('#card-grid > [data-slug]').count(), 'The offline build has no CMS card records');
+  const fallback = page.locator('[data-slug="fubon-amiles-classic"] .card-flip');
+  await fallback.press('Enter');
+  await expect(fallback).toHaveAttribute('aria-pressed', 'true');
+  await expect(fallback.locator('.card-flip__back')).toContainText('澳紐');
+  await expect(fallback.locator('.card-flip__stage')).toHaveCSS('transition-duration', '0s');
+  await fallback.press('Escape');
+  await expect(fallback).toHaveAttribute('aria-pressed', 'false');
+  const noChanges = page.locator('[data-slug="hsbc-traveller"] .card-flip');
+  await noChanges.press('Space');
+  await expect(noChanges).toHaveAttribute('aria-pressed', 'true');
+  await expect(noChanges.locator('.card-flip__pending')).toContainText('尚未查到已公告的異動');
+  await noChanges.press('Space');
+  await expect(noChanges).toHaveAttribute('aria-pressed', 'false');
+});

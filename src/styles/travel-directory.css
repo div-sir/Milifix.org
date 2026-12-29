@@ -433,6 +433,137 @@ html[data-theme='light']:has(.travel-site) {
   .wallet-card__compare { min-height: 42px; padding-inline: .9rem; }
 }
 
+/* The larger face sets the height so that flipping never moves nearby controls. */
+.card-flip {
+  width: min(100%, 19.5rem);
+  display: block;
+  margin: .15rem auto .95rem;
+  padding: 0;
+  border: 0;
+  border-radius: 1rem;
+  background: transparent;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  perspective: 70rem;
+  -webkit-tap-highlight-color: transparent;
+}
+.card-flip:focus-visible { outline: 3px solid var(--accent); outline-offset: .28rem; }
+.card-flip__stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  transform-style: preserve-3d;
+  transition: transform .52s cubic-bezier(.22, .68, .21, 1);
+}
+.card-flip[aria-pressed='true'] .card-flip__stage { transform: rotateY(180deg); }
+.card-flip__front, .card-flip__back {
+  grid-area: 1 / 1;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.card-flip__front {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  transform: rotateY(0deg);
+}
+.card-flip .card-face {
+  --face-height: 12.3rem;
+  margin: 0;
+  max-width: 100%;
+}
+.card-flip__placeholder, .card-flip__back {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-radius: .9rem;
+  text-align: left;
+  padding: .85rem 1rem;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+}
+.card-flip__placeholder {
+  aspect-ratio: 1.586;
+  width: 100%;
+  gap: .6rem;
+  font-size: .84rem;
+  color: var(--muted);
+  background: var(--bg3);
+  border: 1px dashed var(--line2);
+}
+.card-flip__placeholder strong { font-size: 1.1rem; color: var(--text); }
+.card-flip__back {
+  transform: rotateY(180deg);
+  background: linear-gradient(115deg, #112948 18%, #173a5c 72%, #134356);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgb(150 200 240 / 26%), 0 .4rem 1rem rgb(9 27 55 / 15%);
+  font-size: .875rem;
+  font-weight: 480;
+  gap: .16rem;
+  font-variant-numeric: tabular-nums;
+}
+.card-flip__heading {
+  font-size: .825rem;
+  font-weight: 650;
+  color: #b2d7ff;
+  letter-spacing: .04em;
+}
+.card-flip__year {
+  display: flex;
+  gap: .1rem .4rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: .25rem;
+  padding-top: .45rem;
+  border-top: 1px solid rgb(187 222 255 / 27%);
+  color: #86efda;
+}
+.card-flip__year small { color: #c5dbed; font-size: .75rem; font-weight: 470; letter-spacing: 0; }
+.card-flip__line {
+  position: relative;
+  padding-left: .86em;
+  text-wrap: pretty;
+}
+.card-flip__line::before {
+  content: '';
+  position: absolute;
+  top: .58em;
+  left: .05em;
+  width: .29em;
+  height: .29em;
+  background: #b2d7ff;
+  border-radius: 50%;
+}
+.card-flip__year ~ .card-flip__line::before { background: #86efda; }
+.card-flip__pending { color: #d4e4f6; }
+.card-flip__hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  margin-top: .65rem;
+  font: 560 .8rem/1.4 var(--sans);
+  color: var(--muted);
+}
+.card-flip[aria-pressed='false'] .card-flip__hint span:last-child,
+.card-flip[aria-pressed='true'] .card-flip__hint span:first-of-type { display: none; }
+.card-flip[aria-pressed='true'] .card-flip__hint { color: var(--travel-alliance); }
+.wallet-card__link h3 span { font-size: .8em; color: var(--accent); }
+.related-credit-card > a {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: .35rem;
+  color: inherit;
+  text-decoration: none;
+}
+.related-credit-card > a:hover .travel-card__title { text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) {
+  .card-flip__stage { transition: none; }
+}
+
 /* Detail and comparison */
 .travel-site .travel-detail { padding-top: 2rem; }
 .travel-detail.card-detail { max-width: 1060px; }
@@ -446,11 +577,11 @@ html[data-theme='light']:has(.travel-site) {
   border-bottom: 1px solid var(--line2);
 }
 .card-detail__face {
-  flex: 0 0 16rem;
+  flex: 0 0 clamp(16rem, 32vw, 19.5rem);
   margin: 0;
   text-align: center;
 }
-.card-detail__face .card-face { --face-height: 10.1rem; margin: 0 auto .8rem; }
+.card-detail__face .card-flip { margin-bottom: .5rem; }
 .card-detail__face figcaption { font-size: .8rem; color: var(--muted); }
 .card-detail__face a { color: inherit; text-underline-offset: .2em; }
 .card-detail__intro .travel-detail__header { flex: 1; margin-bottom: 0; }
@@ -465,7 +596,7 @@ html[data-theme='light']:has(.travel-site) {
     align-items: flex-start;
     gap: 1.25rem;
   }
-  .card-detail__face { flex: none; align-self: center; width: min(100%, 16rem); }
+  .card-detail__face { flex: none; align-self: center; width: min(100%, 19.5rem); }
 }
 .travel-site .compare-modal__panel {
   max-width: 1220px;
