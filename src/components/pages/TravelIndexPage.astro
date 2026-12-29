@@ -6,10 +6,9 @@ import {
   getPrograms,
 } from '../../lib/cms';
 import { archiveLabel } from '../../lib/travel-cards';
-import TravelIcon from '../travel/TravelIcon.astro';
 import TravelHeader from '../travel/TravelHeader.astro';
 import PageTransition from '../PageTransition.astro';
-import RealisticCreditCard from '../travel/RealisticCreditCard.astro';
+import CardSummary from '../travel/CardSummary.astro';
 import LoungeCard from '../travel/LoungeCard.astro';
 import AirlineDome from '../travel/AirlineDome.jsx';
 import TravelBottomNav from '../travel/TravelBottomNav.astro';
@@ -116,13 +115,15 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
   <main id="main-content">
     <header class="travel-hero">
       <div class="travel-hero__inner">
-        <h1>{lang === 'zh' ? '旅遊信用卡比較' : t.heroTitle}</h1>
-        <p>{lang === 'zh' && banks.length
-          ? `比較 ${banks.length} 家銀行的哩程回饋、機場接送與貴賓室權益。`
-          : t.heroDesc}</p>
+        <div>
+          <h1>{lang === 'zh' ? '旅遊信用卡比較' : t.heroTitle}</h1>
+          <p>{lang === 'zh' && banks.length
+            ? `比較 ${banks.length} 家銀行的哩程回饋、機場接送與貴賓室權益。`
+            : t.heroDesc}</p>
+        </div>
         {cards.length > 0 && (
           <div class="card-toolbar__search">
-            <TravelIcon name="search" size={21} />
+            <svg class="card-toolbar__search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <input type="search" id="card-search" class="card-toolbar__search-input"
               placeholder={t.searchCardPlaceholder} autocomplete="off" aria-label={t.searchCardAria} />
           </div>
@@ -139,14 +140,11 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
           <div class="card-toolbar__tools">
             {filters.map(([key, label]) => (
               <button type="button" class="filter-toggle" data-panel={key} aria-expanded="false" aria-controls="card-filters">
-                <TravelIcon name={key} />
                 {label}
                 <span hidden></span>
-                {key !== 'filter' && <TravelIcon name="down" size={15} />}
               </button>
             ))}
             <div class="card-toolbar__sort">
-              <TravelIcon name="sort" size={17} />
               <select id="card-sort" aria-label={t.sortLabel}>
                 <option value="default">{lang === 'zh' ? '預設排序' : t.sortDefault}</option>
                 <option value="fee-asc">{t.sortFeeAsc}</option>
@@ -154,7 +152,6 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
                 <option value="name">{t.sortNameAsc}</option>
                 <option value="benefits">{t.sortMostBenefits}</option>
               </select>
-              <TravelIcon name="down" size={15} />
             </div>
           </div>
         </div>
@@ -250,7 +247,7 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
               data-fee={card.annualFee}
               data-slug={card.slug}
             >
-              <RealisticCreditCard lang={lang} card={card} />
+              <CardSummary lang={lang} card={card} />
             </div>
           ))}
         </div>
@@ -298,7 +295,7 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
         </div>
         <div class="card-toolbar">
           <div class="card-toolbar__search">
-            <TravelIcon name="search" size={21} />
+            <svg class="card-toolbar__search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <input type="search" id="lounge-search" class="card-toolbar__search-input" autocomplete="off"
               placeholder={t.searchLoungePlaceholder}
               aria-label={t.searchLoungeAria} />
@@ -665,9 +662,6 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
     initSearchGrid('lounge-grid', 'lounge-search', 'lounge-count', 'lounge-empty', '.lounge-airport-pill', 'airport');
   </script>
   <script>
-    import { initCardTilt } from '../../scripts/card-tilt';
-    initCardTilt();
-
     // ── 頁內分頁：帶動畫的 tab 切換 ──
     const TAB_IDS = ['cards', 'airlines', 'lounges', 'programs'];
     const sections = TAB_IDS.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
@@ -743,8 +737,8 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
       if (TAB_IDS.includes(h)) showTab(h, false);
     });
 
-    // ── 互動比較：卡片牆「+」按鈕 → 透過事件與 CompareModal 元件溝通 ──
-    const compareBtns = document.querySelectorAll<HTMLButtonElement>('.cc3d__compare-btn');
+    // ── 互動比較：清單的比較按鈕 → 透過事件與 CompareModal 元件溝通 ──
+    const compareBtns = document.querySelectorAll<HTMLButtonElement>('[data-compare-slug]');
     const isZhCompare = (window as any).__compareLang === 'zh';
 
     compareBtns.forEach((btn) => {
@@ -756,7 +750,7 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
       });
     });
 
-    // CompareModal 回報目前選取 → 更新每顆「+」的狀態
+    // CompareModal 回報目前選取 → 更新清單的選取狀態
     window.addEventListener('compare:changed', ((e: CustomEvent) => {
       const slugs: string[] = e.detail?.slugs ?? [];
       const set = new Set(slugs);

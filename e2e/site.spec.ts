@@ -452,7 +452,11 @@ test('Travel filters, restores default order and compares cards by keyboard', as
   test.skip(!count, 'The offline build has no CMS card records');
   const first = cards.first();
   const original = await first.getAttribute('data-slug');
-  await expect(first.locator('.cc3d__compare-btn')).toBeVisible();
+  await expect(first.locator('[data-compare-slug]')).toBeVisible();
+  await expect(first.locator('h3')).toBeVisible();
+  if (Number(await first.getAttribute('data-benefit-count')) > 0) {
+    await expect(first.locator('.wallet-card__link li').first()).toBeVisible();
+  }
 
   const filter = page.locator(isMobile ? '[data-panel="filter"]' : '[data-panel="bank"]');
   await filter.click();
@@ -470,7 +474,7 @@ test('Travel filters, restores default order and compares cards by keyboard', as
   await page.locator('#card-sort').selectOption('default');
   await expect(first).toHaveAttribute('data-slug', original!);
 
-  await first.locator('.cc3d__compare-btn').press('Enter');
+  await first.locator('[data-compare-slug]').press('Enter');
   await expect(page.locator('#travel-compare-count')).toHaveText('1/4');
   const compare = page.locator('#travel-compare');
   await compare.press('Enter');

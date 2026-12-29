@@ -1,0 +1,39 @@
+---
+import type { Lang } from '../../i18n/types';
+import type { CmsCreditCard } from '../../lib/cms';
+import { ui } from '../../i18n/ui';
+import { cardSlugPath } from '../../i18n/routes';
+
+interface Props {
+  lang: Lang;
+  card: CmsCreditCard;
+}
+
+const { lang, card } = Astro.props;
+const t = ui(lang).travel;
+const fee = card.annualFee === 0 ? t.annualFeeWaived : `NT$ ${card.annualFee.toLocaleString('zh-TW')}`;
+const network = card.cardNetwork === 'mastercard' ? 'Mastercard' : card.cardNetwork.toUpperCase();
+const highlights = card.benefits.slice(0, 2);
+---
+
+<article class="wallet-card">
+  <a class="wallet-card__link" href={cardSlugPath(lang, card.slug)} aria-label={card.name}>
+    <div class="wallet-card__issuer">
+      <span>{card.bank}</span>
+      <span>{network}</span>
+    </div>
+    <h3>{card.name}</h3>
+    {highlights.length > 0 && (
+      <ul>
+        {highlights.map((benefit) => <li>{benefit.title}</li>)}
+      </ul>
+    )}
+  </a>
+  <div class="wallet-card__meta">
+    <span>{card.annualFee > 0 && t.annualFee + ' '}<strong>{fee}</strong></span>
+    <button type="button" class="wallet-card__compare" data-compare-slug={card.slug} data-card-name={card.name}
+      aria-pressed="false" aria-label={`${card.name} ${t.addToCompareLabel}`}>
+      {lang === 'zh' ? '比較' : 'Compare'}
+    </button>
+  </div>
+</article>
