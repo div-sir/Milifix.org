@@ -1,0 +1,23 @@
+---
+import type { CmsCreditCard } from '../../lib/cms';
+
+interface Props {
+  card: Pick<CmsCreditCard, 'image' | 'name'>;
+  detail?: boolean;
+}
+
+const { card, detail = false } = Astro.props;
+---
+
+{card.image?.url && (
+  <span class="card-face">
+    <img
+      src={card.image.url}
+      alt={detail ? (card.image.alt || card.name) : ''}
+      width="320"
+      height="202"
+      loading={detail ? 'eager' : 'lazy'}
+      decoding="async"
+    />
+  </span>
+)}

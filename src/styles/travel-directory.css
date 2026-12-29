@@ -328,6 +328,35 @@ html[data-theme='light']:has(.travel-site) {
   overflow-wrap: anywhere;
 }
 .wallet-card:has(.is-selected) { border-color: var(--accent); }
+.card-face {
+  --face-height: 8.75rem;
+  --face-ratio: 1.586;
+  display: block;
+  width: min(100%, calc(var(--face-height) * var(--face-ratio)));
+  aspect-ratio: var(--face-ratio);
+  margin: .25rem auto 1.35rem;
+  overflow: hidden;
+  border-radius: calc(var(--face-height) * .055);
+  filter: drop-shadow(0 .25rem .38rem rgb(11 29 51 / 13%));
+}
+.card-face img { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* HSBC publishes these three faces centered on white 16:9 presentation slides. */
+.card-face img:is([src$="/hsbc-traveller.webp"], [src$="/hsbc-traveller-infinite.webp"]) {
+  object-fit: cover;
+  transform: scale(1.97);
+}
+.card-face:has(img[src$="/hsbc-traveller-light.webp"]) { --face-ratio: .63; }
+.card-face img[src$="/hsbc-traveller-light.webp"] {
+  object-fit: cover;
+  transform: scale(1.25);
+}
+.cg__card .card-face {
+  --face-height: clamp(2.5rem, 7vh, 4rem);
+  margin: 0 auto .45rem;
+}
+@media (max-height: 620px) {
+  .cg__card .card-face { display: none; }
+}
 .wallet-card__link {
   flex: 1;
   text-decoration: none;
@@ -416,12 +445,27 @@ html[data-theme='light']:has(.travel-site) {
   margin-bottom: 1.5rem;
   border-bottom: 1px solid var(--line2);
 }
+.card-detail__face {
+  flex: 0 0 16rem;
+  margin: 0;
+  text-align: center;
+}
+.card-detail__face .card-face { --face-height: 10.1rem; margin: 0 auto .8rem; }
+.card-detail__face figcaption { font-size: .8rem; color: var(--muted); }
+.card-detail__face a { color: inherit; text-underline-offset: .2em; }
+.card-detail__intro .travel-detail__header { flex: 1; margin-bottom: 0; }
+.card-detail__intro:has(.card-detail__face) { gap: clamp(1.5rem, 3vw, 2.5rem); }
 .card-detail .travel-detail__title { font-weight: 650; line-height: 1.25; margin-block: .55rem .9rem; }
 .card-detail .travel-detail__overline { color: var(--muted); font-weight: 580; letter-spacing: .05em; }
 .travel-detail__compare-action { flex-shrink: 0; }
 .travel-detail__compare-btn { padding: .7rem 1.1rem; font-size: .95rem; }
 @media (max-width: 720px) {
-  .card-detail__intro { flex-direction: column; align-items: flex-start; gap: .5rem; }
+  .card-detail__intro, .card-detail__intro:has(.card-detail__face) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.25rem;
+  }
+  .card-detail__face { flex: none; align-self: center; width: min(100%, 16rem); }
 }
 .travel-site .compare-modal__panel {
   max-width: 1220px;

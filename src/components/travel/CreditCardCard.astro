@@ -3,6 +3,7 @@ import type { Lang } from '../../i18n/types';
 import type { CmsCreditCard } from '../../lib/cms';
 import { ui } from '../../i18n/ui';
 import { cardSlugPath } from '../../i18n/routes';
+import CardFace from './CardFace.astro';
 
 interface Props {
   lang: Lang;
@@ -24,17 +25,7 @@ const benefitTypes = [
 ---
 
 <a class="travel-card" href={href}>
-  {card.image?.url && (
-    <img
-      class="travel-card__image"
-      src={card.image.url}
-      alt={card.image.alt ?? card.name}
-      width="320"
-      height="200"
-      loading="lazy"
-      decoding="async"
-    />
-  )}
+  <CardFace card={card} />
   <span class="travel-card__overline">{card.bank}</span>
   <span class="travel-card__title">{card.name}</span>
   <span class="travel-card__subtitle">
