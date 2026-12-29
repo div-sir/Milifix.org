@@ -1,13 +1,55 @@
 /* ============================================================
    MERIDIEL — Small UI components & icons
    ============================================================ */
+import { wordmark } from "./pixel-type.js";
 import { UI } from "./ui-registry.js";
 import { LOCALES, LOCALE_LABELS, getLocale, intlLocale, fmtNum, t } from "./i18n.js";
 
 const { useState, useEffect, useRef } = React;
 
 /* ---------- Inline icons ---------- */
+function line(path) {
+  return (props) => <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}><path d={path} /></svg>;
+}
+
+function Brand({ compact = false }) {
+  return (
+    <div className="brand">
+      <img className="mark" src="/icons/meridiel.svg" width="36" height="36" alt="" />
+      {compact ? <span className="brand-label">{t("brand.tagline")}</span> : <span className="atlas-name" role="img" aria-label="Meridiel"><PixelName /></span>}
+    </div>
+  );
+}
+UI.Brand = Brand;
+
+// The parent supplies the accessible name once for the entire word.
+function PixelName({ cycle }) {
+  return wordmark.map(({ letter, blocks, width }, index) => (
+    <span className="pixel-letter" key={index} aria-hidden="true" style={{ "--pos": index, flex: width }}>
+      {letter}
+      <svg key={cycle} viewBox={`0 0 ${width} 9`} shapeRendering="crispEdges" fill="currentColor">
+        <path d={blocks.map(([x,y,w,h]) => `M${x} ${y}h${w}v${h}h-${w}Z`).join("")} />
+      </svg>
+    </span>
+  ));
+}
+UI.PixelName = PixelName;
+
+function pixel(path) {
+  return (props) => <svg viewBox="0 0 16 16" width="1em" height="1em" fill="currentColor" aria-hidden="true" shapeRendering="crispEdges" {...props}><path d={path} /></svg>;
+}
+
 const Icon = {
+  arrow: pixel("M1 7h10V6H9V4H7V2h3v2h2v2h2v1h1v2h-1v1h-2v2h-2v2H7v-2h2v-2h2V9H1z"),
+  lock: line("M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3"),
+  pin: line("M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0m-5 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0"),
+  list: line("M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"),
+  bars: line("M5 20V10m7 10V4m7 16v-6"),
+  swap: line("M2 8h19l-4-4M22 16H3l4 4"),
+  search: line("M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6"),
+  star: line("m12 2 3.1 6.4L22 9.5l-5 4.9 1.2 7L12 18l-6.2 3.4 1.2-7-5-4.9 6.9-1.1z"),
+  minus: line("M5 12h14"),
+  reset: line("M3 12a9 9 0 1 1 18 0 9 9 0 0 1-18 0m4 0a5 5 0 1 0 10 0 5 5 0 0 0-10 0M12 1v4m0 14v4M1 12h4m14 0h4"),
   plane: (p) => (
     <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" {...p}>
       <path d="M3.5 13.5l17-6-3 9-4.5-1.5-3 4-1-4.5-5.5-1z" />
@@ -23,14 +65,14 @@ const Icon = {
   share: (p) => (<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" {...p}><circle cx="18" cy="5" r="2.4"/><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="19" r="2.4"/><path d="M8.1 10.9l7.8-4.6M8.1 13.1l7.8 4.6"/></svg>),
   plus: (p) => (<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" {...p}><path d="M12 5v14M5 12h14"/></svg>),
   x: (p) => (<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" {...p}><path d="M6 6l12 12M18 6L6 18"/></svg>),
-  download: (p) => (<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M12 3v12M7 11l5 5 5-5M5 21h14"/></svg>),
+  download: pixel("M7 1h2v7h1V6h3v2h-2v2H9v2H7v-2H5V8H3V6h3v2h1zM2 11h2v2h8v-2h2v4H2z"),
   present: (p) => (<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" {...p}><rect x="3" y="4" width="18" height="13" rx="1"/><path d="M12 17v3M8 20h8"/></svg>),
   link: (p) => (<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M10 13a5 5 0 007 0l2-2a5 5 0 00-7-7l-1 1M14 11a5 5 0 00-7 0l-2 2a5 5 0 007 7l1-1"/></svg>),
   compass: (p) => (<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.4" {...p}><circle cx="12" cy="12" r="9"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2" strokeLinecap="round"/><path d="M15.5 8.5L13 13l-4.5 2.5L11 11z" fill="currentColor" stroke="none"/></svg>),
   globe: (p) => (<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.5" {...p}><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.7 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.7-3.8-9S9.5 5.5 12 3z"/></svg>),
   rotate: (p) => (<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" {...p}><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.3 3.5 5.1 3.5 8s-1.2 5.7-3.5 8c-2.3-2.3-3.5-5.1-3.5-8s1.2-5.7 3.5-8z"/><path d="M12 1.6v2.1M12 20.3v2.1M1.6 12h2.1M20.3 12h2.1" strokeWidth="1.3"/><path d="M21.4 7.3a10.9 10.9 0 011.4 5.6" strokeDasharray="0.9 3.4"/><path d="M23 10l.9-2.9-2.9-.5"/></svg>),
-  moon: (p) => (<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M21 12.8A8.5 8.5 0 1111.2 3a6.6 6.6 0 009.8 9.8z"/></svg>),
-  sun: (p) => (<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>),
+  moon: pixel("M6 1h4v2H8v5h2v2h3V8h2v4h-2v2H6v-1H4v-2H2V5h2V3h2zM6 4v1H4v5h2v2h5v-1H9v-1H7V8H6z"),
+  sun: pixel("M7 0h2v3H7zM7 13h2v3H7zM0 7h3v2H0zM13 7h3v2h-3zM2 2h2v2H2zM12 12h2v2h-2zM2 12h2v2H2zM12 2h2v2h-2zM6 4h4v2h2v4h-2v2H6v-2H4V6h2zM6 6v4h4V6z"),
   logout: (p) => (<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>),
   chevron: (p) => (<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M6 9l6 6 6-6"/></svg>),
   edit: (p) => (<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M17 3a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>),
@@ -116,55 +158,54 @@ UI.Flag = Flag;
    to render the committed value when the field isn't being edited.
    `allowFreeText`: on blur/Escape without picking a suggestion, commit the
    raw typed text instead of reverting (used for the airline field). */
-function SuggestField({ value, onCommit, getDisplay, search, placeholder, minChars = 1, allowFreeText = false }) {
+function SuggestField({ id, value, onCommit, getDisplay, search, placeholder, minChars = 1, allowFreeText = false }) {
   const [editing, setEditing] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
-  const wrapRef = useRef(null);
+  const dirty = useRef(false);
 
   const results = editing && query.trim().length >= minChars ? search(query) : [];
   const open = editing && results.length > 0;
 
-  useEffect(() => {
-    if (!editing) return;
-    const onDocMouseDown = (e) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target)) finishEditing();
-    };
-    document.addEventListener("mousedown", onDocMouseDown);
-    return () => document.removeEventListener("mousedown", onDocMouseDown);
-  }, [editing, query]);
-
-  const commit = (v) => { onCommit(v); setEditing(false); setQuery(""); };
+  const stopEditing = () => { dirty.current = false; setEditing(false); setQuery(""); };
+  const commit = (v) => { onCommit(v); stopEditing(); };
   const finishEditing = () => {
-    if (allowFreeText && query.trim()) onCommit(query.trim());
-    setEditing(false); setQuery("");
+    if (dirty.current) {
+      const text = query.trim();
+      const exact = results.find((r) => r.key.toUpperCase() === text.toUpperCase());
+      onCommit(exact ? exact.commit : allowFreeText ? text : "");
+    }
+    stopEditing();
   };
 
   const onKeyDown = (e) => {
     // Escape that only closes the suggestions (or ends editing) is marked
     // handled, so the page-level Escape doesn't also close the dialog.
-    if (!open) { if (e.key === "Escape" && editing) { e.preventDefault(); finishEditing(); } return; }
+    if (!open) { if (e.key === "Escape" && editing) { e.preventDefault(); stopEditing(); } return; }
     if (e.key === "ArrowDown") { e.preventDefault(); setActiveIdx((i) => Math.min(i + 1, results.length - 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setActiveIdx((i) => Math.max(i - 1, 0)); }
     else if (e.key === "Enter") { e.preventDefault(); const r = results[activeIdx]; if (r) commit(r.commit); else finishEditing(); }
-    else if (e.key === "Escape") { e.preventDefault(); setEditing(false); setQuery(""); }
+    else if (e.key === "Escape") { e.preventDefault(); stopEditing(); }
   };
 
   return (
-    <div className="suggest-field" ref={wrapRef}>
+    <div className="suggest-field">
       <input
-        type="text"
+        type="text" id={id} autoComplete="off" role="combobox" aria-autocomplete="list"
+        aria-expanded={open} aria-controls={open ? id + "-list" : undefined}
+        aria-activedescendant={open ? id + "-" + activeIdx : undefined}
         value={editing ? query : getDisplay(value)}
         placeholder={placeholder}
-        onFocus={() => { setEditing(true); setQuery(""); setActiveIdx(0); }}
-        onChange={(e) => { setQuery(e.target.value); setActiveIdx(0); }}
+        onFocus={(e) => { setEditing(true); setQuery(""); setActiveIdx(0); e.target.select(); }}
+        onBlur={finishEditing}
+        onChange={(e) => { dirty.current = true; setEditing(true); setQuery(e.target.value); setActiveIdx(0); }}
         onKeyDown={onKeyDown}
       />
       {open && (
-        <div className="suggest-list">
+        <div className="suggest-list" id={id + "-list"} role="listbox">
           {results.map((r, i) => (
             <div
-              key={r.key}
+              key={r.key} id={id + "-" + i} role="option" aria-selected={i === activeIdx}
               className={"suggest-item" + (i === activeIdx ? " active" : "")}
               onMouseDown={(e) => { e.preventDefault(); commit(r.commit); }}
               onMouseEnter={() => setActiveIdx(i)}
@@ -188,14 +229,16 @@ function StatNum({ value, suffix = "", decimals = 0 }) {
     const obj = { n: prev.current };
     const el = ref.current;
     if (!el) return;
-    if (window.gsap) {
-      window.gsap.to(obj, {
+    let tween;
+    if (window.gsap && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      tween = window.gsap.to(obj, {
         n: value, duration: 1.1, ease: "power2.out",
         onUpdate: () => { el.textContent = fmt(obj.n, decimals) + suffix; },
       });
     } else { el.textContent = fmt(value, decimals) + suffix; }
     prev.current = value;
-  }, [value]);
+    return () => tween?.kill();
+  }, [value, getLocale()]);
   return <span ref={ref}>{fmt(value, decimals) + suffix}</span>;
 }
 function fmt(n, d) {
@@ -245,14 +288,15 @@ function Rich({ text }) {
 UI.Rich = Rich;
 
 /* ---------- Language picker ---------- */
-function LanguageSelect({ onChange, className }) {
+function LanguageSelect({ onChange, className, compact = false }) {
   return (
     <label className={"lang-select " + (className || "")}>
-      <Icon.globe aria-hidden="true" />
+      {compact ? <b aria-hidden="true">{{ "zh-Hant": "中", ja: "日", en: "EN" }[getLocale()]}</b> : <Icon.globe aria-hidden="true" />}
       <span className="sr-only">{t("common.language")}</span>
       <select value={getLocale()} onChange={(e) => onChange(e.target.value)} aria-label={t("common.language")}>
         {LOCALES.map((code) => <option key={code} value={code}>{LOCALE_LABELS[code]}</option>)}
       </select>
+      <Icon.chevron aria-hidden="true" />
     </label>
   );
 }
@@ -281,7 +325,7 @@ function useDialog(dialogRef) {
 
     const onKeyDown = (e) => {
       if (e.key !== "Tab") return;
-      const items = [...dialog.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null || el === document.activeElement);
+      const items = [...dialog.querySelectorAll(FOCUSABLE)].filter((el) => el.tabIndex >= 0 && (el.offsetParent !== null || el === document.activeElement));
       if (!items.length) { e.preventDefault(); dialog.focus(); return; }
       const first = items[0];
       const last = items[items.length - 1];
@@ -294,7 +338,8 @@ function useDialog(dialogRef) {
       dialog.removeEventListener("keydown", onKeyDown);
       hidden.forEach((el) => { el.inert = false; });
       document.body.style.overflow = prevOverflow;
-      if (opener && opener.isConnected && typeof opener.focus === "function") opener.focus({ preventScroll: true });
+      const target = opener?.isConnected && opener !== document.body ? opener : document.querySelector(".top-owner");
+      target?.focus({ preventScroll: true });
     };
   }, []);
 }

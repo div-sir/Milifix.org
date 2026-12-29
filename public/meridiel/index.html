@@ -6,41 +6,35 @@
        /meridiel/ when the page is served at /meridiel/s/<share-id>. -->
   <base href="/meridiel/" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Meridiel — Where I've Flown</title>
-  <meta name="description" content="Build a living atlas of every flight you've taken with Meridiel." />
+  <title>Meridiel — Personal flight atlas</title>
+  <meta name="description" content="Log flights, map routes on a 3D globe, and share travel stats with Meridiel." />
   <link rel="icon" type="image/svg+xml" href="/icons/meridiel.svg" />
   <link rel="icon" href="/icons/meridiel-48.png" />
   <link rel="apple-touch-icon" href="/icons/meridiel-180.png" />
   <link rel="canonical" href="https://milifix.com/meridiel/" />
-  <meta property="og:title" content="Meridiel — Where I've Flown" />
+  <meta property="og:title" content="Meridiel — Personal flight atlas" />
   <meta property="og:description" content="Build a living atlas of every flight you've taken." />
   <meta property="og:url" content="https://milifix.com/meridiel/" />
   <meta property="og:type" content="website" />
-  <meta property="og:image" content="https://milifix.com/og-default.png" />
-  <!-- ?v= busts browser/CDN caching of these same-origin files on every deploy
-       that touches them — plain filenames with no content hash otherwise risk
-       a returning visitor's browser serving a stale cached copy indefinitely.
-       Bump this whenever app/*.css or app/*.js|jsx (or their compiled output)
-       changes. -->
-  <link rel="stylesheet" href="app/styles.css?v=20261225a" />
-  <link rel="stylesheet" href="app/layout.css?v=20261225c" />
+  <meta property="og:image" content="https://milifix.com/meridiel/art/window/preview.webp" />
+  <!-- build-meridiel.mjs fingerprints the styles and scripts on each build. -->
+  <link rel="stylesheet" href="app/styles.css?v=ac3c17b56f89" />
+  <link rel="stylesheet" href="app/layout.css?v=93318c0776e3" />
+  <link rel="stylesheet" href="app/cover.css?v=c4e715412f6d" />
 
   <!-- Same-origin runtime. `defer` preserves dependency order while allowing
        the document and loading shell to render during the ~1.4 MB download.
        The import and share tools (compiled/tools.bundle.js) load on demand. -->
-  <script defer src="vendor/react.production.min.js?v=20260710c"></script>
-  <script defer src="vendor/react-dom.production.min.js?v=20260710c"></script>
+  <script defer src="vendor/react.production.min.js?v=d949f1c3687a"></script>
+  <script defer src="vendor/react-dom.production.min.js?v=35f4f974f4b2"></script>
 
   <!-- The complete app module graph is built into one deterministic IIFE. -->
-  <script defer src="app/compiled/app.bundle.js?v=20261225g"></script>
+  <script defer src="app/compiled/app.bundle.js?v=98ff3559b729"></script>
 </head>
 <body>
   <div id="root">
     <div class="boot-shell" role="status" aria-live="polite">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-        <circle cx="12" cy="12" r="10" />
-        <path d="M2 12h20M12 2c2.6 2.7 4 5.9 4 10s-1.4 7.3-4 10c-2.6-2.7-4-5.9-4-10s1.4-7.3 4-10z" />
-      </svg>
+      <img src="/icons/meridiel.svg" width="52" height="52" alt="" />
       <b>Meridiel</b>
       <span>Charting your atlas…</span>
     </div>

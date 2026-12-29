@@ -12,7 +12,12 @@ describe('Meridiel loading strategy', () => {
     expect(styles).toContain("url('../fonts/jost-latin-400-normal.woff2')");
     expect(styles).toContain("url('../fonts/space-mono-latin-400-normal.woff2')");
     expect(styles).toContain("url('../fonts/dm-serif-display-latin-400-normal.woff2')");
-    expect(styles.match(/font-display: swap/g)?.length).toBe(10);
+    for (const weight of [400, 500, 600, 700]) {
+      const file = `fonts/space-grotesk-latin-${weight}-normal.woff2`;
+      expect(styles).toContain(`url('../${file}')`);
+      expect((await readFile(new URL(file, root))).subarray(0, 4).toString()).toBe('wOF2');
+    }
+    expect(styles.match(/font-display: swap/g)?.length).toBe(14);
   });
 
   it('serves flags from a pinned same-origin sprite', async () => {
@@ -129,8 +134,9 @@ describe('Meridiel loading strategy', () => {
 
   it('ships the React surface as one component bundle', async () => {
     const html = await readFile(new URL('index.html', root), 'utf8');
-    const compiledScripts = [...html.matchAll(/app\/compiled\/([^?"']+)/g)].map((match) => match[1]);
+    const compiledScripts = [...html.matchAll(/<script\b[^>]*\bsrc="app\/compiled\/([^?"']+)/g)].map((match) => match[1]);
     expect(compiledScripts).toEqual(['app.bundle.js']);
+    expect(html).toContain('href="app/cover.css?v=');
     expect(html).not.toMatch(/app\/(data|model|store)\.js/);
   });
 

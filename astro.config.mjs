@@ -7,13 +7,12 @@ import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import { unified } from '@astrojs/markdown-remark';
 import rehypeSlug from 'rehype-slug';
-import { readdir, rm } from 'node:fs/promises';
+import { transform } from 'esbuild';
+import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
-// Meridiel's ES-module sources live in public/meridiel/app so the bundler and
-// unit tests can read them, but the page loads only compiled/app.bundle.js
-// and the two stylesheets. Drop the raw .js/.jsx copies from the published
-// output so they don't ship as dead weight.
+// Meridiel lives in public/, outside Astro's asset pipeline. Keep only the
+// compiled scripts and minify the CSS in the published copy.
 /** @type {import('astro').AstroIntegration} */
 const pruneMeridielSources = {
   name: 'prune-meridiel-sources',
@@ -21,9 +20,17 @@ const pruneMeridielSources = {
     'astro:build:done': async ({ dir }) => {
       const appDir = fileURLToPath(new URL('meridiel/app/', dir));
       const entries = await readdir(appDir, { withFileTypes: true }).catch(() => []);
-      await Promise.all(entries
-        .filter((entry) => entry.isFile() && /\.jsx?$/.test(entry.name))
-        .map((entry) => rm(appDir + entry.name)));
+      await Promise.all(entries.map(async (entry) => {
+        if (!entry.isFile()) return;
+        const file = appDir + entry.name;
+        if (/\.jsx?$/.test(entry.name)) return rm(file);
+        if (entry.name.endsWith('.css')) {
+          const { code } = await transform(await readFile(file), {
+            loader: 'css', minify: true, target: 'es2020',
+          });
+          await writeFile(file, code);
+        }
+      }));
     },
   },
 };

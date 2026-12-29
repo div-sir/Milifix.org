@@ -1,6 +1,8 @@
 # Meridiel fonts
 
-These WOFF2 files are the Latin subsets from Fontsource 5.2.6 packages:
+The main interface uses the same Space Grotesk as Milifix (`@fontsource/space-grotesk@5.2.10`, Latin subsets, see `LICENSE-space-grotesk.txt`).
+
+The remaining WOFF2 files are the Latin subsets from Fontsource 5.2.6 packages:
 
 - `@fontsource/jost@5.2.6`
 - `@fontsource/space-mono@5.2.6`
