@@ -239,4 +239,15 @@ export const OMAMORI: Omamori[] = [
   { id: 'horyuji-yakushi', place: 'horyuji', name: '西圓堂峰藥師御守', nameJa: '西円堂峰薬師御守り', wish: '病氣平癒', priceYen: 700, sourceUrl: 'https://www.horyuji.or.jp/goods-juyohin/', checkedAt: '2026-12-28' },
   { id: 'horyuji-gakugyo', place: 'horyuji', name: '聖德太子學業御守', nameJa: '聖徳太子学業御守り', wish: '學業進步', priceYen: 700, sourceUrl: 'https://www.horyuji.or.jp/goods-juyohin/', checkedAt: '2026-12-28' },
 
+  { id: 'ishiura-mizutama', place: 'ishiura-jinja', name: '水玉守（綜合御守）', nameJa: '水玉守（総合御守）', wish: '綜合守護、結緣', priceYen: 1000, sourceUrl: 'https://www.ishiura.jp/omamori/index.html', checkedAt: '2026-12-29' },
+  { id: 'ishiura-kima-mizutama', place: 'ishiura-jinja', name: 'きまちゃん付水玉守', nameJa: 'きまちゃん付水玉守', wish: '綜合守護、結緣', priceYen: 1500, sourceUrl: 'https://www.ishiura.jp/omamori/index.html', checkedAt: '2026-12-29' },
+  { id: 'ishiura-kimaru-kifuda', place: 'ishiura-jinja', name: 'きまる木札', nameJa: 'きまる木札', wish: '諸事圓滿定案', priceYen: 1000, sourceUrl: 'https://www.ishiura.jp/omamori/index.html', checkedAt: '2026-12-29' },
+  { id: 'ishiura-kinun', place: 'ishiura-jinja', name: '金運守', nameJa: '金運守', wish: '金運上昇', priceYen: 1000, sourceUrl: 'https://www.ishiura.jp/omamori/index.html', checkedAt: '2026-12-29' },
+  { id: 'izawa-kaiko-kimamori', place: 'izawa-no-miya', name: '海幸木守', nameJa: '海幸木守', wish: '漁業豐收、海上安全', sourceUrl: 'https://www.isejingu.or.jp/about/outerbetsugu/', checkedAt: '2026-12-29' },
+  { id: 'izawa-kotsu-anzen', place: 'izawa-no-miya', name: '交通安全御守', nameJa: '交通安全御守', wish: '交通安全', sourceUrl: 'https://www.isejingu.or.jp/about/outerbetsugu/', checkedAt: '2026-12-29' },
+  { id: 'asakusa-jinja-kinran', place: 'asakusa-jinja', name: '金襴守', nameJa: '金らん守', wish: '心願成就', sourceUrl: 'https://asakusajinja.jp/juyohin/', checkedAt: '2026-12-29' },
+  { id: 'asakusa-jinja-yakuyoke', place: 'asakusa-jinja', name: '厄除守', nameJa: '厄除守', wish: '厄除', sourceUrl: 'https://asakusajinja.jp/juyohin/', checkedAt: '2026-12-29' },
+  { id: 'asakusa-jinja-ryouen', place: 'asakusa-jinja', name: '良緣守', nameJa: '良縁守', wish: '結緣', sourceUrl: 'https://asakusajinja.jp/juyohin/', checkedAt: '2026-12-29' },
+  { id: 'asakusa-jinja-kotsu', place: 'asakusa-jinja', name: '交通守', nameJa: '交通守', wish: '交通安全', sourceUrl: 'https://asakusajinja.jp/juyohin/', checkedAt: '2026-12-29' },
+
 ];
