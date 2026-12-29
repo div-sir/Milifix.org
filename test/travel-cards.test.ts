@@ -31,7 +31,11 @@ describe('travel card faces', () => {
     const card = oldCard('sinopac-dawho')
     const image = { url: 'https://example.test/api/media/file/face.webp', filename: 'travel-face-sinopac-dawho.webp' }
     expect(cardArtwork({ ...card, image })).toEqual(cardArtwork(card))
-    expect(cardArtwork({ ...card, image: { ...image, filename: 'new.webp' } })).toEqual({})
+    const replacement = { url: 'https://example.test/api/media/file/media-123.webp', filename: 'media-123.webp' }
+    const uploaded = { ...card, image: replacement }
+    const result = { ...uploaded, ...cardArtwork(uploaded) }
+    expect(result.image).toEqual(replacement)
+    expect(result.cardNetwork).toBe('visa')
   })
 
   it('keeps CMS uploads and never borrows a face from a different tier', () => {

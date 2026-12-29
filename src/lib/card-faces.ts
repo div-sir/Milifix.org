@@ -13,18 +13,19 @@ export function cardArtwork(
   card: Pick<CmsCreditCard, 'slug' | 'bank' | 'image'>,
 ): Partial<Pick<CmsCreditCard, 'image' | 'cardNetwork'>> {
   if (!Object.hasOwn(sources, card.slug)) return {}
+  const source = sources[card.slug]
+  // The issuer's network is independent of which image an editor selected.
+  const network = source.network === 'visa' ? { cardNetwork: 'visa' as const } : {}
   // The CMS mirror uses the exact same files. Keep the local URL for those
   // images so a sleeping CMS never blocks the list or drops source credits.
-  if (card.image?.url && card.image.filename !== `travel-face-${card.slug}.webp`) return {}
+  if (card.image?.url && card.image.filename !== `travel-face-${card.slug}.webp`) return network
 
-  const source = sources[card.slug]
   return {
     image: {
       url: `/zh/travel/faces/${card.slug}.webp`,
       sourceUrl: source.page,
       credit: source.credit ?? card.bank,
     },
-    // DAWHO's issuer lists Visa Business Signature, unlike the legacy CMS entry.
-    ...(source.network === 'visa' && { cardNetwork: 'visa' as const }),
+    ...network,
   }
 }
