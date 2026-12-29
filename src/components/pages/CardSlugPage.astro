@@ -19,22 +19,28 @@ import {
   programSlugPath,
 } from '../../i18n/routes';
 import type { CmsCreditCard, CmsBenefitType } from '../../lib/cms';
+import { archiveLabel, type ArchivedCard } from '../../lib/travel-cards';
+import { formatInsuranceAmount } from '../../lib/travel-amount';
 
 interface Props {
   lang: Lang;
-  card: CmsCreditCard;
+  card: CmsCreditCard | ArchivedCard;
 }
 
 const { lang, card } = Astro.props;
 const t = ui(lang).travel;
 
 // 全部卡片資料供比較 Modal 使用
-const allCards = await getCreditCards();
+const allCards = card.annualFee !== null ? await getCreditCards() : [];
+const sources = card.sources ?? (card.officialUrl
+  ? [{ url: card.officialUrl, label: t.officialCardPage(card.bank) }] : []);
 
 const feeDisplay =
-  card.annualFee === 0
-    ? t.annualFeeWaived
-    : `NT$ ${card.annualFee.toLocaleString()}`;
+  card.annualFee === null
+    ? archiveLabel(card)
+    : card.annualFee === 0
+      ? t.annualFeeWaived
+      : `NT$ ${card.annualFee.toLocaleString()}`;
 
 function isPopulated(v: unknown): v is { id: string; slug: string; name: string; iataCode?: string; airportCode?: string } {
   return typeof v === 'object' && v !== null && 'slug' in v;
@@ -106,10 +112,10 @@ const relatedPrograms = dedupeBySlug(card.benefits.flatMap(getBenefitPrograms));
 const hasRelated = relatedAirlines.length > 0 || relatedLounges.length > 0 || relatedPrograms.length > 0;
 
 // ── 結構化資料（JSON-LD）供搜尋引擎理解這是一張信用卡商品 ──
-const jsonLd = {
+const jsonLd = card.annualFee === null ? null : {
   '@context': 'https://schema.org',
   '@type': 'CreditCard',
-  name: `${card.bank} ${card.name}`,
+  name: card.name,
   ...(card.description ? { description: card.description } : {}),
   url: new URL(Astro.url.pathname, Astro.site).href,
   ...(card.officialUrl ? { sameAs: card.officialUrl } : {}),
@@ -130,7 +136,7 @@ const jsonLd = {
   description={card.description}
   canonicalPath={Astro.url.pathname}
 >
-  <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} is:inline />
+  {jsonLd && <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} is:inline />}
   <AmbientBackdrop />
   <PageTransition />
   <div id="cursor"></div>
@@ -146,22 +152,24 @@ const jsonLd = {
         <p class="travel-detail__overline">{card.bank} · {card.cardNetwork.toUpperCase()}</p>
         <h1 class="travel-detail__title">{card.name}</h1>
         <p class="travel-detail__desc">
-          {t.annualFee}：{feeDisplay}
+          {card.annualFee !== null && `${t.annualFee}：`}{feeDisplay}
           {card.annualFeeNote && <span class="travel-detail__fee-note">（{card.annualFeeNote}）</span>}
           {card.annualFeeWaivable === 'no' && <span class="travel-detail__fee-note">（{t.annualFeeNotWaivable}）</span>}
         </p>
       </header>
 
-      <div class="travel-detail__card3d">
-        <RealisticCreditCard lang={lang} card={card} link={false} />
-      </div>
+      {card.annualFee !== null && <>
+        <div class="travel-detail__card3d">
+          <RealisticCreditCard lang={lang} card={card} link={false} />
+        </div>
 
-      <div class="travel-detail__compare-action">
-        <button type="button" class="travel-detail__compare-btn" id="detail-compare-btn" data-slug={card.slug}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          <span id="detail-compare-label">{t.addToCompareLabel}</span>
-        </button>
-      </div>
+        <div class="travel-detail__compare-action">
+          <button type="button" class="travel-detail__compare-btn" id="detail-compare-btn" data-slug={card.slug}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span id="detail-compare-label">{t.addToCompareLabel}</span>
+          </button>
+        </div>
+      </>}
 
       <div class="travel-detail__meta-grid">
         {card.supplementaryCardFee != null && (
@@ -197,22 +205,22 @@ const jsonLd = {
         </div>
       )}
 
-      {card.officialUrl && (
-        <div class="travel-info" style="margin-bottom: 1.5rem;">
-          <span class="travel-info__label">{t.website}</span>
-          <span class="travel-info__value">
-            <a href={card.officialUrl} target="_blank" rel="noopener noreferrer" style="color: var(--travel-accent); text-decoration: none;">
-              {t.officialCardPage(card.bank)} ↗
-            </a>
-          </span>
+      {sources.length > 0 && (
+        <div class="travel-info card-sources">
+          <span class="travel-info__label">{card.bank}官方資料</span>
+          <div class="travel-info__value">
+            {sources.map(({ label, url }) => (
+              <a href={url} target="_blank" rel="noopener noreferrer">{label} ↗</a>
+            ))}
+          </div>
         </div>
       )}
 
       <div class="travel-info" style="margin-bottom: 1.5rem;">
-        <span class="travel-info__label">資料可信度</span>
+        <span class="travel-info__label">查核紀錄</span>
         <span class="travel-info__value">
           {card.lastVerifiedAt
-            ? `最後查核：${new Intl.DateTimeFormat('zh-TW', { dateStyle: 'medium' }).format(new Date(card.lastVerifiedAt))}`
+            ? `最後查核於 ${new Intl.DateTimeFormat('zh-TW', { dateStyle: 'medium', timeZone: 'Asia/Taipei' }).format(new Date(card.lastVerifiedAt))}。各項優惠期限及資格以發卡機構公告為準。`
             : '尚未標記查核日期，申辦前請以銀行官方條款為準'}
         </span>
       </div>
@@ -236,11 +244,12 @@ const jsonLd = {
                   const lounge = isPopulated(b.lounge) ? b.lounge : null;
                   const programs = getBenefitPrograms(b);
 
-                  const fmtWan = (n: number) => n >= 10000000 ? `NT$ ${(n / 10000000).toLocaleString()} ${t.largeAmountUnit}` : `NT$ ${n.toLocaleString()}`;
+                  const fmtWan = (n: number) => formatInsuranceAmount(n, lang);
                   const insFields = b.benefitType === 'insurance' ? [
                     b.insuranceTravel ? { l: t.insuranceTravel, v: fmtWan(b.insuranceTravel) } : null,
                     b.insuranceOverseas ? { l: t.insuranceOverseas, v: fmtWan(b.insuranceOverseas) } : null,
                     b.insuranceFlightDelay ? { l: t.insuranceFlightDelay, v: `NT$ ${b.insuranceFlightDelay.toLocaleString()}` } : null,
+                    b.insuranceBaggageDelay ? { l: t.insuranceBaggageDelay, v: `NT$ ${b.insuranceBaggageDelay.toLocaleString()}` } : null,
                     b.insuranceBaggageLost ? { l: t.insuranceBaggageLost, v: `NT$ ${b.insuranceBaggageLost.toLocaleString()}` } : null,
                     b.insuranceTripCancel ? { l: t.insuranceTripCancel, v: `NT$ ${b.insuranceTripCancel.toLocaleString()}` } : null,
                   ].filter(Boolean) as { l: string; v: string }[] : [];
@@ -344,7 +353,7 @@ const jsonLd = {
   <footer class="travel-footer">{ui(lang).platform.footer}</footer>
 
   <!-- 比較 Modal（與首頁共用元件；在本頁直接開啟，不再跳回首頁）-->
-  <CompareModal lang={lang} cards={allCards} />
+  {card.annualFee !== null && <CompareModal lang={lang} cards={allCards} />}
 
   <script is:inline define:vars={{ cardSlug: card.slug, lang }}>
     // 「加入比較」按鈕：透過事件與 CompareModal 元件溝通（選取狀態由元件統一管理）
