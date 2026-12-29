@@ -3,7 +3,6 @@ import type { CmsAirline, CmsLounge, CmsProgram } from '../../lib/cms';
 import { getPrograms, getCreditCards } from '../../lib/cms';
 import TravelHeader from '../travel/TravelHeader.astro';
 import PageTransition from '../PageTransition.astro';
-import RealisticCreditCard from '../travel/RealisticCreditCard.astro';
 import '../../styles/theme.css';
 import '../../styles/portfolio-atmosphere.css';
 import '../../styles/travel.css';
@@ -156,18 +155,14 @@ const jsonLd = card.annualFee === null ? null : {
           </p>
         </header>
 
-        {card.annualFee !== null && <>
-          <div class="travel-detail__card3d">
-            <RealisticCreditCard lang={lang} card={card} link={false} />
-          </div>
-
+        {card.annualFee !== null && (
           <div class="travel-detail__compare-action">
             <button type="button" class="travel-detail__compare-btn" id="detail-compare-btn" data-slug={card.slug}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               <span id="detail-compare-label">{t.addToCompareLabel}</span>
             </button>
           </div>
-        </>}
+        )}
       </div>
 
       <div class="travel-detail__meta-grid">
@@ -384,10 +379,6 @@ const jsonLd = card.annualFee === null ? null : {
         setState(slugs.indexOf(cardSlug) !== -1);
       });
     })();
-  </script>
-  <script>
-    import { initCardTilt } from '../../scripts/card-tilt';
-    initCardTilt();
   </script>
   <TravelBottomNav lang={lang} current="cards" />
 </BaseLayout>
