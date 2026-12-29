@@ -509,19 +509,23 @@ dialog{overscroll-behavior:contain}
   #extras>.module>h2{
     display:flex;
     align-items:center;
-    gap:.5rem;
+    gap:.65rem;
     margin:0 0 .75rem;
     padding:.625rem .75rem;
-    border-inline-start:4px solid var(--accent);
     border-radius:.375rem;
-    background:var(--panel);
-    font-size:1.5rem;
+    background:var(--accent);
+    color:var(--bg);
+    font-size:1.625rem;
+    font-weight:800;
   }
   #extras>.module>h2>.ui-icon{
     display:block;
     flex:none;
-    width:1.4rem;
-    height:1.4rem;
+    width:2rem;
+    height:2rem;
+    padding:.3rem;
+    border-radius:.25rem;
+    background:var(--bg);
     color:var(--accent);
   }
   .segment-track:has(input[name=frycook]){grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));border:0;padding:0;gap:.25rem;background:transparent}
