@@ -3,6 +3,7 @@ import type { Lang } from '../../i18n/types';
 import type { CmsCreditCard } from '../../lib/cms';
 import { ui } from '../../i18n/ui';
 import { cardSlugPath } from '../../i18n/routes';
+import { changesFor } from '../../data/benefit-changes';
 import CardFace from './CardFace.astro';
 
 interface Props {
@@ -14,6 +15,7 @@ const { lang, card } = Astro.props;
 const t = ui(lang).travel;
 const fee = card.annualFee === 0 ? t.annualFeeWaived : `NT$ ${card.annualFee.toLocaleString('zh-TW')}`;
 const network = card.cardNetwork === 'mastercard' ? 'Mastercard' : card.cardNetwork.toUpperCase();
+const changes = changesFor(card.slug);
 const highlights = card.benefits.slice(0, 2);
 ---
 
@@ -31,6 +33,11 @@ const highlights = card.benefits.slice(0, 2);
       </ul>
     )}
   </a>
+  {changes.length > 0 && (
+    <a class="wallet-change" href={cardSlugPath(lang, card.slug) + '#changes-2027'}>
+      <strong>2027</strong> {changes[0].title}{changes.length > 1 ? ' +' + (changes.length - 1) : ''} ↗
+    </a>
+  )}
   <div class="wallet-card__meta">
     <span>{card.annualFee > 0 && t.annualFee + ' '}<strong>{fee}</strong></span>
     <button type="button" class="wallet-card__compare" data-compare-slug={card.slug} data-card-name={card.name}

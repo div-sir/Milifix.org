@@ -567,3 +567,30 @@ test('Meridiel dialogs keep keyboard focus and hand it back on close', async ({ 
   await expect(opener).toBeFocused();
   await expect(page.locator('.topbar')).toHaveJSProperty('inert', false);
 });
+
+test('Travel links confirmed 2027 changes to the affected cards and preserves comparison', async ({ page }) => {
+  await page.goto('/zh/travel/#changes-2027');
+  const cards = page.locator('#card-grid > [data-slug]');
+  test.skip(!await cards.count(), 'The offline build has no CMS card records');
+  const changes = page.locator('#changes-2027');
+  await expect(changes).toHaveAttribute('open', '');
+  const affected = await cards.locator('.wallet-change').count();
+  await page.locator('#changes-only').click();
+  await expect(cards.filter({ visible: true })).toHaveCount(affected);
+  await expect(page).toHaveURL(/changes=2027/);
+  await page.locator('#card-search').fill('Costco');
+  await expect(cards.filter({ visible: true })).toHaveCount(1);
+  const costco = cards.filter({ visible: true }).first();
+  await costco.locator('[data-compare-slug]').click();
+  await page.locator('#travel-compare').click();
+  const first = page.locator('.cg__section').first();
+  await expect(first).toContainText('高鐵商務升等終止');
+  await expect(first).not.toContainText('澳紐交易回饋');
+  await page.keyboard.press('Escape');
+  await page.locator('#card-clear').click();
+  await expect(page).not.toHaveURL(/changes=2027/);
+  await expect(cards.filter({ visible: true })).toHaveCount(await cards.count());
+  await page.locator('[data-slug="taishin-flygo"] .wallet-change').click();
+  await expect(page.locator('section#changes-2027')).toContainText('2,000 萬元');
+  await expect(page.locator('.delta-sources').first().locator('a').first()).toHaveAttribute('href', /^https:/);
+});

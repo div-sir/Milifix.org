@@ -1,0 +1,65 @@
+---
+import type { Lang } from '../../i18n/types';
+import { cardSlugPath } from '../../i18n/routes';
+import type { CmsCreditCard } from '../../lib/cms';
+import type { BenefitChange } from '../../data/benefit-changes';
+
+interface Props {
+  lang: Lang;
+  changes: BenefitChange[];
+  cards?: CmsCreditCard[];
+  rail?: BenefitChange[];
+}
+
+const { lang, changes, cards, rail = [] } = Astro.props;
+const zh = lang === 'zh';
+const affected = (change: BenefitChange) => cards?.filter(card => change.cards.includes(card.slug)) ?? [];
+const shared = rail[0];
+const railSources = [...new Set(rail.flatMap(change => change.references))];
+---
+<div class="delta-list">
+  {changes.map((change) => (
+    <article class="delta-row">
+      <header>
+        <h3>{change.title}</h3>
+        <span>{change.period}</span>
+      </header>
+      {cards && (
+        <div class="delta-cards">
+          {affected(change).map(card => <a href={cardSlugPath(lang, card.slug) + '#changes-2027'}>{card.name}</a>)}
+        </div>
+      )}
+      <dl class="delta-values">
+        <div><dt>{zh ? '原權益' : 'Before'}</dt><dd>{change.before}</dd></div>
+        <div><dt>{zh ? '新權益' : 'After'}</dt><dd>{change.after}</dd></div>
+      </dl>
+      <p>{change.note}</p>
+      <div class="delta-sources">
+        {change.references.map(ref => <a href={ref.url} target="_blank" rel="noopener noreferrer">{ref.label} ↗</a>)}
+      </div>
+    </article>
+  ))}
+  {shared && (
+    <article class="delta-row">
+      <header>
+        <h3>{zh ? '跨行異動 · 高鐵商務車廂升等' : 'THSR business class upgrades'}</h3>
+        <span>{shared.period}</span>
+      </header>
+      <strong>{shared.after}</strong>
+      <p>{shared.note}</p>
+      <p>以下依台灣高鐵公布的 2026 年合作銀行、卡等及各行適用條件比對。僅列本專案，其他購票優惠另依各行公告。</p>
+      <div class="delta-sources">
+        {railSources.map(ref => <a href={ref.url} target="_blank" rel="noopener noreferrer">{ref.label} ↗</a>)}
+      </div>
+      <h4>{zh ? '適用卡片及原升等方式' : 'Affected cards and previous terms'}</h4>
+      {rail.map(change => (
+        <div class="delta-rail">
+          <div class="delta-cards">
+            {affected(change).map(card => <a href={cardSlugPath(lang, card.slug) + '#changes-2027'}>{card.name}</a>)}
+          </div>
+          <p>{change.before}</p>
+        </div>
+      ))}
+    </article>
+  )}
+</div>

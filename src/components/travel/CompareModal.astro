@@ -2,6 +2,7 @@
 import type { Lang } from '../../i18n/types';
 import type { CmsCreditCard } from '../../lib/cms';
 import { ui } from '../../i18n/ui';
+import { changesFor } from '../../data/benefit-changes';
 import { travelPath } from '../../i18n/routes';
 
 interface Props {
@@ -14,6 +15,7 @@ const t = ui(lang).travel;
 
 const compareCardsData = cards.map((c) => ({
   comparisonIndex: c.comparisonIndex,
+  changes: changesFor(c.slug).map(({ title, period, after }) => ({ title, period, after })),
   face: c.image?.url,
   slug: c.slug, name: c.name, bank: c.bank, annualFee: c.annualFee,
   annualFeeNote: c.annualFeeNote ?? '', cardNetwork: c.cardNetwork,
@@ -143,6 +145,7 @@ const compareLabelsData = {
       annualFeeWaivable: string; supplementaryCardFee: number | null;
       supplementaryCardMax: number | null; signUpBonus: string; renewalBonus: string;
       benefits: CompBenefit[];
+      changes: { title: string; period: string; after: string }[];
     }> = (window as any).__compareCards ?? [];
     const benefitLabels: Record<string, string> = (window as any).__benefitLabels ?? {};
     const cmpL: Record<string, string> = (window as any).__compareLabels ?? {};
@@ -279,6 +282,19 @@ const compareLabelsData = {
       function addRow(sec: typeof sections[number], label: string, values: string[], isList = false) {
         if (values.every((v) => v === '—')) return;
         sec.rows.push({ label, values, isList });
+      }
+
+      if (picks.some(c => c.changes.length)) {
+        const title = isZh ? '2027 權益異動' : '2027 changes';
+        const values = picks.map(c => {
+          if (!c.changes.length) return '—';
+          const lines = c.changes.map(change =>
+            '<strong>' + esc(change.title) + '</strong> · ' + esc(change.period) + '<br>' + esc(change.after)
+          );
+          const href = travelBase + '/cards/' + encodeURIComponent(c.slug) + '#changes-2027';
+          return lines.join('<br><br>') + '<br>' + tagHtml(isZh ? '適用條件與原權益' : 'Terms and previous benefits', href);
+        });
+        sections.push({ title, rows: [{ label: title, values }] });
       }
 
       // ── Section: 基本資訊 ──
