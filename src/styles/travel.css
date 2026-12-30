@@ -1635,6 +1635,11 @@ html:not([data-theme]) .airline-tile:focus-visible img {
   color: color-mix(in srgb, var(--text) 35%, transparent);
 }
 
+.travel-footer a {
+  color: var(--text);
+  text-underline-offset: .2em;
+}
+
 /* ── Clickable tags ────────────────────────────────────── */
 
 .travel-tag--clickable {

@@ -1,4 +1,9 @@
 {
+  "functions": {
+    "api/shrine-map/*.js": {
+      "includeFiles": "dist/zh/travel/data.json"
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",
@@ -224,6 +229,14 @@
     {
       "source": "/mcp/burger.builder/",
       "destination": "/api/burger-builder/mcp-v2"
+    },
+    {
+      "source": "/mcp/travel",
+      "destination": "/api/shrine-map/travel"
+    },
+    {
+      "source": "/mcp/travel/",
+      "destination": "/api/shrine-map/travel"
     },
     {
       "source": "/mcp/shrine-map",
