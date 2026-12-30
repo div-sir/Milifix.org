@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { burgerRetryAfter } from "./burger-public-rate.js";
 import { GET, mcpPost } from "./mcp-http.js";
 
 const annotations = {
@@ -94,4 +95,4 @@ function createServer({ catalog, recipeRequest, analyzeRecipe, version, batch })
 }
 
 export { GET };
-export const handleMcpPost = (integration) => mcpPost(() => createServer(integration), "Burger Builder");
+export const handleMcpPost = (integration) => mcpPost(() => createServer(integration), "Burger Builder", (request) => burgerRetryAfter(request, "mcp"));

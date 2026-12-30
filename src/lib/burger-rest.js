@@ -1,9 +1,11 @@
+import { burgerRetryAfter } from "./burger-public-rate.js";
 import { readJson, RequestError } from "./burger-http.js";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Expose-Headers": "Retry-After",
 };
 
 function json(body, status = 200, cache = "no-store", headers = {}) {
@@ -36,6 +38,10 @@ export function OPTIONS() {
 export function postRecipe(schema, analyze, invalidMessage = "Invalid recipe.") {
   return async function post(request) {
     try {
+      const retryAfter = await burgerRetryAfter(request, "rest");
+      if (retryAfter) {
+        return json({ error: "Too many requests." }, 429, "no-store", { "Retry-After": String(retryAfter) });
+      }
       const parsed = schema.safeParse(await readJson(request));
       if (!parsed.success) {
         return json(

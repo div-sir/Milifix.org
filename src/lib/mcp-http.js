@@ -8,12 +8,12 @@ const trustedOrigins = new Set([
   "https://claude.ai",
 ]);
 
-function errorResponse(status, code, message) {
+function errorResponse(status, code, message, headers = {}) {
   return Response.json(
     { jsonrpc: "2.0", error: { code, message }, id: null },
     {
       status,
-      headers: { "Cache-Control": "no-store" },
+      headers: { "Cache-Control": "no-store", ...headers },
     },
   );
 }
@@ -26,7 +26,7 @@ export function GET() {
 }
 
 /** 無狀態的 MCP（Streamable HTTP）端點：每個請求建一個 server，用完就關。 */
-export function mcpPost(createServer, label) {
+export function mcpPost(createServer, label, retryAfterFor) {
   return async function post(request) {
     const origin = request.headers.get("origin");
     if (origin && !trustedOrigins.has(origin))
@@ -34,6 +34,10 @@ export function mcpPost(createServer, label) {
 
     let server;
     try {
+      const retryAfter = await retryAfterFor?.(request);
+      if (retryAfter) {
+        return errorResponse(429, -32000, "Too many requests.", { "Retry-After": String(retryAfter) });
+      }
       const parsedBody = await readJson(request);
       server = createServer();
       const transport = new WebStandardStreamableHTTPServerTransport({

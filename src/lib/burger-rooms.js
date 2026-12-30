@@ -2,6 +2,7 @@ import process from "node:process";
 
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { burgerRedis, burgerRedisSettings } from "./burger-redis.js";
 import { readJson, RequestError } from "./burger-http.js";
 import { analyzePublicRecipe } from "./burger-integration.js";
 import { combineTickets, orderItem } from "./burger-orders.js";
@@ -57,34 +58,11 @@ if requests == 1 then redis.call('EXPIRE', KEYS[1], 60) end
 return requests
 `;
 
-function settings() {
-  const env = process.env;
-  const pair = [
-    [env.BURGER_KV_REST_API_URL, env.BURGER_KV_REST_API_TOKEN],
-    [env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN],
-    [env.KV_REST_API_URL, env.KV_REST_API_TOKEN],
-  ].find(([url, key]) => url && key);
-  return pair ? { url: pair[0], key: pair[1] } : null;
-}
-
-async function redis(connection, ...command) {
-  const response = await fetch(connection.url, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${connection.key}`, "Content-Type": "application/json" },
-    body: JSON.stringify(command),
-    signal: AbortSignal.timeout(5000),
-  });
-  if (!response.ok) throw new Error("Redis request failed");
-  const data = await response.json();
-  if (data.error || data.result === undefined) throw new Error("Redis command failed");
-  return data.result;
-}
-
 const json = (body, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 export function roomAvailability() {
-  return json({ available: Boolean(settings()), lifetimeHours: 24, maxItems: capacity });
+  return json({ available: Boolean(burgerRedisSettings()), lifetimeHours: 24, maxItems: capacity });
 }
 
 function analyzeItem({ name, side, ...item }) {
@@ -106,7 +84,7 @@ function memberField(member) {
 export async function handleRoom(request) {
   const origin = Object.fromEntries(request.headers);
   if (origin.origin && !checkOrigin(origin).allowed) return json({ error: "origin" }, 403);
-  const connection = settings();
+  const connection = burgerRedisSettings();
   if (!connection) return json({ error: "unavailable" }, 503);
 
   try {
@@ -120,14 +98,14 @@ export async function handleRoom(request) {
     const salt = process.env.RATE_LIMIT_KEY_SALT ?? connection.key;
     const subject = createHash("sha256").update(`${salt}:${ip}`).digest("hex");
     const throttle = action === "create" ? "create" : "room";
-    const requests = await redis(connection, "EVAL", limitRequests, 1, `burger:limit:${throttle}:${subject}`);
+    const requests = await burgerRedis(connection, ["EVAL", limitRequests, 1, `burger:limit:${throttle}:${subject}`]);
     if (requests > (action === "create" ? 6 : 360)) return json({ error: "rate" }, 429);
 
     const expiresAt = Date.now() + roomLifetime * 1000;
-    const pairs = await redis(
-      connection, "EVAL", updateRoom, 1, `burger:room:${room}`, action, memberKey,
+    const pairs = await burgerRedis(connection, [
+      "EVAL", updateRoom, 1, `burger:room:${room}`, action, memberKey,
       JSON.stringify(items ?? null), String(expiresAt), String(roomLifetime), String(capacity),
-    );
+    ]);
     if (pairs[0] === "missing") return json({ error: "expired" }, 404);
     if (pairs[0] === "full") return json({ error: "full" }, 409);
 

@@ -18,6 +18,7 @@
   <a href="/burger.builder/">← Burger Builder</a>
   <h1>Burger Builder API &amp; MCP</h1>
   <p>查詢可選配料、驗證配方、估算熱量並產生英文點餐單。API 和 MCP 無需 API key 或登入。它們只處理傳入的資料，不存取瀏覽器點餐清單，也不會替你向餐廳下單。</p>
+  <p>公開 REST POST 每個 IP 每分鐘可送 120 次，MCP POST 每分鐘可送 240 次。各版本與別名共用對應額度。若收到 <code>429</code>，請依 <code>Retry-After</code> 等待後再試。</p>
 
   <section>
     <h2>資料與分享連結</h2>
