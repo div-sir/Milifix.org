@@ -435,7 +435,9 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
     )}
   </main>
 
-  <footer class="travel-footer">{ui(lang).platform.footer}</footer>
+  <footer class="travel-footer">
+    {ui(lang).platform.footer} · <a href="/agent.ready/#travel" lang="zh-Hant">AI 串接指南（MCP）</a>
+  </footer>
 
   <script is:inline define:vars={{ feeCap: FEE_CAP, feeBuckets: FEE_BUCKETS }}>
     // Tag-based card filters + dual range fee slider + search + sort

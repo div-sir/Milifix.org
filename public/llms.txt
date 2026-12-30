@@ -1,6 +1,12 @@
 # Milifix
 
-> Personal website and home of Milifix Burger Builder, an unofficial menu customization and English order-ticket tool.
+> Milifix provides public tools for Taiwanese travel credit cards, Japanese shrines and temples, and Burger Builder.
+
+## TRAVEL（台灣旅遊信用卡）
+
+- [TRAVEL MCP](https://milifix.com/mcp/travel) uses Streamable HTTP, read-only, no authentication. [Connection guide and examples](https://milifix.com/agent.ready/#travel).
+- [Card directory](https://milifix.com/zh/travel/) and [2027 changes](https://milifix.com/zh/travel/#changes-2027). Use search_credit_cards to find exact card slugs, get_credit_card for terms, compare_credit_cards for 2–4 cards and list_2027_changes for dated changes. Follow nextOffset for more matches.
+- [TRAVEL JSON](https://milifix.com/travel/data.json) contains the same Traditional Chinese data as the MCP tools, refreshed on site builds. Cite the issuing bank's officialUrl or sources and the relevant references for changes. Keep effective periods, conditions and exclusions. Missing data does not imply a benefit is absent or unchanged.
 
 ## Burger Builder
 

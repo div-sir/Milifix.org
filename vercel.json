@@ -226,6 +226,14 @@
       "destination": "/api/burger-builder/mcp-v2"
     },
     {
+      "source": "/mcp/travel",
+      "destination": "/api/shrine-map/travel"
+    },
+    {
+      "source": "/mcp/travel/",
+      "destination": "/api/shrine-map/travel"
+    },
+    {
       "source": "/mcp/shrine-map",
       "destination": "/api/shrine-map/mcp"
     },
