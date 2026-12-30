@@ -11,7 +11,7 @@ const load = cachedLoader(`${site}/shrine-map/data.json`);
 export { GET };
 const postMcp = mcpPost(() => createShrineServer(load), "Shrine Map");
 
-const loadTravel = cachedLoader(`${site}/travel/data.json`);
+const loadTravel = cachedLoader(`${site}/zh/travel/data.json`);
 const postTravel = mcpPost(() => createTravelServer(loadTravel), "TRAVEL");
 
 export function POST(request) {

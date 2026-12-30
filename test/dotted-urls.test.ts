@@ -54,6 +54,15 @@ describe('專案網址從 - 改成 .', () => {
     expect(readdirSync('public/burger-builder')).toEqual(['sw.js']);
   });
 
+  it('TRAVEL MCP 和資料檔都直接使用正式路徑', () => {
+    const path = '/zh/travel/data.json';
+    expect(go('/mcp/travel')).toBeNull();
+    expect(go(path)).toBeNull();
+    expect(existsSync(`src/pages${path}.ts`)).toBe(true);
+    for (const file of ['public/agent.ready/index.html', 'public/llms.txt', 'api/shrine-map/[action].js'])
+      expect(readFileSync(file, 'utf8'), file).toContain(path);
+  });
+
   it('API 和 MCP 新舊網址都通到同一支函式', () => {
     const to = (source: string) => rewrites.find((r) => r.source === source)?.destination;
     expect(to('/api/burger.builder/v2')).toBe('/api/burger-builder/v2');
