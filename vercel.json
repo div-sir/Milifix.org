@@ -1,4 +1,9 @@
 {
+  "functions": {
+    "api/shrine-map/*.js": {
+      "includeFiles": "dist/zh/travel/data.json"
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",

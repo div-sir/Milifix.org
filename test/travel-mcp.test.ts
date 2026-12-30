@@ -2,6 +2,8 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
+import fs from 'node:fs/promises'
+import { join } from 'node:path'
 import { changesFor } from '../src/data/benefit-changes'
 import { cardReviews } from '../src/data/card-reviews'
 import type { CmsCreditCard } from '../src/lib/cms'
@@ -33,7 +35,7 @@ async function connect(handler = post, path = '/mcp/travel') {
 }
 afterEach(async () => {
   await Promise.all(clients.splice(0).map(client => client.close()))
-  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 const call = async (client: Client, name: string, args = {}): Promise<any> => client.callTool({ name, arguments: args })
 
@@ -68,6 +70,20 @@ describe('TRAVEL MCP', () => {
     }
     const shrine = await connect(POST, '/mcp/shrine.map')
     expect((await shrine.listTools()).tools.map(t => t.name)).toContain('search_shrines')
+  })
+
+  it('serves tool calls from the packaged snapshot without making an external request', async () => {
+    const { POST } = await import('../api/shrine-map/[action].js')
+    const { functions } = JSON.parse(readFileSync('vercel.json', 'utf8'))
+    const path = functions['api/shrine-map/*.js'].includeFiles
+    const client = await connect(POST)
+    const read = vi.spyOn(fs, 'readFile').mockResolvedValue(JSON.stringify(data))
+    const http = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected fetch'))
+    expect((await call(client, 'search_credit_cards')).structuredContent.total).toBe(67)
+    expect((await call(client, 'list_2027_changes')).structuredContent.total).toBe(44)
+    expect(read).toHaveBeenCalledWith(join(process.cwd(), path), 'utf8')
+    expect(read).toHaveBeenCalledTimes(1)
+    expect(http).not.toHaveBeenCalled()
   })
 
   it('paginates all cards, combines filters and includes links even in summaries', async () => {

@@ -1,4 +1,6 @@
 // Share this function with TRAVEL to stay within the existing 12-function deployment.
+import fs from "node:fs/promises";
+import { join } from "node:path";
 import { postFeedback } from "./_feedback.js";
 import { GET, mcpPost } from "../../src/lib/mcp-http.js";
 import { createTravelServer } from "../../src/lib/travel-mcp.js";
@@ -11,7 +13,16 @@ const load = cachedLoader(`${site}/shrine-map/data.json`);
 export { GET };
 const postMcp = mcpPost(() => createShrineServer(load), "Shrine Map");
 
-const loadTravel = cachedLoader(`${site}/zh/travel/data.json`);
+// Use the exact snapshot from this build, including on protected previews.
+// Do not make a second HTTP request or forward any client credentials.
+let travelSnapshot;
+async function loadTravel() {
+  if (!travelSnapshot) {
+    const file = join(process.cwd(), "dist/zh/travel/data.json");
+    travelSnapshot = JSON.parse(await fs.readFile(file, "utf8"));
+  }
+  return travelSnapshot;
+}
 const postTravel = mcpPost(() => createTravelServer(loadTravel), "TRAVEL");
 
 export function POST(request) {
