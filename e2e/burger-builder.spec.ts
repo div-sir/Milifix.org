@@ -279,3 +279,10 @@ test('語言選單只有三種語言，沒選過就用裝置的語言，選過�
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await context.close();
 });
+
+test('頁尾的感謝名單跟著語言換', async ({ page }) => {
+  for (const [lang, text] of [['en', 'Big thanks to Ken M'], ['zh', '特別感謝 Ken M'], ['ja', 'Special thanks: Ken M']]) {
+    await page.locator('#language').selectOption(lang);
+    await expect(page.locator('footer #thanks')).toHaveText(text);
+  }
+});

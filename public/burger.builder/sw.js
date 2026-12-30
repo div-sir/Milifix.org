@@ -1,10 +1,10 @@
 /* global caches, self, fetch, URL, setTimeout */
 const cachePrefix = "milifix-burger.builder-";
-const cacheName = cachePrefix + "v4";
+const cacheName = cachePrefix + "v5";
 const root = "/burger.builder/";
 const assets = [
   root,
-  root + "builder.js?v=20",
+  root + "builder.js?v=21",
   root + "group-room.js?v=3",
   root + "feedback.js",
   root + "appearance.js?v=1",

@@ -63,6 +63,7 @@ export default {
     resetCustomizations: "カスタマイズをリセット",
     resetSelection: "選択をリセット",
     showFullOrder: "注文票全体を表示",
+    bigThanks: "Special thanks: Ken M",
     copyOrder: "注文票をコピー",
 
     en: "ja",

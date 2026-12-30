@@ -263,11 +263,12 @@ test('Meridiel only reports Drive sync after a successful save and keeps local c
   await button(page, 'Confirm restore').click();
   await button(page, 'Open account menu').click();
   await button(page, 'Sync with Google Drive').click();
-  await expect.poll(() => saves).toBe(1);
+  // 同步途中 3D 地球會佔住主執行緒，CI 用 CPU 畫圖時常超過預設的 5 秒
+  await expect.poll(() => saves, { timeout: 30_000 }).toBe(1);
   await button(page, 'Open account menu').click();
   await expect(page.locator('.am-sync')).toContainText('Offline');
   expect(await records(page)).toHaveLength(3);
   await page.locator('.am-sync-reconnect').click();
-  await expect(page.locator('.am-sync')).toContainText('Synced to Google Drive');
+  await expect(page.locator('.am-sync')).toContainText('Synced to Google Drive', { timeout: 30_000 });
   expect(saves).toBe(2);
 });
