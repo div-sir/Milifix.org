@@ -2959,6 +2959,7 @@ bindText($("ticketLabel"), () => message("englishTextForStaff"));
 bindText($("queueTitle"), () => message("orderItems"));
 bindText($("emptyOrder"), () => message("yourOrderIsEmpty"));
 bindText($("disclaimer"), () => message("independentFanMadeToolNotAffiliatedWith"));
+bindText($("thanks"), () => message("bigThanks"));
 for (const [id, key, label] of [
   ["reset", "refresh", "resetSelection"],
   ["cancelEditPreview", "x", "cancelEdit"],

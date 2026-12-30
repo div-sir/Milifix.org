@@ -63,6 +63,7 @@ export default {
     resetCustomizations: "Reset customizations",
     resetSelection: "Reset selection",
     showFullOrder: "Show full order",
+    bigThanks: "Big thanks to Ken M",
     copyOrder: "Copy order",
 
     en: "en",

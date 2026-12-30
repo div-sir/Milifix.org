@@ -63,6 +63,7 @@ export default {
     resetCustomizations: "重置客製",
     resetSelection: "重置選項",
     showFullOrder: "出示整張點餐單",
+    bigThanks: "特別感謝 Ken M",
     copyOrder: "複製點餐單",
 
     en: "zh-Hant",
