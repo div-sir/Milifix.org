@@ -12,22 +12,36 @@ function fakeRedis() {
   const hashes = new Map<string, Map<string, string>>();
   const counters = new Map<string, number>();
   const ttl = new Map<string, number>();
+  const options = { failExpiry: false };
   const fetchImpl = async (_url: string, init: { body: string }) => {
-    const [cmd, key, ...args] = JSON.parse(init.body) as string[];
+    const [cmd, script, keys, key, action, owner, data, seconds] = JSON.parse(init.body) as string[];
     let result: unknown = null;
-    const h = hashes.get(key) ?? new Map<string, string>();
-    switch (cmd) {
-      case 'INCR': result = (counters.get(key) ?? 0) + 1; counters.set(key, result as number); break;
-      case 'EXPIRE': ttl.set(key, Number(args[0])); result = 1; break;
-      case 'HSETNX': if (h.has(args[0])) result = 0; else { h.set(args[0], args[1]); hashes.set(key, h); result = 1; } break;
-      case 'HSET': h.set(args[0], args[1]); hashes.set(key, h); result = 1; break;
-      case 'HGET': result = h.get(args[0]) ?? null; break;
-      case 'DEL': result = hashes.delete(key) ? 1 : 0; break;
-      default: throw new Error(`unexpected command ${cmd}`);
+    if (cmd === 'HGET') result = hashes.get(script)?.get(keys) ?? null;
+    else if (cmd !== 'EVAL' || keys !== '1') throw new Error('unexpected non-atomic write');
+    else if (key.startsWith('meridiel:limit:')) {
+      result = (counters.get(key) ?? 0) + 1;
+      counters.set(key, result as number);
+    } else {
+      const stored = hashes.get(key);
+      if (action === 'create' && stored) result = 'collision';
+      else if (action !== 'create' && !stored) result = 'missing';
+      else if (stored && stored.get('owner') !== owner) result = 'owner';
+      else if (action === 'delete') {
+        hashes.delete(key);
+        ttl.delete(key);
+        result = 'ok';
+      } else if (options.failExpiry) result = 'unavailable';
+      else {
+        const next = JSON.parse(data);
+        if (stored) next.createdAt = JSON.parse(stored.get('data')!).createdAt;
+        hashes.set(key, new Map([['owner', owner], ['data', JSON.stringify(next)]]));
+        ttl.set(key, Number(seconds));
+        result = 'ok';
+      }
     }
     return new Response(JSON.stringify({ result }), { status: 200 });
   };
-  return { fetchImpl: fetchImpl as unknown as typeof fetch, hashes, ttl };
+  return { fetchImpl: fetchImpl as unknown as typeof fetch, hashes, ttl, options };
 }
 
 const post = (body: unknown, headers: Record<string, string> = {}) => new Request('https://milifix.com/api/meridiel/share', {
@@ -92,6 +106,34 @@ describe('Meridiel share API', () => {
     const deleted = await writeShare(post({ action: 'delete', id, owner: OWNER }), { fetchImpl: r.fetchImpl, env });
     expect(deleted.status).toBe(200);
     expect((await readShare(get(id), { fetchImpl: r.fetchImpl, env })).status).toBe(404);
+  });
+
+  it('never leaves an unbounded share or replaces a snapshot on expiry failure', async () => {
+    const r = fakeRedis();
+    const opts = { fetchImpl: r.fetchImpl, env };
+    const create = { action: 'create', owner: OWNER, name: 'Original', flights };
+    r.options.failExpiry = true;
+    expect((await writeShare(post(create), opts)).status).toBe(503);
+    expect(r.hashes.size).toBe(0);
+    r.options.failExpiry = false;
+    const { id } = await (await writeShare(post(create), opts)).json();
+    r.options.failExpiry = true;
+    expect((await writeShare(post({ ...create, id, action: 'update', name: 'New' }), opts)).status).toBe(503);
+    expect((await (await readShare(get(id), opts)).json()).name).toBe('Original');
+    expect(r.ttl.get('meridiel:share:' + id)).toBe(400 * 86400);
+  });
+
+  it('does not resurrect a share when a delete races with an update', async () => {
+    const r = fakeRedis();
+    const opts = { fetchImpl: r.fetchImpl, env };
+    const create = { action: 'create', owner: OWNER, name: 'Original', flights };
+    const { id } = await (await writeShare(post(create), opts)).json();
+    await Promise.all([
+      writeShare(post({ id, action: 'delete', owner: OWNER }), opts),
+      writeShare(post({ ...create, id, action: 'update' }), opts),
+    ]);
+    expect(r.hashes.size).toBe(0);
+    expect((await writeShare(post({ ...create, id, action: 'update' }), opts)).status).toBe(404);
   });
 
   it('refuses updates and deletes without the owner secret', async () => {

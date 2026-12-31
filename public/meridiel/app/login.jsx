@@ -122,6 +122,7 @@ function LoginGate({ preview, returning, theme, onToggleTheme, onLogin, onExplor
       initial: (nm[0] || "?").toUpperCase(),
       picture: p.picture || "",
       mode: "google",
+      sub: p.sub,
     };
   };
 

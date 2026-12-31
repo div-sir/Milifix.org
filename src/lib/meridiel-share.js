@@ -103,8 +103,10 @@ async function limited(connection, fetchImpl, request, scope, perMinute) {
   const ip = request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   const salt = process.env.RATE_LIMIT_KEY_SALT ?? connection.key;
   const key = `meridiel:limit:${scope}:${Math.floor(Date.now() / 60000)}:${hash(`${salt}:${ip}`).slice(0, 32)}`;
-  const count = await redis(connection, fetchImpl, "INCR", key);
-  if (count === 1) await redis(connection, fetchImpl, "EXPIRE", key, "120");
+  const count = await redis(connection, fetchImpl, "EVAL", `
+    redis.call("SET", KEYS[1], "0", "EX", 120, "NX")
+    return redis.call("INCR", KEYS[1])
+  `, "1", key);
   return count > perMinute;
 }
 
@@ -127,6 +129,38 @@ export async function readShare(request, { fetchImpl = fetch, env = process.env 
   }
 }
 
+// Keep the existing hash format. Redis scripts isolate concurrent calls but
+// don't roll back errors. Remove a new hash if expiry fails, and renew an
+// existing hash before replacing its contents so a failure keeps the old data.
+const mutateShare = `
+  local key, action, owner, data, ttl = KEYS[1], ARGV[1], ARGV[2], ARGV[3], ARGV[4]
+  if action == "create" then
+    if redis.call("EXISTS", key) == 1 then return "collision" end
+    redis.call("HSET", key, "owner", owner, "data", data)
+    if redis.pcall("EXPIRE", key, ttl) ~= 1 then
+      redis.call("DEL", key)
+      return "unavailable"
+    end
+    return "ok"
+  end
+
+  local stored = redis.call("HGET", key, "owner")
+  if not stored then return "missing" end
+  if stored ~= owner then return "owner" end
+  if action == "delete" then
+    redis.call("DEL", key)
+    return "ok"
+  end
+
+  local previous = redis.call("HGET", key, "data")
+  local snapshot = cjson.decode(data)
+  if previous then snapshot.createdAt = cjson.decode(previous).createdAt or snapshot.createdAt end
+  local updated = cjson.encode(snapshot)
+  if redis.call("EXPIRE", key, ttl) ~= 1 then return "missing" end
+  redis.call("HSET", key, "data", updated)
+  return "ok"
+`;
+
 /** POST /api/meridiel/share — create, update or delete the caller's link. */
 export async function writeShare(request, { fetchImpl = fetch, env = process.env, now = Date.now() } = {}) {
   const origin = Object.fromEntries(request.headers);
@@ -146,36 +180,22 @@ export async function writeShare(request, { fetchImpl = fetch, env = process.env
       return json({ error: "rate" }, 429);
     }
     const ownerHash = hash(input.owner);
-    const snapshot = (createdAt) => JSON.stringify({
-      v: 1, name: input.name, flights: input.flights, createdAt, updatedAt: now,
+    const snapshot = input.action === "delete" ? "" : JSON.stringify({
+      v: 1, name: input.name, flights: input.flights, createdAt: now, updatedAt: now,
     });
-
-    if (input.action === "create") {
-      for (let attempt = 0; attempt < 4; attempt++) {
-        const id = newShareId();
-        const key = `meridiel:share:${id}`;
-        // HSETNX claims the id atomically; a collision just retries.
-        if (await redis(connection, fetchImpl, "HSETNX", key, "owner", ownerHash) !== 1) continue;
-        await redis(connection, fetchImpl, "HSET", key, "data", snapshot(now));
-        await redis(connection, fetchImpl, "EXPIRE", key, String(shareTtl));
-        return json({ id, expiresInDays: SHARE_TTL_DAYS }, 201);
-      }
-      return json({ error: "unavailable" }, 503);
+    const creating = input.action === "create";
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const id = creating ? newShareId() : input.id;
+      const result = await redis(connection, fetchImpl, "EVAL", mutateShare, "1",
+        `meridiel:share:${id}`, input.action, ownerHash, snapshot, String(shareTtl));
+      if (creating && result === "collision") continue;
+      if (result === "missing") return json({ error: result }, 404);
+      if (result === "owner") return json({ error: result }, 403);
+      if (result !== "ok") break;
+      if (input.action === "delete") return json({ deleted: true });
+      return json({ id, expiresInDays: SHARE_TTL_DAYS }, creating ? 201 : 200);
     }
-
-    const key = `meridiel:share:${input.id}`;
-    const stored = await redis(connection, fetchImpl, "HGET", key, "owner");
-    if (!stored) return json({ error: "missing" }, 404);
-    if (stored !== ownerHash) return json({ error: "owner" }, 403);
-
-    if (input.action === "delete") {
-      await redis(connection, fetchImpl, "DEL", key);
-      return json({ deleted: true });
-    }
-    const previous = JSON.parse((await redis(connection, fetchImpl, "HGET", key, "data")) || "{}");
-    await redis(connection, fetchImpl, "HSET", key, "data", snapshot(previous.createdAt || now));
-    await redis(connection, fetchImpl, "EXPIRE", key, String(shareTtl));
-    return json({ id: input.id, expiresInDays: SHARE_TTL_DAYS });
+    return json({ error: "unavailable" }, 503);
   } catch (error) {
     console.error("Meridiel share write failed", error instanceof Error ? error.name : "Unknown error");
     return json({ error: "unavailable" }, 503);

@@ -327,7 +327,15 @@ export function initFestivalChart(items: HTMLLIElement[], today: string): Festiv
   });
   // 關掉後焦點落在最後看的那一項，不是一開始點的那一項
   dialog.addEventListener('close', () => {
-    chart.querySelector<HTMLElement>(`[data-id="${CSS.escape(lastId)}"]`)?.focus({ preventScroll: true });
+    if (dialog.open) return;
+    const bar = chart.querySelector<HTMLElement>(`[data-id="${CSS.escape(lastId)}"]`);
+    if (!bar) return;
+    chart.classList.add('is-jumping');
+    fit();
+    bar.focus({ preventScroll: true });
+    // 返回時瀏覽器可能還原捲動位置。只捲到能看見焦點的位置，保留原本的時間範圍。
+    bar.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    chart.classList.remove('is-jumping');
   });
   bindShare(byId('festival-share') as HTMLButtonElement, byId('festival-shared'));
   bindPullToClose(dialog, byId('festival-dialog-bar'), close);

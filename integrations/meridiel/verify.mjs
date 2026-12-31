@@ -39,7 +39,7 @@ try {
     const save=dlg.locator('.reader-save');
     const close=()=>dlg.locator('header .icon-btn').click();
     const scan=()=>page.locator('.reader-actions button').first().click();
-    const empty=async()=>assert.equal(await page.evaluate(()=>localStorage.getItem('fa-flights')),null);
+    const empty=async()=>assert.equal(await page.evaluate(()=>localStorage.getItem('fa-flights:local')),null);
     const shot=async name=>{
       if(dest) await page.screenshot({path:dest+'/reader-'+name+'-'+width+'.png'});
       assert(await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('.book-page,.pass-reader,.pass-body')].every(n=>n.scrollWidth<=n.clientWidth+1)),name+' overflow '+width);
@@ -109,7 +109,7 @@ try {
     await page.locator('.import-actions .btn-ghost').click();
     await dlg.waitFor();
     await close();
-    const data=await page.evaluate(()=>localStorage.getItem('fa-flights'));
+    const data=await page.evaluate(()=>localStorage.getItem('fa-flights:local'));
     assert.ok(!/TEST001|SAMPLE|data:image/.test(data));
     await scan();
     await file.setInputFiles({name:'broken.jpg',mimeType:'image/jpeg',buffer:Buffer.from('invalid')});
@@ -126,7 +126,7 @@ try {
     await expect(dlg).toHaveCount(0);
     await page.reload();
     await page.locator('.club-book .memory').first().waitFor();
-    assert.equal(await page.evaluate(()=>localStorage.getItem('fa-flights')),data);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('fa-flights:local')),data);
     assert.deepEqual(errors,[]);
     assert.deepEqual(requests,[]);
     await page.close();

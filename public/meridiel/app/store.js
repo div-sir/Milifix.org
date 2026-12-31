@@ -1,7 +1,7 @@
 /* ============================================================
    MERIDIEL — Google auth + Drive appData storage
-   Fully client-side, no backend. Flights are saved as a single
-   JSON file in the user's own Google Drive "application data
+   Fully client-side, no backend. Flights are saved as JSON
+   snapshots in the user's own Google Drive "application data
    folder" (hidden; only this app can read it), so signing in with
    the same Google account on any device restores the same atlas.
 
@@ -13,12 +13,11 @@
    ============================================================ */
   var CLIENT_ID = "827299294563-uika95bhd5g8foi4ins9jo5f3oi2hqgp.apps.googleusercontent.com";
   var SCOPES = "openid email profile https://www.googleapis.com/auth/drive.appdata";
-  var FILE_NAME = "meridiel-flights.json";
+  import { driveStore } from "./drive.js";
 
   var TOKEN_CACHE_KEY = "fa-gtoken";
 
   var tokenClient = null;
-  var fileId = null;  // cached Drive file id
   var pending = null; // { resolve, reject } for the in-flight token request
   var authEpoch = 0;
 
@@ -51,7 +50,7 @@
       else localStorage.removeItem(TOKEN_CACHE_KEY);
     } catch (e) { /* storage full/private mode — fine, just won't persist */ }
   }
-  var token = loadCachedToken(); // { access_token, expires_at }
+  var token = null; // only verified credentials for this page
 
   // Google Identity Services is third-party code and most visitors never use
   // it. Inject it only when auth is actually requested. Cache concurrent loads
@@ -108,12 +107,10 @@
         if (epoch !== authEpoch || !pending) return;
         var p = pending; pending = null;
         if (resp && resp.access_token) {
-          token = {
+          p.resolve({
             access_token: resp.access_token,
             expires_at: now() + ((resp.expires_in || 3600) - 60) * 1000,
-          };
-          cacheToken(token);
-          p.resolve(resp.access_token);
+          });
         } else {
           p.reject(resp || new Error("no-token"));
         }
@@ -136,6 +133,7 @@
     return new Promise(function (resolve, reject) {
       var client = ensureClient();
       if (!client) { reject(new Error("gis-not-loaded")); return; }
+      if (pending) { reject(new Error("auth-busy")); return; }
       pending = { resolve: resolve, reject: reject };
       try {
         client.requestAccessToken(interactive ? {} : { prompt: "none" });
@@ -146,129 +144,88 @@
     });
   }
 
-  // Tags a silent-refresh failure so the UI can offer a one-tap "reconnect"
-  // (an interactive sign-in, which works even when the browser blocks the
-  // hidden iframe silent refresh needs) instead of a generic, unhelpful
-  // "offline" that looks like a network problem.
-  async function getToken() {
-    if (token && token.expires_at > now()) return token.access_token;
-    try {
-      return await requestToken(false);
-    } catch (e) {
-      console.error("Meridiel: silent Google sign-in refresh failed —", e);
-      var err = new Error("reauth-required");
-      err.code = "reauth-required";
-      err.cause = e;
-      throw err;
-    }
-  }
-
   function checkAuthEpoch(epoch) {
     if (epoch !== authEpoch) throw new Error("signed-out");
   }
 
-  function signOut() {
+  function signOut(clearCache = true) {
     authEpoch++;
     token = null;
-    fileId = null;
     tokenClient = null;
-    cacheToken(null);
+    if (clearCache) cacheToken(null);
     if (pending) {
-      var request = pending;
+      const request = pending;
       pending = null;
       request.reject(new Error("signed-out"));
     }
   }
 
-  // fetch with a valid bearer token; on a 401 refresh once and retry.
-  async function driveFetch(url, opts) {
-    opts = opts || {};
-    var epoch = authEpoch;
-    var at = await getToken();
-    checkAuthEpoch(epoch);
-    var headers = Object.assign({}, opts.headers, { Authorization: "Bearer " + at });
-    var r = await fetch(url, Object.assign({}, opts, { headers: headers }));
-    checkAuthEpoch(epoch);
-    if (r.status !== 401) return r;
-    token = null;
-    cacheToken(null);
-    var at2 = await getToken();
-    checkAuthEpoch(epoch);
-    var h2 = Object.assign({}, opts.headers, { Authorization: "Bearer " + at2 });
-    var retry = await fetch(url, Object.assign({}, opts, { headers: h2 }));
-    checkAuthEpoch(epoch);
-    return retry;
+  function reauth() {
+    return Object.assign(new Error("reauth-required"), { code: "reauth-required" });
   }
 
-  async function findFile() {
-    if (fileId) return fileId;
-    var q = encodeURIComponent("name='" + FILE_NAME + "'");
-    var url = "https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id,name)&q=" + q;
-    // A non-ok response (e.g. Drive API not enabled, or a scope/permission
-    // error) used to get parsed as JSON anyway; its error body has no
-    // `.files`, so this silently read as "no file yet" instead of a real
-    // failure — masking a broken sync as a fresh first run.
-    var r = await driveFetch(url);
-    if (!r.ok) throw new Error("drive list " + r.status);
-    var j = await r.json();
-    if (j && j.files && j.files.length) fileId = j.files[0].id;
-    return fileId;
-  }
-
-  // Returns the parsed JSON payload, or null if there is no file yet.
-  async function load() {
-    var id = await findFile();
-    if (!id) return null;
-    var r = await driveFetch("https://www.googleapis.com/drive/v3/files/" + id + "?alt=media");
-    if (!r.ok) throw new Error("drive load " + r.status);
-    return r.json();
-  }
-
-  // Create or overwrite the app-data file with `data`.
-  async function save(data) {
-    var body = JSON.stringify(data);
-    var id = await findFile();
-    if (id) {
-      var updated = await driveFetch(
-        "https://www.googleapis.com/upload/drive/v3/files/" + id + "?uploadType=media",
-        { method: "PATCH", headers: { "Content-Type": "application/json" }, body: body }
-      );
-      if (!updated.ok) throw new Error("drive save " + updated.status);
-      return updated;
-    }
-    var boundary = "meridiel" + Math.random().toString(36).slice(2);
-    var metadata = { name: FILE_NAME, parents: ["appDataFolder"] };
-    var multipart =
-      "--" + boundary + "\r\n" +
-      "Content-Type: application/json; charset=UTF-8\r\n\r\n" +
-      JSON.stringify(metadata) + "\r\n" +
-      "--" + boundary + "\r\n" +
-      "Content-Type: application/json\r\n\r\n" +
-      body + "\r\n" +
-      "--" + boundary + "--";
-    var r = await driveFetch(
-      "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",
-      { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + boundary }, body: multipart }
-    );
-    if (!r.ok) throw new Error("drive create " + r.status);
-    var j = await r.json();
-    if (j && j.id) fileId = j.id;
-    return j;
-  }
-
-  // Interactive sign-in: get a token (with Drive scope) + the profile.
-  async function signIn() {
-    var epoch = authEpoch;
-    var at = await requestToken(true);
+  // Only bind a token after checking Google's stable subject. This includes
+  // cached credentials after a reload, silent refresh, and the 401 retry.
+  async function verify(candidate, expected, epoch) {
     checkAuthEpoch(epoch);
-    var r = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-      headers: { Authorization: "Bearer " + at },
+    const r = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+      headers: { Authorization: "Bearer " + candidate.access_token },
     });
+    if (r.status === 401) throw reauth();
     if (!r.ok) throw new Error("userinfo " + r.status);
-    var profile = await r.json();
+    const profile = await r.json();
     checkAuthEpoch(epoch);
+    if (typeof profile.sub !== "string" || !profile.sub || (expected && profile.sub !== expected)) {
+      throw reauth();
+    }
+    token = { ...candidate, sub: profile.sub };
+    cacheToken(token);
     return profile;
   }
 
-  export const MeridielAuth = { enabled: !!CLIENT_ID, clientId: CLIENT_ID, signIn: signIn, signOut: signOut };
-  export const MeridielStore = { load: load, save: save };
+  async function signIn(expected) {
+    const epoch = authEpoch;
+    return verify(await requestToken(true), expected, epoch);
+  }
+
+  async function getToken(sub, epoch) {
+    checkAuthEpoch(epoch);
+    if (!sub) throw reauth();
+    if (!token) {
+      const cached = loadCachedToken();
+      if (cached) {
+        if (cached.sub && cached.sub !== sub) throw reauth();
+        await verify(cached, sub, epoch);
+      }
+    }
+    if (!token || token.expires_at <= now()) {
+      try {
+        await verify(await requestToken(false), sub, epoch);
+      } catch {
+        checkAuthEpoch(epoch);
+        throw reauth();
+      }
+    }
+    if (token.sub !== sub) throw reauth();
+    return token.access_token;
+  }
+
+  function forAccount(sub) {
+    const epoch = authEpoch;
+    return driveStore(async (url, opts = {}) => {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const access = await getToken(sub, epoch);
+        checkAuthEpoch(epoch);
+        const headers = { ...opts.headers, Authorization: "Bearer " + access };
+        const response = await fetch(url, { ...opts, headers, cache: "no-store" });
+        checkAuthEpoch(epoch);
+        if (response.status !== 401) return response;
+        token = null;
+        cacheToken(null);
+      }
+      throw reauth();
+    });
+  }
+
+  export const MeridielAuth = { enabled: !!CLIENT_ID, clientId: CLIENT_ID, signIn, signOut };
+  export const MeridielStore = { forAccount };
