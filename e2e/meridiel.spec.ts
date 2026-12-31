@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const phone = (page: Page) => (page.viewportSize()?.width ?? 1280) <= 900;
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const records = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('fa-flights') || '[]'));
+const records = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('fa-flights:local') || '[]'));
 const showLog = async (page: Page) => {
   if (phone(page)) await page.getByRole('tab', { name: 'Log' }).click();
 };
@@ -86,7 +86,7 @@ test('Meridiel previews do not replace an existing account or flight log', async
   const account = { name: 'Sample', mode: 'local', initial: 'S' };
   await page.evaluate(({ account, flights }) => {
     localStorage.setItem('fa-account', JSON.stringify(account));
-    localStorage.setItem('fa-flights', JSON.stringify(flights));
+    localStorage.setItem('fa-flights:local', JSON.stringify(flights));
   }, { account, flights });
   await page.reload();
   await expect(page.locator('.topbar')).toBeVisible();
@@ -249,7 +249,7 @@ test('Meridiel only reports Drive sync after a successful save and keeps local c
   let saves = 0;
   await page.route('https://www.googleapis.com/**', (route) => {
     const url = new URL(route.request().url());
-    if (url.pathname.endsWith('/userinfo')) return route.fulfill({ json: { name: 'Demo', email: 'example@example.com' } });
+    if (url.pathname.endsWith('/userinfo')) return route.fulfill({ json: { name: 'Demo', email: 'example@example.com', sub: 'demo' } });
     if (url.pathname.startsWith('/upload/')) {
       saves++;
       if (saves === 1) return route.fulfill({ status: 503, json: {} });
@@ -262,12 +262,14 @@ test('Meridiel only reports Drive sync after a successful save and keeps local c
   await loadFile(page, JSON.stringify(flights));
   await button(page, 'Confirm restore').click();
   await button(page, 'Open account menu').click();
+  page.once('dialog', dialog => dialog.accept());
   await button(page, 'Sync with Google Drive').click();
   // 同步途中 3D 地球會佔住主執行緒，CI 用 CPU 畫圖時常超過預設的 5 秒
   await expect.poll(() => saves, { timeout: 30_000 }).toBe(1);
   await button(page, 'Open account menu').click();
   await expect(page.locator('.am-sync')).toContainText('Offline');
   expect(await records(page)).toHaveLength(3);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('fa-flights:google:demo')!))).toHaveLength(3);
   await page.locator('.am-sync-reconnect').click();
   await expect(page.locator('.am-sync')).toContainText('Synced to Google Drive', { timeout: 30_000 });
   expect(saves).toBe(2);

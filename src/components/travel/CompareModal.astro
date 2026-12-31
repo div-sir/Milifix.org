@@ -154,6 +154,7 @@ const compareLabelsData = {
     const STORAGE_KEY = 'milifix-compare';
 
     // slug ↔ index 映射（讓 URL 更短：?compare=2.5.8）
+    const cardsBySlug = new Map(allCards.map((card) => [card.slug, card]));
     const slugToIdx: Record<string, number> = {};
     const idxToSlug: Record<number, string> = {};
     allCards.forEach((c, i) => {
@@ -185,12 +186,11 @@ const compareLabelsData = {
       const fromUrl = !!param && param !== 'open';
       if (!raw || raw === 'open') { try { raw = localStorage.getItem(STORAGE_KEY) ?? ''; } catch (e) { raw = ''; } }
       if (!raw) return false;
-      const valid = new Set(allCards.map((c) => c.slug));
       const isIndices = /^[\d.]+$/.test(raw);
       const parts = raw.split(isIndices ? '.' : ',').filter(Boolean);
       parts.forEach((s) => {
         const slug = isIndices ? idxToSlug[parseInt(s, 10)] : s;
-        if (slug && selected.size < MAX_COMPARE && valid.has(slug)) selected.add(slug);
+        if (slug && selected.size < MAX_COMPARE && cardsBySlug.has(slug)) selected.add(slug);
       });
       return fromUrl && selected.size > 0;
     }
@@ -238,7 +238,7 @@ const compareLabelsData = {
 
     function renderCompare() {
       persistSelection();
-      const picks = allCards.filter((c) => selected.has(c.slug));
+      const picks = [...selected].flatMap((slug) => cardsBySlug.get(slug) ?? []);
       compareContent.style.setProperty('--cg-cols', String(picks.length));
       compareEmpty.style.display = picks.length ? 'none' : '';
 

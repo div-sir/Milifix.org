@@ -72,17 +72,17 @@ export function newOwnerSecret() {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export function loadShareRecord(storage) {
+export function loadShareRecord(storage, key = STORE_KEY) {
   try {
-    const record = JSON.parse(storage.getItem(STORE_KEY) || "null");
+    const record = JSON.parse(storage.getItem(key) || "null");
     return record && ID_RE.test(record.id) && /^[a-f0-9]{32}$/.test(record.owner) ? record : null;
   } catch (e) { return null; }
 }
 
-export function saveShareRecord(storage, record) {
+export function saveShareRecord(storage, record, key = STORE_KEY) {
   try {
-    if (record) storage.setItem(STORE_KEY, JSON.stringify(record));
-    else storage.removeItem(STORE_KEY);
+    if (record) storage.setItem(key, JSON.stringify(record));
+    else storage.removeItem(key);
   } catch (e) { /* private mode: the link still works, it just can't be edited later */ }
 }
 

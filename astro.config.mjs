@@ -11,13 +11,18 @@ import { transform } from 'esbuild';
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
-// Meridiel lives in public/, outside Astro's asset pipeline. Keep only the
-// compiled scripts and minify the CSS in the published copy.
+// Optimize the published copies of standalone apps outside Astro's asset pipeline.
 /** @type {import('astro').AstroIntegration} */
-const pruneMeridielSources = {
-  name: 'prune-meridiel-sources',
+const optimizePublicApps = {
+  name: 'optimize-public-apps',
   hooks: {
     'astro:build:done': async ({ dir }) => {
+      const builder = new URL('burger.builder/builder.js', dir);
+      const script = await transform(await readFile(builder), {
+        loader: 'js', minify: true, target: 'es2020',
+      });
+      await writeFile(builder, script.code);
+
       const appDir = fileURLToPath(new URL('meridiel/app/', dir));
       const entries = await readdir(appDir, { withFileTypes: true }).catch(() => []);
       await Promise.all(entries.map(async (entry) => {
@@ -69,7 +74,7 @@ export default defineConfig({
   // babel 設成函式可避免 @vitejs/plugin-react 在 configResolved 刪除 transform，
   // 進而繞過 Vite 外掛快取與動態刪除 hook 不同步的間歇性錯誤（vitejs/vite#21162）。
   integrations: [
-    pruneMeridielSources,
+    optimizePublicApps,
     react({
       babel: () => ({ plugins: [] })
     }),

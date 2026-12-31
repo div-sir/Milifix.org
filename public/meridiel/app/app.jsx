@@ -19,12 +19,42 @@ import { getLocale, setLocale, t } from "./i18n.js";
 const { useState: useStateA, useEffect: useEffectA, useLayoutEffect: useLayoutEffectA, useMemo: useMemoA, useRef: useRefA } = React;
 
 /* ---------- persisted helpers ---------- */
-function loadAccount() {
-  return MeridielData.readJson(localStorage, "fa-account", null);
+const readLocal = (key, fallback = null) => MeridielData.readJson(localStorage, key, fallback);
+const scopeOf = account => account.mode === "local" ? "local" : "google:" + account.sub;
+
+// Old installations had one browser-wide log and share secret. Keep them
+// intact, and only bind them to a scope after an explicit ownership check.
+function openSession(account, guest) {
+  if (!account) return {};
+  const scope = scopeOf(account);
+  let owner = readLocal("fa-legacy-owner");
+  const hint = readLocal("fa-legacy-email");
+  const legacy = readLocal("fa-flights", []);
+  const target = account.email || account.name;
+  const hasLegacy = (Array.isArray(legacy) && legacy.length) || readLocal("fa-share");
+  const scopedKey = "fa-flights:" + scope;
+  if (!owner && hasLegacy && (!hint || hint === account.email) &&
+      !readLocal(scopedKey) && !readLocal("fa-share:" + scope) &&
+      window.confirm(t("sync.claim", { target }))) {
+    if (MeridielData.writeJson(localStorage, "fa-legacy-owner", scope).ok) owner = scope;
+  }
+  const suffix = owner === scope ? "" : ":" + scope;
+  const key = "fa-flights" + suffix;
+  const stored = readLocal(key, []);
+  let records = Array.isArray(stored) ? stored : [];
+  if (guest?.length && window.confirm(t("sync.copy", { target }))) {
+    records = MeridielData.mergeByFlightId(guest, records);
+  }
+  return { account, key, shareKey: "fa-share" + suffix, records, imported: records !== stored };
 }
-function loadFlights() {
-  const value = MeridielData.readJson(localStorage, "fa-flights", []);
-  return Array.isArray(value) ? value : [];
+
+function initialSession() {
+  const account = readLocal("fa-account");
+  if (account && account.mode !== "local" && !account.sub) {
+    if (account.email) MeridielData.writeJson(localStorage, "fa-legacy-email", account.email);
+    return {};
+  }
+  return openSession(account);
 }
 
 /* ---------- theme toggle: circular reveal from the click point, matching the rest of milifix.org ---------- */
@@ -44,6 +74,22 @@ const coverParam = new URLSearchParams(location.search).get("cover");
 const preview = ["airport", "window"].includes(coverParam) ? coverParam : null;
 
 function App() {
+  const [session, switchSession] = useStateA(() => ({ ...initialSession(), preview: !!preview }));
+  useEffectA(() => {
+    const changed = (event) => {
+      if (event.key !== "fa-account" && event.key !== null) return;
+      MeridielAuth.signOut(false);
+      switchSession({});
+    };
+    window.addEventListener("storage", changed);
+    return () => window.removeEventListener("storage", changed);
+  }, []);
+  // Remount the entire atlas, including open editors and queued effects.
+  return <AtlasSession key={session.account ? scopeOf(session.account) : "welcome"}
+    session={session} switchSession={switchSession} />;
+}
+
+function AtlasSession({ session, switchSession }) {
   const ALL = ATLAS.FLIGHTS;
   const LOCAL_ACCOUNT = { name: "Explorer", handle: "Local atlas", initial: "E", mode: "local" };
 
@@ -58,11 +104,11 @@ function App() {
   const changeLocale = (next) => setLocaleState(setLocale(next));
 
   /* ---- auth + theme ---- */
-  const [account, setAccount] = useStateA(loadAccount);
+  const { account } = session;
   const [theme, setTheme] = useStateA(loadTheme);
   const [acctMenu, setAcctMenu] = useStateA(false);
   const [demo, setDemo] = useStateA(false);
-  const [showPreview, setShowPreview] = useStateA(!!preview);
+  const [showPreview, setShowPreview] = useStateA(!!session.preview);
 
   // useLayoutEffect (not useEffect) so the DOM attribute flips synchronously —
   // required for the view-transition screenshot below to capture the new theme.
@@ -86,10 +132,10 @@ function App() {
   };
 
   const onLogin = (acct) => {
-    setShowPreview(false);
-    setAccount(acct);
+    const next = openSession(acct, account?.mode === "local" && acct.mode === "google" ? extra : null);
     const result = MeridielData.writeJson(localStorage, "fa-account", acct);
     if (!result.ok) console.error("Meridiel: account cache could not be saved —", result.error);
+    switchSession(next);
   };
   const onExplore = () => {
     if (account) setShowPreview(false);
@@ -97,83 +143,59 @@ function App() {
   };
   const onLogout = () => {
     MeridielAuth.signOut();
-    view.reset();
-    setSyncStatus("local");
-    setAccount(null);
-    setAcctMenu(false);
-    cloudLoaded.current = false;
+    switchSession({});
     try { localStorage.removeItem("fa-account"); } catch (e) {
       console.error("Meridiel: account cache could not be cleared —", e);
     }
   };
 
-  /* ---- flights (cached in this browser + synced to Google Drive) ---- */
-  const [extra, setExtra] = useStateA(loadFlights);   // user-added flights
-  const [syncStatus, setSyncStatus] = useStateA("local"); // local | syncing | synced | offline | reauth | storage-full
+  const [extra, setExtra] = useStateA(session.records || []);
+  const [syncStatus, setSyncStatus] = useStateA("local");
   const [storageError, setStorageError] = useStateA(false);
-  const lastSaved = useRefA(extra);
+  const [retry, setRetry] = useStateA(0);
+  const lastSaved = useRefA(session.imported ? null : extra);
+  const lastSynced = useRefA(null);
   const pendingSave = useRefA(Promise.resolve());
   const cloudLoaded = useRefA(false);
-  const cloudSync = !!(account && account.mode !== "local" && MeridielAuth.enabled && MeridielStore);
+  const cloudSync = account?.mode === "google" && !!account.sub && MeridielAuth.enabled;
+  const drive = useMemoA(() => cloudSync ? MeridielStore.forAccount(account.sub) : null, [account]);
 
-  // A failed *silent* refresh (browser blocking the hidden iframe GIS needs,
-  // third-party cookies off, etc.) is tagged "reauth-required" by store.js —
-  // that's not "offline", it just needs one more click, so it gets its own
-  // status instead of being lumped in with a real network failure.
   const statusForSyncError = (e) => {
     console.error("Meridiel: Drive sync failed —", e);
     return e && e.code === "reauth-required" ? "reauth" : "offline";
   };
 
-  // On sign-in, pull the atlas from Drive (or seed the cloud with local data).
-  useEffectA(() => {
-    if (!account || !cloudSync) return;
-    let cancelled = false;
-    setSyncStatus("syncing");
-    MeridielStore.load().then((data) => {
-      if (cancelled) return;
-      if (data !== null && !Array.isArray(data)) throw new Error("invalid drive data");
-      cloudLoaded.current = true;
-      setExtra((local) => MeridielData.mergeByFlightId(local, data || []));
-    }).catch((e) => { if (!cancelled) setSyncStatus(statusForSyncError(e)); });
-    return () => { cancelled = true; };
-  }, [account]);
-
-  // Never rewrite storage on the welcome page or demo. Only save after an
-  // actual change or a successful Drive pull (including an empty Drive).
   useEffectA(() => {
     if (lastSaved.current === extra) return;
     lastSaved.current = extra;
-    const localResult = MeridielData.writeJson(localStorage, "fa-flights", extra);
-    if (!localResult.ok) {
-      console.error("Meridiel: local flight save failed —", localResult.error);
-      setStorageError(true);
-    } else setStorageError(false);
-    if (!cloudLoaded.current || !cloudSync) return;
+    const result = MeridielData.writeJson(localStorage, session.key, extra);
+    setStorageError(!result.ok);
+  }, [extra]);
+
+  // Login, reconnect and edits use the same read-merge-save operation.
+  // A cloud result is cached locally without queuing it for another upload.
+  useEffectA(() => {
+    if (!drive || lastSynced.current === extra) return;
     setSyncStatus("syncing");
     let active = true;
-    // Queue writes from the current page. If another change overtakes a
-    // queued snapshot, only the latest one needs to reach Drive.
     pendingSave.current = pendingSave.current
-      .then(() => active && MeridielStore.save(extra))
-      .then(() => { if (active) setSyncStatus("synced"); })
+      .then(() => active && drive.save(extra))
+      .then((merged) => {
+        if (!active) return;
+        cloudLoaded.current = true;
+        lastSynced.current = merged;
+        setExtra(current => current === extra ? merged : current);
+        setSyncStatus("synced");
+      })
       .catch((e) => { if (active) setSyncStatus(statusForSyncError(e)); });
     return () => { active = false; };
-  }, [extra, account]);
+  }, [extra, drive, retry]);
 
-  // Manual reconnect: an interactive sign-in works even when the browser
-  // blocks the silent refresh, since it's a real user gesture, not a hidden
-  // iframe. Re-runs the same pull-from-Drive flow afterwards.
   const reconnectSync = () => {
     if (!cloudSync) return;
     setSyncStatus("syncing");
-    MeridielAuth.signIn()
-      .then(() => MeridielStore.load())
-      .then((data) => {
-        if (data !== null && !Array.isArray(data)) throw new Error("invalid drive data");
-        cloudLoaded.current = true;
-        setExtra((local) => MeridielData.mergeByFlightId(local, data || []));
-      })
+    MeridielAuth.signIn(account.sub)
+      .then(() => setRetry(n => n + 1))
       .catch((e) => setSyncStatus(statusForSyncError(e)));
   };
 
@@ -215,9 +237,9 @@ function App() {
         initial: (name[0] || "?").toUpperCase(),
         picture: profile.picture || "",
         mode: "google",
+        sub: profile.sub,
       });
       setAcctMenu(false);
-      pushToast(t("sync.connected"));
     }).catch((error) => {
       console.error("Meridiel: Google connection failed —", error);
       setSyncStatus("local");
@@ -293,7 +315,7 @@ function App() {
   const restore = (records) => {
     // Commit only when the merged log fits. A failed restore must leave
     // the previous records untouched, including the Drive copy.
-    if (!MeridielData.writeJson(localStorage, "fa-flights", records).ok) {
+    if (!MeridielData.writeJson(localStorage, session.key, records).ok) {
       pushToast(t("backup.quota"));
       return false;
     }
@@ -493,7 +515,7 @@ function App() {
       {/* Modals */}
       {modal === "backup" && <UI.BackupModal records={extra} onRestore={restore} disabled={syncing || (cloudSync && !cloudLoaded.current)}
         onClose={() => setModal(null)} pushToast={pushToast} />}
-      {modal === "share" && <UI.ShareModal flights={view.flights} account={isLocal ? { name: displayName, handle: displayHandle } : account} onClose={() => setModal(null)} pushToast={pushToast} />}
+      {modal === "share" && <UI.ShareModal flights={view.flights} account={{ ...account, name: displayName, handle: displayHandle, shareKey: session.shareKey }} onClose={() => setModal(null)} pushToast={pushToast} />}
       {modal === "add" && (
         <UI.AddFlightModal
           onClose={() => setModal(null)}

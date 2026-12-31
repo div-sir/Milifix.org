@@ -357,12 +357,12 @@ function pickVideoType() {
 
 
 /* ---------- Public share link ----------
-   One link per browser. The owner secret stays in localStorage; without it
+   One link per account in this browser. The owner secret stays in localStorage; without it
    nobody (including us) can change or remove the link. */
 const LINK_ERRORS = { rate: "link.rate", unavailable: "link.unavailable", input: "link.failed" };
 
 function ShareLinkPanel({ flights, account, pushToast }) {
-  const [record, setRecord] = React.useState(() => loadShareRecord(localStorage));
+  const [record, setRecord] = React.useState(() => loadShareRecord(localStorage, account.shareKey));
   const [name, setName] = React.useState(() => (record && record.name) || (account && account.name) || "");
   const [busy, setBusy] = React.useState(false);
   const snapshot = React.useMemo(() => toSnapshot(flights), [flights]);
@@ -382,7 +382,7 @@ function ShareLinkPanel({ flights, account, pushToast }) {
         try {
           await updateShare(record.id, record.owner, shown, snapshot);
           const next = { ...record, name: shown };
-          saveShareRecord(localStorage, next);
+          saveShareRecord(localStorage, next, account.shareKey);
           setRecord(next);
           pushToast(t("link.saved"));
           return;
@@ -394,7 +394,7 @@ function ShareLinkPanel({ flights, account, pushToast }) {
       const owner = newOwnerSecret();
       const { id } = await createShare(owner, shown, snapshot);
       const next = { id, owner, name: shown };
-      saveShareRecord(localStorage, next);
+      saveShareRecord(localStorage, next, account.shareKey);
       setRecord(next);
       pushToast(t("link.saved"));
     } catch (error) { fail(error); } finally { setBusy(false); }
@@ -410,7 +410,7 @@ function ShareLinkPanel({ flights, account, pushToast }) {
     setBusy(true);
     try {
       await deleteShare(record.id, record.owner).catch((error) => { if (error.code !== "missing") throw error; });
-      saveShareRecord(localStorage, null);
+      saveShareRecord(localStorage, null, account.shareKey);
       setRecord(null);
       pushToast(t("link.deleted"));
     } catch (error) { fail(error); } finally { setBusy(false); }
@@ -637,7 +637,7 @@ function ShareStudio({ flights, account, pushToast }) {
         )}
       </div>
       <p className="hint" style={{ marginTop: 12 }}>{t("share.hint")}</p>
-      {(flights.length > 0 || loadShareRecord(localStorage)) && <ShareLinkPanel flights={shown} account={account} pushToast={pushToast} />}
+      {(flights.length > 0 || loadShareRecord(localStorage, account.shareKey)) && <ShareLinkPanel flights={shown} account={account} pushToast={pushToast} />}
     </div>
   );
 }

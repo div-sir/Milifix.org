@@ -26,7 +26,7 @@ describe('Meridiel Google session', () => {
         return { requestAccessToken };
       },
     } } } });
-    const googleProfile = vi.fn().mockResolvedValue(Response.json({ name: 'Test' }));
+    const googleProfile = vi.fn().mockResolvedValue(Response.json({ name: 'Test', sub: 'A' }));
     vi.stubGlobal('fetch', googleProfile);
     const { MeridielAuth } = await import('../public/meridiel/app/store.js');
 
@@ -42,8 +42,37 @@ describe('Meridiel Google session', () => {
     expect(storage.has(cacheKey)).toBe(false);
     expect(googleProfile).not.toHaveBeenCalled();
     callbacks[1]({ access_token: 'current-test-token' });
-    await expect(next).resolves.toEqual({ name: 'Test' });
+    await expect(next).resolves.toEqual({ name: 'Test', sub: 'A' });
     MeridielAuth.signOut();
     expect(storage.has(cacheKey)).toBe(false);
+  });
+
+  it('checks cached credentials and the refreshed identity before a Drive retry', async () => {
+    const storage = new Map([[cacheKey, JSON.stringify({
+      sub: 'A', access_token: 'cached', expires_at: Date.now() + 60_000,
+    })]]);
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+      removeItem: (key: string) => storage.delete(key),
+    });
+    vi.stubGlobal('window', { google: { accounts: { oauth2: {
+      initTokenClient: ({ callback }: { callback: (value: { access_token: string }) => void }) => ({
+        requestAccessToken: () => callback({ access_token: 'other' }),
+      }),
+    } } } });
+    const requests: string[] = [];
+    vi.stubGlobal('fetch', async (url: string, init: { headers: { Authorization: string } }) => {
+      if (url.endsWith('/userinfo')) return Response.json({ sub: init.headers.Authorization === 'Bearer cached' ? 'A' : 'B' });
+      requests.push(init.headers.Authorization);
+      return new Response(null, { status: 401 });
+    });
+    const { MeridielStore, MeridielAuth } = await import('../public/meridiel/app/store.js');
+    const drive = MeridielStore.forAccount('A');
+    await expect(drive.save([{ id: 'private' }])).rejects.toMatchObject({ code: 'reauth-required' });
+    expect(requests).toEqual(['Bearer cached']);
+    expect(storage.has(cacheKey)).toBe(false);
+    MeridielAuth.signOut();
+    await expect(drive.load()).rejects.toThrow('signed-out');
   });
 });
