@@ -1,0 +1,155 @@
+import { UI, t, wordmark } from './runtime.js';
+import { city, label, picture, route } from './diary.js';
+
+const { useState, useLayoutEffect, useRef, useMemo } = React;
+const palettes = {
+  pink: ['#fff4ec','#ffdce1','#ffc6d1','#c63359'],
+  blue: ['#f0fcfa','#c0e9ea','#9ad8df','#27728a'],
+  violet: ['#fff3ff','#e6daf8','#d5bcec','#7951ab'],
+};
+const ink='#4d2740';
+function drawPhoto(g,img,x,y,w,h,photo) {
+  const scale=Math.max(w/img.width,h/img.height);
+  const sw=w/scale, sh=h/scale;
+  g.imageSmoothingEnabled=photo;
+  g.imageSmoothingQuality='high';
+  g.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,x,y,w,h);
+}
+
+// Render precisely the preview's public fields. Never use the map snapshot
+// or the underlying flight records as export metadata.
+function render(canvas,rows,palette,caption) {
+  const g=canvas.getContext('2d');
+  const [pale,mid,dark,accent]=palettes[palette];
+  const rect=(color,x,y,w,h)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
+  const write=(str,font,color,x,y,align='left',width=840)=>{
+    g.textAlign=align;g.fillStyle=color;g.font=font;g.fillText(str,x,y,width);
+  };
+  const mono='bold 33px "Space Mono", monospace';
+  for(let y=0;y<32;y++) for(let x=0;x<18;x++)
+    rect([pale,mid,dark][x%2+y%2],60*x,60*y,60,60);
+  rect('#50283e40',72,103,952,1740);
+  rect('#fffdf4',64,90,952,1740);
+  rect(accent,412,71,256,48);
+  for(let i=0;i<9;i++) rect(mid,424+i*28,89,12,12);
+  let left=121;
+  for(const {blocks,width} of wordmark){
+    for(const [x,y,w,h] of blocks)rect(ink,left+5*x,159+5*y,5*w,5*h);
+    left+=5*(width+1);
+  }
+  write('Photo Club','italic 62px "DM Serif Display", serif',accent,953,205,'right');
+  const unit=Math.floor(1350/rows.length);
+  for(const [i,row] of rows.entries()){
+    const top=252+unit*i;
+    if (rows.length===3) {
+      // The short side of a three-stop strip still fits a whole city skyline.
+      const y=top+16;
+      rect(mid,110,y,860,375);
+      drawPhoto(g,row.img,110,y,510,375,row.photo);
+      rect('#fffaf1',620,y,350,375);
+      for(let k=0;k<370;k+=21)rect(dark,620,y+k,4,12);
+      rect(accent,751,y+30,82,53);
+      write('0'+(i+1),mono,'#fffdf4',792,y+68,'center');
+      write(row.title,'italic 58px "DM Serif Display", serif',ink,794,y+164,'center',300);
+      write(row.route,'bold 37px "Space Mono", monospace',accent,794,y+236,'center',295);
+      write(row.month,mono,ink,794,y+306,'center');
+      for(let j=0;j<3;j++)rect(dark,770+j*20,y+335,8,8);
+      rect(dark,110,y+375,860,4);
+      continue;
+    }
+    const height=unit-160;
+    drawPhoto(g,row.img,112,top,856,height,row.photo);
+    rect('#fffdf4',133,top+21,88,58);
+    write('0'+(i+1),mono,ink,176,top+63,'center');
+    write(row.title,'italic 64px "DM Serif Display", serif',ink,117,top+height+81,'left',462);
+    write(row.route,'bold 43px "Space Mono", monospace',accent,964,top+height+58,'right',365);
+    write(row.month,mono,ink,964,top+height+105,'right');
+  }
+  for(let x=112;x<964;x+=28)rect(dark,x,1596,16,5);
+  write(caption.trim() || 'Bon voyage!',caption.trim()?'bold 52px "Space Grotesk", sans-serif':'italic 68px "DM Serif Display", serif',ink,540,1700,'center');
+  write('✦   MERIDIEL   /   FLIGHT JOURNAL   ✦','bold 26px "Space Mono", monospace',accent,540,1776,'center');
+}
+
+export function Story({ flights, initial, onClose }) {
+  const [ids,setIds]=useState(initial);
+  const [caption,setCaption]=useState('');
+  const [paper,setPaper]=useState('pink');
+  const [photos,setPhotos]=useState(false);
+  const [ready,setReady]=useState(false);
+  const [failed,setFailed]=useState(false);
+  const canvas=useRef(null);
+  const choices=useMemo(()=>ids.map(id=>flights.find(f=>f.id===id)).filter(Boolean),[ids,flights]);
+  const hasPhoto=choices.some(f=>f.photo);
+  const pick=id=>setIds(prev=>prev.includes(id)?prev.filter(k=>k!==id):[...prev,id].slice(0,3));
+
+  useLayoutEffect(()=>{
+    let live=true;
+    setReady(false);
+    setFailed(false);
+    if (!choices.length) return;
+    const build=async()=>{
+      const rows=await Promise.all(choices.map(async f=>{
+        const src=picture(f,photos);
+        const img=new Image();
+        img.src=src;
+        await img.decode();
+        return { title:city(f), month:f.date.slice(0,7), route:route(f), photo:src===f.photo, img };
+      }));
+      await Promise.all(['italic 64px "DM Serif Display"','bold 33px "Space Mono"','bold 52px "Space Grotesk"'].map(font=>document.fonts.load(font)));
+      if (!live) return;
+      render(canvas.current,rows,paper,caption);
+      setReady(true);
+    };
+    build().catch(()=>{if(live)setFailed(true);});
+    return ()=>{live=false;};
+  },[choices,caption,photos,paper]);
+
+  function save() {
+    canvas.current.toBlob(blob=>{
+      if(!blob){setFailed(true);return;}
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement('a');
+      link.href=url;
+      link.download='Meridiel-'+choices.map(f=>f.to.code).join('-')+'.png';
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+    },'image/png');
+  }
+
+  return <section className="story-studio">
+    <header>
+      <h2>{label('studio')}</h2>
+      <button className="icon-btn" aria-label={t('common.close')} onClick={onClose}><UI.Icon.x/></button>
+    </header>
+    <div className="story-preview">
+      <canvas ref={canvas} width="1080" height="1920" hidden={!ready} role="img"
+        aria-label={choices.map(route).join(', ')+' '+caption}/>
+      {failed ? <p role="alert">{label('fail')}</p> : !choices.length ? <p>{label('pick')}</p> : !ready && <span className="spin" />}
+    </div>
+    <div className="studio-settings">
+      <div className="pick-title"><b>{label('pick')}</b><button disabled={!ids.length} onClick={()=>setIds([])}>{label('unpick')}</button></div>
+      <div className="story-picks">{flights.map(f=>{
+        const order=ids.indexOf(f.id);
+        return <button key={f.id} disabled={ids.length===3 && order===-1}
+          aria-pressed={order!==-1} onClick={()=>pick(f.id)}>
+          <span>{order!==-1 ? order+1 : '+'}</span>
+          <img alt="" src={picture(f)} loading="lazy" className={picture(f)===f.photo?'user-pic':''}/>
+          <b>{route(f)}</b><small>{f.date}</small>
+        </button>;
+      })}</div>
+      <div className="papers" role="group" aria-label={label('palette')}>
+        <b>{label('palette')}</b>
+        {Object.keys(palettes).map(key=><button key={key} onClick={()=>setPaper(key)}
+          title={label(key)} aria-label={label(key)} aria-pressed={paper===key}
+          style={{'--tint':palettes[key][2]}}/>)}
+      </div>
+      <input type="text" aria-label={label('caption')} maxLength={32} placeholder={label('caption')} value={caption} onChange={e=>setCaption(e.target.value)}/>
+      {hasPhoto && <label className="include-photo">
+        <input type="checkbox" checked={photos} onChange={e=>setPhotos(e.target.checked)}/>{label('photos')}</label>}
+      <p>{label('privacy')}</p>
+      <button className="btn btn-accent save-story" disabled={!ready || !choices.length} onClick={save}>
+        <UI.Icon.download/>{label('save')} · 1080 × 1920
+      </button>
+    </div>
+  </section>;
+}

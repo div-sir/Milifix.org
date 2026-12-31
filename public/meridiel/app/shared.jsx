@@ -26,7 +26,7 @@ function examples() {
   return { flights: legs.map(([month, o, d, airline]) => ({ month, from: point(o), to: point(d), airline })) };
 }
 
-function SharedAtlas({ id, demo, onBack, onStart }) {
+function SharedAtlas({ id, demo, onBack, onStart, Journal }) {
   const [state, setState] = useState(() => demo ? { status: "ready", data: examples() } : { status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const theme = loadTheme();
@@ -55,7 +55,7 @@ function SharedAtlas({ id, demo, onBack, onStart }) {
   const view = useAtlas(flights);
   useEffect(() => {
     const escape = (event) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || document.querySelector('dialog[open]')) return;
       if (view.selected) view.setSelectedId(null);
       else if (demo) onBack();
     };
@@ -78,12 +78,12 @@ function SharedAtlas({ id, demo, onBack, onStart }) {
   }
 
   return (
-    <div className={"app app--shared" + (view.selected ? " has-selection" : "")}>
+    <div className={"app app--shared" + (Journal ? " club-book" : "") + (view.selected ? " has-selection" : "")}>
       <header className="topbar">
         {demo ? <>
           <button className="icon-btn demo-back" title={t("demo.exit")} onClick={onBack}><UI.Icon.arrow /></button>
           <UI.Brand /><span className="sample-label">{t("demo.name")}</span>
-          <button className="btn btn-accent demo-start" onClick={onStart}>{t("demo.start")} <UI.Icon.arrow /></button>
+          <button className="btn btn-accent demo-start" onClick={() => onStart()}>{t("demo.start")} <UI.Icon.arrow /></button>
         </> : <>
           <div className="brand">
             <div className="wordmark">
@@ -96,7 +96,7 @@ function SharedAtlas({ id, demo, onBack, onStart }) {
           </div>
         </>}
       </header>
-      {state.status === "ready" ? <>
+      {Journal ? <Journal view={view} theme={theme} onStart={onStart} /> : state.status === "ready" ? <>
         <MapStage view={view} theme={theme} />
         <Panels view={view} />
       </> : <div className="loader" role="status">{t("shared.loading")}</div>}

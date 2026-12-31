@@ -145,8 +145,8 @@ test('Meridiel can be explored without signing in', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Explore atlas' })).toBeVisible();
   await page.getByRole('button', { name: 'Explore atlas' }).click();
   await expect(page.locator('.topbar')).toBeVisible();
-  await expect(page.locator('script[data-meridiel-runtime*="globe.gl"]')).toHaveCount(1);
-  await expect(page.locator('.globe-canvas')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.book-start')).toBeVisible();
+  await expect(page.locator('script[data-meridiel-runtime*="globe.gl"]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Open account menu' }).click();
   await expect(page.getByText('Local only · saved in this browser')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add flight' })).toBeVisible();
@@ -175,7 +175,7 @@ test('Meridiel imports a valid CSV into the flight log', async ({ page }) => {
   await page.getByRole('button', { name: 'Import 2 flights' }).click();
   await expect(page.getByRole('heading', { name: 'Add a flight' })).toHaveCount(0);
   // The log panel is hidden on phones but its rows stay in the DOM.
-  await expect(page.locator('.log-row')).toHaveCount(2);
+  await expect(page.locator('.open-memory')).toHaveCount(2);
 });
 
 test('Meridiel previews a partially invalid CSV and imports only the good rows', async ({ page }) => {
@@ -190,7 +190,7 @@ test('Meridiel previews a partially invalid CSV and imports only the good rows',
   await expect(page.getByRole('status').filter({ hasText: '1 ready · 0 with warnings · 2 rejected · 1 duplicates skipped' })).toBeVisible();
   await expect(page.getByText('Unknown airport code “ZZZ”.')).toBeVisible();
   await page.getByRole('button', { name: 'Import 1 flights' }).click();
-  await expect(page.locator('.log-row')).toHaveCount(1);
+  await expect(page.locator('.open-memory')).toHaveCount(1);
 });
 
 test('Meridiel rejects an unusable CSV without touching the log', async ({ page }) => {
@@ -199,13 +199,13 @@ test('Meridiel rejects an unusable CSV without touching the log', async ({ page 
   await expect(page.getByRole('alert')).toContainText('Missing required columns: date, from, to.');
   await expect(page.getByRole('button', { name: /^Import \d+ flights$/ })).toHaveCount(0);
   // The log sits behind the modal; nothing may have been written to it.
-  await expect(page.locator('.log-row')).toHaveCount(0);
+  await expect(page.locator('.open-memory')).toHaveCount(0);
 });
 
 test('Meridiel greets an empty atlas and finds flights in pasted booking text', async ({ page }) => {
   await page.goto('/meridiel/');
   await page.getByRole('button', { name: 'Explore atlas' }).click();
-  await expect(page.getByRole('heading', { name: 'Your globe is waiting' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your first flight' })).toBeVisible();
   await page.getByRole('button', { name: 'Paste a booking email' }).click();
   await page.getByRole('textbox', { name: 'Booking text' }).fill([
     'Fri, 14 Mar 2025   CI 100   Taipei TPE → Tokyo NRT',
@@ -215,8 +215,8 @@ test('Meridiel greets an empty atlas and finds flights in pasted booking text', 
   await expect(page.getByRole('status').filter({ hasText: '2 ready' })).toBeVisible();
   await page.getByRole('button', { name: 'Import 2 flights' }).click();
   // The log panel is hidden on phones but its rows stay in the DOM.
-  await expect(page.locator('.log-row')).toHaveCount(2);
-  await expect(page.getByRole('heading', { name: 'Your globe is waiting' })).toHaveCount(0);
+  await expect(page.locator('.open-memory')).toHaveCount(2);
+  await expect(page.getByRole('heading', { name: 'Your first flight' })).toHaveCount(0);
 });
 
 test('Meridiel share studio draws a story card and downloads it', async ({ page }) => {
@@ -325,7 +325,8 @@ test('Meridiel serves the globe land geometry from its own origin', async ({ pag
   const landResponse = page.waitForResponse((response) => (
     response.url().includes('/meridiel/data/ne_110m_admin_0_countries.geojson')
   ));
-  await page.getByRole('button', { name: 'Explore atlas' }).click();
+  await page.getByRole('button', { name: 'View demo' }).click();
+  await page.getByRole('button', { name: 'Route map' }).click();
   expect((await landResponse).ok()).toBe(true);
   expect(remoteLandRequests).toEqual([]);
 });
@@ -351,9 +352,7 @@ test('Meridiel serves flag artwork from its own origin', async ({ page }) => {
   await airportFields.nth(1).fill('JFK');
   await airportFields.nth(1).press('Enter');
   await page.getByRole('button', { name: 'Add to log' }).click();
-  if ((page.viewportSize()?.width || 0) <= 900) {
-    await page.getByRole('tab', { name: 'Stats' }).click();
-  }
+  await page.getByRole('button', { name: 'Passport', exact: true }).click();
   await expect(page.locator('.flag')).toHaveCount(1);
   await expect(page.locator('#meridiel-flag-sprite')).toHaveCount(1);
   await expect(page.locator('.flag > svg').first()).toBeVisible();

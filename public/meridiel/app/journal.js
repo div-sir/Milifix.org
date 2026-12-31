@@ -1,6 +1,6 @@
 import { AIRPORT_ALIASES } from "./airport-aliases.js";
 
-export const defaults = { query: "", year: "", fav: false, sort: "new" };
+export const defaults = { query: "", airport: "", year: "", fav: false, sort: "new" };
 
 const normalize = (text) => text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
 const airportText = (p) => [p.code, p.name, p.city, p.country, AIRPORT_ALIASES[p.code]].join(" ");
@@ -8,6 +8,7 @@ const airportText = (p) => [p.code, p.name, p.city, p.country, AIRPORT_ALIASES[p
 export function filterLog(flights, filters) {
   const terms = normalize(filters.query.trim()).split(/\s+/).filter(Boolean);
   const results = flights.filter((f) => {
+    if (filters.airport && f.from.code !== filters.airport && f.to.code !== filters.airport) return false;
     if (filters.year && String(f.year) !== filters.year) return false;
     if (filters.fav && !f.fav) return false;
     if (!terms.length) return true;

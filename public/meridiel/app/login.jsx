@@ -108,7 +108,8 @@ function LoginGate({ preview, returning, theme, onToggleTheme, onLogin, onExplor
     index: (state.index + dir + destinations.length) % destinations.length,
     departing: true,
   }), { index: 0, departing: false });
-  const cabin = preview !== "airport";
+  const photo = !preview || preview === "photo";
+  const cabin = !photo && preview !== "airport";
   const realAuth = MeridielAuth.enabled;
 
   // Build an account object from a Google userinfo payload.
@@ -149,7 +150,7 @@ function LoginGate({ preview, returning, theme, onToggleTheme, onLogin, onExplor
   };
 
   return (
-    <main className={cabin ? "welcome cabin" : "welcome"}>
+    <main className={photo ? "welcome photo-club" : cabin ? "welcome cabin" : "welcome"}>
       <header className="welcome-head">
         <UI.Brand compact />
         <button className="demo-link" onClick={onDemo} disabled={step === "connecting"}>
@@ -173,6 +174,7 @@ function LoginGate({ preview, returning, theme, onToggleTheme, onLogin, onExplor
         </div>}
         <h1 className="departures" aria-label="Meridiel"><UI.PixelName cycle={index} /></h1>
         {cabin && <WindowSeat />}
+        {photo && <UI.PhotoClub />}
         <div className="cover-copy">
           <h2 id="cover-title">{t("login.head")}<span className="title-gap" />{t("login.accent")}</h2>
           <p>{t("login.tag")}</p>
@@ -196,7 +198,7 @@ function LoginGate({ preview, returning, theme, onToggleTheme, onLogin, onExplor
           )}
         </div>
       </section>
-      {!cabin && <Airfield index={index} departing={departing} change={change} />}
+      {!cabin && !photo && <Airfield index={index} departing={departing} change={change} />}
     </main>
   );
 }

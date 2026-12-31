@@ -29,6 +29,16 @@ describe('Meridiel flight journal', () => {
     expect(filterLog(rows, { ...defaults, year: '2025', query: '台北' })).toEqual([rows[1]]);
   });
 
+  it('drills into an airport stamp without matching an airline, unrelated city or notes', () => {
+    const matches = [
+      { ...rows[0], airline: 'Singapore Airlines', notes: 'SIN stopover' },
+      { ...rows[1], from: { code: 'SIN' } },
+      { ...rows[0], to: { code: 'SIN' } },
+    ];
+    expect(filterLog(matches, { ...defaults, airport: 'SIN' })).toEqual(matches.slice(1));
+    expect(filterLog(matches, { ...defaults, airport: 'SIN', year: '2024' })).toEqual([matches[2]]);
+  });
+
   it('orders a copy, computes route highlights, and handles no matches', () => {
     expect(filterLog(rows, defaults)[0].id).toBe('b');
     expect(filterLog(rows, { ...defaults, sort: 'far' })[0].id).toBe('b');

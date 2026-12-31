@@ -24,7 +24,7 @@ export function useAtlas(all) {
     setTab("globe");
   };
   const reset = () => { filter(defaults); setTab("globe"); };
-  const filtered = !!(filters.query || filters.year || filters.fav);
+  const filtered = !!(filters.query || filters.airport || filters.year || filters.fav);
   return { all, flights, filters, years, filtered, filter, select, selected, setSelectedId, spin, setSpin, tab, setTab, reset };
 }
 

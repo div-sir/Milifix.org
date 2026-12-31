@@ -1,0 +1,100 @@
+.reader-buttons,.pass-content header,.pass-tab,.pass-content .try-pass,.pass-local,.pass-busy,.mcp-info>div {display:flex;align-items:center;gap:9px;}
+.club-book .pass-reader {
+  background:var(--paper);border-radius:13px;width:min(94vw,510px);
+  font-size:15px;line-height:1.6;max-height:92dvh;
+}
+.club-book .pass-reader:focus {outline:none;}
+.pass-content header {
+  position:sticky;top:0;z-index:2;background:var(--paper-2);padding:9px 14px 9px 16px;
+  border-bottom:1px solid var(--line);gap:6px;
+}
+.pass-content h2,.pass-content h3,.pass-content p {margin:0;}
+.pass-content h2 {font-size:20px;font-weight:700;line-height:1.4;}
+.pass-content header .icon-btn {margin-left:auto;border:0;flex-shrink:0;}
+.pass-tab {
+  background:none;cursor:pointer;color:var(--ink-soft);padding:8px 12px;
+  font-weight:700;border:1px solid transparent;border-radius:6px;gap:7px;
+}
+.pass-tab[aria-pressed=true] {background:var(--paper-3);border-color:var(--line);box-shadow:var(--shadow-sm);color:var(--accent);}
+.pass-body,.reader-intro,.reader-ai {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;}
+.pass-body {padding:22px 24px 24px;}
+.pass-body p {color:var(--ink-soft);font-size:14px;text-wrap:pretty;}
+.pass-body .btn {justify-content:center;min-height:44px;min-width:0;white-space:normal;line-height:1.35;}
+.reader-intro {text-align:center;gap:12px;}
+.reader-intro h2 {margin-top:6px;font-size:25px;}
+.reader-intro>p {max-width:345px;margin:auto;}
+.pass-art {
+  min-height:178px;position:relative;overflow:hidden;background:#ffebde;
+  background-image:linear-gradient(90deg,#fbacb12b 45%,transparent 45%),linear-gradient(0deg,#fbacb12b 45%, transparent 45%);
+  background-size:20px 20px;border-radius:8px;border:1px solid #9e4c622b;color:#52273b;
+}
+.pass-camera {width:164px;position:absolute;left:calc(50% - 149px);top:35px;transform:rotate(-8deg);}
+.pass-camera img {width:100%;display:block;image-rendering:pixelated;}
+.pass-camera img+img {position:absolute;left:6.68%;top:15.4%;width:65.85%;height:75%;object-fit:cover;}
+.pass-slip {
+  position:absolute;left:calc(50% - 12px);top:43px;transform:rotate(8deg);
+  display:grid;gap:5px;background:#fffdf6;width:153px;box-shadow:2px 4px #67334a44;
+  border:2px solid #67334a;border-radius:7px;overflow:hidden;font:12px/1.2 var(--mono);
+}
+.pass-slip b {font-size:11px;letter-spacing:.11em;background:#ffa9be;padding:6px;}
+.pass-slip strong {font-size:19px;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;gap:10px;}
+.pass-slip i {height:14px;margin:3px 10px 8px;background:repeating-linear-gradient(90deg,#52273b 0 2px,transparent 2px 4px,#52273b 4px 5px,transparent 5px 8px,#52273b 8px 12px,transparent 12px 14px);}
+.reader-buttons {justify-content:center;gap:12px;margin:8px 0;}
+.reader-buttons .btn {flex:1;}
+.reader-intro .paste-tip {font-size:13px;margin-top:-4px;}
+.paste-tip kbd {padding:2px 6px;border:1px solid var(--line);border-radius:4px;background:var(--paper-3);font:12px var(--mono);white-space:nowrap;}
+@media (pointer:coarse) {.reader-intro .paste-tip {display:none;}}
+.pass-body .try-pass {
+  border:0;background:transparent;color:var(--accent);font-weight:700;justify-content:center;justify-self:center;
+  min-height:34px;cursor:pointer;padding:3px 6px;font-size:14px;
+}
+.pass-body .try-pass:hover {text-decoration:underline;}
+.reader-intro .pass-local {font-size:13px;border-top:1px dashed var(--line);padding-top:14px;max-width:none;text-align:left;line-height:1.5;}
+.pass-local svg {flex-shrink:0;font-size:16px;}
+.pass-body video,.pass-image canvas {display:block;width:100%;max-height:42dvh;object-fit:contain;background:var(--paper-2);border-radius:6px;}
+.pass-image canvas {max-height:26dvh;}
+.pass-busy {justify-content:center;}
+.reader-buttons.revise {margin:0;flex-wrap:wrap;gap:3px 8px;}
+.pass-body .leg-fields {
+  min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+  padding:14px;background:var(--paper-3);border:1px dashed var(--frame);border-radius:9px;margin:0;
+}
+.pass-body legend {padding:0 8px;color:var(--accent);font-weight:700;max-width:100%;overflow-wrap:anywhere;}
+.pass-body label {font-size:13px;font-weight:700;display:flex;flex-direction:column;justify-content:end;gap:4px;min-width:0;}
+.pass-body input,.pass-body textarea {
+  color:var(--ink);background:var(--paper);border:1px solid var(--line);
+  width:100%;min-width:0;min-height:42px;padding:6px 8px;border-radius:6px;font:500 16px/1.5 var(--sans);
+}
+.pass-body :is(input,textarea):focus {outline:2px solid var(--accent);outline-offset:1px;}
+.pass-body textarea {border-color:var(--frame);font:15px/1.6 var(--mono);min-height:92px;resize:vertical;background:var(--paper-3);}
+.leg-fields p,.leg-fields button {grid-column:1/-1;}
+.pass-body [role=alert],.pass-body [role=status]:not(.pass-busy) {color:var(--accent);font-weight:600;}
+.mcp-info {display:grid;gap:7px;padding:14px 16px;background:var(--paper-2);border:1px solid var(--line);border-radius:9px;}
+.mcp-info b {font:700 14px/1.4 var(--mono);color:var(--accent);}
+.mcp-info code {overflow-wrap:anywhere;user-select:all;font-size:13px;flex:1 1 260px;}
+.mcp-info>div {flex-wrap:wrap;}
+.pass-body .mcp-info .btn {padding:5px 11px;font-size:14px;min-height:35px;}
+.reader-ai h3 {font-size:17px;margin-bottom:-8px;}
+@media (max-width:480px) {
+  .pass-body {padding:14px 14px 18px;gap:12px;}
+  .pass-content header {padding:7px;gap:3px;}
+  .pass-content header h2 {margin-left:8px;}
+  .pass-tab {font-size:14px;padding:7px;gap:5px;line-height:1.25;}
+  .pass-tab svg {font-size:16px;}
+  .pass-body .btn {font-size:14px;padding:8px;}
+  .pass-body .leg-fields {padding:10px;}
+  .pass-body .leg-fields input {font-size:16px;padding:5px;}
+  .reader-buttons {gap:8px;}
+  .pass-body .pass-art {min-height:154px;}
+  .pass-camera {width:45%;left:7%;top:22%;}
+  .pass-slip {left:46%;top:19%;width:49%;max-width:148px;}
+  .pass-slip strong {font-size:16px;}
+  .pass-slip b {font-size:10px;}
+  .pass-body .reader-save {font-size:16px;}
+}
+@media(max-width:370px) {
+  .pass-tab svg {display:none;}
+  .pass-tab {padding:7px 5px;font-size:13px;}
+  .reader-actions .btn {font-size:13px;gap:5px;}
+  .pass-body .leg-fields {grid-template-columns:minmax(0,1fr);}
+}

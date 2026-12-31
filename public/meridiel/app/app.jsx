@@ -5,6 +5,7 @@ import "./components.jsx";
 import "./globe.jsx";
 import "./panels.jsx";
 import "./modals.jsx";
+import "../../../integrations/meridiel/photo.jsx";
 import "./login.jsx";
 import "./shared.jsx";
 import { sharedIdFrom } from "./share-client.js";
@@ -39,9 +40,13 @@ function supportsThemeViewTransition() {
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-// Opt-in comparison links can preview either cover without signing out.
+// Opt-in comparison links can preview a cover without signing out.
 const coverParam = new URLSearchParams(location.search).get("cover");
-const preview = ["airport", "window"].includes(coverParam) ? coverParam : null;
+const preview = ["airport", "window"].includes(coverParam) || (coverParam === "photo" && UI.PhotoClub)
+  ? coverParam : null;
+
+function PhotoJournal(props) { return <UI.LazyTool name="Journal" {...props} />; }
+const Journal = !preview || preview === "photo" ? PhotoJournal : null;
 
 function App() {
   const ALL = ATLAS.FLIGHTS;
@@ -61,7 +66,7 @@ function App() {
   const [account, setAccount] = useStateA(loadAccount);
   const [theme, setTheme] = useStateA(loadTheme);
   const [acctMenu, setAcctMenu] = useStateA(false);
-  const [demo, setDemo] = useStateA(false);
+  const [demo, setDemo] = useStateA(() => !!Journal && new URLSearchParams(location.search).get("demo") === "1");
   const [showPreview, setShowPreview] = useStateA(!!preview);
 
   // useLayoutEffect (not useEffect) so the DOM attribute flips synchronously —
@@ -190,6 +195,7 @@ function App() {
   const view = useAtlas(flightsAll);
   const [modal, setModal] = useStateA(null);
   const [addTab, setAddTab] = useStateA("manual");
+  const [drafts, setDrafts] = useStateA(null);
   const [returnOf, setReturnOf] = useStateA(null);
   const openAdd = (tab = "manual", outbound = null) => {
     setReturnOf(outbound);
@@ -305,7 +311,7 @@ function App() {
 
   useEffectA(() => {
     const onKey = (e) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector('dialog[open]')) return;
       if (modal) setModal(null);
       else if (acctMenu) setAcctMenu(false);
       else if (present) setPresent(false);
@@ -315,7 +321,11 @@ function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [modal, acctMenu, present]);
 
-  if (demo) return <UI.SharedAtlas demo onBack={() => setDemo(false)} onStart={() => { setDemo(false); onExplore(); }} />;
+  if (demo) return <UI.SharedAtlas demo Journal={Journal} onBack={() => setDemo(false)} onStart={(legs) => {
+    setDemo(false);
+    onExplore();
+    if (Array.isArray(legs)) { setDrafts(legs); openAdd("scan"); }
+  }} />;
   if (!account || showPreview) {
     return <UI.LoginGate preview={preview} returning={!!account} theme={theme} onToggleTheme={toggleTheme} onLogin={onLogin} onDemo={() => setDemo(true)} onExplore={onExplore} onLanguage={changeLocale} />;
   }
@@ -330,11 +340,12 @@ function App() {
   const liveStats = present && ATLAS.statsFor(view.flights);
   const presentCountries = present && ATLAS.countryList(view.flights);
   const empty = !flightsAll.length;
+  const Workspace = Journal || Panels;
   const syncing = syncStatus === "syncing";
 
   return (
-    <div className={"app" + (present ? " presenting" : empty ? " is-empty" : "") + (view.selected ? " has-selection" : "")}>
-      <MapStage view={view} theme={theme} paused={!!modal || acctMenu} present={present} />
+    <div className={"app" + (Journal && !present ? " club-book" : "") + (present ? " presenting" : empty ? " is-empty" : "") + (view.selected ? " has-selection" : "")}>
+      {(!Journal || present) && <MapStage view={view} theme={theme} paused={!!modal || acctMenu} present={present} />}
       {present ? (
         /* ---------- PRESENT MODE ---------- */
         <React.Fragment>
@@ -462,7 +473,7 @@ function App() {
           {storageError && <button className="storage-warning" role="alert" onClick={openBackup}>
             {cloudSync ? t("sync.storageFullCloud") : t("sync.storageFullLocal")} · {t("menu.backup")}
           </button>}
-          {empty ? (
+          {empty && !Journal ? (
             <section className="onboard-card paper-tex" aria-labelledby="meridiel-onboard-title">
               <div className="onboard-airport" aria-hidden="true">
                 <img src="art/tower.png" alt="" /><img src="art/jet.png" alt="" />
@@ -479,7 +490,8 @@ function App() {
               </div>
             </section>
           ) : (
-            <Panels view={view} syncing={syncing} onAdd={() => openAdd()}
+            <Workspace view={view} syncing={syncing} onAdd={() => openAdd()}
+              {...(Journal && { theme, paused: !!modal || acctMenu, openAdd, openBackup, onDemo: () => setDemo(true) })}
               onEdit={(f) => { setEditingFlight(f); setModal("edit"); }}
               onDelete={deleteFlight} onSetPhoto={setFlightPhoto}
               onFav={toggleFavourite} onReturn={(f) => openAdd("manual", f)} />
@@ -494,8 +506,12 @@ function App() {
       {modal === "backup" && <UI.BackupModal records={extra} onRestore={restore} disabled={syncing || (cloudSync && !cloudLoaded.current)}
         onClose={() => setModal(null)} pushToast={pushToast} />}
       {modal === "share" && <UI.ShareModal flights={view.flights} account={isLocal ? { name: displayName, handle: displayHandle } : account} onClose={() => setModal(null)} pushToast={pushToast} />}
-      {modal === "add" && (
+      {modal === "add" && (Journal && (addTab === "scan" || addTab === "ai") ?
+        <UI.LazyTool name="Reader" mode={addTab} initial={drafts} existing={flightsAll} syncing={syncing}
+          onClose={() => { setDrafts(null); setModal(null); }}
+          onSave={importFlights} pushToast={pushToast} /> :
         <UI.AddFlightModal
+          onRead={Journal ? () => openAdd("scan") : null}
           onClose={() => setModal(null)}
           onSubmit={addFlight}
           onImport={importFlights}

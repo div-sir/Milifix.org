@@ -9,6 +9,7 @@
     "api",
     "payload-reference",
     "public/meridiel/vendor",
+    "public/meridiel/reader",
     "public/meridiel/app/compiled",
     "public/ekispell/vendor",
     "public/vendor/maplibre-gl",

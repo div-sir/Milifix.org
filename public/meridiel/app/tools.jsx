@@ -1,6 +1,6 @@
 /* ============================================================
    MERIDIEL — Tools bundle (loaded on demand)
-   Everything here is only needed once someone imports flights or
+   Everything here is only needed once someone opens their journal or
    opens Share, so it ships as compiled/tools.bundle.js and is loaded
    by tools-loader.js instead of being part of the initial page.
    The main bundle passes in its own UI registry, translator and
@@ -15,7 +15,13 @@ import {
 } from "./share-client.js";
 import { TOOL_MESSAGES } from "./i18n-tools.js";
 
-export function create({ UI, t, addMessages, ATLAS, landUrl }) {
+import { bindClub } from "../../../integrations/meridiel/runtime.js";
+import { Journal } from "../../../integrations/meridiel/journal.jsx";
+import { Reader, ReaderButton } from "../../../integrations/meridiel/reader-launch.jsx";
+
+export function create(deps) {
+const { UI, t, addMessages, ATLAS, landUrl } = deps;
+bindClub(deps);
 // Register this bundle's strings before anything below can render them.
 addMessages(TOOL_MESSAGES);
 /* ---------- CSV import ----------
@@ -95,7 +101,7 @@ async function readBoardingPassImage(file) {
   }
 }
 
-function PastePanel({ onImport, existingFlights, pushToast, onClose }) {
+function PastePanel({ onImport, existingFlights, pushToast, onClose, onRead }) {
   const [text, setText] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [message, setMessage] = React.useState("");
@@ -178,7 +184,7 @@ function PastePanel({ onImport, existingFlights, pushToast, onClose }) {
         aria-label={t("paste.label")}
       />
       <div className="import-actions">
-        <button type="button" className="btn btn-ghost" onClick={() => imageRef.current && imageRef.current.click()} disabled={busy}>
+        <button type="button" className="btn btn-ghost" onClick={onRead || (() => imageRef.current?.click())} disabled={busy}>
           <UI.Icon.plus /> {t("paste.scan")}
         </button>
         <button type="button" className="btn btn-solid" onClick={findInText} disabled={busy || !text.trim()}>
@@ -729,5 +735,5 @@ function BackupPanel({ records, onRestore, disabled, pushToast }) {
   );
 }
 
-return { ImportPanel, PastePanel, ShareStudio, FlatMap, BackupPanel };
+return { Journal, Reader, ReaderButton, ImportPanel, PastePanel, ShareStudio, FlatMap, BackupPanel };
 }

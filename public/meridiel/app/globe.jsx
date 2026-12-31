@@ -74,7 +74,7 @@ function GlobeView({ flights, selectedId, onSelect, autoRotate = true, onReady, 
   // arcing high in the middle and zooming in on landing.
   const flyAlongArc = (from, to, km) => {
     const world = globeRef.current;
-    if (!world || !window.gsap) return;
+    if (!world) return;
     world.controls().autoRotate = false;
     if (flyTween.current) flyTween.current.kill();
 
@@ -96,13 +96,12 @@ function GlobeView({ flights, selectedId, onSelect, autoRotate = true, onReady, 
     const peakBump = Math.min(2.0, dist / 7000); // taller bump for longer routes
     const durationSec = Math.min(3.2, Math.max(1.65, dist / 4400));
 
-    const proxy = { t: 0 };
-    flyTween.current = window.gsap.to(proxy, {
-      t: 1,
-      duration: durationSec,
-      ease: "power1.inOut",
-      onUpdate: () => {
-        const t = proxy.t;
+    // A single eased scalar is enough to drive the great-circle flight.
+    const start = performance.now();
+    let frame;
+    const tick = now => {
+        const p = Math.min(1, Math.max(0, (now - start) / (durationSec * 1000)));
+        const t = p < .5 ? 2*p*p : 1 - 2*(1-p)*(1-p);
         let lat, lng;
         if (angDist < 0.001) {
           lat = from.lat; lng = from.lng;
@@ -125,8 +124,10 @@ function GlobeView({ flights, selectedId, onSelect, autoRotate = true, onReady, 
         // altitude: starts at startAlt, peaks mid-flight, settles at endAlt
         const altitude = startAlt + (endAlt - startAlt) * t + peakBump * Math.sin(t * Math.PI);
         world.pointOfView({ lat, lng, altitude }, 0);
-      },
-    });
+        if (p < 1) frame = requestAnimationFrame(tick);
+    };
+    flyTween.current = { kill() { cancelAnimationFrame(frame); } };
+    frame = requestAnimationFrame(tick);
   };
 
   // A flight's from/to should always carry valid coordinates (embedded at

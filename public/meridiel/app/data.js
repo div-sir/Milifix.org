@@ -874,7 +874,7 @@
   // Parses OpenFlights' airports.dat rows (id,name,city,country,iata,icao,
   // lat,lng,alt,tz,dst,tzdb,type,source), keeping only codes we don't
   // already have.
-  async function mergeAirportRows(text) {
+  export async function mergeAirportRows(text) {
     const added = {};
     const lines = text.split("\n");
     await processLinesChunked(lines, (rawLine) => {
@@ -911,7 +911,7 @@
   // still wins on any conflict (e.g. JX staying STARLUX Airlines).
   const AIRLINES_DB_URL = "data/openflights-airlines.dat?v=20260716m";
 
-  async function mergeAirlineRows(text) {
+  export async function mergeAirlineRows(text) {
     const added = [];
     const seen = new Set(AIRLINES.map((a) => a.code));
     const lines = text.split("\n");
