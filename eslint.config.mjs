@@ -21,6 +21,7 @@ export default defineConfig(
       // Meridiel 的第三方 vendor（npm pack 下載的 production 檔）與
       // scripts/build-meridiel.mjs 產生的編譯輸出，皆非手寫原始碼。
       'public/meridiel/vendor/**',
+      'public/meridiel/reader/**',
       'public/meridiel/app/compiled/**',
       // Exact MapLibre distribution files copied from the pinned npm package.
       'public/vendor/maplibre-gl/**',

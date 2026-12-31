@@ -100,8 +100,7 @@ describe('Meridiel loading strategy', () => {
     const loader = await readFile(new URL('app/globe-runtime.js', root), 'utf8');
     expect(html).not.toMatch(/<script[^>]+src=["'][^"']*(globe\.gl|gsap)/i);
     expect(loader).toContain('vendor/globe.gl.min.js');
-    expect(loader).toContain('vendor/gsap.min.js');
-    expect(loader).toContain('Promise.all');
+    expect(loader).not.toContain('vendor/gsap.min.js');
   });
 
   it('loads the share and import tools on demand, versioned by content hash', async () => {

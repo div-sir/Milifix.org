@@ -5,6 +5,7 @@ import "./components.jsx";
 import "./globe.jsx";
 import "./panels.jsx";
 import "./modals.jsx";
+import "../../../integrations/meridiel/photo.jsx";
 import "./login.jsx";
 import "./shared.jsx";
 import { sharedIdFrom } from "./share-client.js";
@@ -69,12 +70,16 @@ function supportsThemeViewTransition() {
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-// Opt-in comparison links can preview either cover without signing out.
+// Opt-in comparison links can preview a cover without signing out.
 const coverParam = new URLSearchParams(location.search).get("cover");
-const preview = ["airport", "window"].includes(coverParam) ? coverParam : null;
+const preview = ["airport", "window"].includes(coverParam) || (coverParam === "photo" && UI.PhotoClub)
+  ? coverParam : null;
+
+function PhotoJournal(props) { return <UI.LazyTool name="Journal" {...props} />; }
+const Journal = !preview || preview === "photo" ? PhotoJournal : null;
 
 function App() {
-  const [session, switchSession] = useStateA(() => ({ ...initialSession(), preview: !!preview }));
+  const [session, switchSession] = useStateA(() => ({ ...initialSession(), preview: !!preview, demo: !!Journal && new URLSearchParams(location.search).get("demo") === "1" }));
   useEffectA(() => {
     const changed = (event) => {
       if (event.key !== "fa-account" && event.key !== null) return;
@@ -107,7 +112,7 @@ function AtlasSession({ session, switchSession }) {
   const { account } = session;
   const [theme, setTheme] = useStateA(loadTheme);
   const [acctMenu, setAcctMenu] = useStateA(false);
-  const [demo, setDemo] = useStateA(false);
+  const [demo, setDemo] = useStateA(!!session.demo);
   const [showPreview, setShowPreview] = useStateA(!!session.preview);
 
   // useLayoutEffect (not useEffect) so the DOM attribute flips synchronously —
@@ -131,11 +136,11 @@ function AtlasSession({ session, switchSession }) {
     }
   };
 
-  const onLogin = (acct) => {
+  const onLogin = (acct, review = null) => {
     const next = openSession(acct, account?.mode === "local" && acct.mode === "google" ? extra : null);
     const result = MeridielData.writeJson(localStorage, "fa-account", acct);
     if (!result.ok) console.error("Meridiel: account cache could not be saved —", result.error);
-    switchSession(next);
+    switchSession({ ...next, review });
   };
   const onExplore = () => {
     if (account) setShowPreview(false);
@@ -210,8 +215,9 @@ function AtlasSession({ session, switchSession }) {
   }, [extra]);
 
   const view = useAtlas(flightsAll);
-  const [modal, setModal] = useStateA(null);
-  const [addTab, setAddTab] = useStateA("manual");
+  const [modal, setModal] = useStateA(session.review ? "add" : null);
+  const [addTab, setAddTab] = useStateA(session.review ? "scan" : "manual");
+  const [drafts, setDrafts] = useStateA(session.review || null);
   const [returnOf, setReturnOf] = useStateA(null);
   const openAdd = (tab = "manual", outbound = null) => {
     setReturnOf(outbound);
@@ -327,7 +333,7 @@ function AtlasSession({ session, switchSession }) {
 
   useEffectA(() => {
     const onKey = (e) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector('dialog[open]')) return;
       if (modal) setModal(null);
       else if (acctMenu) setAcctMenu(false);
       else if (present) setPresent(false);
@@ -337,7 +343,14 @@ function AtlasSession({ session, switchSession }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [modal, acctMenu, present]);
 
-  if (demo) return <UI.SharedAtlas demo onBack={() => setDemo(false)} onStart={() => { setDemo(false); onExplore(); }} />;
+  if (demo) return <UI.SharedAtlas demo Journal={Journal} onBack={() => setDemo(false)} onStart={(legs) => {
+    setDemo(false);
+    // Signing into a new local journal remounts the session. Carry only the
+    // explicitly selected sample drafts across for a second review.
+    if (!account && Array.isArray(legs)) return onLogin(LOCAL_ACCOUNT, legs);
+    onExplore();
+    if (Array.isArray(legs)) { setDrafts(legs); openAdd("scan"); }
+  }} />;
   if (!account || showPreview) {
     return <UI.LoginGate preview={preview} returning={!!account} theme={theme} onToggleTheme={toggleTheme} onLogin={onLogin} onDemo={() => setDemo(true)} onExplore={onExplore} onLanguage={changeLocale} />;
   }
@@ -352,11 +365,12 @@ function AtlasSession({ session, switchSession }) {
   const liveStats = present && ATLAS.statsFor(view.flights);
   const presentCountries = present && ATLAS.countryList(view.flights);
   const empty = !flightsAll.length;
+  const Workspace = Journal || Panels;
   const syncing = syncStatus === "syncing";
 
   return (
-    <div className={"app" + (present ? " presenting" : empty ? " is-empty" : "") + (view.selected ? " has-selection" : "")}>
-      <MapStage view={view} theme={theme} paused={!!modal || acctMenu} present={present} />
+    <div className={"app" + (Journal && !present ? " club-book" : "") + (present ? " presenting" : empty ? " is-empty" : "") + (view.selected ? " has-selection" : "")}>
+      {(!Journal || present) && <MapStage view={view} theme={theme} paused={!!modal || acctMenu} present={present} />}
       {present ? (
         /* ---------- PRESENT MODE ---------- */
         <React.Fragment>
@@ -484,7 +498,7 @@ function AtlasSession({ session, switchSession }) {
           {storageError && <button className="storage-warning" role="alert" onClick={openBackup}>
             {cloudSync ? t("sync.storageFullCloud") : t("sync.storageFullLocal")} · {t("menu.backup")}
           </button>}
-          {empty ? (
+          {empty && !Journal ? (
             <section className="onboard-card paper-tex" aria-labelledby="meridiel-onboard-title">
               <div className="onboard-airport" aria-hidden="true">
                 <img src="art/tower.png" alt="" /><img src="art/jet.png" alt="" />
@@ -501,7 +515,8 @@ function AtlasSession({ session, switchSession }) {
               </div>
             </section>
           ) : (
-            <Panels view={view} syncing={syncing} onAdd={() => openAdd()}
+            <Workspace view={view} syncing={syncing} onAdd={() => openAdd()}
+              {...(Journal && { theme, paused: !!modal || acctMenu, openAdd, openBackup, onDemo: () => setDemo(true) })}
               onEdit={(f) => { setEditingFlight(f); setModal("edit"); }}
               onDelete={deleteFlight} onSetPhoto={setFlightPhoto}
               onFav={toggleFavourite} onReturn={(f) => openAdd("manual", f)} />
@@ -516,8 +531,12 @@ function AtlasSession({ session, switchSession }) {
       {modal === "backup" && <UI.BackupModal records={extra} onRestore={restore} disabled={syncing || (cloudSync && !cloudLoaded.current)}
         onClose={() => setModal(null)} pushToast={pushToast} />}
       {modal === "share" && <UI.ShareModal flights={view.flights} account={{ ...account, name: displayName, handle: displayHandle, shareKey: session.shareKey }} onClose={() => setModal(null)} pushToast={pushToast} />}
-      {modal === "add" && (
+      {modal === "add" && (Journal && (addTab === "scan" || addTab === "ai") ?
+        <UI.LazyTool name="Reader" mode={addTab} initial={drafts} existing={flightsAll} syncing={syncing}
+          onClose={() => { setDrafts(null); setModal(null); }}
+          onSave={importFlights} pushToast={pushToast} /> :
         <UI.AddFlightModal
+          onRead={Journal ? () => openAdd("scan") : null}
           onClose={() => setModal(null)}
           onSubmit={addFlight}
           onImport={importFlights}

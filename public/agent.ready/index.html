@@ -26,7 +26,7 @@
 <body>
   <main>
     <h1>Milifix AI connectors</h1>
-    <nav><a href="#travel">TRAVEL</a> · <a href="#burger">Burger Builder</a> · <a href="#shrines">Shrine Map</a></nav>
+    <nav><a href="#travel">TRAVEL</a> · <a href="#meridiel">Meridiel</a> · <a href="#burger">Burger Builder</a> · <a href="#shrines">Shrine Map</a></nav>
     <section id="travel" lang="zh-Hant">
       <h2>TRAVEL 信用卡 MCP</h2>
       <p>在支援 MCP 的 AI 工具新增遠端連接器，貼上以下網址。使用 Streamable HTTP，免登入，僅供查詢。</p>
@@ -51,6 +51,28 @@
       </details>
       <p><a href="/zh/travel/">信用卡清單</a> · <a href="/zh/travel/#changes-2027">2027 權益異動</a> · <a href="/zh/travel/data.json">JSON 資料</a></p>
     </section>
+    <section id="meridiel" lang="zh-Hant">
+      <h2>Meridiel 飛行手帳 MCP</h2>
+      <p>在支援 MCP 的 AI 工具新增遠端連接器，貼上以下網址。使用 Streamable HTTP，免登入。</p>
+      <div class="endpoint">
+        <code id="meridiel-url">https://milifix.com/mcp/meridiel</code>
+        <button type="button" id="copy-meridiel" aria-live="polite">複製網址</button>
+      </div>
+      <p>試著問「我在 2025 年 3 月 14 日搭 CI100 從桃園飛往成田，請估算距離，並產生 Meridiel 核對連結。」</p>
+      <details>
+        <summary>查詢工具與參數範例</summary>
+        <dl>
+          <dt>查機場 · <code>search_airports</code></dt>
+          <dd><code>{"query":"成田"}</code></dd>
+          <dt>估算直線航程（公里） · <code>route_distance</code></dt>
+          <dd><code>{"from":"TPE","to":"NRT"}</code></dd>
+          <dt>整理 1 至 12 段航班 · <code>prepare_flights</code></dt>
+          <dd><code>{"flights":[{"date":"2025-03-14","from":"TPE","to":"NRT","flightNo":"CI100"}]}</code></dd>
+        </dl>
+      </details>
+      <p>只提供出發當地日期、機場代碼與選填的航班編號。核對連結含行程，請勿公開。連接器無法讀寫手帳或查詢即時班表，航班經你確認後才會儲存。</p>
+      <p><a href="/meridiel/?demo=1#ai">貼上 AI 整理的航班</a> · <a href="/meridiel/?demo=1#scan">在裝置上辨識登機證或截圖</a></p>
+    </section>
     <h2 id="burger">Burger Builder</h2>
     <p>Validate recipes, estimate calories, and format English order tickets. No API key or sign-in is required. The tools prepare a ticket you can show to restaurant staff.</p>
     <h3>HTTP API</h3>
@@ -66,15 +88,17 @@
     <p><a href="/burger.builder/integrations.html">Full integration guide</a> · <a href="/llms.txt">llms.txt</a> · <a href="/burger.builder/">Open Burger Builder</a></p>
   </main>
   <script>
-    const button = document.getElementById('copy-travel');
-    button.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(document.getElementById('travel-url').textContent);
-        button.textContent = '已複製';
-      } catch {
-        button.textContent = '請手動複製網址';
-      }
-    });
+    for (const id of ['travel', 'meridiel']) {
+      const button = document.getElementById('copy-' + id);
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(document.getElementById(id + '-url').textContent);
+          button.textContent = '已複製';
+        } catch {
+          button.textContent = '請手動複製網址';
+        }
+      });
+    }
   </script>
 </body>
 </html>

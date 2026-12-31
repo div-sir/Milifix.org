@@ -39,7 +39,7 @@ test('Meridiel separates Google sessions, rejects a different reconnect and pres
   sub = 'B';
   await button('Continue with Google').click();
   await expect.poll(() => cached('B'), { timeout: 20000 }).toEqual([record('B')]);
-  await expect(page.locator('.log-row')).toHaveCount(1);
+  await expect(page.locator('.memory')).toHaveCount(1);
   expect(await cached('A')).toEqual([record('A')]);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('fa-flights')!))).toEqual([record('legacy')]);
   offline = true;

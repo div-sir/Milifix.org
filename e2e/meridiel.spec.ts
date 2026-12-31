@@ -1,10 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const phone = (page: Page) => (page.viewportSize()?.width ?? 1280) <= 900;
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const records = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('fa-flights:local') || '[]'));
 const showLog = async (page: Page) => {
-  if (phone(page)) await page.getByRole('tab', { name: 'Log' }).click();
+  await button(page, 'Journal').click();
 };
 async function start(page: Page) {
   await page.goto('/meridiel/');
@@ -21,6 +20,25 @@ const flights = [
   { id: 'gone', deletedAt: 30, updatedAt: 30 },
 ];
 
+test('Meridiel keeps both start buttons in view on a small landscape phone', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto('/meridiel/');
+  await expect(button(page, 'Explore atlas')).toBeInViewport({ ratio: 1 });
+  await expect(button(page, 'Continue with Google')).toBeInViewport({ ratio: 1 });
+});
+
+test('Meridiel reviews AI drafts on small screens before saving', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/meridiel/?demo=1#ai');
+  const dialog = page.locator('.pass-reader');
+  await expect(dialog.locator('code')).toContainText('/mcp/meridiel');
+  await dialog.locator('textarea').fill('2025-09-28 TPE NRT BR198');
+  await dialog.locator('.reader-ai .btn-accent').click();
+  await expect(dialog.locator('fieldset input').first()).toHaveValue('TPE');
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  expect(await records(page)).toEqual([]);
+});
+
 test('Meridiel shares the site theme and keeps the pixel wordmark accessible without motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
@@ -31,9 +49,9 @@ test('Meridiel shares the site theme and keeps the pixel wordmark accessible wit
   await expect(heading).toBeInViewport({ ratio: 1 });
   await expect(heading.locator('.pixel-letter svg')).toHaveCount(8);
   await expect(heading).toHaveText('MERIDIEL');
-  await button(page, 'Change the view').click();
-  await expect(page.locator('.glass .lit')).toHaveAttribute('src', 'art/window/night.png');
-  await expect(page.locator('.shade')).toHaveCSS('animation-name', 'none');
+  await page.locator('.lcd').click();
+  await expect(page.locator('.lcd img')).toHaveAttribute('src', 'art/club/Taipei.png');
+  await expect(page.locator('.lcd img')).toHaveCSS('animation-name', 'none');
   await button(page, 'Toggle theme').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   expect(await page.evaluate(() => localStorage.getItem('portfolio-theme'))).toBe('light');
@@ -42,16 +60,16 @@ test('Meridiel shares the site theme and keeps the pixel wordmark accessible wit
     await expect(page.locator('html')).toHaveAttribute('lang', locale);
     expect(await page.locator('.welcome').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   }
-  await button(page, 'Get started').click();
+  await button(page, 'Explore atlas').click();
   await expect(page.locator('.porthole')).toHaveCount(0);
   await expect(page.locator('.topbar')).toBeVisible();
 });
 
-test('Meridiel opens the window seat by default and pairs each sky with a wallpaper', async ({ page }) => {
+test('Meridiel opens Photo Club by default and keeps the window seat and pairs each sky with a wallpaper', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/meridiel/');
-  await expect(page.locator('.porthole')).toBeVisible();
-  await expect(page.locator('.glass .lit')).toHaveAttribute('src', 'art/window/dusk.png');
+  await expect(page.locator('.photo-club .digicam')).toBeVisible();
+  await expect(page.locator('.lcd img')).toHaveAttribute('src', 'art/club/Kamakura.png');
   await expect(page.locator('.compare')).toHaveCount(0);
   await page.goto('/meridiel/?cover=window');
   await expect(page.locator('.airfield')).toHaveCount(0);
@@ -120,24 +138,24 @@ test('Meridiel demo keeps routes separate from the visitor and supports 2D and 3
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/meridiel/');
-  await button(page, 'Daylight').click();
-  await expect(page.locator('.glass .lit')).toHaveAttribute('src', 'art/window/day.png');
   await button(page, 'View demo').click();
-  await expect(page.locator('.log-row')).toHaveCount(12);
-  await expect(page.locator('.globe-canvas canvas')).toBeVisible();
+  await expect(page.locator('.open-memory')).toHaveCount(12);
+  await button(page, 'Route map').click();
+  await expect(page.locator('.globe-canvas canvas')).toBeVisible({ timeout: 15000 });
   await button(page, '2D').click();
   await expect(page.locator('.flat-map canvas')).toBeVisible();
   await button(page, '3D').click();
-  await expect(page.locator('.scene-container canvas')).toBeVisible();
+  await expect(page.locator('.scene-container canvas')).toBeVisible({ timeout: 15000 });
   await showLog(page);
   await page.getByRole('searchbox').fill('東京');
-  await expect(page.locator('.log-row')).toHaveCount(2);
-  await page.locator('.log-row').first().click();
+  await expect(page.locator('.open-memory')).toHaveCount(2);
+  await page.locator('.open-memory').first().click();
   await expect(page.getByText('Boarding Pass')).toBeVisible();
   await expect(page.locator('.detail-ap .code b')).toHaveCount(6);
   await expect(button(page, 'Edit flight')).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await button(page, 'Start my atlas').click();
-  await expect(page.locator('.onboard-card')).toBeVisible();
+  await expect(page.locator('.book-start')).toBeVisible();
   expect(await records(page)).toEqual([]);
   expect(errors).toEqual([]);
 });
@@ -161,7 +179,7 @@ test('Meridiel validates dates and duplicate routes, favourites and logs a retur
   await date.fill('2025-06-20');
   await button(page, 'Add to log').click();
   await showLog(page);
-  await page.locator('.log-row').click();
+  await page.locator('.open-memory').click();
   await button(page, 'Favourite flight').click();
   await expect(button(page, 'Favourite flight')).toHaveAttribute('aria-pressed', 'true');
   await button(page, 'Log return flight').click();
@@ -174,12 +192,12 @@ test('Meridiel validates dates and duplicate routes, favourites and logs a retur
   await date.fill('2025-06-25');
   await button(page, 'Add to log').click();
   await showLog(page);
-  await expect(page.locator('.log-row')).toHaveCount(2);
+  await expect(page.locator('.open-memory')).toHaveCount(2);
   await button(page, 'Favourites only').click();
-  await expect(page.locator('.log-row')).toHaveCount(1);
+  await expect(page.locator('.open-memory')).toHaveCount(1);
   expect((await records(page))[0].fav).toBe(true);
   await page.reload();
-  await expect(page.locator(".log-row")).toHaveCount(2);
+  await expect(page.locator(".open-memory")).toHaveCount(2);
 });
 
 test('Meridiel exports JSON and restores the entire log in a fresh browser context', async ({ page, browser, baseURL }) => {
@@ -203,7 +221,7 @@ test('Meridiel exports JSON and restores the entire log in a fresh browser conte
     await button(second, 'Backup & restore').click();
     await second.getByTestId('backup-input').setInputFiles(path);
     await button(second, 'Confirm restore').click();
-    await expect(second.locator('.log-row')).toHaveCount(2);
+    await expect(second.locator('.open-memory')).toHaveCount(2);
     expect(await records(second)).toEqual(await records(page));
   } finally {
     await second.close();
@@ -215,13 +233,14 @@ test('Meridiel shows the flat map when 3D fails and shares only the selected yea
   await page.route('**/vendor/globe.gl.min.js*', (r) => r.abort());
   await page.route('**/api/meridiel/share', (r) => r.fulfill({ json: { id: 'abcdefgh23', expiresInDays: 400 } }));
   await start(page);
-  await expect(page.locator('.flat-map canvas')).toBeVisible();
   await button(page, 'Backup & restore').click();
   await loadFile(page, JSON.stringify(flights));
   await button(page, 'Confirm restore').click();
+  await button(page, 'Route map').click();
+  await expect(page.locator('.flat-map canvas')).toBeVisible();
   await showLog(page);
   await page.getByRole('combobox', { name: 'Filter by year' }).selectOption('2024');
-  await expect(page.locator('.log-row')).toHaveCount(1);
+  await expect(page.locator('.open-memory')).toHaveCount(1);
   await page.getByRole('combobox', { name: 'Filter by year' }).selectOption('');
   await button(page, 'Open account menu').click();
   await page.locator('.am-item', { hasText: 'Share atlas' }).click();

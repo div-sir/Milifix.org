@@ -5,7 +5,7 @@ import { localDate } from "./journal.js";
 import { flightKey, normalizeDate } from "./flight-utils.js";
 import { UI } from "./ui-registry.js";
 import { ATLAS } from "./data.js";
-import { addMessages, t } from "./i18n.js";
+import { addMessages, t, getLocale, intlLocale } from "./i18n.js";
 import { AIRPORT_ALIASES } from "./airport-aliases.js";
 import { loadTools, peekTools } from "./tools-loader.js";
 import { COUNTRIES_URL } from "./globe.jsx";
@@ -14,7 +14,9 @@ import { COUNTRIES_URL } from "./globe.jsx";
 /* ---------- On-demand tools (import panels, share studio) ----------
    They live in compiled/tools.bundle.js; this wrapper loads it the first
    time one is shown and then renders the requested component. */
-const toolDeps = () => ({ UI, t, addMessages, ATLAS, landUrl: COUNTRIES_URL });
+import { MapStage } from "./atlas.jsx";
+import { wordmark } from "./pixel-type.js";
+const toolDeps = () => ({ UI, t, getLocale, intlLocale, addMessages, ATLAS, MapStage, wordmark, localDate, landUrl: COUNTRIES_URL });
 
 function LazyTool({ name, ...props }) {
   const [tools, setTools] = React.useState(peekTools);
@@ -143,7 +145,7 @@ function searchAirlines(query) {
   ));
 }
 
-function AddFlightModal({ onClose, onSubmit, onImport, existingFlights, pushToast, initial, initialTab, defaultOrigin, returnOf }) {
+function AddFlightModal({ onClose, onSubmit, onImport, existingFlights, pushToast, initial, initialTab, defaultOrigin, returnOf, onRead }) {
   const dialogRef = React.useRef(null);
   UI.useDialog(dialogRef);
   const isEdit = !!initial;
@@ -206,6 +208,7 @@ function AddFlightModal({ onClose, onSubmit, onImport, existingFlights, pushToas
           <button className="icon-btn" onClick={onClose} style={{ width: 32, height: 32 }} title={t("common.close")} aria-label={t("common.close")}><UI.Icon.x /></button>
         </div>
         <div className="modal-body">
+          {onRead && !returnOf && tab === "manual" && <LazyTool name="ReaderButton" onClick={onRead} />}
           {!isEdit && (
             <div className="tab-row">
               <button className={tab === "manual" ? "on" : ""} aria-pressed={tab === "manual"} onClick={() => setTab("manual")}>{t("add.tabManual")}</button>
@@ -299,7 +302,7 @@ function AddFlightModal({ onClose, onSubmit, onImport, existingFlights, pushToas
           )}
 
           {!isEdit && tab === "paste" && (
-            <LazyTool name="PastePanel" onImport={onImport} existingFlights={existingFlights} pushToast={pushToast} onClose={onClose} />
+            <LazyTool name="PastePanel" onRead={onRead} onImport={onImport} existingFlights={existingFlights} pushToast={pushToast} onClose={onClose} />
           )}
 
           {!isEdit && tab === "import" && (

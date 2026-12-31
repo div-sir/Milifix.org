@@ -1,7 +1,6 @@
 /* ============================================================
    MERIDIEL — on-demand 3D runtime
-   Keep the 1 MB globe engine off the welcome screen. Both vendor
-   scripts are independent, so they can download in parallel.
+   Keep the 1 MB globe engine off the welcome screen.
    ============================================================ */
 let runtimePromise = null;
 
@@ -34,13 +33,10 @@ function loadScript(path, isReady) {
 }
 
 export function loadGlobeRuntime() {
-  if (window.Globe && window.gsap) return Promise.resolve();
+  if (window.Globe) return Promise.resolve();
   if (runtimePromise) return runtimePromise;
 
-  runtimePromise = Promise.all([
-    loadScript("vendor/globe.gl.min.js?v=20260715g", () => !!window.Globe),
-    loadScript("vendor/gsap.min.js?v=20260715g", () => !!window.gsap),
-  ]).then(() => undefined).catch((error) => {
+  runtimePromise = loadScript("vendor/globe.gl.min.js?v=20260715g", () => !!window.Globe).catch((error) => {
     runtimePromise = null;
     throw error;
   });

@@ -1,6 +1,6 @@
 // Bundle the Meridiel React surface into one ordered browser script.
 //
-// React, ReactDOM, GSAP, and globe.gl remain vendored UMD runtimes for now.
+// React, ReactDOM and globe.gl remain vendored UMD runtimes for now.
 // Application components are ES modules during the build: Vite resolves their
 // imports, compiles JSX, and emits one classic IIFE. This removes the fragile
 // six-script window.X component chain without mixing the persistence/data
@@ -10,6 +10,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
+import { buildClub } from './build-meridiel-club.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_DIR = path.join(__dirname, '../public/meridiel/app');
@@ -20,6 +21,7 @@ async function main() {
   await mkdir(OUT_DIR, { recursive: true });
   await Promise.all(LEGACY_OUTPUTS.map((name) => rm(path.join(OUT_DIR, name), { force: true })));
 
+  await buildClub();
   const common = {
     configFile: false,
     publicDir: false,

@@ -1,0 +1,27 @@
+.reader-actions,.reader-buttons,.pass-content header,.pass-tab,.pass-content .try-pass,.pass-local,.pass-busy,.mcp-info>div {
+  display:flex; align-items:center; gap:9px;
+}
+.reader-actions {margin-left:5px;}
+.club-book .pass-entry,.reader-actions .btn,.pass-body .btn:not(.btn-accent) {
+  color:var(--ink);border:1px solid var(--line);background:var(--paper-3);box-shadow:var(--shadow-sm);
+}
+.club-book .pass-entry,.reader-actions .btn:first-child {color:var(--accent);background:var(--paper-2);}
+.club-book .pass-entry {width:100%;justify-content:center;margin-bottom:14px;white-space:normal;}
+.club-book .pass-entry svg,.reader-actions svg,.pass-tab svg {font-size:18px; flex-shrink:0;}
+.reader-actions .btn {height:41px;padding-inline:12px;font-size:14px;}
+.club-book .pass-entry:hover,.reader-actions .btn:hover,.pass-body .btn:not(.btn-accent):hover {border-color:var(--accent);}
+.book-page>.reader-actions {margin:26px auto 0;}
+.book-page>.reader-actions button {flex:1;justify-content:center;min-height:52px;}
+.book-page>.reader-actions+.book-start {margin-top:20px;}
+@media (max-width:1240px) {
+  .book-tools .reader-actions {margin-left:auto;}
+  .book-tools:has(.reader-actions) .book-filters {flex-basis:100%;}
+  .book-tools:has(.reader-actions) .book-filters label,.book-tools:has(.reader-actions) .book-filters input {flex:1;}
+}
+@media (max-width:700px) {
+  .reader-actions,.book-page>.reader-actions {gap:8px;width:100%;}
+  .book-tools .reader-actions {margin-block:6px;}
+  .reader-actions .btn {flex:1;justify-content:center;padding:5px 8px;white-space:normal;line-height:1.25;min-height:42px;height:auto;}
+  .book-page>.reader-actions {margin:18px auto 0;}
+  .book-page>.reader-actions+.book-start {margin-top:12px;}
+}

@@ -72,7 +72,7 @@ export function parseBoardingPass(data, options) {
 /* ---------- Free text: confirmation emails, itineraries, notes ----------
    Anchors are routes ("TPE → NRT", "TPE-NRT", or a "(TPE) … (NRT)" pair).
    Each date and flight number found is attached to its nearest route. */
-function findDates(text, today) {
+export function findDates(text, today) {
   const found = [];
   const push = (index, length, date) => { if (date) found.push({ index, end: index + length, date }); };
   let m;
@@ -98,7 +98,7 @@ function findDates(text, today) {
   return found.sort((a, b) => a.index - b.index);
 }
 
-function findFlightNumbers(text, airlines) {
+export function findFlightNumbers(text, airlines) {
   const found = [];
   const re = /\b([A-Z][A-Z0-9]|[0-9][A-Z])\s?(\d{1,4})\b/g;
   let m;
