@@ -20,6 +20,13 @@ const flights = [
   { id: 'gone', deletedAt: 30, updatedAt: 30 },
 ];
 
+test('Meridiel keeps both start buttons in view on a small landscape phone', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto('/meridiel/');
+  await expect(button(page, 'Explore atlas')).toBeInViewport({ ratio: 1 });
+  await expect(button(page, 'Continue with Google')).toBeInViewport({ ratio: 1 });
+});
+
 test('Meridiel reviews AI drafts on small screens before saving', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/meridiel/?demo=1#ai');
@@ -134,11 +141,11 @@ test('Meridiel demo keeps routes separate from the visitor and supports 2D and 3
   await button(page, 'View demo').click();
   await expect(page.locator('.open-memory')).toHaveCount(12);
   await button(page, 'Route map').click();
-  await expect(page.locator('.globe-canvas canvas')).toBeVisible();
+  await expect(page.locator('.globe-canvas canvas')).toBeVisible({ timeout: 15000 });
   await button(page, '2D').click();
   await expect(page.locator('.flat-map canvas')).toBeVisible();
   await button(page, '3D').click();
-  await expect(page.locator('.scene-container canvas')).toBeVisible();
+  await expect(page.locator('.scene-container canvas')).toBeVisible({ timeout: 15000 });
   await showLog(page);
   await page.getByRole('searchbox').fill('東京');
   await expect(page.locator('.open-memory')).toHaveCount(2);

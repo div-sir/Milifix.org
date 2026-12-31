@@ -66,7 +66,7 @@
   width:100%;min-width:0;min-height:42px;padding:6px 8px;border-radius:6px;font:500 16px/1.5 var(--sans);
 }
 .pass-body :is(input,textarea):focus {outline:2px solid var(--accent);outline-offset:1px;}
-.pass-body textarea {border-color:var(--frame);font:15px/1.6 var(--mono);min-height:92px;resize:vertical;background:var(--paper-3);}
+.pass-body textarea {border-color:var(--frame);font:16px/1.6 var(--mono);min-height:92px;resize:vertical;background:var(--paper-3);}
 .leg-fields p,.leg-fields button {grid-column:1/-1;}
 .pass-body [role=alert],.pass-body [role=status]:not(.pass-busy) {color:var(--accent);font-weight:600;}
 .mcp-info {display:grid;gap:7px;padding:14px 16px;background:var(--paper-2);border:1px solid var(--line);border-radius:9px;}

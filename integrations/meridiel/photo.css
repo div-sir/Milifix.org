@@ -157,7 +157,7 @@
   .photo-club .cover-note {margin-top:12px;}
 }
 
-@media(min-width:650px) and (max-height:500px) {
+@media(min-width:550px) and (max-height:500px) {
   .photo-club { --title:min(36vw,64svh); --cam:min(23vw,53svh); }
   .photo-club .cover {grid-template-columns:51% 49%;padding-block:10px;}
   .photo-club .cover-copy {grid-area:1/2/3/3;align-self:center;margin:0;padding-inline:16px;}
@@ -168,6 +168,16 @@
   .photo-bar {gap:0;}
   .photo-bar b,.photo-bar .show-print {font-size:13px;}
   .photo-bar .show-print::before {margin-right:0;}
+}
+@media(min-width:550px) and (max-width:649px) and (max-height:500px) {
+  .photo-club .collection {margin-top:46px;}
+  .photo-club .cover-copy {padding-inline:8px;}
+  .photo-club .cover-copy h2 {font-size:19px;}
+  .photo-club .cover-copy p {font-size:13px;}
+  .photo-club .cover-actions {gap:8px;}
+  .photo-club .cover .btn {padding-inline:7px;font-size:13px;}
+  .photo-bar b,.photo-bar .show-print {font-size:12px;}
+  .photo-bar .show-print svg {display:none;}
 }
 
 .print {
