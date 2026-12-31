@@ -847,7 +847,11 @@ html.cal-chart {
   .shrine-gantt {
     scroll-behavior: smooth;
   }
-  .shrine-gantt:not(.is-jumping) .shrine-gantt__lanes {
+  .shrine-gantt .shrine-gantt__lanes {
     transition: height 0.25s ease;
+  }
+  /* 取消已開始的列高動畫，讓跳轉定位讀到最終高度。 */
+  .shrine-gantt.is-jumping .shrine-gantt__lanes {
+    transition: none;
   }
 }
