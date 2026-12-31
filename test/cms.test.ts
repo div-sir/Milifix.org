@@ -27,10 +27,17 @@ async function loadCms() {
   return import('../src/lib/cms');
 }
 
-function jsonResponse(body: unknown, status = 200): Response {
+/** 對應 cms.ts 的重試時間預算：推進這麼久後，持續失敗的請求必已放棄。 */
+const RETRY_BUDGET_MS = 90_000;
+
+function jsonResponse(
+  body: unknown,
+  status = 200,
+  headers: Record<string, string> = {},
+): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
   });
 }
 
@@ -38,6 +45,7 @@ beforeEach(() => {
   envState.isProd = false;
   envState.isFailFast = false;
   vi.useFakeTimers();
+  vi.spyOn(console, 'warn').mockImplementation(() => {}); // 重試會逐次 warn
 });
 
 afterEach(() => {
@@ -60,7 +68,7 @@ describe('isRetryableStatus', () => {
 
 describe('fetchCollection retry / fail-fast behavior', () => {
   it('retries on 5xx and succeeds once the server recovers', async () => {
-    envState.isFailFast = true; // 開 fail-fast 才會有 MAX_ATTEMPTS 次嘗試
+    envState.isFailFast = true; // 開 fail-fast 才會重試
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(jsonResponse({}, 500))
@@ -70,7 +78,7 @@ describe('fetchCollection retry / fail-fast behavior', () => {
 
     const cms = await loadCms();
     const promise = cms.getPosts();
-    // 兩次重試延遲（1500ms、3000ms）需靠 fake timer 推進，不實際等待
+    // 兩次重試延遲（2 秒、4 秒）需靠 fake timer 推進，不實際等待
     await vi.advanceTimersByTimeAsync(10_000);
     const result = await promise;
 
@@ -97,7 +105,7 @@ describe('fetchCollection retry / fail-fast behavior', () => {
     // 先掛一個空 catch 避免 advanceTimersByTimeAsync 期間 reject 被視為
     // unhandled rejection（下方 expect().rejects 才是真正的斷言）。
     promise.catch(() => {});
-    await vi.advanceTimersByTimeAsync(20_000);
+    await vi.advanceTimersByTimeAsync(RETRY_BUDGET_MS);
     await expect(promise).rejects.toThrow(/posts/);
   });
 
@@ -111,13 +119,13 @@ describe('fetchCollection retry / fail-fast behavior', () => {
     // 選用 collection 不 throw
     const products = cms.getKonbiniProducts();
     products.catch(() => {});
-    await vi.advanceTimersByTimeAsync(20_000);
+    await vi.advanceTimersByTimeAsync(RETRY_BUDGET_MS);
     await expect(products).resolves.toEqual([]);
 
     // 對照組：必要 collection 在 fail-fast 下仍會 throw
     const posts = cms.getPosts();
     posts.catch(() => {});
-    await vi.advanceTimersByTimeAsync(20_000);
+    await vi.advanceTimersByTimeAsync(RETRY_BUDGET_MS);
     await expect(posts).rejects.toThrow(/posts/);
   });
 
@@ -129,7 +137,7 @@ describe('fetchCollection retry / fail-fast behavior', () => {
     const cms = await loadCms();
     const doc = cms.getKonbiniProduct('whatever');
     doc.catch(() => {});
-    await vi.advanceTimersByTimeAsync(20_000);
+    await vi.advanceTimersByTimeAsync(RETRY_BUDGET_MS);
     await expect(doc).resolves.toBeNull();
   });
 
@@ -169,6 +177,96 @@ describe('fetchCollection retry / fail-fast behavior', () => {
 
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('posts'));
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('truncated'));
+  });
+});
+
+describe('retry timing (cold start / rate limit)', () => {
+  /** 假 fetch：記錄每次請求距開始的秒數，並依當下秒數決定回應。 */
+  function stubTimedFetch(respond: (elapsedSec: number) => Response | Promise<Response>) {
+    const start = Date.now();
+    const calls: number[] = [];
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      const elapsed = (Date.now() - start) / 1000;
+      calls.push(elapsed);
+      return respond(elapsed);
+    }));
+    return calls;
+  }
+
+  const ok = () => jsonResponse({ docs: [{ id: '1', slug: 'a' }] });
+
+  it('survives a CMS that answers 429 for a 65s cold start', async () => {
+    envState.isFailFast = true;
+    stubTimedFetch((t) => (t < 65 ? jsonResponse({}, 429) : ok()));
+
+    const cms = await loadCms();
+    const promise = cms.getPosts();
+    promise.catch(() => {});
+    await vi.advanceTimersByTimeAsync(RETRY_BUDGET_MS);
+    await expect(promise).resolves.toEqual([{ id: '1', slug: 'a' }]);
+  });
+
+  it('backs off exponentially and throws once the budget is spent', async () => {
+    envState.isFailFast = true;
+    const calls = stubTimedFetch(() => jsonResponse({}, 429));
+
+    const cms = await loadCms();
+    let settled = false;
+    const promise = cms.getPosts();
+    promise.catch(() => { settled = true; });
+    await vi.advanceTimersByTimeAsync(RETRY_BUDGET_MS - 1);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).toBe(true);
+    await expect(promise).rejects.toThrow(/posts.*HTTP 429/);
+    expect(calls).toEqual([0, 2, 6, 14, 30, 50, 70, 90]);
+  });
+
+  it('counts request timeouts against the budget, so a hung CMS still fails promptly', async () => {
+    envState.isFailFast = true;
+    const fetchMock = vi.fn((_url: string, init: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init.signal!.addEventListener('abort', () => reject(new Error('aborted')));
+      }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const cms = await loadCms();
+    let settled = false;
+    const promise = cms.getPosts();
+    promise.catch(() => { settled = true; });
+    // 逾時於 30、62、96 秒；第三次逾時已超出預算
+    await vi.advanceTimersByTimeAsync(96_000);
+    expect(settled).toBe(true);
+    await expect(promise).rejects.toThrow(/network error/);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    ['seconds', () => '12', 12],
+    ['an HTTP date', () => new Date(Date.now() + 12_000).toUTCString(), 12],
+    ['an excessive value (capped)', () => '3600', 30],
+    ['0 (keeps the normal backoff)', () => '0', 2],
+    ['garbage (keeps the normal backoff)', () => 'soon', 2],
+  ])('Retry-After: %s', async (_label, header, expectedSec) => {
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z')); // HTTP 日期只有秒級精度
+    envState.isFailFast = true;
+    const calls = stubTimedFetch((t) =>
+      t === 0 ? jsonResponse({}, 429, { 'Retry-After': header() }) : ok());
+
+    const cms = await loadCms();
+    const promise = cms.getPosts();
+    await vi.advanceTimersByTimeAsync(RETRY_BUDGET_MS);
+    await promise;
+    expect(calls).toEqual([0, expectedSec]);
+  });
+
+  it('never retries in dev / CMS_ALLOW_EMPTY, even with Retry-After', async () => {
+    const calls = stubTimedFetch(() => jsonResponse({}, 429, { 'Retry-After': '5' }));
+
+    const cms = await loadCms();
+    await expect(cms.getPosts()).resolves.toEqual([]);
+    await vi.advanceTimersByTimeAsync(RETRY_BUDGET_MS);
+    expect(calls).toEqual([0]);
   });
 });
 
