@@ -20,6 +20,21 @@ const flights = [
   { id: 'gone', deletedAt: 30, updatedAt: 30 },
 ];
 
+for (const colorScheme of ['light', 'dark'] as const) {
+  test('Meridiel keeps the add button label readable in ' + colorScheme + ' mode', async ({ page }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await start(page);
+    await button(page, 'Add flight').click();
+    const submit = button(page, 'Add to log');
+    await expect(submit).toBeVisible();
+    const { foreground, background } = await submit.evaluate(element => {
+      const style = getComputedStyle(element);
+      return { foreground: style.color, background: style.backgroundColor };
+    });
+    expect(foreground).not.toBe(background);
+  });
+}
+
 test('Meridiel keeps both start buttons in view on a small landscape phone', async ({ page }) => {
   await page.setViewportSize({ width: 568, height: 320 });
   await page.goto('/meridiel/');
