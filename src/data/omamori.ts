@@ -272,4 +272,15 @@ export const OMAMORI: Omamori[] = [
   { id: 'seimei-mizukagami', place: 'seimei-jinja', name: '水鏡守', nameJa: 'みずかがみ守', wish: '除魔招福', priceYen: 1700, sourceUrl: 'https://www.seimeijinja.jp/omamori/', checkedAt: '2026-12-31' },
 
   { id: 'morito-kai-awase', place: 'morito-daimyojin', name: '貝合わせ恋守', nameJa: '貝合わせ恋守', wish: '戀愛成就、良緣', sourceUrl: 'https://www.pref.kanagawa.jp/osirase/0602/feelshonan/tc/sightseeing/1023/index.html', checkedAt: '2027-01-01' },
+  { id: 'suga-chinowa', place: 'suga-jinja-tokyo', name: '茅之輪守', nameJa: '茅の輪守', wish: '除災招福、厄除開運', priceYen: 1000, sourceUrl: 'https://sugajinjya.or.jp/amulet/', checkedAt: '2027-01-01' },
+  { id: 'suga-yakuyoke', place: 'suga-jinja-tokyo', name: '厄除守', nameJa: '厄除け守', wish: '厄除、除災', priceYen: 1000, sourceUrl: 'https://sugajinjya.or.jp/amulet/', checkedAt: '2027-01-01' },
+  { id: 'suga-kenko', place: 'suga-jinja-tokyo', name: '健康守', nameJa: '健康守', wish: '健康長壽', priceYen: 1000, sourceUrl: 'https://sugajinjya.or.jp/amulet/', checkedAt: '2027-01-01' },
+  { id: 'suga-kaiun-shofuku', place: 'suga-jinja-tokyo', name: '開運招福守', nameJa: '開運招福守', wish: '開運招福', priceYen: 1200, sourceUrl: 'https://sugajinjya.or.jp/amulet/', checkedAt: '2027-01-01' },
+  { id: 'samuhara-gakugyo', place: 'samuhara-jinja', name: '學業守護御守', nameJa: '学業守護御守', wish: '學業成就', priceYen: 1000, sourceUrl: 'https://www.samuhara.or.jp/worship.php', checkedAt: '2027-01-01' },
+  { id: 'samuhara-zenigata-fukuro', place: 'samuhara-jinja', name: '袋入錢形肌守', nameJa: '袋入銭形肌守', wish: '隨身護身', priceYen: 1200, sourceUrl: 'https://www.samuhara.or.jp/worship.php', checkedAt: '2027-01-01' },
+  { id: 'samuhara-kotsu', place: 'samuhara-jinja', name: '車交通安全御守', nameJa: '車交通安全御守', wish: '行車安全', priceYen: 1500, sourceUrl: 'https://www.samuhara.or.jp/worship.php', checkedAt: '2027-01-01' },
+  { id: 'samuhara-anzan-nade', place: 'samuhara-jinja', name: '安產撫守', nameJa: '安産撫で守', wish: '安產祈願', priceYen: 1000, sourceUrl: 'https://www.samuhara.or.jp/worship.php', checkedAt: '2027-01-01' },
+  { id: 'ise-geku-omamori', place: 'ise-geku', name: '御守', nameJa: '御守', wish: '健康與幸福', sourceUrl: 'https://www.isejingu.or.jp/visit/amulet/geku.html', checkedAt: '2027-01-01' },
+  { id: 'ise-geku-kaiun-suzu', place: 'ise-geku', name: '開運鈴守', nameJa: '開運鈴守', wish: '開運招福', sourceUrl: 'https://www.isejingu.or.jp/visit/amulet/geku.html', checkedAt: '2027-01-01' },
+  { id: 'ise-geku-gakugyo', place: 'ise-geku', name: '學業御守', nameJa: '学業御守', wish: '學業成就、考試合格', sourceUrl: 'https://www.isejingu.or.jp/visit/amulet/geku.html', checkedAt: '2027-01-01' },
 ];
