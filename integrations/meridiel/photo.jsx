@@ -3,52 +3,21 @@ import { getLocale, t } from '../../public/meridiel/app/i18n.js';
 
 
 const copy = {
-  en: { places: ['Kamakura, Japan', 'Taipei, Taiwan', 'Paris, France'], view: 'Photo strip', save: 'Save story', zoom: 'Zoom' },
-  ja: { places: ['鎌倉、日本', '台北、台湾', 'パリ、フランス'], view: '写真を見る', save: '保存する', zoom: 'ズーム' },
-  'zh-Hant': { places: ['鎌倉，日本', '台北，台灣', '巴黎，法國'], view: '限動三連拍', save: '下載限動', zoom: '縮放' },
+  en: { places: ['Kamakura, Japan', 'Taipei, Taiwan', 'Paris, France'], view: 'Photo strip', zoom: 'Zoom' },
+  ja: { places: ['鎌倉、日本', '台北、台湾', 'パリ、フランス'], view: '写真を見る', zoom: 'ズーム' },
+  'zh-Hant': { places: ['鎌倉，日本', '台北，台灣', '巴黎，法國'], view: '限動三連拍', zoom: '縮放' },
 };
 const cities = ['Kamakura','Taipei','Paris'];
 const src = (name) => 'art/club/' + name + '.png';
 
-function Print({ name, label, save, onClose }) {
+function Print({ name, label, onClose }) {
   const modal = React.useRef(null);
-  const [file, setFile] = React.useState(null);
-  const title = 'Meridiel-' + name;
-  const url = src(title);
-  React.useEffect(() => {
-    modal.current.showModal();
-    if (!navigator.canShare || !navigator.share) return;
-    const request = new AbortController();
-    fetch(url, { signal: request.signal })
-      .then(response => {
-        if (response.ok) return response.blob();
-        throw new Error('Missing print');
-      })
-      .then(blob => {
-        const image = new File([blob], title + '.png', { type: 'image/png' });
-        if (navigator.canShare({ files: [image] })) setFile(image);
-      })
-      .catch(() => setFile(null));
-    return () => request.abort();
-  }, [url, title]);
-
-  async function share() {
-    try {
-      await navigator.share({ files: [file] });
-    } catch (error) {
-      if (error.name !== 'AbortError') setFile(null);
-    }
-  }
-
+  React.useEffect(() => { modal.current.showModal(); }, []);
   return <dialog className="print" ref={modal} aria-label={label} onClose={onClose}
     onClick={e => { if (e.target === modal.current) modal.current.close(); }}>
     <div>
-      <img src={url} alt={label} width="1080" height="1920" />
       <button className="icon-btn" aria-label={t('common.close')} onClick={() => modal.current.close()}><UI.Icon.x /></button>
-      <div className="print-actions">
-        <a className="btn btn-accent" href={url} download={title + '.png'}><UI.Icon.download /> {save}</a>
-        {file && <button className="btn btn-ghost" onClick={share}><UI.Icon.share />{t('top.share')}</button>}
-      </div>
+      <UI.LazyTool name="MotionPrint" nameOfCity={name} description={label}/>
     </div>
   </dialog>;
 }
@@ -57,7 +26,7 @@ function PhotoClub() {
   const [current, setCurrent] = React.useState(0);
   const [printing, setPrinting] = React.useState(false);
   const [zoomed, setZoomed] = React.useState(false);
-  const { places, save, view, zoom } = copy[getLocale()];
+  const { places, view, zoom } = copy[getLocale()];
   const name = cities[current];
   const next = (current + 1) % cities.length;
   const prev = (current + cities.length - 1) % cities.length;
@@ -92,9 +61,9 @@ function PhotoClub() {
       <button onClick={() => setCurrent(prev)} aria-label={t('login.prev')}><UI.Icon.arrow /></button>
       <b aria-live="polite">{places[current]}</b>
       <button onClick={() => setCurrent(next)} aria-label={t('login.next')}><UI.Icon.arrow /></button>
-      <button className="show-print" onClick={print} aria-haspopup="dialog"><UI.Icon.download /> {view}</button>
+      <button className="show-print" onClick={print} aria-haspopup="dialog"><UI.Icon.play /> {view}</button>
     </div>
-    {printing && <Print name={name} label={places[current]} save={save} onClose={() => setPrinting(false)} />}
+    {printing && <Print name={name} label={places[current]} onClose={() => setPrinting(false)} />}
   </div>;
 }
 UI.PhotoClub = PhotoClub;

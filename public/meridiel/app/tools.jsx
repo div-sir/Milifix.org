@@ -16,6 +16,9 @@ import {
 import { TOOL_MESSAGES } from "./i18n-tools.js";
 
 import { bindClub } from "../../../integrations/meridiel/runtime.js";
+import { label as filmLabel } from "../../../integrations/meridiel/diary.js";
+import { canShareFile, pickVideoType, record, saveBlob } from "../../../integrations/meridiel/recorder.js";
+import { MotionPrint } from "../../../integrations/meridiel/story.jsx";
 import { JournalLink } from "../../../integrations/meridiel/connection.jsx";
 import { Journal } from "../../../integrations/meridiel/journal.jsx";
 import { Reader, ReaderButton } from "../../../integrations/meridiel/reader-launch.jsx";
@@ -302,9 +305,7 @@ function ImportPanel({ onImport, existingFlights, pushToast, onClose }) {
 
 /* ---------- Share studio: image + video from one canvas renderer ---------- */
 const VIDEO_SECONDS = 12;
-const VIDEO_FPS = 30;
 const VIDEO_WIDTH = 720;
-const VIDEO_TYPES = ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
 const FORMAT_OPTIONS = () => [
   { value: "story", label: t("share.format.story") },
   { value: "post", label: t("share.format.post") },
@@ -341,27 +342,6 @@ async function loadFonts() {
     ]));
   } catch (e) { /* a missing font only falls back to the next family */ }
 }
-
-function saveBlob(blob, name) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
-
-function canShareFile(file) {
-  try { return !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { return false; }
-}
-
-function pickVideoType() {
-  if (typeof MediaRecorder !== "function" || !MediaRecorder.isTypeSupported) return null;
-  return VIDEO_TYPES.find((type) => MediaRecorder.isTypeSupported(type)) || null;
-}
-
 
 /* ---------- Public share link ----------
    One link per account in this browser. The owner secret stays in localStorage; without it
@@ -459,12 +439,14 @@ function ShareStudio({ flights, account, pushToast }) {
   const [videoPct, setVideoPct] = React.useState(0);
   const [lastFile, setLastFile] = React.useState(null); // last exported File, for Share…
   const previewRef = React.useRef(null);
-  const cancelRef = React.useRef(false);
+  const cancelRef = React.useRef(null);
+  const [playing, setPlaying] = React.useState(() => !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const position = React.useRef(1);
 
   React.useEffect(() => {
     let alive = true;
     Promise.all([loadLand(), loadFonts()]).then(([features]) => { if (alive) setLand(features); });
-    return () => { alive = false; cancelRef.current = true; };
+    return () => { alive = false; cancelRef.current?.abort(); };
   }, []);
 
   const years = React.useMemo(
@@ -514,8 +496,29 @@ function ShareStudio({ flights, account, pushToast }) {
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round((width / 3) * ratio);
     canvas.height = Math.round((height / 3) * ratio);
-    drawCard(canvas.getContext("2d"), card, sceneFor(format), land, 1);
-  }, [card, land, format]);
+    const ctx = canvas.getContext("2d");
+    const scene = sceneFor(format);
+    if (format !== "story" || !shown.length || busy === "video") {
+      drawCard(ctx, card, scene, land, 1);
+      return;
+    }
+    if (!playing) {
+      drawCard(ctx, card, scene, land, position.current);
+      return;
+    }
+    const start = performance.now() - (position.current % 1) * VIDEO_SECONDS * 1000;
+    let frame, last = -100;
+    function step(now) {
+      if (now - last >= 60) {
+        position.current = Math.max(0, now - start) / (VIDEO_SECONDS * 1000) % 1;
+        drawCard(ctx, card, scene, land, position.current);
+        last = now;
+      }
+      frame = requestAnimationFrame(step);
+    }
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [card, land, format, playing, busy, shown]);
 
   // A file generated with a different selection may include private routes
   // the user has since filtered out.
@@ -544,50 +547,38 @@ function ShareStudio({ flights, account, pushToast }) {
 
   const exportVideo = async () => {
     const type = pickVideoType();
-    const probe = document.createElement("canvas");
-    if (!type || typeof probe.captureStream !== "function") { pushToast(t("share.videoUnsupported")); return; }
+    if (!type) { pushToast(t("share.videoUnsupported")); return; }
     setBusy("video");
     setVideoPct(0);
-    cancelRef.current = false;
+    const controller = new AbortController();
+    cancelRef.current = controller;
+    const hide = () => {
+      if (document.hidden) { controller.abort(); pushToast(filmLabel("interrupted")); }
+    };
+    document.addEventListener("visibilitychange", hide);
     try {
       const { width, height } = FORMATS[format];
-      const canvas = probe;
-      canvas.width = VIDEO_WIDTH;
-      canvas.height = Math.round((height / width) * VIDEO_WIDTH / 2) * 2; // encoders want even sizes
-      const ctx = canvas.getContext("2d");
       const scene = sceneFor(format);
-      drawCard(ctx, card, scene, land || [], 0);
-      const stream = canvas.captureStream(VIDEO_FPS);
-      const recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 6000000 });
-      const chunks = [];
-      recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-      const stopped = new Promise((resolve) => { recorder.onstop = resolve; });
-      recorder.start(250);
-      const started = performance.now();
-      await new Promise((resolve) => {
-        const frame = (now) => {
-          const p = Math.min(1, (now - started) / (VIDEO_SECONDS * 1000));
-          drawCard(ctx, card, scene, land || [], p);
-          setVideoPct(Math.round(p * 100));
-          if (p >= 1 || cancelRef.current) resolve();
-          else requestAnimationFrame(frame);
-        };
-        requestAnimationFrame(frame);
+      const file = await record({
+        width: VIDEO_WIDTH, height: Math.round(height / width * VIDEO_WIDTH / 2) * 2,
+        name: fileBase, duration: VIDEO_SECONDS,
+        draw: (canvas, seconds) => drawCard(canvas.getContext("2d"), card, scene, land, seconds / VIDEO_SECONDS),
+      }, type, controller.signal, (canvas, seconds) => {
+        setVideoPct(Math.round(seconds / VIDEO_SECONDS * 100));
+        const el = previewRef.current;
+        el?.getContext("2d").drawImage(canvas, 0, 0, el.width, el.height);
       });
-      recorder.stop();
-      stream.getTracks().forEach((track) => track.stop());
-      await stopped;
-      if (cancelRef.current) return;
-      const ext = type.startsWith("video/mp4") ? "mp4" : "webm";
-      const blob = new Blob(chunks, { type: type.split(";")[0] });
-      const file = new File([blob], `${fileBase}.${ext}`, { type: blob.type });
-      saveBlob(blob, file.name);
+      if (controller.signal.aborted) return;
+      saveBlob(file, file.name);
       setLastFile(file);
       pushToast(t("share.videoSaved"));
     } catch (e) {
-      console.error("Meridiel: video export failed —", e);
-      pushToast(t("share.failed"));
-    } finally { setBusy(""); }
+      if (!controller.signal.aborted) pushToast(t("share.failed"));
+    } finally {
+      document.removeEventListener("visibilitychange", hide);
+      cancelRef.current = null;
+      setBusy("");
+    }
   };
 
   const shareLast = async () => {
@@ -627,14 +618,18 @@ function ShareStudio({ flights, account, pushToast }) {
 
       <div className={"share-preview share-preview--" + format}>
         {land ? <canvas ref={previewRef} role="img" aria-label={card.title} /> : <span className="spin spin-sm" />}
+        {format === "story" && land && shown.length>0 && <button type="button" className="icon-btn play-map-story"
+          disabled={!!busy} aria-label={filmLabel(playing ? "pauseFilm" : "playFilm")} onClick={() => setPlaying(!playing)}>
+          {playing ? <UI.Icon.pause/> : <UI.Icon.play/>}
+        </button>}
       </div>
       {!flights.length && <p className="hint">{t("share.empty")}</p>}
 
       <div className="import-actions">
-        <button type="button" className="btn btn-solid" onClick={exportImage} disabled={!!busy || !land || !shown.length}>
+        <button type="button" className={format === "story" ? "btn btn-ghost" : "btn btn-solid"} onClick={exportImage} disabled={!!busy || !land || !shown.length}>
           <UI.Icon.download /> {busy === "image" ? t("share.rendering") : t("share.download")}
         </button>
-        <button type="button" className="btn btn-ghost" onClick={exportVideo} disabled={!!busy || !land || !shown.length}>
+        <button type="button" className={format === "story" ? "btn btn-solid" : "btn btn-ghost"} onClick={exportVideo} disabled={!!busy || !land || !shown.length}>
           <UI.Icon.play /> {busy === "video" ? t("share.recording", { pct: videoPct }) : t("share.video")}
         </button>
         {lastFile && canShareFile(lastFile) && (
@@ -736,5 +731,5 @@ function BackupPanel({ records, onRestore, disabled, pushToast }) {
   );
 }
 
-return { Journal, JournalLink, Reader, ReaderButton, ImportPanel, PastePanel, ShareStudio, FlatMap, BackupPanel };
+return { Journal, JournalLink, MotionPrint, Reader, ReaderButton, ImportPanel, PastePanel, ShareStudio, FlatMap, BackupPanel };
 }

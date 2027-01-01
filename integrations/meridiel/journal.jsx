@@ -1,5 +1,6 @@
 import { UI, ATLAS, MapStage, intlLocale, t } from './runtime.js';
 import { city, label, route, picture, stampsFor } from './diary.js';
+import { filterLog } from '../../public/meridiel/app/journal.js';
 import { Story } from './story.jsx';
 import { Reader, ReaderActions } from './reader-launch.jsx';
 
@@ -53,29 +54,81 @@ function Album({flights,list,open,onFav,syncing}) {
   </>;
 }
 
-function Passport({flights,drill,open}) {
-  const stamps=useMemo(()=>stampsFor(flights),[flights]);
-  const monthly=Array(12).fill(0);
-  flights.forEach(f=>monthly[Number(f.date.slice(5,7))-1]++);
-  return <div className="passport">
-    <section className="stamp-page">
-      <h2>{label('stamps')} <small>{stamps.length}</small></h2>
-      <div className="stamp-wall">{stamps.map((ap,i)=>
-        <button key={ap.code} onClick={()=>drill(ap.code)} title={label('visit')+' · '+ap.ids.size}>
-          <span className={'stamp tint-'+i%4}>
-            <small>{ap.cc?.toUpperCase()} ✦ {ap.ids.size}</small>
-            <strong>{ap.code}</strong><span aria-label={label('first')}>{ap.first.slice(0,7).replace('-','.')}</span>
-          </span>
-          <b>{ap.city || ap.code}</b>
-        </button>)}</div>
-      <h2>{label('monthly')}</h2>
-      <div className="month-chart">{monthly.map((n,i)=>
-        <div key={i} title={new Date(2000,i,1).toLocaleDateString(intlLocale(),{month:'long'})}>
-          <b>{n||''}</b><i style={{height:(n/Math.max(1,...monthly)*88+3)+'px'}}/><span>{i+1}</span>
-        </div>)}</div>
-    </section>
-    <UI.StatsRail flights={flights} onSelect={open}/>
-  </div>;
+function Passport({flights,all,filters,filter,open}) {
+  const [expanded,setExpanded]=useState(false);
+  const wall=useRef(null);
+  const [edges,setEdges]=useState({left:false,right:false});
+  const cover=useRef(null);
+  const {airport}=filters;
+  // Keep the other stamps within reach while one airport is selected.
+  const stamps=useMemo(()=>stampsFor(airport ? filterLog(all,{...filters,airport:''}) : flights),[all,flights,filters]);
+  const monthly=useMemo(()=>{
+    const counts=Array(12).fill(0);
+    if (expanded) flights.forEach(f=>counts[Number(f.date.slice(5,7))-1]++);
+    return counts;
+  },[expanded,flights]);
+  const move=dir=>{
+    const el=wall.current;
+    el.scrollBy({left:dir*el.clientWidth*.85,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  };
+  React.useLayoutEffect(()=>{
+    const el=wall.current;
+    if (!el || expanded) return;
+    const selected=el.querySelector('[aria-pressed=true]');
+    if (selected) el.scrollLeft=selected.offsetLeft-(el.clientWidth-selected.offsetWidth)/2;
+  },[expanded,airport,stamps]);
+  useEffect(()=>{
+    const el=wall.current;
+    if (!el || expanded) return;
+    const update=()=>{
+      const left=el.scrollLeft>2;
+      const right=el.scrollWidth-el.clientWidth-el.scrollLeft>2;
+      setEdges(old=>old.left===left && old.right===right ? old : {left,right});
+    };
+    const observer=new ResizeObserver(update);
+    observer.observe(el);
+    el.addEventListener('scroll',update);
+    return ()=>{observer.disconnect();el.removeEventListener('scroll',update);};
+  },[expanded,stamps.length]);
+  if (!stamps.length) return null;
+  return <section className={'passport'+(expanded?' spread':'')} ref={cover} aria-label={label('stamps')}>
+    <header className="passport-head">
+      <button className="stamp-toggle" aria-label={label('passport')} aria-expanded={expanded}
+        onClick={()=>setExpanded(!expanded)}>
+        <Pixel name="passport"/>{label('passport')}<small>{stamps.length}</small><UI.Icon.chevron/>
+      </button>
+      {!expanded && (edges.left || edges.right) && <div className="stamp-scroll">
+        {[-1,1].map(dir=><button key={dir} disabled={dir<0?!edges.left:!edges.right} aria-label={label(dir<0?'prevStamps':'nextStamps')} onClick={()=>move(dir)}>
+          <UI.Icon.arrow/>
+        </button>)}
+      </div>}
+    </header>
+    <div className="stamp-wall" ref={wall}>{stamps.map((ap,i)=>
+      <button key={ap.code} aria-pressed={airport===ap.code}
+        onClick={()=>{
+          filter({airport:airport===ap.code?'':ap.code});
+          if (expanded) {
+            setExpanded(false);
+            cover.current.scrollIntoView({block:'start'});
+          }
+        }} title={ap.city+' · '+label('visit')+' '+ap.ids.size}>
+        <span className={'stamp tint-'+i%4}>
+          <small>{ap.cc?.toUpperCase()} ✦ {ap.ids.size}</small>
+          <strong>{ap.code}</strong><span aria-label={label('first')}>{ap.first.slice(0,7).replace('-','.')}</span>
+        </span>
+        <b>{ap.city || ap.code}</b>
+      </button>)}</div>
+    {expanded && !!flights.length && <div className="passport-stats">
+      <section className="stamp-page">
+        <h2>{label('monthly')}</h2>
+        <div className="month-chart">{monthly.map((n,i)=>
+          <div key={i} title={new Date(2000,i,1).toLocaleDateString(intlLocale(),{month:'long'})}>
+            <b>{n||''}</b><i style={{height:(n/Math.max(1,...monthly)*88+3)+'px'}}/><span>{i+1}</span>
+          </div>)}</div>
+      </section>
+      <UI.StatsRail flights={flights} onSelect={open}/>
+    </div>}
+  </section>;
 }
 
 function Routes({view,theme,paused,open}) {
@@ -183,7 +236,7 @@ export function Journal({view, theme, paused, openAdd, openBackup, onDemo, onAdd
     go('map');
   };
   const showSheet = !!current && !printing;
-  const tabs=['journal','map','passport'];
+  const tabs=['journal','map'];
   return <>
     {!empty && <nav className="book-tabs" aria-label={t('tabs.label')}>
       {tabs.map(key=><button key={key} aria-current={page===key?'page':undefined} onClick={()=>go(key)}>
@@ -204,6 +257,7 @@ export function Journal({view, theme, paused, openAdd, openBackup, onDemo, onAdd
             </button>)}
           <button className="backup-start" onClick={openBackup}><UI.Icon.download/>{t('menu.backup')}</button>
         </div> : <>
+          {page==='journal' && <Passport flights={flights} all={all} filters={filters} filter={filter} open={open}/>}
           <div className="book-tools">
             <h2>{label(page==='journal'?'memories':page)} <small>{UI.fmtNum(flights.length)}</small></h2>
             {page==='journal' && <div className="view-kind">
@@ -218,9 +272,9 @@ export function Journal({view, theme, paused, openAdd, openBackup, onDemo, onAdd
                 <option value="">{t('log.all')}</option>
                 {years.map(y=><option value={y} key={y}>{y}</option>)}
               </select>
-              {page!=='passport' && <select aria-label={t('log.sort')} value={filters.sort} onChange={e=>filter({sort:e.target.value})}>
+              <select aria-label={t('log.sort')} value={filters.sort} onChange={e=>filter({sort:e.target.value})}>
                 {['new','old','far'].map(key=><option value={key} key={key}>{t('log.'+key)}</option>)}
-              </select>}
+              </select>
               {onAdd && <button className="icon-btn fav-toggle" aria-pressed={filters.fav} onClick={()=>filter({fav:!filters.fav})}
                 aria-label={t('log.fav')} title={t('log.fav')}><Pixel name="star"/></button>}
             </div>
@@ -228,8 +282,7 @@ export function Journal({view, theme, paused, openAdd, openBackup, onDemo, onAdd
           {view.filtered && <button className="reset-book" onClick={reset}><UI.Icon.x/> {filters.airport && filters.airport+' · '}{t('log.clear')} · {flights.length}/{all.length}</button>}
           {!flights.length ? <p className="no-memories">{t('log.none')}</p> :
             page==='journal' ? <Album list={list} flights={flights} open={open} onFav={handlers.onFav} syncing={handlers.syncing}/> :
-            page==='map' ? <Routes view={view} theme={theme} paused={paused || !!current || !!printing} open={open}/> :
-            <Passport flights={flights} drill={code=>{filter({airport:code});go('journal');}} open={open}/>}
+            <Routes view={view} theme={theme} paused={paused || !!current || !!printing} open={open}/>}
         </>}
       </div>
     </main>

@@ -185,15 +185,17 @@
   background:transparent; overflow:visible; border:none; color:var(--ink);
 }
 .print::backdrop { background:#0b1a28d6; backdrop-filter:blur(3px); }
-.print > div { width:min(88vw, 45svh, 460px); margin:auto; }
-.print img { display:block; width:100%; height:auto; }
+.print > div { width:min(90vw, 440px); margin:auto;position:relative; }
+.print-film {background:var(--paper-3);padding:12px;border-radius:12px;display:grid;gap:8px;}
+.print-film .story-preview {width:min(38svh,100%);margin:auto;}
 .print .icon-btn {
-  position:absolute; right:-12px; top:-12px; background:var(--paper);
+  position:absolute; right:7px; top:7px; background:var(--paper);z-index:1;
   border:2px solid var(--ink); color:var(--ink); border-radius:50%;
 }
-.print-actions { display:flex; align-items:center; justify-content:center; gap:12px; padding-top:14px; }
-.print-actions .btn { text-decoration:none; font-size:14px; padding:8px 14px; min-height:44px; white-space:nowrap; }
-.print-actions .btn-ghost { background:var(--paper); color:var(--ink); }
 @media(max-height:560px) {
-  .print > div { width:min(78vw,38svh); }
+  .print-film {display:flex;align-items:center;gap:16px;}
+  .print-film .film-player {width:54%;flex-shrink:0;}
+  .print-film .story-preview {width:min(38svh,100%);}
+  .print-film .film-export {margin-block:auto;}
+  .print-film .film-timeline span {display:none;}
 }
