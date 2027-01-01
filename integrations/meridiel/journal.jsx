@@ -148,10 +148,10 @@ export function Journal({view, theme, paused, openAdd, openBackup, onDemo, onAdd
   // A shared preview URL may open the sample directly. Leaving the sample
   // should not put the visitor back in it on their next reload.
   useEffect(()=>{
-    if (onAdd) return;
     const incoming=()=>{
       const hash=window.location.hash;
-      if(hash==='#scan' || hash==='#ai')setReader({mode:hash.slice(1)});
+      if(hash==='#scan' || hash==='#ai')read(hash.slice(1));
+      else if(onAdd)return;
       else if(hash.startsWith('#flights=')){
         let value='';
         try {if(hash.length<=1800)value=decodeURIComponent(hash.slice(9));} catch {}
@@ -163,6 +163,7 @@ export function Journal({view, theme, paused, openAdd, openBackup, onDemo, onAdd
     window.addEventListener('hashchange',incoming);
     return ()=>{
       window.removeEventListener('hashchange',incoming);
+      if(onAdd)return;
       const url=new URL(window.location.href);
       if (!url.searchParams.has('demo')) return;
       url.searchParams.delete('demo');

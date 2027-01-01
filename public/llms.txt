@@ -4,7 +4,8 @@
 
 ## Meridiel（飛行手帳）
 
-- [Meridiel MCP](https://milifix.com/mcp/meridiel) uses Streamable HTTP without authentication. [Connection guide](https://milifix.com/agent.ready/#meridiel).
+- [Meridiel Journal](https://milifix.com/mcp/meridiel/journal) is a separate OAuth MCP for a connected, open [personal journal](https://milifix.com/meridiel/#ai). Use list_flights for date, airports and flight number. With explicit write permission, add_flight and update_flight can save changes. Never ask for pairing codes in chat. Use only the first-party authorization screen. No deletes.
+- [Meridiel public draft MCP](https://milifix.com/mcp/meridiel) uses Streamable HTTP without authentication. [Connection guide](https://milifix.com/agent.ready/#meridiel).
 - Use search_airports for IATA codes, route_distance for approximate great-circle distance, and prepare_flights for 1–12 flight drafts. Only send the local departure date, origin, destination and optional flight number. Never send passenger names, tickets, booking codes or images. Return reviewUrl intact for private review and provide itinerary as a text fallback. The user must confirm before saving. No access to saved journals or live flight data.
 
 ## TRAVEL（台灣旅遊信用卡）

@@ -308,3 +308,35 @@ test('Meridiel only reports Drive sync after a successful save and keeps local c
   await expect(page.locator('.am-sync')).toContainText('Synced to Google Drive', { timeout: 30_000 });
   expect(saves).toBe(2);
 });
+
+test('Meridiel pairs a private journal on a narrow phone and stops relaying on disconnect', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  let closed=false;
+  await page.route('**/api/meridiel/connect', async route => {
+    const {action,write}=route.request().postDataJSON();
+    if (action==='open') {
+      expect(write).toBe(true);
+      return route.fulfill({json:{owner:'test-owner',pin:'CAFE'.repeat(5),expires:Date.now()+1800000}});
+    }
+    expect(route.request().headers().authorization).toBe('Bearer test-owner');
+    if (action==='close') closed=true;
+    await route.fulfill({json:{linked:false,write:true}});
+  });
+  await page.goto('/meridiel/#ai');
+  await button(page,'Explore atlas').click();
+  const panel=page.locator('.journal-access');
+  await expect(panel.locator('code')).toHaveText('https://milifix.com/mcp/meridiel/journal');
+  await expect(button(page,'Read only')).toHaveAttribute('aria-pressed','true');
+  await button(page,'Read & write').click();
+  await button(page,'Get pairing code').click();
+  await expect(panel.locator('.access-pin')).toBeVisible();
+  for (const selector of ['.topbar','.pass-reader','.journal-access']) {
+    expect(await page.locator(selector).evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  }
+  await page.locator('.pass-content header .icon-btn').click();
+  await page.locator('.ai-signal').click();
+  await button(page,'Disconnect').click();
+  await expect.poll(()=>closed).toBe(true);
+  await expect(page.locator('.ai-signal')).toHaveCount(0);
+  expect(await records(page)).toEqual([]);
+});

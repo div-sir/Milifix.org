@@ -211,6 +211,18 @@
   ],
   "rewrites": [
     {
+      "source": "/mcp/meridiel/journal",
+      "destination": "/api/meridiel/journal"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/mcp/meridiel/journal",
+      "destination": "/api/meridiel/resource-info"
+    },
+    {
+      "source": "/.well-known/oauth-authorization-server/api/meridiel",
+      "destination": "/api/meridiel/oauth-info"
+    },
+    {
       "source": "/mcp/meridiel",
       "destination": "/api/meridiel/mcp"
     },

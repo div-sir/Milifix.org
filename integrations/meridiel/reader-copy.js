@@ -39,7 +39,8 @@ const copy = {
     'Format my flights for Meridiel, one line per leg like 2025-03-14 TPE NRT CI100. Use local departure dates, origin and destination IATA codes, and an optional flight number. Ask about uncertain dates or airports. Return at most 12 plain lines. Omit passenger data, seats, barcodes, ticket numbers and booking references.',
     'Meridiel 用に各便を現地出発日、出発と到着の空港 IATA コード、便名（任意）の順で 2025-03-14 TPE NRT CI100 のように整理してください。日付・空港が不明な場合は質問してください。最大12行で、説明、氏名、座席、バーコード、航空券番号、予約番号を含めないでください。',
   ],
-  privacy: ['AI 無法讀寫手帳。請勿傳送票面或訂位代號。','AI has no journal access. Keep tickets and booking codes private.','AI はノートにアクセスできません。搭乗券・予約番号は送らないでください。'],
+  authorize: ['開啟私人手帳，授權 AI 讀寫','Open your journal to grant AI access','マイノートで AI の読み書きを許可'],
+  privacy: ['公開草稿不會讀寫手帳。請勿傳送票面或訂位代號。','Public drafts have no journal access. Keep tickets and booking codes private.','下書き機能はノートにアクセスしません。搭乗券・予約番号は送らないでください。'],
   paste: ['貼上航班（最多 12 段）','Paste up to 12 flights','フライトを貼り付け（最大12便）'],
   invalid:['每行填一段，最多 12 段。請比照範例，確認日期和兩個機場代碼。','Use up to 12 lines as shown. Check each date and both airport codes.','見本の形式で最大12行まで。日付と空港コードをご確認ください。'],
 };

@@ -25,7 +25,19 @@
 - 文字辨識可能有誤。部分條碼只有年內日序，部分票面只印月日，請確認年份和機場。可旋轉重讀、修改欄位、移除航段。資料不完整或與手帳重複時無法匯入。
 - 圖片、條碼和辨識原文不寫入手帳，也不送到 MCP 端點。確認匯入後，航班欄位（含保留的座位）沿用原本的儲存與同步設定。範例模式可把草稿帶到自己的手帳，再確認一次。
 
-## AI 連接器
+## 私人手帳連接器
+
+在支援 Streamable HTTP 與 OAuth 的 AI 用戶端新增 `https://milifix.com/mcp/meridiel/journal`。支援 ChatGPT 回呼和本機用戶端的 loopback 回呼，採用公開用戶端動態註冊和 PKCE S256，不發更新權杖。
+
+1. 進入[自己的手帳](https://milifix.com/meridiel/#ai)，選擇只讀或讀寫，產生一次性配對碼。5 分鐘內只貼到 Milifix 的 OAuth 授權頁。
+2. 確認用戶端，若需讀寫請同時勾選允許新增及修改。授權以兩邊同意的最小權限為準。連線自產生配對碼起最長 30 分鐘，可按頂欄 AI 中斷。
+3. 保持原分頁開啟。手機若暫停背景分頁，請回到手帳等待處理。逾時後先查詢再重試。重新整理、關閉、登出或切換帳號後須重新配對。
+
+`list_flights` 每次傳回最多 25 段，以 `offset` 分頁。`add_flight` 接收 date、from、to 及選填的 flightNo。`update_flight` 另需最近查詢得到的 id 和 version。修改時保留照片、備註及座位，沒有刪除工具。
+
+帳本仍由瀏覽器儲存，已登入的手帳沿用原有 Drive 同步。Redis 僅轉送單次操作的日期、航點、航班號和臨時識別碼，操作資料最長留存 16 秒，不傳送 Drive 權杖。AI 用戶端可能保留工具結果。部署需設定與分享功能相同的 Redis REST 連線。測試可執行 `npm test -- test/meridiel-connection.test.ts`。
+
+## 公開草稿連接器
 
 將 `https://milifix.com/mcp/meridiel` 加入支援 Streamable HTTP 的 MCP 用戶端。無須 API 金鑰，無法讀寫手帳，也不提供即時航班狀態。本機預覽可改用 `http://127.0.0.1:4397/mcp/meridiel`。
 

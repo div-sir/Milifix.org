@@ -25,3 +25,17 @@
   .book-page>.reader-actions {margin:18px auto 0;}
   .book-page>.reader-actions+.book-start {margin-top:12px;}
 }
+.ai-signal {flex-shrink:0;color:var(--accent);font:700 14px var(--mono);border:1px solid var(--line);background:var(--paper-2);border-radius:6px;min-height:36px;padding-inline:9px;cursor:pointer;}
+.pass-body .journal-access {gap:10px;}
+.journal-access .access-grant {padding-top:12px;border-top:1px dashed var(--line);font-size:14px;}
+.journal-access .access-modes .btn {flex:1;min-height:42px;}
+.journal-access .access-modes .btn[aria-pressed=true] {border-color:var(--accent);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);}
+.pass-body .journal-access>.btn {min-height:44px;}
+.journal-access .access-pin {color:var(--ink);font:700 clamp(13px,4vw,18px)/1.5 var(--mono);padding:9px 3px;text-align:center;background:var(--paper);}
+.draft-options summary {cursor:pointer;color:var(--ink-soft);font-weight:700;font-size:14px;padding:9px 0;}
+.journal-access>code:not(.access-pin) {font-size:12px;}
+@media (max-width:370px) {
+  .club-book .topbar:has(.ai-signal) .brand .mark {display:none;}
+  .club-book .topbar:has(.ai-signal) {gap:5px;padding-inline:9px;}
+  .club-book .ai-signal {padding-inline:6px;}
+}

@@ -154,6 +154,7 @@ function AtlasSession({ session, switchSession }) {
     }
   };
 
+  const [link, setLink] = useStateA(null);
   const [extra, setExtra] = useStateA(session.records || []);
   const [syncStatus, setSyncStatus] = useStateA("local");
   const [storageError, setStorageError] = useStateA(false);
@@ -368,8 +369,11 @@ function AtlasSession({ session, switchSession }) {
   const Workspace = Journal || Panels;
   const syncing = syncStatus === "syncing";
 
+  const blocked = syncing || storageError || (cloudSync && !cloudLoaded.current);
   return (
     <div className={"app" + (Journal && !present ? " club-book" : "") + (present ? " presenting" : empty ? " is-empty" : "") + (view.selected ? " has-selection" : "")}>
+      {link && <UI.LazyTool name="JournalLink" link={link} setLink={setLink} records={extra} storageKey={session.key}
+        busy={blocked || (modal && modal !== "add")} flightFields={flightFields} apply={setExtra} pushToast={pushToast} />}
       {(!Journal || present) && <MapStage view={view} theme={theme} paused={!!modal || acctMenu} present={present} />}
       {present ? (
         /* ---------- PRESENT MODE ---------- */
@@ -406,6 +410,7 @@ function AtlasSession({ session, switchSession }) {
           {/* Top bar */}
           <header className="topbar">
             <UI.Brand />
+            {link && <button className="ai-signal" onClick={() => openAdd("ai")} aria-label="AI connector">AI {link.linked ? "●" : "…"}</button>}
             <div className="account-control">
               <button
                 type="button"
@@ -516,7 +521,7 @@ function AtlasSession({ session, switchSession }) {
             </section>
           ) : (
             <Workspace view={view} syncing={syncing} onAdd={() => openAdd()}
-              {...(Journal && { theme, paused: !!modal || acctMenu, openAdd, openBackup, onDemo: () => setDemo(true) })}
+              {...(Journal && { theme, paused: !!modal || acctMenu, openAdd, openBackup, onDemo: () => { setLink(null); setDemo(true); } })}
               onEdit={(f) => { setEditingFlight(f); setModal("edit"); }}
               onDelete={deleteFlight} onSetPhoto={setFlightPhoto}
               onFav={toggleFavourite} onReturn={(f) => openAdd("manual", f)} />
@@ -532,7 +537,7 @@ function AtlasSession({ session, switchSession }) {
         onClose={() => setModal(null)} pushToast={pushToast} />}
       {modal === "share" && <UI.ShareModal flights={view.flights} account={{ ...account, name: displayName, handle: displayHandle, shareKey: session.shareKey }} onClose={() => setModal(null)} pushToast={pushToast} />}
       {modal === "add" && (Journal && (addTab === "scan" || addTab === "ai") ?
-        <UI.LazyTool name="Reader" mode={addTab} initial={drafts} existing={flightsAll} syncing={syncing}
+        <UI.LazyTool name="Reader" access={{link, setLink, disabled: blocked}} mode={addTab} initial={drafts} existing={flightsAll} syncing={syncing}
           onClose={() => { setDrafts(null); setModal(null); }}
           onSave={importFlights} pushToast={pushToast} /> :
         <UI.AddFlightModal

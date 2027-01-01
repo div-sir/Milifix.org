@@ -15,7 +15,7 @@ const upper = code => code.toUpperCase();
 const reply = data => ({content:[{type:'text',text:JSON.stringify(data)}],structuredContent:data});
 const fail = text => ({isError:true,content:[{type:'text',text}]});
 let ready;
-function loadAtlas() {
+export function loadAtlas() {
   const read = name => readFile(join(process.cwd(),'public/meridiel/data/openflights-'+name+'.dat'),'utf8');
   ready ??= Promise.all([read('airports').then(mergeAirportRows),read('airlines').then(mergeAirlineRows)])
     .catch(err=>{ready=null;throw err;});

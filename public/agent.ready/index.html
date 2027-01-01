@@ -53,7 +53,18 @@
     </section>
     <section id="meridiel" lang="zh-Hant">
       <h2>Meridiel 飛行手帳 MCP</h2>
-      <p>在支援 MCP 的 AI 工具新增遠端連接器，貼上以下網址。使用 Streamable HTTP，免登入。</p>
+      <h3>私人手帳 · OAuth</h3>
+      <div class="endpoint">
+        <code id="journal-url">https://milifix.com/mcp/meridiel/journal</code>
+        <button type="button" id="copy-journal" aria-live="polite">複製網址</button>
+      </div>
+      <ol>
+        <li>在 AI 工具新增遠端 MCP，貼上網址並選擇 OAuth。</li>
+        <li>開啟<a href="/meridiel/#ai">手帳的 AI 連接器</a>，選擇「只讀」或「讀寫」，產生配對碼。</li>
+        <li>只在 Milifix 授權頁貼上配對碼。要寫入時，勾選「允許新增及修改航班」。</li>
+      </ol>
+      <p>配對碼 5 分鐘內有效。連線期間請保持手帳開啟，可隨時中斷，最長 30 分鐘。AI 可讀取日期、起降機場、航班號，取得讀寫權限後可新增和修改，無法刪除。</p>
+      <h3>公開草稿 · 免登入</h3>
       <div class="endpoint">
         <code id="meridiel-url">https://milifix.com/mcp/meridiel</code>
         <button type="button" id="copy-meridiel" aria-live="polite">複製網址</button>
@@ -70,7 +81,7 @@
           <dd><code>{"flights":[{"date":"2025-03-14","from":"TPE","to":"NRT","flightNo":"CI100"}]}</code></dd>
         </dl>
       </details>
-      <p>只提供出發當地日期、機場代碼與選填的航班編號。核對連結含行程，請勿公開。連接器無法讀寫手帳或查詢即時班表，航班經你確認後才會儲存。</p>
+      <p>只提供出發當地日期、機場代碼與選填的航班編號。核對連結含行程，請勿公開。公開草稿無法讀寫手帳或查詢即時班表，航班經你確認後才會儲存。</p>
       <p><a href="/meridiel/?demo=1#ai">貼上 AI 整理的航班</a> · <a href="/meridiel/?demo=1#scan">在裝置上辨識登機證或截圖</a></p>
     </section>
     <h2 id="burger">Burger Builder</h2>
@@ -88,7 +99,7 @@
     <p><a href="/burger.builder/integrations.html">Full integration guide</a> · <a href="/llms.txt">llms.txt</a> · <a href="/burger.builder/">Open Burger Builder</a></p>
   </main>
   <script>
-    for (const id of ['travel', 'meridiel']) {
+    for (const id of ['travel', 'meridiel', 'journal']) {
       const button = document.getElementById('copy-' + id);
       button.addEventListener('click', async () => {
         try {
