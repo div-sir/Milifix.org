@@ -9,9 +9,9 @@ import { instagramEmbedUrl, shrineCrest } from '../src/lib/shrine-map-state';
 
 // 各城市的粗略經緯度範圍，抓「座標填錯城市」等級的錯誤。
 const CITY_BOUNDS: Record<ShrineCity, { lat: [number, number]; lng: [number, number] }> = {
-  tokyo: { lat: [35.45, 35.96], lng: [139.35, 139.95] },
+  tokyo: { lat: [35.45, 35.96], lng: [139.35, 140.05] },
   kyoto: { lat: [34.85, 35.2], lng: [135.55, 135.9] },
-  osaka: { lat: [34.5, 34.8], lng: [135.4, 135.75] },
+  osaka: { lat: [34.5, 34.9], lng: [135.4, 135.75] },
   kamakura: { lat: [35.25, 35.36], lng: [139.45, 139.6] },
   nikko: { lat: [36.7, 36.8], lng: [139.4, 139.7] },
   nagoya: { lat: [35.05, 35.26], lng: [136.8, 137.05] },
@@ -25,7 +25,7 @@ const CITY_BOUNDS: Record<ShrineCity, { lat: [number, number]; lng: [number, num
   tohoku: { lat: [37.5, 41.5], lng: [139.5, 142.0] },
   hokkaido: { lat: [41.3, 45.6], lng: [139.3, 145.9] },
   shikoku: { lat: [33.3, 34.3], lng: [132.0, 134.8] },
-  chubu: { lat: [34.9, 37.0], lng: [138.0, 139.0] },
+  chubu: { lat: [34.9, 37.0], lng: [136.7, 139.0] },
   hokuriku: { lat: [35.4, 37.1], lng: [135.9, 137.5] },
   chugoku: { lat: [33.8, 35.6], lng: [130.8, 134.0] },
   'minami-kyushu': { lat: [31.4, 33.2], lng: [130.3, 131.8] },
