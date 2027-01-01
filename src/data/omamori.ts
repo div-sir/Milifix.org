@@ -283,4 +283,8 @@ export const OMAMORI: Omamori[] = [
   { id: 'ise-geku-omamori', place: 'ise-geku', name: '御守', nameJa: '御守', wish: '健康與幸福', sourceUrl: 'https://www.isejingu.or.jp/visit/amulet/geku.html', checkedAt: '2027-01-01' },
   { id: 'ise-geku-kaiun-suzu', place: 'ise-geku', name: '開運鈴守', nameJa: '開運鈴守', wish: '開運招福', sourceUrl: 'https://www.isejingu.or.jp/visit/amulet/geku.html', checkedAt: '2027-01-01' },
   { id: 'ise-geku-gakugyo', place: 'ise-geku', name: '學業御守', nameJa: '学業御守', wish: '學業成就、考試合格', sourceUrl: 'https://www.isejingu.or.jp/visit/amulet/geku.html', checkedAt: '2027-01-01' },
+  { id: 'kamigamo-yakuyoke', place: 'kamigamo-jinja', name: '厄除守', nameJa: '厄除守', wish: '厄除、除災', priceYen: 1000, sourceUrl: 'https://www.kamigamojinja.jp/sanpai/juyohin/', checkedAt: '2027-01-01' },
+  { id: 'kamigamo-happo', place: 'kamigamo-jinja', name: '八方除守', nameJa: '八方除守', wish: '八方除、方位除災', priceYen: 1000, sourceUrl: 'https://www.kamigamojinja.jp/sanpai/juyohin/', checkedAt: '2027-01-01' },
+  { id: 'kamigamo-kataoka-enmusubi', place: 'kamigamo-jinja', name: '片岡社緣結守', nameJa: '片岡社縁結び守', wish: '良緣成就', priceYen: 1000, sourceUrl: 'https://www.kamigamojinja.jp/sanpai/juyohin/', checkedAt: '2027-01-01' },
+  { id: 'kamigamo-koku', place: 'kamigamo-jinja', name: '航空安全守', nameJa: '航空安全守', wish: '飛行安全', priceYen: 1000, sourceUrl: 'https://www.kamigamojinja.jp/sanpai/juyohin/', checkedAt: '2027-01-01' },
 ];
