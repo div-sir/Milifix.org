@@ -19,7 +19,7 @@ const CITY_BOUNDS: Record<ShrineCity, { lat: [number, number]; lng: [number, num
   nara: { lat: [34.45, 34.75], lng: [135.7, 135.95] },
   kobe: { lat: [34.62, 34.8], lng: [135.05, 135.4] },
   hiroshima: { lat: [34.25, 34.45], lng: [132.25, 132.55] },
-  fukuoka: { lat: [33.45, 33.85], lng: [130.3, 130.6] },
+  fukuoka: { lat: [33.15, 33.85], lng: [130.3, 130.65] },
   sapporo: { lat: [42.95, 43.15], lng: [141.2, 141.5] },
   okinawa: { lat: [26.1, 26.4], lng: [127.6, 127.85] },
   tohoku: { lat: [37.5, 41.5], lng: [139.5, 142.0] },
