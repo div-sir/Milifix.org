@@ -21,10 +21,10 @@ function Copy({value,title}) {
   return <><button className="btn" onClick={copy}>{state==='copied'?say('copied'):title}</button>
     {state==='manual' && <textarea readOnly aria-label={title} value={value} onFocus={e=>e.target.select()}/>}</>;
 }
-function Connector({onRead,error,initialText}) {
+function Connector({onRead,error,initialText,access,AccessPanel}) {
   const [value,change]=useState(initialText||'');
   const url=new URL('/mcp/meridiel',window.location.origin).href;
-  return <section className="reader-ai">
+  const draft=<>
     <div className="mcp-info">
       <div><b>Meridiel MCP</b><Copy title={say('copy')} value={url}/></div>
       <code>{url}</code>
@@ -34,6 +34,7 @@ function Connector({onRead,error,initialText}) {
         <p>{say('aiHint')}</p>
       </details>
     </div>
+    {!access && <a className="btn" href="https://milifix.com/meridiel/#ai">{say('authorize')}<UI.Icon.arrow/></a>}
     <p>{say('privacy')}</p>
     <Copy value={say('promptText')} title={say('prompt')}/>
     <label>{say('paste')}
@@ -42,6 +43,9 @@ function Connector({onRead,error,initialText}) {
     </label>
     {error && <p role="alert">{say(error)}</p>}
     <button className="btn btn-accent" disabled={!value.trim()} onClick={()=>onRead(value)}>{say('check')}<UI.Icon.arrow/></button>
+  </>;
+  return <section className="reader-ai">
+    {access ? <AccessPanel {...access} Copy={Copy}>{draft}</AccessPanel> : draft}
   </section>;
 }
 
@@ -131,7 +135,7 @@ function Review({legs,setLegs,existing,onSave,demo,syncing}) {
   </>;
 }
 
-export function Reader({mode,initial,initialText,existing=[],onSave,onClose,pushToast,demo=false,syncing=false}) {
+export function Reader({access,AccessPanel,mode,initial,initialText,existing=[],onSave,onClose,pushToast,demo=false,syncing=false}) {
   const ref=useRef(null),job=useRef(null);
   const [tab,setTab]=useState(mode);
   const [legs,setLegs]=useState(initial || []);
@@ -215,7 +219,7 @@ export function Reader({mode,initial,initialText,existing=[],onSave,onClose,push
         }}/></div>}
         {busy && <p className="pass-busy" role="status"><span className="spin spin-sm"/>{busy}</p>}
         {!busy && !photo && !review && (tab==='ai'?
-          <Connector onRead={parse} error={error} initialText={initialText}/> :
+          <Connector access={access} AccessPanel={AccessPanel} onRead={parse} error={error} initialText={initialText}/> :
           <Scanner scan={scan} fail={fail} error={error}/>)}
         {photo && !busy && error && <p role="alert">{say(error)}</p>}
         {review && source && <p><b>{say(source)}</b>{source!=='ai' && ' · '+say('checkDate')}</p>}

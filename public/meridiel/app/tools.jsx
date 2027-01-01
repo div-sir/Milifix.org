@@ -16,6 +16,7 @@ import {
 import { TOOL_MESSAGES } from "./i18n-tools.js";
 
 import { bindClub } from "../../../integrations/meridiel/runtime.js";
+import { JournalLink } from "../../../integrations/meridiel/connection.jsx";
 import { Journal } from "../../../integrations/meridiel/journal.jsx";
 import { Reader, ReaderButton } from "../../../integrations/meridiel/reader-launch.jsx";
 
@@ -735,5 +736,5 @@ function BackupPanel({ records, onRestore, disabled, pushToast }) {
   );
 }
 
-return { Journal, Reader, ReaderButton, ImportPanel, PastePanel, ShareStudio, FlatMap, BackupPanel };
+return { Journal, JournalLink, Reader, ReaderButton, ImportPanel, PastePanel, ShareStudio, FlatMap, BackupPanel };
 }

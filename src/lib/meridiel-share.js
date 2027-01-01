@@ -63,7 +63,7 @@ export function settings(env = process.env) {
   return pair ? { url: pair[0], key: pair[1] } : null;
 }
 
-async function redis(connection, fetchImpl, ...command) {
+export async function redis(connection, fetchImpl, ...command) {
   const response = await fetchImpl(connection.url, {
     method: "POST",
     headers: { Authorization: `Bearer ${connection.key}`, "Content-Type": "application/json" },
@@ -99,7 +99,7 @@ async function readBody(request) {
   try { return { body: JSON.parse(raw) }; } catch { return { status: 400 }; }
 }
 
-async function limited(connection, fetchImpl, request, scope, perMinute) {
+export async function limited(connection, fetchImpl, request, scope, perMinute) {
   const ip = request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   const salt = process.env.RATE_LIMIT_KEY_SALT ?? connection.key;
   const key = `meridiel:limit:${scope}:${Math.floor(Date.now() / 60000)}:${hash(`${salt}:${ip}`).slice(0, 32)}`;

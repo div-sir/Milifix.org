@@ -1,3 +1,4 @@
+import { AccessPanel } from './connection.jsx';
 import * as runtime from './runtime.js';
 import { UI, t } from './runtime.js';
 import { say } from './reader-copy.js';
@@ -45,7 +46,7 @@ export function Reader(props) {
       .catch(()=>{ if(active)setPanel(false); });
     return ()=>{active=false;};
   },[]);
-  if(panel) return React.createElement(panel,props);
+  if(panel) return React.createElement(panel,{...props,AccessPanel});
   return <div className="backdrop"><div className="modal paper-tex" role="status">
     <div className="modal-body">{panel===false?t('tools.failed'):t('tools.loading')}
       <button className="btn" onClick={props.onClose}>{t('common.close')}</button>
