@@ -10,23 +10,166 @@
   <link rel="icon" href="/burger.builder/logo-dark.svg?v=3" type="image/svg+xml" media="(prefers-color-scheme: dark)">
   <link rel="stylesheet" href="/burger.builder/palette.css">
   <style>
-    body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}main{width:min(100% - 36px,720px);margin:48px auto}h1,h2{line-height:1.25;color:var(--accent)}h1{color:var(--sign-red)}section{margin-top:28px}a{overflow-wrap:anywhere;color:var(--accent)}pre{overflow:auto;padding:14px;border:1px solid var(--line);background:var(--panel);border-radius:8px;font-size:13px}kbd,code{font-family:ui-monospace,monospace}
+    * { box-sizing:border-box }
+    body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.65 system-ui,sans-serif }
+    main { width:min(100% - 2rem,48rem); margin:clamp(1.25rem,5vw,3.5rem) auto 4rem }
+    h1,h2,h3 { line-height:1.2; margin:0 0 .55em }
+    h1 { margin-top:.55em; color:var(--accent); font-size:clamp(2rem,6vw,3.75rem); letter-spacing:-.045em }
+    h2 { font-size:1.4rem }
+    h3 { font-size:1.15rem }
+    p { margin:.55em 0 .9em }
+    a { color:var(--accent); overflow-wrap:anywhere }
+    :focus-visible { outline:3px solid var(--accent); outline-offset:3px }
+    code { font: .9em ui-monospace,monospace; overflow-wrap:anywhere }
+    pre { padding:1rem; overflow:auto; background:var(--bg); border:1px solid var(--line); border-radius:.35rem }
+    pre code { overflow-wrap:normal }
+    button { font:inherit; cursor:pointer }
+    button[hidden],[hidden] { display:none !important }
+    .intro { max-width:44rem }
+    .connector { border:1px solid var(--line); border-top:5px solid var(--accent); border-radius:.65rem; margin-top:1.5rem; background:var(--panel) }
+    .endpoint { padding:clamp(1rem,4vw,1.75rem); padding-bottom:.5rem }
+    .endpoint-label { color:var(--muted); font-size:.875rem; font-weight:650; margin-bottom:.3rem }
+    .endpoint-value { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.55rem 1rem; padding:.6rem; border:1px solid var(--line); border-radius:.4rem; background:var(--bg) }
+    .endpoint-value code { flex:1 1 17rem; min-width:0; padding-inline:.35rem; user-select:all }
+    [data-copy] { min-height:2.75rem; padding:.35rem .8rem; border:1px solid var(--accent); border-radius:.35rem; background:var(--accent); color:var(--bg); font-weight:700 }
+    [data-copy]:hover { opacity:.85 }
+    .copy-status { color:var(--muted); min-height:1.4em; margin:.3rem 0 0; font-size:.875rem }
+    .client-nav { display:flex; flex-wrap:wrap; gap:.15rem .2rem; padding:0 clamp(.5rem,3vw,1.25rem); border-block:1px solid var(--line); background:var(--bg) }
+    .client-nav a { display:flex; align-items:center; min-height:2.75rem; padding:0 .55rem; color:var(--ink); text-decoration:none; border-bottom:3px solid transparent; font-size:.9rem; font-weight:650; white-space:nowrap }
+    .client-nav a:hover,.client-nav a[aria-selected="true"] { color:var(--accent) }
+    .client-nav a[aria-selected="true"] { border-bottom-color:var(--accent) }
+    .client-content { padding:clamp(1rem,4vw,1.75rem) }
+    .client-panel + .client-panel { border-top:1px solid var(--line); margin-top:1.25rem; padding-top:1.25rem }
+    .client-panel[role="tabpanel"] { border:0; margin:0; padding:0 }
+    .client-panel ol { padding-inline-start:1.5rem; margin:0 0 1rem }
+    .client-panel li { padding-inline-start:.2rem; margin:.45rem 0 }
+    .client-panel li::marker { color:var(--accent); font-weight:750 }
+    .platform-note { margin:1rem 0 0; font-size:.9rem; color:var(--muted) }
+    .snippet button { font-size:.875rem }
+    .snippet pre { margin:.5rem 0 1rem }
+    .reference { border-top:1px solid var(--line); padding-top:1.25rem; margin-top:2rem }
+    @media(max-width:420px) {
+      .endpoint-value button { width:100% }
+    }
   </style>
+  <script src="/burger.builder/integrations.js" defer></script>
 </head>
 <body>
 <main>
   <a href="/burger.builder/">← Burger Builder</a>
-  <h1>Burger Builder API &amp; MCP</h1>
-  <p>查詢可選配料、驗證配方、估算熱量並產生英文點餐單。API 和 MCP 無需 API key 或登入。它們只處理傳入的資料，不存取瀏覽器點餐清單，也不會替你向餐廳下單。</p>
-  <p>公開 REST POST 每個 IP 每分鐘可送 120 次，MCP POST 每分鐘可送 240 次。各版本與別名共用對應額度。若收到 <code>429</code>，請依 <code>Retry-After</code> 等待後再試。</p>
+  <header class="intro">
+    <h1>Burger Builder MCP</h1>
+    <p>在 AI 工具裡查配料、估算熱量，並把單人或多人點餐整理成英文店員單。</p>
+    <p>連接 Burger Builder 免登入、免 API key。</p>
+  </header>
 
-  <section>
+  <section class="connector" aria-labelledby="connect-title">
+    <div class="endpoint">
+      <h2 id="connect-title">連接你的 AI 工具</h2>
+      <p>選擇用戶端，依照步驟加入伺服器。</p>
+      <p class="endpoint-label" id="endpoint-label">伺服器網址</p>
+      <div class="endpoint-value">
+        <code id="server-url" aria-labelledby="endpoint-label">https://milifix.com/mcp/burger.builder</code>
+        <button type="button" data-copy="server-url" hidden>複製網址</button>
+      </div>
+      <p class="copy-status" id="copy-status" role="status"></p>
+    </div>
+    <nav class="client-nav" aria-label="選擇 MCP 用戶端" id="client-nav">
+      <a href="#claude" id="tab-claude">Claude</a>
+      <a href="#chatgpt" id="tab-chatgpt">ChatGPT</a>
+      <a href="#claude-code" id="tab-claude-code">Claude Code</a>
+      <a href="#cursor" id="tab-cursor">Cursor</a>
+      <a href="#vscode" id="tab-vscode">VS Code</a>
+      <a href="#codex" id="tab-codex">Codex</a>
+      <a href="#other" id="tab-other">其他</a>
+    </nav>
+    <div class="client-content">
+      <section id="claude" class="client-panel">
+        <h3>Claude</h3>
+        <ol>
+          <li>在 Claude 開啟 <strong>Customize → Connectors → Add custom connector</strong>。</li>
+          <li>貼上上方的伺服器網址，按 <strong>Continue</strong>。</li>
+          <li>確認名稱為 <strong>Milifix Burger Builder</strong>，登入方式選 <strong>No sign-in</strong>，再按 <strong>Add</strong>。</li>
+          <li>開啟對話，在連接器選單啟用 Burger Builder。</li>
+        </ol>
+        <p class="platform-note">團隊工作區可能需要管理員先加入自訂連接器。<a href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp">Claude 官方設定說明</a></p>
+      </section>
+      <section id="chatgpt" class="client-panel">
+        <h3>ChatGPT</h3>
+        <ol>
+          <li>在 ChatGPT 的 <strong>Plugins</strong> 選擇新增自訂 MCP 伺服器。</li>
+          <li>名稱填 <strong>Milifix Burger Builder</strong>，貼上上方網址，驗證方式選 <strong>No authentication</strong>。</li>
+          <li>確認後建立並安裝外掛，在新對話選取 Burger Builder。</li>
+        </ol>
+        <p class="platform-note">自訂 MCP 的可用性依帳號及工作區權限而定。<a href="https://developers.openai.com/plugins/deploy/connect-chatgpt">ChatGPT 官方設定說明</a></p>
+      </section>
+      <section id="claude-code" class="client-panel">
+        <h3>Claude Code</h3>
+        <p>在終端機執行以下指令，再用 <code>claude mcp list</code> 確認已加入。</p>
+        <div class="snippet">
+          <button type="button" data-copy="claude-command" hidden>複製指令</button>
+          <pre><code id="claude-command">claude mcp add --transport http milifix-burger-builder https://milifix.com/mcp/burger.builder</code></pre>
+        </div>
+        <p class="platform-note"><a href="https://code.claude.com/docs/en/mcp">Claude Code 官方設定說明</a></p>
+      </section>
+      <section id="cursor" class="client-panel">
+        <h3>Cursor</h3>
+        <p>將以下伺服器加入專案的 <code>.cursor/mcp.json</code>，或全域的 <code>~/.cursor/mcp.json</code>。若已有設定，將項目合併進現有的 <code>mcpServers</code>。</p>
+        <div class="snippet">
+          <button type="button" data-copy="cursor-config" hidden>複製設定</button>
+          <pre><code id="cursor-config">{
+  "mcpServers": {
+    "milifix-burger-builder": {
+      "url": "https://milifix.com/mcp/burger.builder"
+    }
+  }
+}</code></pre>
+        </div>
+        <p class="platform-note"><a href="https://cursor.com/docs/mcp">Cursor 官方設定說明</a></p>
+      </section>
+      <section id="vscode" class="client-panel">
+        <h3>VS Code</h3>
+        <p>在命令選擇區執行 <strong>MCP: Add Server</strong>，選擇 HTTP 和 <strong>Copilot Global</strong>，貼上上方網址。也可將以下設定合併到 <code>~/.copilot/mcp-config.json</code>。</p>
+        <div class="snippet">
+          <button type="button" data-copy="vscode-config" hidden>複製設定</button>
+          <pre><code id="vscode-config">{
+  "mcpServers": {
+    "milifix-burger-builder": {
+      "type": "http",
+      "url": "https://milifix.com/mcp/burger.builder"
+    }
+  }
+}</code></pre>
+        </div>
+        <p class="platform-note"><a href="https://code.visualstudio.com/docs/agents/reference/mcp-configuration">VS Code 官方設定說明</a></p>
+      </section>
+      <section id="codex" class="client-panel">
+        <h3>Codex</h3>
+        <p>在終端機執行以下指令，再用 <code>codex mcp list</code> 查看已設定的伺服器。</p>
+        <div class="snippet">
+          <button type="button" data-copy="codex-command" hidden>複製指令</button>
+          <pre><code id="codex-command">codex mcp add milifix-burger-builder --url https://milifix.com/mcp/burger.builder</code></pre>
+        </div>
+        <p class="platform-note"><a href="https://learn.chatgpt.com/docs/extend/mcp?surface=cli">Codex 官方設定說明</a></p>
+      </section>
+      <section id="other" class="client-panel">
+        <h3>其他 MCP 用戶端</h3>
+        <ol>
+          <li>新增遠端 MCP 伺服器，傳輸方式選 <strong>Streamable HTTP</strong>。</li>
+          <li>貼上上方網址，驗證方式選無需登入。</li>
+          <li>連線後可先呼叫 <code>list_burger_options</code> 確認可用選項。</li>
+        </ol>
+      </section>
+    </div>
+  </section>
+
+  <section class="reference">
     <h2>資料與分享連結</h2>
     <p>網站上的點餐清單和姓名儲存在瀏覽器中。姓名不會加進英文點餐單、複製內容或配方連結。</p>
     <p>API 和 MCP 會收到你主動送出的配方欄位。新配方連結只包含配料和數量，放在網址的 <code>#recipeV2=</code> 段，由瀏覽器讀取。收到連結的人可以看到其中的配方。</p>
   </section>
 
-  <section>
+  <section class="reference">
     <h2>HTTP API</h2>
     <p><a href="/api/burger.builder/v2"><code>GET /api/burger.builder/v2</code></a> 回傳欄位、預設值、可用選項與 JSON Schema。</p>
     <p><code>POST /api/burger.builder/v2</code> 接收含配方或預設組合的 JSON。省略的欄位會使用預設值。加量蔬菜與薯條配料會一併選入原配料，空漢堡或無效選項會回傳 <code>422</code>。</p>
@@ -51,7 +194,7 @@
     <p>若配方預覽請求逾時，可以用相同內容重試。</p>
   </section>
 
-  <section>
+  <section class="reference">
     <h2>多人批次點餐</h2>
     <p><a href="/api/burger.builder/v2/orders"><code>GET /api/burger.builder/v2/orders</code></a> 回傳批次請求的 Schema。同一路徑接受 <code>POST</code>，每筆 <code>items</code> 可含 <code>preset</code>、<code>recipe</code> 和可選的暱稱 <code>name</code>。回應的 <code>items[].dinerName</code> 可供你核對每人點的餐。店員單會合併相同餐點，只顯示出餐內容。批次呼叫會即時產生結果，無須建立訂單或登入。</p>
     <pre>curl --fail-with-body --max-time 60 https://milifix.com/api/burger.builder/v2/orders \
@@ -59,7 +202,7 @@
   --data '{"items":[{"name":"Amy","preset":"animal-style"},{"name":"Sam","recipe":{"patties":3}}]}'</pre>
   </section>
 
-  <section>
+  <section class="reference">
     <h2>跨手機點餐房間</h2>
     <p>每房 20 人，每人 30 項。開啟頁面時每 5 秒同步，24 小時後關房。</p>
     <p><code>GET /api/burger-builder/v2/rooms</code> 回傳服務狀態、<code>maxMembers</code>（人數）及 <code>maxItemsPerMember</code>（每人品項）。舊欄位 <code>maxItems</code> 代表人數，預定於 v3 移除。</p>
@@ -67,8 +210,8 @@
     <p>可用 <code>/burger.builder/#room=…</code> 邀請他人，並為每位用戶端各自產生 <code>member</code>。請保留個人的 <code>member</code>，因為它可以更新或移除該人的餐點。收到房間連結的人能看到房間內的暱稱。店員單只顯示出餐內容。</p>
   </section>
 
-  <section>
-    <h2>MCP</h2>
+  <section class="reference">
+    <h2>MCP 工具與請求格式</h2>
     <p>伺服器 URL 為 <code>https://milifix.com/mcp/burger.builder</code>，傳輸方式為 Streamable HTTP，無需 API key 或登入。直接發送 JSON-RPC 時請用 POST，帶上 <code>Content-Type: application/json</code> 和 <code>Accept: application/json, text/event-stream</code>。</p>
     <ul>
       <li><code>list_burger_options</code>：查詢可用選項與輸入欄位。</li>
@@ -79,31 +222,8 @@
     </ul>
   </section>
 
-  <section>
-    <h2>ChatGPT Connector</h2>
-    <ol>
-      <li>在 ChatGPT 網頁版的 Plugins 選擇新增自訂 MCP 伺服器。</li>
-      <li>填入 <strong>Milifix Burger Builder</strong> 與上方 MCP URL，驗證方式選 <strong>No authentication</strong>。</li>
-      <li>安裝後在聊天選取外掛，試問「幫我配一個 Animal Style Double-Double，不加番茄，再加薯條，給我英文點餐單」。</li>
-    </ol>
-    <p>新增自訂外掛需使用支援的工作區與權限。<a href="https://developers.openai.com/plugins/deploy/connect-chatgpt">OpenAI 設定說明</a></p>
-  </section>
-
-  <section>
-    <h2>Claude 與其他 MCP 用戶端</h2>
-    <p>Claude 網頁版在 <strong>Customize → Connectors</strong> 選擇 <strong>Add custom connector</strong>，貼上上方 MCP URL。登入方式選 <strong>No sign-in</strong>，加入後在聊天內啟用。企業或團隊帳號可能需要管理員先設定。<a href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp">Claude 設定說明</a></p>
-    <p>Claude Code 可直接加入遠端伺服器。<a href="https://code.claude.com/docs/en/mcp">Claude Code MCP 文件</a></p>
-    <pre>claude mcp add --transport http milifix-burger-builder https://milifix.com/mcp/burger.builder</pre>
-    <p>Cursor 的 <code>mcp.json</code> 範例。</p>
-    <pre>{
-  "mcpServers": {
-    "milifix-burger-builder": {
-      "url": "https://milifix.com/mcp/burger.builder"
-    }
-  }
-}</pre>
-    <p>其他用戶端選擇 <strong>Streamable HTTP</strong>，填入同一個 URL，驗證選擇無需登入。</p>
-  </section>
+  <p>公開 REST POST 每個 IP 每分鐘可送 120 次，MCP POST 每分鐘可送 240 次。各版本與別名共用對應額度。若收到 <code>429</code>，請依 <code>Retry-After</code> 等待後再試。</p>
+  <p>API 和 MCP 只處理傳入的配方，不會讀取你的瀏覽器點餐清單或向餐廳下單。</p>
 </main>
 </body>
 </html>
