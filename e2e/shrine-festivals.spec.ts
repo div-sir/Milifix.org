@@ -41,10 +41,10 @@ test('a festival can be added to a calendar', async ({ page, request }) => {
   expect(feed.match(/BEGIN:VEVENT/g)?.length).toBeGreaterThan(40);
 });
 
-test('an iPhone gets its own calendar from the same button', async ({ browser }) => {
-  const context = await browser.newContext({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15' });
+test('an iPhone gets its own calendar from the same button', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15' });
   const page = await context.newPage();
-  await page.goto(`http://127.0.0.1:4321${path}`);
+  await page.goto(path);
   await expect(page.locator('li[id^="tenjin-"] .shrine-cal__add').first()).toHaveAttribute('href', /tenjin-.*\.ics$/);
   await context.close();
 });

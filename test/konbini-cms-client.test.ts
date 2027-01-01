@@ -51,6 +51,25 @@ describe('uploadSubmissionMedia', () => {
     expect(init.body.get('alt')).toBe('konbini photo');
   });
 
+  it('keeps the deadline on a stalled response body and never repeats the POST', async () => {
+    const controller = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal);
+    try {
+      fetchMock.mockImplementationOnce((_url, { signal }) => ({
+        ok: true,
+        json: () => new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason))),
+      }));
+      const pending = uploadSubmissionMedia(img, 'alt');
+      await Promise.resolve();
+      expect(timeout).toHaveBeenCalledWith(10_000);
+      controller.abort();
+      await expect(pending).resolves.toBeNull();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+
   it('returns null when the CMS rejects the upload', async () => {
     fetchMock.mockResolvedValue(new Response('nope', { status: 403 }));
     expect(await uploadSubmissionMedia(img, 'alt')).toBeNull();

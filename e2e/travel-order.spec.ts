@@ -6,7 +6,7 @@ for (const slugs of [
 ]) {
   test('TRAVEL keeps the MCP comparison order for ' + slugs.length + ' cards', async ({ page }) => {
     await page.goto('/zh/travel/?compare=' + slugs.join(','));
-    test.skip(!await page.locator('#card-grid > [data-slug]').count(), 'No CMS cards in offline build');
+    expect(await page.locator('#card-grid > [data-slug]').count()).toBeGreaterThan(0);
     const columns = page.locator('[data-remove-slug]');
     const check = async () => {
       await expect(columns).toHaveCount(slugs.length);

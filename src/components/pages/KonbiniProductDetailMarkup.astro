@@ -5,6 +5,7 @@
 // 一份幾乎一樣的 JSX。互動腳本各自處理（獨立頁固定跑一次；快速預覽
 // 視窗每次載入不同商品的樣板都要重新跑一次，兩邊邏輯是同一套但各自
 // 保留一份，跟站內其他 is:inline 腳本的慣例一致，不特別抽共用模組）。
+import KonbiniCover from '../KonbiniCover.astro';
 import type { Lang } from '../../i18n/types';
 import { konbini } from '../../i18n/konbini';
 import type { KonbiniProduct } from '../../lib/cms';
@@ -28,25 +29,23 @@ const configured = clientId.length > 0;
 
 <article data-product-id={product.id} data-product-name={product.name}>
   <header class={`konbini-detail__head konbini-accent--${product.country}`}>
-    <div class="konbini-detail__cover" aria-hidden="true">
-      <span class="konbini-card__cover-category">{t.categoryNames[product.category]}</span>
-    </div>
+    <KonbiniCover product={product} lang={lang} detail />
     <div class="konbini-detail__meta">
       <p class="konbini-detail__chain">
-        {chainName(product.chain)} · {t.countryNames[product.country]} · {t.categoryNames[product.category]}
+        {chainName(product.chain)} · {t.countryNames[product.country]}
       </p>
       <h1 class="konbini-detail__name">{product.name}</h1>
       {reviews.length > 0 ? (
         <p class="konbini-detail__rating">
           <strong class="konbini-card__rating-value">{avg.toFixed(1)}</strong>
           <span class="konbini-stars" aria-hidden="true">{starString(avg)}</span>
-          <span>{reviews.length} {t.reviewsUnit}</span>
+          <span>{t.reviewCount(reviews.length)}</span>
         </p>
       ) : (
         <p class="konbini-detail__rating konbini-detail__rating--empty">{t.noReviews}</p>
       )}
       {product.price != null && (
-        <p class="konbini-detail__price">{t.priceLabel}：{priceLabel(product.price, product.currency, t)}</p>
+        <p class="konbini-detail__price"><span class="konbini-sr-only">{t.priceLabel}</span>{priceLabel(product.price, product.currency, t)}</p>
       )}
       {product.description && <p class="konbini-detail__desc">{product.description}</p>}
     </div>

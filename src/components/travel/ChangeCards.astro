@@ -1,0 +1,21 @@
+---
+import type { Lang } from '../../i18n/types';
+import { cardSlugPath } from '../../i18n/routes';
+import type { CmsCreditCard } from '../../lib/cms';
+import CardFace from './CardFace.astro';
+import TravelIcon from './TravelIcon.astro';
+
+interface Props {
+  lang: Lang;
+  cards: CmsCreditCard[];
+}
+const { lang, cards } = Astro.props;
+---
+<div class="delta-cards">
+  {cards.map(card => (
+    <a href={cardSlugPath(lang, card.slug) + '#changes-2027'}>
+      {card.image?.url ? <CardFace card={card} /> : <TravelIcon name="card" size={24} />}
+      {card.name}
+    </a>
+  ))}
+</div>

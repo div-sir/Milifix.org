@@ -27,17 +27,17 @@
    文字用途仍用原色，飽和度才不會被洗淡。 */
 :root {
   --konbini-taiwan-accent: #e8734a;
-  --konbini-taiwan-accent-text: #e8734a;
+  --konbini-taiwan-accent-text: #ff966d;
   --konbini-japan-accent: #6b7fe8;
-  --konbini-japan-accent-text: #6b7fe8;
+  --konbini-japan-accent-text: #a3afff;
   /* 表單欄位驗證失敗時的紅框，跟站內主題色系保持同飽和度、深淺主題各
      自可讀 */
   --konbini-invalid-border: #d1453b;
 }
 html[data-theme='light'] {
   --konbini-invalid-border: #b3261e;
-  --konbini-taiwan-accent-text: #b64017;
-  --konbini-japan-accent-text: #3f59e1;
+  --konbini-taiwan-accent-text: #98320d;
+  --konbini-japan-accent-text: #3046b8;
 }
 
 /* ── Hero ── */
@@ -57,12 +57,6 @@ html[data-theme='light'] {
   line-height: 1.05;
   margin: 0 0 0.9rem;
   font-weight: 700;
-}
-.konbini-hero__desc {
-  max-width: 44ch;
-  margin: 0 auto 1.5rem;
-  color: var(--muted);
-  line-height: 1.6;
 }
 .konbini-hero__cta {
   display: inline-block;
@@ -477,11 +471,23 @@ body.konbini-modal-open {
 /* ── Chain switcher：單一國家區塊內，切換只看某連鎖店 ── */
 .konbini-chain-tabs {
   display: flex;
+  justify-content: center;
   gap: 0.4rem;
   flex-wrap: wrap;
   margin-bottom: 1.3rem;
 }
+.konbini-chain-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5em;
+  height: 1.5em;
+  margin-inline-start: .55em;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-variant-numeric: tabular-nums;
+}
 .konbini-chain-tab {
+  min-height: 44px;
   border: 1px solid var(--line);
   background: transparent;
   color: var(--muted);
@@ -540,7 +546,12 @@ body.konbini-modal-open {
   padding-left: 0.7rem;
   border-left: 3px solid var(--konbini-country-accent);
 }
-.konbini-country .konbini-card {
+.konbini-country .konbini-grid:not(.konbini-grid--single):has(> :last-child:nth-child(-n+3)) {
+  max-width: 54rem;
+  margin-inline: auto;
+}
+.konbini-grid.konbini-grid--single { grid-template-columns: minmax(0, 360px); }
+.konbini-card {
   border-top: 3px solid var(--konbini-country-accent);
 }
 .konbini-card--add {
@@ -580,9 +591,6 @@ body.konbini-modal-open {
 }
 /* 空連鎖店（還沒有商品）：跟卡片列尾巴的「＋新增商品」共用同一顆虛線
    卡片樣式，只是文案換成「這家店還沒有商品」＋「新增第一個商品」。 */
-.konbini-grid--single {
-  grid-template-columns: minmax(220px, 360px);
-}
 .konbini-card__add-empty-text {
   color: var(--muted);
 }
@@ -618,9 +626,15 @@ body.konbini-modal-open {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  justify-content: center;
   gap: clamp(1rem, 2.5vw, 1.6rem);
 }
+.konbini-grid:not(.konbini-grid--single):has(> :last-child:nth-child(-n+3)) {
+  max-width: 54rem;
+  margin-inline: auto;
+}
+.konbini-grid.konbini-grid--single { grid-template-columns: minmax(0, 360px); }
 .konbini-card {
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -650,7 +664,9 @@ body.konbini-modal-open {
    跟國家主題連動，橘色（台灣）區塊底下不會冒出一塊藍（日本配色）的
    封面。 */
 .konbini-card__cover {
-  aspect-ratio: 4 / 3;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
   display: flex;
   align-items: flex-end;
   justify-content: flex-start;
@@ -659,20 +675,33 @@ body.konbini-modal-open {
   background: var(--bg3); /* color-mix() fallback，較舊瀏覽器會忽略下兩行 */
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--konbini-country-accent, var(--accent)) 62%, var(--bg3)),
-    color-mix(in srgb, var(--konbini-country-accent, var(--accent)) 28%, var(--bg2))
+    color-mix(in srgb, var(--konbini-country-accent, var(--accent)) 28%, var(--bg3)),
+    color-mix(in srgb, var(--konbini-country-accent, var(--accent)) 10%, var(--bg2))
   );
 }
+.konbini-card__cover > svg {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 32%;
+  height: 56%;
+  color: var(--konbini-country-accent-text);
+}
+.konbini-card__cover:has(img) > svg { visibility: hidden; }
+.konbini-card__cover > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .konbini-card__cover-category {
-  display: inline-block;
-  font-weight: 700;
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-  background: rgba(0, 0, 0, 0.18);
-  padding: 0.25rem 0.55rem;
+  position: relative;
+  font-weight: 600;
+  font-size: .84rem;
+  color: var(--konbini-country-accent-text);
+  background: var(--bg2);
+  padding: .25rem .65rem;
   border-radius: 999px;
 }
 .konbini-card__body { padding: 0.9rem 1rem 1.1rem; }
@@ -686,9 +715,9 @@ body.konbini-modal-open {
   margin: 0 0 0.5rem;
   line-height: 1.3;
 }
-/* 保留固定高度給評分列與價格列（價格列可能整個不存在資料），讓同一
-   排卡片的價格／評分不會因為內容多寡而高低不齊。 */
+/* 同列卡片的評分對齊。 */
 .konbini-card__meta {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -697,22 +726,15 @@ body.konbini-modal-open {
   font-size: 0.8rem;
   color: var(--muted);
 }
-.konbini-card__meta--empty {
-  color: var(--muted-dim);
-}
 .konbini-card__rating-value {
   color: var(--text);
 }
-.konbini-card__count { color: var(--muted-dim); }
 .konbini-card__price {
   margin: 0.4rem 0 0;
   min-height: 1.2em;
   font-size: 0.85rem;
   color: var(--text);
   font-weight: 600;
-}
-.konbini-card__price--empty {
-  visibility: hidden;
 }
 
 /* ── Stars ── */
@@ -756,17 +778,6 @@ body.konbini-modal-open {
 .konbini-detail__cover {
   aspect-ratio: 4 / 3;
   border-radius: 16px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-start;
-  padding: 1rem;
-  text-align: left;
-  background: var(--bg3); /* color-mix() fallback */
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--konbini-country-accent, var(--accent)) 62%, var(--bg3)),
-    color-mix(in srgb, var(--konbini-country-accent, var(--accent)) 28%, var(--bg2))
-  );
 }
 .konbini-detail__rating--empty {
   color: var(--muted-dim);

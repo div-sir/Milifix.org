@@ -61,8 +61,9 @@
 
   <section>
     <h2>跨手機點餐房間</h2>
-    <p>網站連上共享儲存服務後，就會顯示「多人點餐」。建立房間並把邀請連結給其他人，每人可以加入或更新一份餐點。前景頁面每 5 秒同步一次，房間在建立後 24 小時失效。</p>
-    <p>API 用戶端可先用 <code>GET /api/burger.builder/v2/rooms</code> 查詢是否啟用。啟用時，同一路徑接受 <code>POST</code>，JSON 包含 <code>action</code>（<code>create</code>、<code>read</code>、<code>save</code> 或 <code>remove</code>）、<code>room</code> 和 <code>member</code>。兩個識別碼都應由安全亂數分別產生，以 32 個小寫十六進位字元表示。<code>save</code> 另帶 <code>items</code>（1 到 30 個品項），格式同批次 API，每次都會取代該人先前送出的餐點。只點薯條或飲料時，品項加上 <code>side</code>（<code>fries</code> 或 <code>drink</code>）。仍接受只含單一品項的 <code>item</code>。</p>
+    <p>每房 20 人，每人 30 項。開啟頁面時每 5 秒同步，24 小時後關房。</p>
+    <p><code>GET /api/burger-builder/v2/rooms</code> 回傳服務狀態、<code>maxMembers</code>（人數）及 <code>maxItemsPerMember</code>（每人品項）。舊欄位 <code>maxItems</code> 代表人數，預定於 v3 移除。</p>
+    <p>啟用時，同一路徑接受 <code>POST</code>，JSON 包含 <code>action</code>（<code>create</code>、<code>read</code>、<code>save</code> 或 <code>remove</code>）、<code>room</code> 和 <code>member</code>。兩個識別碼都應由安全亂數分別產生，以 32 個小寫十六進位字元表示。<code>save</code> 另帶 <code>items</code>（1 到 30 個品項），格式同批次 API，每次都會取代該人先前送出的餐點。只點薯條或飲料時，品項加上 <code>side</code>（<code>fries</code> 或 <code>drink</code>）。仍接受只含單一品項的 <code>item</code>。</p>
     <p>可用 <code>/burger.builder/#room=…</code> 邀請他人，並為每位用戶端各自產生 <code>member</code>。請保留個人的 <code>member</code>，因為它可以更新或移除該人的餐點。收到房間連結的人能看到房間內的暱稱。店員單只顯示出餐內容。</p>
   </section>
 

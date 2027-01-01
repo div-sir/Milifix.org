@@ -8,9 +8,10 @@ interface Props {
   card: CmsCreditCard;
   lang: Lang;
   detail?: boolean;
+  compact?: boolean;
 }
 
-const { card, lang, detail = false } = Astro.props;
+const { card, lang, detail = false, compact = false } = Astro.props;
 const zh = lang === 'zh';
 const changes = changesFor(card.slug);
 const highlights = card.benefits.slice(0, changes.length > 1 ? 2 : 3);
@@ -44,12 +45,13 @@ const backId = 'card-back-' + card.slug;
     </span>
   </span>
   <span class="card-flip__hint" aria-hidden="true">
+    {compact && <small>{card.cardNetwork === 'mastercard' ? 'Mastercard' : card.cardNetwork.toUpperCase()}</small>}
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
       <rect x="3" y="5" width="18" height="12" rx="2" />
       <path d="M8 10c-3 .8-6 2.9-6 5 0 3.2 4.3 5 10 5s10-1.8 10-5c0-1.1-.6-2.1-1.6-3M5 8l3 2-2 3" />
     </svg>
-    <span>{zh ? '翻面看權益' : 'Flip for benefits'}</span>
-    <span>{zh ? '翻回正面' : 'Show front'}</span>
+    <span>{zh ? (compact ? '翻面' : '翻面看權益') : 'Flip for benefits'}</span>
+    <span>{zh ? (compact ? '翻回' : '翻回正面') : 'Show front'}</span>
   </span>
 </button>
 

@@ -17,7 +17,6 @@ export interface KonbiniStrings {
   metaDesc: string;
   heroTag: string;
   heroTitle: string;
-  heroDesc: string;
   /** 每個連鎖店商品清單最後的「新增商品」卡片 */
   addProductCta: string;
   /** 頁尾新增商品表單右上角的關閉按鈕 */
@@ -29,6 +28,7 @@ export interface KonbiniStrings {
   filterChain: string;
   /** 卡片與詳情 */
   reviewsUnit: string;
+  reviewCount: (count: number) => string;
   noReviews: string;
   noProducts: string;
   /** 連鎖店還沒有任何商品時的提示 */
@@ -112,17 +112,16 @@ const en: KonbiniStrings = {
   metaDesc:
     'Community-sourced reviews of the best things to buy at Taiwan and Japan convenience stores and chains.',
   heroTag: 'Community reviews',
-  heroTitle: 'Must-Try & Must-Buy Guide',
-  heroDesc:
-    'The best things to grab at Taiwan and Japan convenience stores and chains — ranked and reviewed by the community.',
+  heroTitle: 'Konbini Picks',
   addProductCta: 'Add a product',
   closeAddSection: 'Close',
   removePhoto: 'Remove photo',
   filterCountry: 'Country',
   filterChain: 'Chain',
   reviewsUnit: 'reviews',
-  noReviews: 'No reviews yet — be the first.',
-  noProducts: 'No picks published yet. Check back soon.',
+  reviewCount: n => n === 1 ? '1 review' : n + ' reviews',
+  noReviews: 'No reviews yet',
+  noProducts: 'No products yet',
   emptyChain: 'No products yet for this chain.',
   addFirstProduct: 'Add the first product',
   backToIndex: 'Back to Konbini',
@@ -148,7 +147,7 @@ const en: KonbiniStrings = {
   currencySymbol: { TWD: 'NT$', JPY: '¥' },
   reportModal: {
     heading: 'Report an issue',
-    intro: 'Tell us what’s wrong — a photo helps a lot. This isn’t shown publicly; the site owner reviews it directly.',
+    intro: 'Only the site owner sees your report and any photo.',
     fieldMessage: 'What went wrong?',
     fieldPhoto: 'Screenshot',
     send: 'Send report',
@@ -159,7 +158,7 @@ const en: KonbiniStrings = {
   },
   rate: {
     heading: 'Rate this pick',
-    signInReason: 'Sign in with Google to rate — this keeps voting honest.',
+    signInReason: 'Sign in with Google to rate.',
     signedInAs: 'Signed in as',
     fieldBody: 'Your comment',
     fieldPhotos: 'Photos',
@@ -172,14 +171,14 @@ const en: KonbiniStrings = {
     errorGeneric: 'Something went wrong. Please try again.',
     errorSignIn: 'Please sign in with Google first.',
     moderationNote: 'All ratings are moderated before publishing.',
-    notConfigured: 'Rating is not enabled yet. Please check back soon.',
-    alreadyRated: 'You already rated this on this device — submitting again sends a new rating for moderation.',
+    notConfigured: 'Rating is not enabled yet.',
+    alreadyRated: 'Already rated here. A new rating goes back for review.',
     tapToSubmit: 'Tap a star to submit your rating.',
   },
   newProduct: {
     pageTitle: 'Add a product',
-    intro: 'Suggest a convenience-store must-try that isn’t listed yet. The product and your rating both appear after moderation.',
-    signInReason: 'Sign in with Google to add a product — this keeps submissions honest.',
+    intro: 'Products and ratings appear after review.',
+    signInReason: 'Sign in with Google to add a product.',
     signedInAs: 'Signed in as',
     fieldName: 'Product name',
     fieldChain: 'Chain',
@@ -196,7 +195,7 @@ const en: KonbiniStrings = {
     success: 'Thanks! Your product was submitted and will appear after moderation.',
     errorGeneric: 'Something went wrong. Please try again.',
     errorSignIn: 'Please sign in with Google first.',
-    notConfigured: 'Submissions are not enabled yet. Please check back soon.',
+    notConfigured: 'Submissions are not enabled yet.',
     noChains: 'No chains available yet — please check back soon.',
   },
 };
@@ -208,16 +207,15 @@ const zh: KonbiniStrings = {
     '由社群投稿整理的台灣、日本便利商店與大型連鎖店必吃商品推薦與評價。',
   heroTag: '社群評價',
   heroTitle: '必吃必買圖鑑',
-  heroDesc:
-    '台灣、日本便利商店與連鎖店裡最值得買的東西——由社群投稿、評分與排行。',
   addProductCta: '新增商品',
   closeAddSection: '關閉',
   removePhoto: '移除照片',
   filterCountry: '國家',
   filterChain: '連鎖店',
-  reviewsUnit: '則評價',
-  noReviews: '還沒有評價——搶頭香吧。',
-  noProducts: '目前還沒有推薦上架，敬請期待。',
+  reviewsUnit: '評價',
+  reviewCount: n => n + ' 則評價',
+  noReviews: '尚無評價',
+  noProducts: '尚無商品',
   emptyChain: '這家店還沒有商品。',
   addFirstProduct: '新增第一個商品',
   backToIndex: '回超商必吃',
@@ -243,7 +241,7 @@ const zh: KonbiniStrings = {
   currencySymbol: { TWD: 'NT$', JPY: '¥' },
   reportModal: {
     heading: '回報問題',
-    intro: '告訴我們哪裡怪怪的，附張截圖更清楚。這不會公開顯示，站主會直接在後台看到。',
+    intro: '問題與附圖僅站主可見。',
     fieldMessage: '發生什麼問題？',
     fieldPhoto: '截圖',
     send: '送出回報',
@@ -253,8 +251,8 @@ const zh: KonbiniStrings = {
     errorEmpty: '請至少填寫說明或附上照片。',
   },
   rate: {
-    heading: '幫這個商品評分',
-    signInReason: '用 Google 登入才能評分，避免灌票。',
+    heading: '我要評分',
+    signInReason: '以 Google 登入評分。',
     signedInAs: '目前登入',
     fieldBody: '你的心得',
     fieldPhotos: '照片',
@@ -267,14 +265,14 @@ const zh: KonbiniStrings = {
     errorGeneric: '發生錯誤，請再試一次。',
     errorSignIn: '請先用 Google 登入。',
     moderationNote: '所有評分都會先經過審核才會發佈。',
-    notConfigured: '評分功能尚未開放，敬請期待。',
-    alreadyRated: '這台裝置已經評價過這個商品了；再次送出會成為新的評分並重新送審。',
+    notConfigured: '評分功能尚未開放。',
+    alreadyRated: '本機已評分。再次送出會新增評分並送審。',
     tapToSubmit: '點星星就會直接送出評分。',
   },
   newProduct: {
     pageTitle: '新增商品',
-    intro: '分享一個還沒被收錄的超商必吃。商品與你的評分、留言都會經後台審核後公開。',
-    signInReason: '用 Google 登入才能新增商品，避免濫投。',
+    intro: '商品、評分和留言將於審核後公開。',
+    signInReason: '以 Google 登入新增商品。',
     signedInAs: '目前登入',
     fieldName: '商品名稱',
     fieldChain: '連鎖店',
@@ -291,8 +289,8 @@ const zh: KonbiniStrings = {
     success: '感謝投稿！商品與評分經審核後就會顯示。',
     errorGeneric: '發生錯誤，請再試一次。',
     errorSignIn: '請先用 Google 登入。',
-    notConfigured: '投稿功能尚未開放，敬請期待。',
-    noChains: '目前還沒有可選的連鎖店，敬請期待。',
+    notConfigured: '投稿功能尚未開放。',
+    noChains: '目前還沒有可選的連鎖店。',
   },
 };
 

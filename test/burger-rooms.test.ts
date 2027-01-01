@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { handleRoom } from '../src/lib/burger-rooms.js';
+import { handleRoom, roomAvailability } from '../src/lib/burger-rooms.js';
 import { FEEDBACK_LABELS, feedbackMail } from '../src/lib/shrine-feedback.js';
 import { ratings } from '../public/burger.builder/feedback.js';
 
@@ -45,6 +45,27 @@ afterEach(() => {
 });
 
 describe('Burger Builder group rooms', () => {
+  it('reports the member limit separately from the per-member item limit', async () => {
+    expect(await roomAvailability().json()).toMatchObject({
+      maxMembers: 20, maxItemsPerMember: 30, maxItems: 20, lifetimeHours: 24,
+    });
+  });
+
+  it.each([20, 21, 30, 31])('validates a single order with %i items', async n => {
+    const { status, body } = await call('save', amy, { items: Array.from({ length: n }, () => ({})) });
+    expect(status).toBe(n > 30 ? 422 : 200);
+    if (status === 200) expect(body.items).toHaveLength(n);
+  });
+
+  it('admits 20 members, allows edits at capacity and refuses the 21st', async () => {
+    for (let i = 0; i < 20; i++) {
+      const id = i.toString(16).padStart(32, '0');
+      expect((await call('save', id, { items: [{}] })).status).toBe(200);
+    }
+    expect((await call('save', '0'.repeat(32), { items: [{}, {}] })).status).toBe(200);
+    expect((await call('save', amy, { items: [{}] }))).toMatchObject({ status: 409, body: { error: 'full' } });
+  });
+
   it('keeps every item a member sends and combines equal items across members', async () => {
     await call('save', amy, {
       items: [

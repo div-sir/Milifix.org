@@ -1,4 +1,4 @@
-import type { KonbiniCountry } from './cms';
+import type { KonbiniCountry, KonbiniProduct } from './cms';
 
 /**
  * 分頁用的卡片資料（由 KonbiniIndexPage 從 CMS 商品 + 已聚合評價組出，
@@ -8,7 +8,8 @@ export interface KonbiniGroupCard {
   slug: string;
   name: string;
   country: KonbiniCountry;
-  category: string;
+  category: KonbiniProduct['category'];
+  cover?: KonbiniProduct['cover'];
   chain: string;
   chainSlug: string;
   avg: number;

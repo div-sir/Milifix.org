@@ -1163,51 +1163,6 @@ html:not([data-theme]) .airline-tile:focus-visible img {
   gap: 0.4rem;
 }
 
-.travel-benefit {
-  padding: 0.5rem 0.75rem;
-  border-radius: 8px;
-  border: 1px solid var(--travel-card-border);
-  background: var(--travel-card-bg);
-  margin-bottom: 0.35rem;
-}
-
-.travel-benefit__header {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-bottom: 0.2rem;
-}
-
-.travel-benefit__name {
-  font-weight: 500;
-  font-size: 0.95rem;
-}
-
-.travel-benefit__desc {
-  font-size: 0.85rem;
-  line-height: 1.5;
-  color: color-mix(in srgb, var(--text) 70%, transparent);
-  margin-bottom: 0.15rem;
-}
-
-.travel-benefit__cond {
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  color: color-mix(in srgb, var(--text) 45%, transparent);
-}
-
-.travel-benefit__link {
-  display: inline-block;
-  font-size: 0.8rem;
-  color: var(--travel-accent);
-  text-decoration: none;
-  margin-top: 0.2rem;
-}
-
-.travel-benefit__link:hover {
-  text-decoration: underline;
-}
-
 /* ── Related section ──────────────────────────────────── */
 
 .travel-related {
@@ -1245,14 +1200,6 @@ html:not([data-theme]) .airline-tile:focus-visible img {
   gap: 0.15rem;
   padding: 0 0.75rem;
   text-align: center;
-}
-
-.cg__bank {
-  font-family: var(--mono);
-  font-size: 0.6rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--text) 50%, transparent);
 }
 
 .cg__name {
@@ -1329,12 +1276,6 @@ html:not([data-theme]) .airline-tile:focus-visible img {
   color: var(--text);
   line-height: 1.5;
   word-break: break-word;
-}
-
-.cg__sub {
-  font-size: 0.72rem;
-  color: color-mix(in srgb, var(--text) 55%, transparent);
-  line-height: 1.35;
 }
 
 .cg__list {
@@ -1907,132 +1848,6 @@ html:not([data-theme]) .airline-tile:focus-visible img {
   padding: 3rem 2rem;
   color: color-mix(in srgb, var(--text) 40%, transparent);
   font-size: 0.95rem;
-}
-
-/* ── Matrix / comparison table ────────────────────────── */
-
-.travel-matrix-wrap {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  margin-bottom: 1.5rem;
-  border-radius: 10px;
-  border: 1px solid var(--travel-card-border);
-}
-
-.travel-matrix {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.8rem;
-  white-space: nowrap;
-}
-
-.travel-matrix th,
-.travel-matrix td {
-  padding: 0.5rem 0.65rem;
-  border: 1px solid var(--travel-card-border);
-  vertical-align: middle;
-}
-
-.travel-matrix__corner {
-  position: sticky;
-  left: 0;
-  z-index: 2;
-  background: var(--travel-card-bg);
-  font-family: var(--mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--text) 50%, transparent);
-  text-align: left;
-  min-width: 160px;
-}
-
-.travel-matrix__col-head {
-  text-align: center;
-  background: var(--travel-card-bg);
-  min-width: 80px;
-}
-
-.travel-matrix__col-head a {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.1rem;
-  text-decoration: none;
-  color: var(--text);
-  transition: color 0.2s;
-}
-
-.travel-matrix__col-head a:hover {
-  color: var(--travel-accent);
-}
-
-.travel-matrix__col-code {
-  font-family: var(--mono);
-  font-size: 0.65rem;
-  letter-spacing: 0.1em;
-  color: color-mix(in srgb, var(--text) 50%, transparent);
-}
-
-.travel-matrix__col-name {
-  font-size: 0.7rem;
-  font-weight: 500;
-}
-
-.travel-matrix__row-head {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  background: var(--bg);
-  min-width: 160px;
-}
-
-.travel-matrix__row-head a {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  text-decoration: none;
-  color: var(--text);
-  transition: color 0.2s;
-}
-
-.travel-matrix__row-head a:hover {
-  color: var(--travel-accent);
-}
-
-.travel-matrix__row-bank {
-  font-family: var(--mono);
-  font-size: 0.6rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--text) 45%, transparent);
-}
-
-.travel-matrix__row-name {
-  font-size: 0.8rem;
-  font-weight: 500;
-}
-
-.travel-matrix__cell {
-  text-align: center;
-  color: color-mix(in srgb, var(--text) 20%, transparent);
-  background: var(--bg);
-}
-
-.travel-matrix__cell--yes {
-  color: var(--travel-accent);
-  background: color-mix(in srgb, var(--travel-accent) 8%, var(--bg));
-  font-weight: 700;
-  font-size: 1rem;
-}
-
-.travel-matrix tbody tr:hover .travel-matrix__row-head,
-.travel-matrix tbody tr:hover .travel-matrix__cell {
-  background: color-mix(in srgb, var(--text) 4%, var(--bg));
-}
-
-.travel-matrix tbody tr:hover .travel-matrix__cell--yes {
-  background: color-mix(in srgb, var(--travel-accent) 14%, var(--bg));
 }
 
 /* ── Responsive ───────────────────────────────────────── */

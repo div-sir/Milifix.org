@@ -4,6 +4,7 @@ import type { CmsCreditCard } from '../../lib/cms';
 import { ui } from '../../i18n/ui';
 import { changesFor } from '../../data/benefit-changes';
 import { travelPath } from '../../i18n/routes';
+import TravelIcon from './TravelIcon.astro';
 
 interface Props {
   lang: Lang;
@@ -87,6 +88,7 @@ const compareLabelsData = {
       </div>
     </div>
     <div class="compare-modal__body" id="compare-scroll">
+      <template id="compare-icon"><TravelIcon name="card" size={18} /></template>
       <div id="compare-content"></div>
       <div class="compare-empty" id="compare-empty">
         {t.compareEmptyHint}
@@ -255,9 +257,6 @@ const compareLabelsData = {
       function cleanText(text: string): string {
         return text.replace(STRIP_RE, '').replace(PURGE_RE, '').trim();
       }
-      function splitSentences(text: string): string[] {
-        return text.split(/[。；]\s*/).map((s) => s.trim()).filter(Boolean);
-      }
       function tagHtml(name: string, href: string): string {
         return `<a class="cg__tag" href="${href}">${esc(name)}</a>`;
       }
@@ -266,7 +265,6 @@ const compareLabelsData = {
       // ── Header (sticky) ──
       const headerHtml = `<div class="cg__header">
         ${picks.map((c) => `<div class="cg__card">
-          <span class="cg__bank">${esc(c.bank)}</span>
           <a class="cg__name" href="${travelBase}/cards/${c.slug}">${esc(c.name)}</a>
           <button type="button" class="cg__remove" data-remove-slug="${c.slug}">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -277,7 +275,7 @@ const compareLabelsData = {
 
       // ── Row helper ──
       type Row = { label: string; values: string[]; isList?: boolean };
-      const sections: Array<{ title: string; rows: Row[] }> = [];
+      const sections: Array<{ title: string; icon: string; rows: Row[] }> = [];
 
       function addRow(sec: typeof sections[number], label: string, values: string[], isList = false) {
         if (values.every((v) => v === '—')) return;
@@ -294,11 +292,11 @@ const compareLabelsData = {
           const href = travelBase + '/cards/' + encodeURIComponent(c.slug) + '#changes-2027';
           return lines.join('<br><br>') + '<br>' + tagHtml(isZh ? '適用條件與原權益' : 'Terms and previous benefits', href);
         });
-        sections.push({ title, rows: [{ label: title, values }] });
+        sections.push({ title, icon: 'calendar', rows: [{ label: title, values }] });
       }
 
       // ── Section: 基本資訊 ──
-      const meta: typeof sections[number] = { title: isZh ? '基本資訊' : 'Basic Info', rows: [] };
+      const meta: typeof sections[number] = { title: isZh ? '基本資訊' : 'Basic Info', icon: 'card', rows: [] };
 
       addRow(meta, isZh ? '卡片網路' : 'Network', picks.map((c) => c.cardNetwork.toUpperCase()));
 
@@ -331,7 +329,7 @@ const compareLabelsData = {
       if (meta.rows.length) sections.push(meta);
 
       // ── Section: 優惠 ──
-      const promo: typeof sections[number] = { title: isZh ? '優惠' : 'Promos', rows: [] };
+      const promo: typeof sections[number] = { title: isZh ? '優惠' : 'Promos', icon: 'other', rows: [] };
       addRow(promo, cmpL.signUpBonus || '首刷禮', picks.map((c) => c.signUpBonus || '—'));
       addRow(promo, cmpL.renewalBonus || '續卡禮', picks.map((c) => c.renewalBonus || '—'));
       if (promo.rows.length) sections.push(promo);
@@ -344,34 +342,17 @@ const compareLabelsData = {
         return tags.length ? `<div class="cg__tags">${tags.join('')}</div>` : '';
       }
 
-      function renderBenefitCell(items: CompBenefit[]): string {
+      function renderBenefitCell(items: CompBenefit[], amounts: string[] = []): string {
         if (!items.length) return '—';
-        const lines: string[] = [];
-        const allTags: string[] = [];
-        for (const b of items) {
-          const title = cleanText(b.title);
-          const desc = cleanText(b.desc);
-          const cond = cleanText(b.conditions);
-          if (desc && desc !== title) {
-            const sentences = splitSentences(desc);
-            if (sentences.length > 1) {
-              lines.push(...sentences);
-            } else {
-              lines.push(`${title}：${sentences[0]}`);
-            }
-          } else {
-            lines.push(title);
-          }
-          if (cond) {
-            splitSentences(cond).forEach((s) => { if (!lines.includes(s)) lines.push(s); });
-          }
-          allTags.push(benefitTags(b));
-        }
-        const tagsHtml = allTags.filter(Boolean).join('');
-        if (lines.length <= 1 && !tagsHtml) return lines[0] || '—';
-        let html = `<ul class="cg__list">${lines.map((l) => `<li>${l}</li>`).join('')}</ul>`;
-        if (tagsHtml) html += tagsHtml;
-        return html;
+        const titles = amounts.length ? amounts : items.map(b => cleanText(b.title));
+        const notes = new Set(items.flatMap(b => [b.desc, b.conditions, b.guestPolicy])
+          .map(cleanText).filter(line => line && !titles.includes(line)));
+        const list = (lines: string[]) => '<ul class="cg__list">' +
+          lines.map(line => '<li>' + esc(line) + '</li>').join('') + '</ul>';
+        const terms = notes.size
+          ? '<details class="travel-terms"><summary>' + (isZh ? '適用條件' : 'Terms') +
+            '</summary>' + list([...notes]) + '</details>' : '';
+        return list(titles) + terms + items.map(benefitTags).join('');
       }
 
       const allTypes = [...new Set(picks.flatMap((c) => c.benefits.map((b) => b.type)))];
@@ -394,18 +375,16 @@ const compareLabelsData = {
               const val = ins.reduce((mx, b) => Math.max(mx, (b as any)[f.key] ?? 0), 0);
               if (val > 0) parts.push(`${f.label} ${fmtWan(val)}`);
             }
-            if (!parts.length) return ins.map((b) => cleanText(b.title)).join('<br>');
-            for (const item of ins) if (item.conditions) parts.push(cleanText(item.conditions));
-            return `<ul class="cg__list">${parts.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>`;
+            return renderBenefitCell(ins, parts);
           });
           if (!values.every((v) => v === '—')) {
-            sections.push({ title: label, rows: [{ label, values, isList: true }] });
+            sections.push({ title: label, icon: type, rows: [{ label, values, isList: true }] });
           }
           continue;
         }
         const values = picks.map((c) => renderBenefitCell(c.benefits.filter((b) => b.type === type)));
         if (!values.every((v) => v === '—')) {
-          sections.push({ title: label, rows: [{ label, values, isList: true }] });
+          sections.push({ title: label, icon: type, rows: [{ label, values, isList: true }] });
         }
       }
 
@@ -414,7 +393,7 @@ const compareLabelsData = {
       for (const sec of sections) {
         const singleRow = sec.rows.length === 1 && sec.rows[0].label === sec.title;
         html += `<div class="cg__section">`;
-        html += `<div class="cg__section-title">${sec.title}</div>`;
+        html += `<div class="cg__section-title">${esc(sec.title)}</div>`;
         if (singleRow) {
           html += `<div class="cg__row cg__row--no-label">`;
           html += sec.rows[0].values.map((v) => `<div class="cg__cell">${v}</div>`).join('');
@@ -431,6 +410,12 @@ const compareLabelsData = {
       }
 
       compareContent.innerHTML = html;
+      const template = document.querySelector<HTMLTemplateElement>('#compare-icon')!;
+      compareContent.querySelectorAll('.cg__section-title').forEach((heading, i) => {
+        const icon = template.content.cloneNode(true) as DocumentFragment;
+        icon.querySelector('use')!.setAttribute('href', '/zh/travel/benefits.svg#' + sections[i].icon);
+        heading.prepend(icon);
+      });
       compareContent.querySelectorAll('.cg__card').forEach((cell, i) => {
         const face = picks[i].face;
         if (!face) return;
@@ -465,7 +450,7 @@ const compareLabelsData = {
     }
 
     let lastFocused: HTMLElement | null = null;
-    const FOCUSABLE = 'a[href], button:not([disabled]), input, select, [tabindex]:not([tabindex="-1"])';
+    const FOCUSABLE = 'a[href], button:not([disabled]), summary, input, select, [tabindex]:not([tabindex="-1"])';
 
     function openModal() {
       lastFocused = document.activeElement as HTMLElement;

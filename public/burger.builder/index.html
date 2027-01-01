@@ -43,10 +43,28 @@
 </label></section><div class="rail right" id="right"></div></div><div class="extras" id="extras"></div>
 <details class="group-room" id="groupRoom" hidden>
   <summary data-room-label="heading"></summary>
-  <p data-room-label="privacy"></p>
-  <div class="actions">
-    <button type="button" data-room="create" data-room-label="create"></button>
-    <button type="button" data-room="join" data-room-label="join" hidden></button>
+  <div class="room-intro">
+    <dl class="room-limits" data-room="limits" hidden>
+      <div>
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 20v-1a6 6 0 0 1 6-5h2a6 6 0 0 1 6 5v1M16 5a3 3 0 0 1 0 6m1 3a6 6 0 0 1 5 6"/></svg><span data-room-label="members"></span></dt>
+        <dd data-room="maxMembers"></dd>
+      </div>
+      <div>
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 6 0 0 1 16 0H4ZM3 13l3-1 3 1 3-1 3 1 3-1 3 1M4 16h16v1a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3Z"/></svg><span data-room-label="perPerson"></span></dt>
+        <dd data-room="maxItemsPerMember"></dd>
+      </div>
+      <div>
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-room-label="hours"></span></dt>
+        <dd data-room="lifetimeHours"></dd>
+      </div>
+    </dl>
+    <div>
+      <p class="room-privacy" data-room-label="privacy"></p>
+      <div class="actions">
+        <button type="button" class="primary" data-room="create" data-room-label="create"></button>
+        <button type="button" class="primary" data-room="join" data-room-label="join" hidden></button>
+      </div>
+    </div>
   </div>
   <div data-room="active" hidden>
     <div class="actions">
@@ -125,13 +143,6 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 </dialog>
 <dialog id="orderDialog" lang="en" aria-labelledby="bigName"><div class="dialog-top"><span class="tag">ORDER / FOR STAFF</span><button id="closeOrder" type="button">Close / 關閉 / 閉じる</button></div><svg id="bigBurger" viewBox="0 -80 360 470" aria-hidden="true"></svg><h2 id="bigName"></h2><p id="bigTotals" aria-live="polite" hidden></p><p id="bigRatio"></p><div id="bigMods" class="mods"></div><p id="bigTicket"></p><div id="bigQueue"></div><button id="copyReview" type="button" hidden></button><p id="reviewStatus" role="status"></p></dialog>
 <style>
-.group-room{margin:1.5rem 0;padding:1rem;border:1px solid var(--line);border-radius:.5rem;background:var(--panel)}
-.group-room summary{cursor:pointer;font-weight:700}
-.group-room input{max-width:100%;margin:.5rem 0}
-.group-room label{display:grid;margin:.75rem 0}
-.group-room-item-ticket{white-space:pre-wrap;font-size:.875rem}
-.group-room li+li{margin-top:.5rem}
-.group-room [role="status"]:empty{display:none}
 .builder-brand{display:flex;align-items:center;gap:clamp(8px,1.5vw,18px);min-width:0}
 .language-control{
   position:relative;display:grid;place-items:center;flex:none;
@@ -370,6 +381,16 @@ main{max-width:78rem;padding-inline:clamp(1rem,4vw,3rem)}
 <style>
 .group-room{margin:1.5rem 0;padding:1rem;border:1px solid var(--line);border-radius:.5rem;background:var(--panel)}
 .group-room summary{cursor:pointer;font-weight:700}
+.room-limits:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);margin:1rem 0;max-width:32rem;text-align:center}
+.room-limits div+div{border-inline-start:1px solid var(--line)}
+.room-limits dt{display:grid;justify-items:center;gap:.2rem;color:var(--muted);font-size:.875rem;line-height:1.3}
+.room-limits svg{width:1.5rem;height:1.5rem;fill:none;stroke:var(--accent);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.room-limits dd{font-size:1.375rem;font-weight:750;margin:.15rem 0 0;font-variant-numeric:tabular-nums}
+.room-privacy{font-size:.875rem;color:var(--muted);margin:.75rem 0}
+@media(min-width:800px){
+  .room-intro{display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:center}
+  .room-intro .actions{margin:0}
+}
 .group-room input{max-width:100%;margin:.5rem 0}
 .group-room label{display:grid;margin:.75rem 0}
 .group-room-item-ticket{white-space:pre-wrap;font-size:.875rem}
@@ -455,7 +476,7 @@ footer pre{font-size:inherit}
 .cart-dialog-toolbar{display:flex;justify-content:flex-end;position:sticky;top:0;background:var(--bg);z-index:1;padding:.125rem 0 .5rem}
 .cart-dialog-toolbar button{min-height:44px}
 #cartDialog .pos{margin:0;padding-top:.5rem}
-#cartDialog #queueTitle{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#queueTitle{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #cartDialog #status{display:block}
 html:has(dialog[open]){overflow:hidden;overscroll-behavior:none;overflow-anchor:none}
 dialog{overscroll-behavior:contain}
@@ -611,4 +632,4 @@ html[data-theme=dark] .brand-mark .brand-dark{opacity:1}
   }
 }
 </style>
-<script type="module" src="/burger.builder/builder.js?v=22"></script></body></html>
+<script type="module" src="/burger.builder/builder.js?v=23"></script></body></html>

@@ -446,7 +446,7 @@ test('Travel has one canonical Traditional Chinese entry', async ({ page }) => {
 
 test('Travel uses the same issuer face in the directory, comparison and card page', async ({ page }) => {
   await page.goto('/zh/travel/');
-  test.skip(!await page.locator('#card-grid > [data-slug]').count(), 'The offline build has no CMS card records');
+  expect(await page.locator('#card-grid > [data-slug]').count()).toBeGreaterThan(0);
   const card = page.locator('#card-grid > [data-slug="ctbc-ana-infinite"]');
   const image = card.locator('.card-face img');
   await image.scrollIntoViewIfNeeded();
@@ -460,11 +460,45 @@ test('Travel uses the same issuer face in the directory, comparison and card pag
   await expect(page.locator('.card-detail__face a')).toHaveAttribute('href', /^https:\/\//);
 });
 
+test('Travel benefit icons share filter state and keep the bank artwork in changes', async ({ page, isMobile }) => {
+  await page.goto('/zh/travel/');
+  const cards = page.locator('#card-grid > [data-slug]');
+  const total = await cards.count();
+  expect(total).toBeGreaterThan(0);
+  const quick = page.locator('.quick-benefits [data-value="lounge"]');
+  await expect.poll(() => quick.locator('use').evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThan(0);
+  await quick.click();
+  await expect(quick).toHaveAttribute('aria-pressed', 'true');
+  const matching = await cards.evaluateAll(items => items.filter(item =>
+    item.getAttribute('data-benefits')?.split(',').includes('lounge')).length);
+  await expect(cards.filter({ visible: true })).toHaveCount(matching);
+  await page.locator(isMobile ? '[data-panel="filter"]' : '[data-panel="benefit"]').click();
+  const tag = page.locator('#card-filters [data-value="lounge"]');
+  await expect(tag).toHaveAttribute('aria-pressed', 'true');
+  await tag.click();
+  await expect(quick).toHaveAttribute('aria-pressed', 'false');
+  await expect(cards.filter({ visible: true })).toHaveCount(total);
+  await page.keyboard.press('Escape');
+
+  const face = await page.locator('[data-slug="taishin-flygo"] .card-face img').getAttribute('src');
+  await page.locator('#changes-2027 > summary').click();
+  const link = page.locator('.delta-cards a[href*="taishin-flygo"]').first();
+  await expect(link.locator('img')).toHaveAttribute('src', face!);
+  await link.click();
+  const terms = page.locator('#changes-2027 .travel-terms').first();
+  await expect(terms.locator('p')).toBeHidden();
+  await terms.locator('summary').press('Enter');
+  await expect(terms.locator('p')).toBeVisible();
+  const benefit = page.locator('.card-benefit-item .travel-terms').first();
+  await benefit.locator('summary').click();
+  await expect(benefit.locator('span').first()).toBeVisible();
+});
+
 test('Travel filters, restores default order and compares cards by keyboard', async ({ page, isMobile }) => {
   await page.goto('/zh/travel/');
   const cards = page.locator('#card-grid > [data-slug]');
   const count = await cards.count();
-  test.skip(!count, 'The offline build has no CMS card records');
+  expect(count).toBeGreaterThan(0);
   const first = cards.first();
   const original = await first.getAttribute('data-slug');
   await expect(first.locator('[data-compare-slug]')).toBeVisible();
@@ -570,7 +604,7 @@ test('Meridiel dialogs keep keyboard focus and hand it back on close', async ({ 
 test('Travel links confirmed 2027 changes to the affected cards and preserves comparison', async ({ page }) => {
   await page.goto('/zh/travel/#changes-2027');
   const cards = page.locator('#card-grid > [data-slug]');
-  test.skip(!await cards.count(), 'The offline build has no CMS card records');
+  expect(await cards.count()).toBeGreaterThan(0);
   const changes = page.locator('#changes-2027');
   await expect(changes).toHaveAttribute('open', '');
   await page.locator('.delta-overview a').click();
@@ -601,17 +635,20 @@ test('Travel cards flip on hover or tap and keep details and comparison separate
   await page.goto('/zh/travel/');
   const cards = page.locator('#card-grid > [data-slug]');
   const total = await cards.count();
-  test.skip(!total, 'The offline build has no CMS card records');
+  expect(total).toBeGreaterThan(0);
   await expect(cards.locator('button.card-flip')).toHaveCount(total);
   const tile = page.locator('[data-slug="taishin-jko"]');
   const flip = tile.locator('.card-flip');
   const back = flip.locator('.card-flip__back');
   await flip.scrollIntoViewIfNeeded();
+  await expect(back).toBeHidden();
   const before = await tile.boundingBox();
   if (isMobile) await flip.tap();
   else await flip.hover();
   await expect(flip).toHaveAttribute('aria-pressed', 'true');
   await expect(back).toHaveAttribute('aria-hidden', 'false');
+  await expect(back).toBeVisible();
+  await expect(flip.locator('.card-flip__front')).toBeHidden();
   await expect(back).toContainText('重點權益');
   await expect(back).toContainText('2027 權益異動');
   await expect(back.locator('.card-flip__year ~ .card-flip__line')).toHaveCount(4);
@@ -636,7 +673,7 @@ test('Travel cards flip on hover or tap and keep details and comparison separate
 test('Travel card flip works by keyboard with reduced motion and without artwork', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/zh/travel/');
-  test.skip(!await page.locator('#card-grid > [data-slug]').count(), 'The offline build has no CMS card records');
+  expect(await page.locator('#card-grid > [data-slug]').count()).toBeGreaterThan(0);
   const fallback = page.locator('[data-slug="fubon-amiles-classic"] .card-flip');
   await fallback.press('Enter');
   await expect(fallback).toHaveAttribute('aria-pressed', 'true');

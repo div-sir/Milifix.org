@@ -42,10 +42,8 @@ jobs:
             exit 1
           }
 
-      - name: Build
-        run: npm run build
-        env:
-          CMS_ALLOW_EMPTY: '1'
+      - name: Build offline with empty and populated TRAVEL directories
+        run: node scripts/build-ci.mjs
 
       - name: Check asset performance budget
         run: npm run test:budget

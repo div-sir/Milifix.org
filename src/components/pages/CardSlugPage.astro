@@ -12,6 +12,7 @@ import BenefitChanges from '../travel/BenefitChanges.astro';
 import { changesCheckedOn, changesFor } from '../../data/benefit-changes';
 import CardFace from '../travel/CardFace.astro';
 import CardFlip from '../travel/CardFlip.astro';
+import TravelIcon from '../travel/TravelIcon.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import type { Lang } from '../../i18n/types';
 import { ui } from '../../i18n/ui';
@@ -182,8 +183,8 @@ const jsonLd = card.annualFee === null ? null : {
 
       {changes.length > 0 && (
         <section class="delta-panel" id="changes-2027">
-          <h2>{lang === 'zh' ? '2027 權益異動' : '2027 changes'}</h2>
-          <p class="delta-intro">{lang === 'zh' ? '查核至 ' + changesCheckedOn + '。下方常態權益如有差異，請依這裡列出的生效日與適用卡等判斷。' : 'Reviewed 29 Dec 2026. Check effective dates and eligible tiers below.'}</p>
+          <h2><TravelIcon name="calendar" size={22} />{lang === 'zh' ? '2027 權益異動' : '2027 changes'}</h2>
+          <p class="delta-intro">{lang === 'zh' ? '查核至 ' + changesCheckedOn + ' · 依生效日與卡等適用' : 'Reviewed 29 Dec 2026. Check effective dates and eligible tiers below.'}</p>
           <BenefitChanges lang={lang} changes={changes} />
           <a class="delta-back" href={travelPath(lang) + '#changes-2027'}>{lang === 'zh' ? '查看所有異動卡片' : 'See all changes'} →</a>
         </section>
@@ -192,7 +193,7 @@ const jsonLd = card.annualFee === null ? null : {
       <div class="travel-detail__meta-grid">
         {card.supplementaryCardFee != null && (
           <div class="travel-info">
-            <span class="travel-info__label">{t.supplementaryCard}</span>
+            <span class="travel-info__label"><TravelIcon name="card" size={18} />{t.supplementaryCard}</span>
             <span class="travel-info__value">
               {card.supplementaryCardFee === 0 ? t.supplementaryCardFree : `NT$ ${card.supplementaryCardFee.toLocaleString()}`}
               {card.supplementaryCardMax != null && t.supplementaryCardMax(card.supplementaryCardMax)}
@@ -201,13 +202,13 @@ const jsonLd = card.annualFee === null ? null : {
         )}
         {card.signUpBonus && (
           <div class="travel-info">
-            <span class="travel-info__label">{t.signUpBonus}</span>
+            <span class="travel-info__label"><TravelIcon name="other" size={18} />{t.signUpBonus}</span>
             <span class="travel-info__value">{card.signUpBonus}</span>
           </div>
         )}
         {card.renewalBonus && (
           <div class="travel-info">
-            <span class="travel-info__label">{t.renewalBonus}</span>
+            <span class="travel-info__label"><TravelIcon name="calendar" size={18} />{t.renewalBonus}</span>
             <span class="travel-info__value">{card.renewalBonus}</span>
           </div>
         )}
@@ -223,24 +224,18 @@ const jsonLd = card.annualFee === null ? null : {
         </div>
       )}
 
-      {sources.length > 0 && (
-        <div class="travel-info card-sources">
-          <span class="travel-info__label">{card.bank}官方資料</span>
-          <div class="travel-info__value">
-            {sources.map(({ label, url }) => (
-              <a href={url} target="_blank" rel="noopener noreferrer">{label} ↗</a>
-            ))}
-          </div>
+      <div class="travel-info card-sources">
+        <span class="travel-info__label"><TravelIcon name="bank" size={18} />{card.bank}官方資料</span>
+        <div class="travel-info__value">
+          {sources.map(({ label, url }) => (
+            <a href={url} target="_blank" rel="noopener noreferrer">{label} <TravelIcon name="link" size={15} /></a>
+          ))}
+          <small>
+            {card.lastVerifiedAt
+              ? new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei' }).format(new Date(card.lastVerifiedAt)) + ' 查核'
+              : '尚無查核日期'} · 期限與資格以銀行公告為準
+          </small>
         </div>
-      )}
-
-      <div class="travel-info" style="margin-bottom: 1.5rem;">
-        <span class="travel-info__label">查核紀錄</span>
-        <span class="travel-info__value">
-          {card.lastVerifiedAt
-            ? `最後查核於 ${new Intl.DateTimeFormat('zh-TW', { dateStyle: 'medium', timeZone: 'Asia/Taipei' }).format(new Date(card.lastVerifiedAt))}。各項優惠期限及資格以發卡機構公告為準。`
-            : '尚未標記查核日期，申辦前請以銀行官方條款為準'}
-        </span>
       </div>
 
       {card.description && (
@@ -254,7 +249,7 @@ const jsonLd = card.annualFee === null ? null : {
           {benefitsByType.map((group) => (
             <div class="card-benefit-group">
               <h3 class="card-benefit-group__title">
-                <span class="travel-tag">{group.label}</span>
+                <TravelIcon name={group.type} size={23} />{group.label}
               </h3>
               <ul class="card-benefit-list">
                 {group.items.map((b) => {
@@ -274,20 +269,24 @@ const jsonLd = card.annualFee === null ? null : {
 
                   return (
                     <li class="card-benefit-item">
-                      <span class="card-benefit-item__title">
-                        {b.title}
-                        {changes.some(change => change.match?.test(b.title)) && (
-                          <a class="delta-inline" href="#changes-2027">{lang === 'zh' ? '2027 異動' : '2027 changes'} ↑</a>
-                        )}
-                      </span>
-                      {b.description && (
-                        <span class="card-benefit-item__desc">{b.description}</span>
+                      {b.description || b.conditions || b.guestPolicy ? (
+                        <details class="travel-terms">
+                          <summary class="card-benefit-item__title">{b.title}</summary>
+                          {b.description && (
+                            <span class="card-benefit-item__desc">{b.description}</span>
+                          )}
+                          {b.conditions && (
+                            <span class="card-benefit-item__cond">{t.conditions}{t.colonSeparator}{b.conditions}</span>
+                          )}
+                          {b.guestPolicy && (
+                            <span class="card-benefit-item__cond">{t.guestPolicy}{t.colonSeparator}{b.guestPolicy}</span>
+                          )}
+                        </details>
+                      ) : (
+                        <span class="card-benefit-item__title">{b.title}</span>
                       )}
-                      {b.conditions && (
-                        <span class="card-benefit-item__cond">{t.conditions}{t.colonSeparator}{b.conditions}</span>
-                      )}
-                      {b.guestPolicy && (
-                        <span class="card-benefit-item__cond">{t.guestPolicy}{t.colonSeparator}{b.guestPolicy}</span>
+                      {changes.some(change => change.match?.test(b.title)) && (
+                        <a class="delta-inline" href="#changes-2027">{lang === 'zh' ? '2027 異動' : '2027 changes'} ↑</a>
                       )}
 
                       {insFields.length > 0 && (

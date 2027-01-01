@@ -6,7 +6,7 @@ import type { KonbiniProduct } from '../lib/cms';
  * 能看到真實版面。正式站一旦 CMS 有已核准內容即以 CMS 為準；CMS 若不可達，
  * 正式 build 會 fail-fast（不會顯示這些假資料）。CMS 上線後可刪除本檔。
  *
- * 為避免外部圖片相依，示範資料不帶封面圖，UI 以漸層佔位呈現。
+ * 為避免外部圖片相依，示範資料不帶封面圖，UI 顯示分類圖示。
  */
 export const KONBINI_SAMPLES: KonbiniProduct[] = [
   {

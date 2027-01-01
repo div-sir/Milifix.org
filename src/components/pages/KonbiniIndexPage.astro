@@ -12,7 +12,8 @@ import { konbiniPath, konbiniProductPath } from '../../i18n/routes';
 import { loadKonbiniProducts, averageRating } from '../../lib/konbini';
 import { chainName, chainSlug as chainSlugOf, priceLabel, starString } from '../../lib/konbini-view';
 import { buildKonbiniCountryGroups } from '../../lib/konbini-groups';
-import { getKonbiniChains, type KonbiniCategory } from '../../lib/cms';
+import KonbiniCover from '../KonbiniCover.astro';
+import { getKonbiniChains } from '../../lib/cms';
 import '../../styles/theme.css';
 import '../../styles/portfolio-atmosphere.css';
 import '../../styles/konbini.css';
@@ -35,6 +36,7 @@ const cards = products.map((p) => {
     name: p.name,
     country: p.country,
     category: p.category,
+    cover: p.cover,
     chain: chainName(p.chain),
     chainSlug: chainSlugOf(p.chain),
     avg: averageRating(reviews),
@@ -70,7 +72,6 @@ const countryTitleHidden = countryGroups.length > 1;
     <header class="konbini-hero">
       <p class="konbini-hero__tag">{t.heroTag}</p>
       <h1 class="konbini-hero__title">{t.heroTitle}</h1>
-      <p class="konbini-hero__desc">{t.heroDesc}</p>
     </header>
 
     {
@@ -103,6 +104,7 @@ const countryTitleHidden = countryGroups.length > 1;
           )}
           {countryGroups.map((g, gi) => {
             const chainTabsVisible = g.chains.length > 1;
+            const firstChain = Math.max(0, g.chains.findIndex(chain => chain.items.length));
             return (
               <section
                 id={`konbini-panel-country-${g.country}`}
@@ -121,14 +123,14 @@ const countryTitleHidden = countryGroups.length > 1;
                       <button
                         type="button"
                         id={`konbini-tab-chain-${g.country}-${chain.slug}`}
-                        class={`konbini-chain-tab ${ci === 0 ? 'is-active' : ''}`}
+                        class={`konbini-chain-tab ${ci === firstChain ? 'is-active' : ''}`}
                         data-chain-tab={chain.slug}
                         role="tab"
-                        aria-selected={ci === 0 ? 'true' : 'false'}
+                        aria-selected={ci === firstChain ? 'true' : 'false'}
                         aria-controls={`konbini-panel-chain-${g.country}-${chain.slug}`}
-                        tabindex={ci === 0 ? 0 : -1}
+                        tabindex={ci === firstChain ? 0 : -1}
                       >
-                        {chain.name}
+                        {chain.name}<span class="konbini-chain-count">{chain.items.length}</span>
                       </button>
                     ))}
                   </div>
@@ -140,7 +142,7 @@ const countryTitleHidden = countryGroups.length > 1;
                     data-chain-panel={chain.slug}
                     role={chainTabsVisible ? 'tabpanel' : undefined}
                     aria-labelledby={chainTabsVisible ? `konbini-tab-chain-${g.country}-${chain.slug}` : undefined}
-                    hidden={chainTabsVisible && ci !== 0}
+                    hidden={chainTabsVisible && ci !== firstChain}
                   >
                     <h3 class={`konbini-chain-group__title ${chainTabsVisible ? 'konbini-sr-only' : ''}`}>
                       {chain.name}
@@ -160,26 +162,19 @@ const countryTitleHidden = countryGroups.length > 1;
                         {chain.items.map((c) => (
                           <li class="konbini-card">
                             <a class="konbini-card__link" href={konbiniProductPath(lang, c.slug)} data-product-slug={c.slug}>
-                              <div class="konbini-card__cover" aria-hidden="true">
-                                <span class="konbini-card__cover-category">{t.categoryNames[c.category as KonbiniCategory]}</span>
-                              </div>
+                              <KonbiniCover product={c} lang={lang} />
                               <div class="konbini-card__body">
                                 <h4 class="konbini-card__name">{c.name}</h4>
                                 {c.count > 0 ? (
                                   <p class="konbini-card__meta">
                                     <strong class="konbini-card__rating-value">{c.avg.toFixed(1)}</strong>
                                     <span class="konbini-stars" aria-hidden="true">{starString(c.avg)}</span>
-                                    <span class="konbini-card__count">{c.count} {t.reviewsUnit}</span>
+                                    <span class="konbini-card__count">{t.reviewCount(c.count)}</span>
                                   </p>
                                 ) : (
                                   <p class="konbini-card__meta konbini-card__meta--empty">{t.noReviews}</p>
                                 )}
-                                <p
-                                  class={`konbini-card__price ${c.price ? '' : 'konbini-card__price--empty'}`}
-                                  aria-hidden={c.price ? undefined : 'true'}
-                                >
-                                  {c.price || ' '}
-                                </p>
+                                {c.price && <p class="konbini-card__price">{c.price}</p>}
                               </div>
                             </a>
                           </li>

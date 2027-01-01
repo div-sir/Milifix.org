@@ -4,6 +4,7 @@ import type { CmsCreditCard } from '../../lib/cms';
 import { ui } from '../../i18n/ui';
 import { cardSlugPath } from '../../i18n/routes';
 import { changesFor } from '../../data/benefit-changes';
+import TravelIcon from './TravelIcon.astro';
 import CardFlip from './CardFlip.astro';
 
 interface Props {
@@ -16,26 +17,28 @@ const t = ui(lang).travel;
 const fee = card.annualFee === 0 ? t.annualFeeWaived : `NT$ ${card.annualFee.toLocaleString('zh-TW')}`;
 const network = card.cardNetwork === 'mastercard' ? 'Mastercard' : card.cardNetwork.toUpperCase();
 const changes = changesFor(card.slug);
-const highlights = card.benefits.slice(0, 2);
+const types = [...new Set(card.benefits.map(b => b.benefitType))];
+const highlights = types.slice(0, 4);
+const more = types.slice(4);
 ---
 
 <article class="wallet-card">
-  <CardFlip card={card} lang={lang} />
-  <a class="wallet-card__link" href={cardSlugPath(lang, card.slug)} aria-label={card.name}>
-    <div class="wallet-card__issuer">
-      <span>{card.bank}</span>
-      <span>{network}</span>
-    </div>
-    <h3>{card.name} <span aria-hidden="true">↗</span></h3>
+  <CardFlip card={card} lang={lang} compact />
+  <a class="wallet-card__link" href={cardSlugPath(lang, card.slug)}
+    aria-label={card.name + '，' + network + '，' + types.map(type => t.benefitTypes[type]).join('、')}>
+    <h3>{card.name} <TravelIcon name="link" size={16} /></h3>
     {highlights.length > 0 && (
-      <ul>
-        {highlights.map((benefit) => <li>{benefit.title}</li>)}
+      <ul class="wallet-benefits">
+        {highlights.map(type => (
+          <li><TravelIcon name={type} size={22} />{t.benefitTypes[type]}</li>
+        ))}
+        {more.length > 0 && <li class="wallet-more" title={more.map(type => t.benefitTypes[type]).join('、')}>+{more.length}</li>}
       </ul>
     )}
   </a>
   {changes.length > 0 && (
     <a class="wallet-change" href={cardSlugPath(lang, card.slug) + '#changes-2027'}>
-      <strong>2027</strong> {changes[0].title}{changes.length > 1 ? ' +' + (changes.length - 1) : ''} ↗
+      <strong>2027</strong> {changes[0].title}{changes.length > 1 ? ' +' + (changes.length - 1) : ''} <TravelIcon name="link" size={15} />
     </a>
   )}
   <div class="wallet-card__meta">

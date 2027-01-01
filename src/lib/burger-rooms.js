@@ -10,7 +10,7 @@ import { fromPublicRecipe, sides, validate } from "../../public/burger.builder/r
 import { checkOrigin } from "../../api/_request-security.js";
 
 const roomLifetime = 24 * 60 * 60;
-const capacity = 20;
+const maxMembers = 20;
 const token = z.string().regex(/^[a-f0-9]{32}$/);
 const credentials = { room: token, member: token };
 // Fries and drinks can be ordered without a burger. The other recipe fields are ignored then.
@@ -62,7 +62,13 @@ const json = (body, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 export function roomAvailability() {
-  return json({ available: Boolean(burgerRedisSettings()), lifetimeHours: 24, maxItems: capacity });
+  return json({
+    available: Boolean(burgerRedisSettings()),
+    lifetimeHours: roomLifetime / 3600,
+    maxMembers,
+    maxItemsPerMember,
+    maxItems: maxMembers, // Deprecated v2 alias for member capacity. Remove in v3.
+  });
 }
 
 function analyzeItem({ name, side, ...item }) {
@@ -104,7 +110,7 @@ export async function handleRoom(request) {
     const expiresAt = Date.now() + roomLifetime * 1000;
     const pairs = await burgerRedis(connection, [
       "EVAL", updateRoom, 1, `burger:room:${room}`, action, memberKey,
-      JSON.stringify(items ?? null), String(expiresAt), String(roomLifetime), String(capacity),
+      JSON.stringify(items ?? null), String(expiresAt), String(roomLifetime), String(maxMembers),
     ]);
     if (pairs[0] === "missing") return json({ error: "expired" }, 404);
     if (pairs[0] === "full") return json({ error: "full" }, 409);

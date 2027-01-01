@@ -1,6 +1,7 @@
 ---
 import type { Lang } from '../../i18n/types';
-import { cardSlugPath } from '../../i18n/routes';
+import ChangeCards from './ChangeCards.astro';
+import TravelIcon from './TravelIcon.astro';
 import type { CmsCreditCard } from '../../lib/cms';
 import type { BenefitChange } from '../../data/benefit-changes';
 
@@ -14,6 +15,25 @@ interface Props {
 const { lang, changes, cards, rail = [] } = Astro.props;
 const zh = lang === 'zh';
 const affected = (change: BenefitChange) => cards?.filter(card => change.cards.includes(card.slug)) ?? [];
+const changeIcons: Record<string, string> = {
+  '澳紐交易回饋': 'cashback',
+  '旅平險與海外全程險': 'insurance',
+  '行李遺失費用': 'baggage',
+  '海外全程傷害醫療': 'insurance',
+  '長榮續卡升等': 'upgrade',
+  '升等憑證轉讓': 'plane-ticket',
+  '飯店健身房禮遇': 'hotel',
+  '台北市區貴賓室': 'lounge',
+  '日本行動支付': 'wallet',
+  '新戶 LINE Pay 加碼': 'cashback',
+  '街口繳費加碼券': 'plane-ticket',
+  '道路救援': 'airport-transfer',
+  '飛行積金換停車': 'airport-parking',
+  '指定消費回饋上限': 'cashback',
+  '連假機場接送加價': 'airport-transfer',
+  '高鐵商務升等終止': 'train',
+};
+const terms = zh ? '適用條件' : 'Terms';
 const shared = rail[0];
 const railSources = [...new Set(rail.flatMap(change => change.references))];
 ---
@@ -21,19 +41,19 @@ const railSources = [...new Set(rail.flatMap(change => change.references))];
   {changes.map((change) => (
     <article class="delta-row">
       <header>
-        <h3>{change.title}</h3>
+        <h3><TravelIcon name={changeIcons[change.title] ?? 'other'} />{change.title}</h3>
         <span>{change.period}</span>
       </header>
-      {cards && (
-        <div class="delta-cards">
-          {affected(change).map(card => <a href={cardSlugPath(lang, card.slug) + '#changes-2027'}>{card.name}</a>)}
-        </div>
-      )}
-      <dl class="delta-values">
-        <div><dt>{zh ? '原權益' : 'Before'}</dt><dd>{change.before}</dd></div>
-        <div><dt>{zh ? '新權益' : 'After'}</dt><dd>{change.after}</dd></div>
-      </dl>
-      <p>{change.note}</p>
+      {cards && <ChangeCards lang={lang} cards={affected(change)} />}
+      <div class="delta-values">
+        <dl><dt>{zh ? '原權益' : 'Before'}</dt><dd>{change.before}</dd></dl>
+        <TravelIcon name="next" />
+        <dl><dt>{zh ? '新權益' : 'After'}</dt><dd>{change.after}</dd></dl>
+      </div>
+      <details class="travel-terms">
+        <summary>{terms}</summary>
+        <p>{change.note}</p>
+      </details>
       <div class="delta-sources">
         {change.references.map(ref => <a href={ref.url} target="_blank" rel="noopener noreferrer">{ref.label} ↗</a>)}
       </div>
@@ -42,21 +62,22 @@ const railSources = [...new Set(rail.flatMap(change => change.references))];
   {shared && (
     <article class="delta-row" id="changes-rail">
       <header>
-        <h3>{zh ? '跨行異動 · 高鐵商務車廂升等' : 'THSR business class upgrades'}</h3>
+        <h3><TravelIcon name="train" />{zh ? '高鐵商務車廂升等' : 'THSR business class upgrades'}</h3>
         <span>{shared.period}</span>
       </header>
       <strong>{shared.after}</strong>
-      <p>{shared.note}</p>
-      <p>以下依台灣高鐵公布的 2026 年合作銀行、卡等及各行適用條件比對。僅列本專案，其他購票優惠另依各行公告。</p>
+      <details class="travel-terms">
+        <summary>{terms}</summary>
+        <p>{shared.note}</p>
+        <p>依台灣高鐵 2026 年合作銀行與卡等比對，其他購票優惠依各行公告。</p>
+      </details>
       <div class="delta-sources">
         {railSources.map(ref => <a href={ref.url} target="_blank" rel="noopener noreferrer">{ref.label} ↗</a>)}
       </div>
       <h4>{zh ? '適用卡片及原升等方式' : 'Affected cards and previous terms'}</h4>
       {rail.map(change => (
         <div class="delta-rail">
-          <div class="delta-cards">
-            {affected(change).map(card => <a href={cardSlugPath(lang, card.slug) + '#changes-2027'}>{card.name}</a>)}
-          </div>
+          <ChangeCards lang={lang} cards={affected(change)} />
           <p>{change.before}</p>
         </div>
       ))}

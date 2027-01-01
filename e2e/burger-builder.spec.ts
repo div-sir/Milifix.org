@@ -149,7 +149,7 @@ type RoomItem = { name?: string; side?: string; recipe: Record<string, unknown> 
 async function joinRoom(page: Page): Promise<RoomItem[][]> {
   const sent: RoomItem[][] = [];
   await page.route('**/api/burger-builder/v2/rooms', (route) => {
-    if (route.request().method() === 'GET') return route.fulfill({ json: { available: true } });
+    if (route.request().method() === 'GET') return route.fulfill({ json: { available: true, maxMembers: 20, maxItemsPerMember: 30, lifetimeHours: 24 } });
     const { action, room, items: saved } = route.request().postDataJSON();
     if (action === 'save') sent.push(saved);
     const own = (sent.at(-1) ?? []).map(() => ({ recipeName: 'x', ticket: 'x', own: true }));
@@ -157,6 +157,7 @@ async function joinRoom(page: Page): Promise<RoomItem[][]> {
   });
   await page.reload();
   await page.locator('#groupRoom summary').click();
+  await expect(page.locator('#groupRoom .room-limits dd')).toHaveText(['20', '30', '24']);
   await page.locator('[data-room="create"]').click();
   await expect(page.locator('[data-room="save"]')).toBeEnabled();
   return sent;

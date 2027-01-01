@@ -3,7 +3,7 @@ import { pendingOrderMessages } from "/burger.builder/i18n/pending-order.js?v=2"
 import { formatMessage, labels, localizedPhrase, translate } from "/burger.builder/i18n/index.js";
 import * as rules from "/burger.builder/recipe.js?v=8";
 import { createOrderStore } from "/burger.builder/order-store.js?v=5";
-import { mountGroupRoom } from "/burger.builder/group-room.js?v=3";
+import { mountGroupRoom } from "/burger.builder/group-room.js?v=4";
 import { mountFeedback } from "/burger.builder/feedback.js";
 
 const {

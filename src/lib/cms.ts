@@ -12,15 +12,15 @@ type FetchOptions = {
   limit?: number
   sort?: string
   depth?: number
-  /**
-   * 選用 collection：即便在 fail-fast（正式 build）失敗也回空值而非 throw。
-   * 用於「CMS 端可能尚未建立」的新區塊（如 konbini），避免其未上線前
-   * 拖垮整個正式 build。既有必要 collection 不設此旗標，維持嚴格保護。
-   */
-  optional?: boolean
 }
 
-type PayloadResponse<T> = { docs: T[]; totalDocs?: number }
+type PayloadResponse<T> = {
+  docs: T[]
+  totalDocs?: number
+  page?: number
+  nextPage?: number | null
+  hasNextPage?: boolean
+}
 
 class CmsFetchError extends Error {
   constructor(
@@ -57,50 +57,44 @@ const RETRY_BASE_DELAY_MS = 1_500
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 export const isRetryableStatus = (s: number) => s === 408 || s === 429 || s >= 500
 
-async function requestJson<T>(
-  collection: string,
-  url: string,
-): Promise<PayloadResponse<T>> {
-  let lastErr: CmsFetchError | null = null
-  // 只有真正的 build（fail-fast）才需要為冷啟動重試；dev / CMS_ALLOW_EMPTY
-  // 反正會 fallback 空值，單次嘗試即可，避免無謂拖慢。
+async function requestJson<T>(collection: string, url: string): Promise<PayloadResponse<T>> {
   const attempts = isFailFast() ? MAX_ATTEMPTS : 1
-
-  for (let attempt = 1; attempt <= attempts; attempt++) {
+  for (let attempt = 1; ; attempt++) {
+    let delay = RETRY_BASE_DELAY_MS * attempt
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
-    let res: Response
     try {
-      res = await fetch(url, { signal: controller.signal })
-    } catch (err) {
-      // 網路錯誤或逾時（abort）——暫時性，可重試
-      lastErr = new CmsFetchError(
-        collection,
-        null,
-        err instanceof Error ? err.message : String(err),
-      )
-      if (attempt < attempts) {
-        await sleep(RETRY_BASE_DELAY_MS * attempt)
-        continue
+      const res = await fetch(url, { signal: controller.signal })
+      if (!res.ok) {
+        void res.body?.cancel().catch(() => {})
+        if (res.status === 429 || res.status === 503) {
+          const value = res.headers.get('retry-after')?.trim()
+          if (value) {
+            const ms = /^\d+$/.test(value) ? Number(value) * 1000 : Date.parse(value) - Date.now()
+            if (ms > 0) delay = Math.max(delay, ms)
+          } else if (res.status === 429) {
+            delay = 10_000 * attempt
+          }
+        }
+        throw new CmsFetchError(collection, res.status)
       }
-      throw lastErr
+      // 保持倒數到最後一個位元組，避免只收到標頭就解除逾時。
+      const data = await res.json()
+      if (!Array.isArray(data?.docs)) throw new CmsFetchError(collection, res.status, 'invalid docs')
+      return data
+    } catch (err) {
+      if (err instanceof SyntaxError) throw new CmsFetchError(collection, 200, 'invalid JSON')
+      if (err instanceof CmsFetchError && err.status !== null && !isRetryableStatus(err.status)) throw err
+      // 若上游要求等超過一分鐘，停止建置，避免提早重送。
+      if (attempt >= attempts || delay > 60_000) {
+        if (err instanceof CmsFetchError) throw err
+        throw new CmsFetchError(collection, null, err instanceof Error ? err.message : String(err))
+      }
     } finally {
       clearTimeout(timer)
     }
-
-    if (res.ok) return (await res.json()) as PayloadResponse<T>
-
-    // 非 2xx：暫時性狀態才重試，其餘立即拋出
-    if (isRetryableStatus(res.status) && attempt < attempts) {
-      lastErr = new CmsFetchError(collection, res.status)
-      await sleep(RETRY_BASE_DELAY_MS * attempt)
-      continue
-    }
-    throw new CmsFetchError(collection, res.status)
+    await sleep(delay)
   }
-
-  // 迴圈理論上必在上面 return/throw；保底
-  throw lastErr ?? new CmsFetchError(collection, null, 'unknown')
 }
 
 function fetchJson<T>(
@@ -115,35 +109,43 @@ function fetchJson<T>(
   return pending
 }
 
-/** Payload 回應含 totalDocs；被 limit 截斷時指名 collection 與差額。 */
-function warnIfTruncated(collection: string, data: PayloadResponse<unknown>) {
-  const total = data.totalDocs
-  const got = data.docs?.length ?? 0
-  if (typeof total === 'number' && total > got) {
-    console.warn(
-      `[cms] collection "${collection}" truncated: got ${got} of ${total} docs ` +
-        `(missing ${total - got}) — raise limit or paginate`,
-    )
-  }
-}
-
-async function fetchCollection<T>(collection: string, opts: FetchOptions = {}): Promise<T[]> {
-  const params = new URLSearchParams()
-  params.set('limit', String(opts.limit ?? 100))
-  if (opts.sort) params.set('sort', opts.sort)
+async function fetchCollection<T extends { id: string | number }>(collection: string, opts: FetchOptions = {}): Promise<T[]> {
+  const params = new URLSearchParams({ limit: String(opts.limit ?? 100) })
+  // 相同日期或名稱的文件也要有固定順序，才能跨頁讀取。
+  params.set('sort', opts.sort ? opts.sort + ',id' : 'id')
   if (opts.depth !== undefined) params.set('depth', String(opts.depth))
   if (opts.where) params.set('where', JSON.stringify(opts.where))
-  const url = `${CMS_API}/${collection}?${params}`
 
   try {
-    const data = await fetchJson<T>(collection, url)
-    warnIfTruncated(collection, data)
-    return data.docs
+    const docs: T[] = []
+    const ids = new Set<string>()
+    let total: number | undefined
+    for (let page = 1; ; page++) {
+      if (page > 1) params.set('page', String(page))
+      const data = await fetchJson<T>(collection, `${CMS_API}/${collection}?${params}`)
+      const invalid = () => new CmsFetchError(collection, 200, `inconsistent pagination on page ${page}`)
+      if (data.page != null && data.page !== page) throw invalid()
+      if (data.totalDocs != null) {
+        if (!Number.isSafeInteger(data.totalDocs) || data.totalDocs < 0 ||
+            (total !== undefined && total !== data.totalDocs)) throw invalid()
+        total = data.totalDocs
+      }
+      for (const doc of data.docs) {
+        if (doc?.id == null || ids.has(String(doc.id))) throw invalid()
+        ids.add(String(doc.id))
+        docs.push(doc)
+      }
+      const more = data.hasNextPage ?? (data.nextPage != null || (total !== undefined && docs.length < total))
+      if (!more) {
+        if (data.nextPage != null || (total !== undefined && docs.length !== total)) throw invalid()
+        return docs
+      }
+      if (!data.docs.length || (total !== undefined && docs.length >= total) ||
+          (data.nextPage !== undefined && data.nextPage !== page + 1)) throw invalid()
+    }
   } catch (err) {
-    if (isFailFast() && !opts.optional) throw err
-    console.warn(
-      `${err instanceof Error ? err.message : String(err)} — returning [] (CMS_ALLOW_EMPTY / dev / optional)`,
-    )
+    if (isFailFast()) throw err
+    console.warn(`${err instanceof Error ? err.message : String(err)} — returning [] (CMS_ALLOW_EMPTY / dev)`)
     return []
   }
 }
@@ -151,7 +153,6 @@ async function fetchCollection<T>(collection: string, opts: FetchOptions = {}): 
 async function fetchDoc<T>(
   collection: string,
   slug: string,
-  opts: { optional?: boolean } = {},
 ): Promise<T | null> {
   const params = new URLSearchParams({
     where: JSON.stringify({ slug: { equals: slug } }),
@@ -163,7 +164,7 @@ async function fetchDoc<T>(
     const data = await fetchJson<T>(collection, url)
     return (data.docs[0] ?? null) as T | null
   } catch (err) {
-    if (isFailFast() && !opts.optional) throw err
+    if (isFailFast()) throw err
     console.warn(
       `${err instanceof Error ? err.message : String(err)} — returning null (CMS_ALLOW_EMPTY / dev)`,
     )
@@ -518,11 +519,10 @@ export const getKonbiniChains = (opts?: { country?: KonbiniCountry }) =>
     where: opts?.country ? { country: { equals: opts.country } } : undefined,
     sort: 'name',
     depth: 1,
-    optional: true,
   })
 
 export const getKonbiniChain = (slug: string) =>
-  fetchDoc<KonbiniChain>('konbini-chains', slug, { optional: true })
+  fetchDoc<KonbiniChain>('konbini-chains', slug)
 
 export const getKonbiniProducts = (opts?: {
   country?: KonbiniCountry
@@ -535,11 +535,10 @@ export const getKonbiniProducts = (opts?: {
     },
     sort: '-featured,name',
     depth: 1,
-    optional: true,
   })
 
 export const getKonbiniProduct = (slug: string) =>
-  fetchDoc<KonbiniProduct>('konbini-products', slug, { optional: true })
+  fetchDoc<KonbiniProduct>('konbini-products', slug)
 
 /** 已核准的評價；depth 1 讓 product 關聯帶回 slug 以便分組。 */
 export const getApprovedKonbiniReviews = () =>
@@ -548,7 +547,6 @@ export const getApprovedKonbiniReviews = () =>
     sort: '-submittedAt',
     depth: 1,
     limit: 1000,
-    optional: true,
   })
 
 /** 從評價取商品 id（product 可能是關聯物件或裸 id）。 */

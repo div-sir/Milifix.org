@@ -1,0 +1,42 @@
+---
+import type { KonbiniProduct } from '../lib/cms';
+import type { Lang } from '../i18n/types';
+import { konbini } from '../i18n/konbini';
+
+interface Props {
+  product: Pick<KonbiniProduct, 'category' | 'cover'>;
+  lang: Lang;
+  detail?: boolean;
+}
+const { product, lang, detail } = Astro.props;
+const icons = {
+  onigiri: 'M9 39 24 13Q32 1 40 13L55 39Q61 52 46 52H18Q3 52 9 39ZM24 52V34H40V52M27 22l2-2m6 5 2-2',
+  bento: 'M12 12h40a5 5 0 0 1 5 5v30a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5V17a5 5 0 0 1 5-5ZM34 12v40M34 32h23M26 32a6 6 0 1 1-12 0 6 6 0 0 1 12 0ZM42 26l6-7m-5 25 5-6',
+  hotfood: 'M8 29h48Q54 46 40 49H24Q10 46 8 29ZM10 36h44M21 54h22M20 21c-8-7 7-8 0-15M32 21c-8-7 7-8 0-15M44 21c-8-7 7-8 0-15',
+  dessert: 'M9 27 45 14Q56 19 56 27v22H9ZM9 27h47M9 38q6-5 12 0t12 0 12 0 11 0M40 14a6 6 0 1 1-12 0 6 6 0 1 1 12 0Z',
+  bread: 'M14 29C0 24 6 9 22 9h20c16 0 22 15 8 20v20q0 5-5 5H19q-5 0-5-5ZM22 28l8-8m1 12 11-11',
+  drink: 'M14 20h36l-5 35H19ZM11 14h42v6H11ZM32 14l4-9h9M20 34q6-5 12 0t12 0M26 44h.1m11-3h.1',
+  snack: 'M12 8h40l-3 11v26l3 11H12l3-11V19ZM15 17h34M15 47h34M26 26c-12 9 0 20 9 11s0-19-9-11ZM39 31q7 5 0 10',
+  frozen: 'M16 39V22a16 16 0 0 1 32 0v17q0 5-5 5H21q-5 0-5-5ZM28 44v10a4 4 0 0 0 8 0V44M25 21v13m14-13v13',
+  other: 'M7 23h50l-6 27H13ZM16 23 26 9m22 14L38 9M22 32l2 9m8-9v9m10-9-2 9',
+};
+---
+<div class:list={['konbini-card__cover', { 'konbini-detail__cover': detail }]}>
+  <svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d={icons[product.category] ?? icons.other} />
+  </svg>
+  {product.cover?.url && (
+    <img src={product.cover.url} alt={product.cover.alt ?? ''} width="640" height="480" loading="lazy" decoding="async" />
+  )}
+  <span class="konbini-card__cover-category">{konbini(lang).categoryNames[product.category]}</span>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLImageElement>('.konbini-card__cover img').forEach(image => {
+    if (image.complete && !image.naturalWidth) image.remove();
+  });
+  // Cloned quick previews also use the same cover. Restore the icon on a broken image.
+  document.addEventListener('error', ({ target }) => {
+    if (target instanceof HTMLImageElement && target.matches('.konbini-card__cover img')) target.remove();
+  }, true);
+</script>

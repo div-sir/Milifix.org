@@ -6,10 +6,13 @@ const makeToken = () => crypto.randomUUID().replaceAll("-", "");
 
 const labels = {
   heading: ["Group order", "多人點餐", "グループ注文"],
+  members: ["People", "人數上限", "上限人数"],
+  perPerson: ["Items each", "每人品項", "1人の品数"],
+  hours: ["Hours", "時限（小時）", "期限（時間）"],
   privacy: [
-    "Anyone with the invite can view orders and nicknames. The room expires after 24 hours.",
-    "持有邀請連結的人都能看到餐點和暱稱。房間會在 24 小時後失效。",
-    "招待リンクを持つ人は注文とニックネームを閲覧できます。ルームは24時間で期限切れになります。",
+    "Anyone with the link can see nicknames and orders.",
+    "有連結的人都能看到暱稱和餐點。",
+    "リンクを持つ人にニックネームと注文が表示されます。",
   ],
   create: ["Create room", "建立房間", "ルームを作成"],
   join: ["Join room", "加入房間", "ルームに参加"],
@@ -27,7 +30,8 @@ const labels = {
   removed: ["Your items were removed.", "已移除你的餐點。", "品目を削除しました。"],
   you: ["You", "你", "あなた"],
   expired: ["This room is unavailable or expired.", "房間不存在或已過期。", "ルームが見つからないか、期限が切れています。"],
-  full: ["20 people already have items in this room.", "房間裡已有 20 人點餐。", "このルームではすでに20人が注文しています。"],
+  full: ["Room full.", "房間已滿。", "満室です。"],
+  tooMany: ["Too many items. Remove some and try again.", "品項超過上限，請先移除部分餐點。", "品数を減らしてください。"],
   recipe: ["Choose a valid burger first.", "請先配好一個漢堡。", "先に有効なバーガーを選んでください。"],
   input: ["Check your nickname and selection.", "請檢查暱稱與配方。", "ニックネームと選択を確認してください。"],
   rate: ["Too many requests. Try again in a minute.", "操作過於頻繁，請稍等一分鐘。", "操作が多すぎます。1分後に再試行してください。"],
@@ -80,6 +84,7 @@ export function mountGroupRoom(root, { hasOrder, getItems, getLanguage, showTick
   let busy = false;
   let queuedAction;
   let serviceAvailable = false;
+  let itemLimit = Infinity;
 
   function render() {
     for (const el of root.querySelectorAll("[data-room-label]")) {
@@ -194,8 +199,8 @@ export function mountGroupRoom(root, { hasOrder, getItems, getLanguage, showTick
     const target = session;
     const items = await getItems();
     if (!items) return;
-    if (!items.length) {
-      statusKey = "recipe";
+    if (!items.length || items.length > itemLimit) {
+      statusKey = items.length ? "tooMany" : "recipe";
       render();
       return;
     }
@@ -231,8 +236,14 @@ export function mountGroupRoom(root, { hasOrder, getItems, getLanguage, showTick
   });
   fetch(endpoint, { signal: AbortSignal.timeout(5000) })
     .then((response) => response.json())
-    .then(({ available }) => {
-      serviceAvailable = available === true;
+    .then((limits) => {
+      serviceAvailable = limits.available === true;
+      const fields = ["maxMembers", "maxItemsPerMember", "lifetimeHours"];
+      if (fields.every(key => Number.isInteger(limits[key]) && limits[key] > 0)) {
+        for (const key of fields) $(key).textContent = String(limits[key]);
+        itemLimit = limits.maxItemsPerMember;
+        $("limits").hidden = false;
+      }
       if (!serviceAvailable && !invited && !session) return;
       root.hidden = false;
       if (invited || session) root.open = true;

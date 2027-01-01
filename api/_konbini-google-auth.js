@@ -5,24 +5,14 @@
 const CLIENT_ID =
   process.env.GOOGLE_OAUTH_CLIENT_ID ?? process.env.PUBLIC_GOOGLE_OAUTH_CLIENT_ID;
 
-/** @param {string} url */
-async function fetchTokenInfo(url) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10_000);
-  try {
-    return await fetch(url, { signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 /**
  * 以 Google tokeninfo 端點驗證 ID token。回傳已驗證的身分或 null。
  * @param {string} idToken
  */
 async function verifyGoogleIdToken(idToken) {
-  const res = await fetchTokenInfo(
+  const res = await fetch(
     `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`,
+    { signal: AbortSignal.timeout(10_000) },
   );
   if (!res.ok) return null;
   const p = await res.json();

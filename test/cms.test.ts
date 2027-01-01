@@ -78,6 +78,33 @@ describe('fetchCollection retry / fail-fast behavior', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
+  it.each(['seconds', 'date', 'missing'])('backs off on HTTP 429 with a %s Retry-After', async kind => {
+    envState.isFailFast = true;
+    vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
+    const headers = new Headers();
+    if (kind !== 'missing') headers.set('retry-after', kind === 'seconds' ? '15' : 'Fri, 01 Jan 2027 00:00:15 GMT');
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 429, headers }))
+      .mockResolvedValueOnce(jsonResponse({ docs: [{ id: '1' }] }));
+    vi.stubGlobal('fetch', fetchMock);
+    const cms = await loadCms();
+    const result = cms.getPosts();
+    await vi.advanceTimersByTimeAsync((kind === 'missing' ? 10_000 : 15_000) - 1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(result).resolves.toEqual([{ id: '1' }]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops instead of retrying before a long Retry-After has elapsed', async () => {
+    envState.isFailFast = true;
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 503, headers: { 'retry-after': '120' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    const cms = await loadCms();
+    await expect(cms.getPosts()).rejects.toThrow(/HTTP 503/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('does not retry a 404 — fails immediately even with attempts remaining', async () => {
     envState.isFailFast = true;
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse({}, 404));
@@ -101,36 +128,63 @@ describe('fetchCollection retry / fail-fast behavior', () => {
     await expect(promise).rejects.toThrow(/posts/);
   });
 
-  it('optional collections (konbini) degrade to [] even in fail-fast, so a not-yet-live CMS section cannot break prod build', async () => {
+  it.each([404, 503])('fails a strict KONBINI build on HTTP %i for lists and details', async status => {
     envState.isFailFast = true;
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('collection not found')));
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-
+    const fetchMock = vi.fn(async () => jsonResponse({}, status));
+    vi.stubGlobal('fetch', fetchMock);
     const cms = await loadCms();
-
-    // 選用 collection 不 throw
-    const products = cms.getKonbiniProducts();
-    products.catch(() => {});
+    const checks = [
+      cms.getKonbiniChains(), cms.getKonbiniProducts(), cms.getApprovedKonbiniReviews(),
+      cms.getKonbiniProduct('milk'), cms.getKonbiniChain('store'),
+    ].map(p => expect(p).rejects.toThrow(/konbini-/));
     await vi.advanceTimersByTimeAsync(20_000);
-    await expect(products).resolves.toEqual([]);
-
-    // 對照組：必要 collection 在 fail-fast 下仍會 throw
-    const posts = cms.getPosts();
-    posts.catch(() => {});
-    await vi.advanceTimersByTimeAsync(20_000);
-    await expect(posts).rejects.toThrow(/posts/);
+    await Promise.all(checks);
+    expect(fetchMock).toHaveBeenCalledTimes(5 * (status === 404 ? 1 : 4));
   });
 
-  it('optional single-doc fetch (getKonbiniProduct) returns null in fail-fast instead of throwing', async () => {
+  it('accepts a successful empty collection, including the TRAVEL empty state', async () => {
     envState.isFailFast = true;
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('collection not found')));
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-
+    vi.stubGlobal('fetch', async () => jsonResponse({ docs: [], totalDocs: 0, page: 1, hasNextPage: false }));
     const cms = await loadCms();
-    const doc = cms.getKonbiniProduct('whatever');
-    doc.catch(() => {});
-    await vi.advanceTimersByTimeAsync(20_000);
-    await expect(doc).resolves.toBeNull();
+    expect(await cms.getKonbiniProducts()).toEqual([]);
+    expect(await cms.getKonbiniProduct('milk')).toBeNull();
+    expect(await cms.getCardDirectory()).toEqual([]);
+  });
+
+  it('allows the explicit offline fallback for KONBINI', async () => {
+    vi.stubGlobal('fetch', async () => jsonResponse({}, 503));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const cms = await loadCms();
+    expect(await cms.getKonbiniProducts()).toEqual([]);
+    expect(await cms.getKonbiniProduct('milk')).toBeNull();
+  });
+
+  it.each(['headers', 'body'])('keeps the 30s deadline through the %s and retries reads', async phase => {
+    envState.isFailFast = true;
+    const mock = vi.fn().mockImplementationOnce((_url: string, { signal }: RequestInit) => {
+      const stalled = new Promise((_, reject) => signal!.addEventListener('abort', () => reject(signal!.reason)));
+      return phase === 'headers' ? stalled : { ok: true, json: () => stalled };
+    }).mockResolvedValueOnce(jsonResponse({ docs: [{ id: 'ok' }] }));
+    vi.stubGlobal('fetch', mock);
+    const cms = await loadCms();
+    const pending = cms.getPosts();
+    const signal = mock.mock.calls[0][1].signal;
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(signal.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(signal.aborted).toBe(true);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(await pending).toEqual([{ id: 'ok' }]);
+    expect(mock).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['{', '{}'])('rejects malformed Payload data %s without replaying it', async body => {
+    envState.isFailFast = true;
+    const mock = vi.fn(async () => new Response(body));
+    vi.stubGlobal('fetch', mock);
+    const cms = await loadCms();
+    await expect(cms.getPosts()).rejects.toThrow(/invalid/);
+    expect(mock).toHaveBeenCalledTimes(1);
   });
 
   it('lenient mode (dev / CMS_ALLOW_EMPTY) returns [] and warns instead of throwing', async () => {
@@ -156,19 +210,48 @@ describe('fetchCollection retry / fail-fast behavior', () => {
     expect(result).toBeNull();
   });
 
-  it('warns when totalDocs exceeds the number of docs returned (truncation)', async () => {
-    envState.isFailFast = false;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(jsonResponse({ docs: [{ id: '1', slug: 'a' }], totalDocs: 5 })),
-    );
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-
+  it.each([[100, 100], [101, 100], [1001, 1000]])('loads %i unique records at page size %i', async (total, limit) => {
+    envState.isFailFast = true;
+    const mock = vi.fn(async (url: string) => {
+      const params = new URL(url).searchParams;
+      expect(params.get('limit')).toBe(String(limit));
+      const page = Number(params.get('page') ?? 1);
+      const offset = (page - 1) * limit;
+      const docs = Array.from({ length: Math.min(limit, total - offset) }, (_, i) => ({ id: offset + i + 1 }));
+      const more = page * limit < total;
+      return jsonResponse({ docs, page, totalDocs: total, hasNextPage: more, nextPage: more ? page + 1 : null });
+    });
+    vi.stubGlobal('fetch', mock);
     const cms = await loadCms();
-    await cms.getPosts();
+    const docs = await (limit === 1000 ? cms.getApprovedKonbiniReviews() : cms.getPosts());
+    expect(new Set(docs.map(d => d.id)).size).toBe(total);
+    expect(docs.at(-1)?.id).toBe(total);
+    expect(mock).toHaveBeenCalledTimes(Math.ceil(total / limit));
+  });
 
-    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('posts'));
-    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('truncated'));
+  it.each([
+    { page: 1, docs: [{ id: 2 }] },
+    { nextPage: 2, hasNextPage: true, docs: [{ id: 2 }] },
+    { hasNextPage: false, docs: [{ id: 2 }] },
+    { docs: [{ id: 1 }] },
+    { docs: [] },
+    { totalDocs: 2, docs: [{ id: 2 }] },
+  ])('fails closed on inconsistent or stalled pagination %j', async next => {
+    envState.isFailFast = true;
+    const mock = vi.fn().mockResolvedValueOnce(jsonResponse({ docs: [{ id: 1 }], totalDocs: 3, nextPage: 2 }))
+      .mockResolvedValueOnce(jsonResponse(next));
+    vi.stubGlobal('fetch', mock);
+    const cms = await loadCms();
+    await expect(cms.getPosts()).rejects.toThrow(/posts.*pagination/);
+    expect(mock).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the explicit single-document lookup limited to one request', async () => {
+    const mock = vi.fn(async () => jsonResponse({ docs: [{ id: 'first' }], totalDocs: 2, hasNextPage: true }));
+    vi.stubGlobal('fetch', mock);
+    const cms = await loadCms();
+    expect(await cms.getPost('slug')).toEqual({ id: 'first' });
+    expect(mock).toHaveBeenCalledTimes(1);
   });
 });
 

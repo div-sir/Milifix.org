@@ -10,6 +10,8 @@ import TravelHeader from '../travel/TravelHeader.astro';
 import PageTransition from '../PageTransition.astro';
 import BenefitChanges from '../travel/BenefitChanges.astro';
 import { benefitChanges, changesCheckedOn, changesFor, railChanges } from '../../data/benefit-changes';
+import TravelIcon from '../travel/TravelIcon.astro';
+import CardFace from '../travel/CardFace.astro';
 import CardSummary from '../travel/CardSummary.astro';
 import LoungeCard from '../travel/LoungeCard.astro';
 import AirlineDome from '../travel/AirlineDome.jsx';
@@ -38,6 +40,8 @@ const [directory, lounges, airlines, allPrograms] = await Promise.all([
 ]);
 const cards = directory.filter((card) => card.annualFee !== null);
 const changed = cards.filter(card => changesFor(card.slug).length > 0);
+const changePreview = [...Map.groupBy(changed.filter(card => card.image?.url), card => card.bank).values()]
+  .slice(0, 3).map(group => group[0]);
 const available = (change: typeof benefitChanges[number]) => changed.some(card => change.cards.includes(card.slug));
 const individualCount = changed.filter(card => benefitChanges.some(change => change.cards.includes(card.slug))).length;
 const railCount = changed.filter(card => railChanges.some(change => change.cards.includes(card.slug))).length;
@@ -50,11 +54,12 @@ const banks = [...issuers.keys()].sort();
 const wallet = [...issuers.values()].flatMap((group) =>
   group.map((card, index) => ({ card, index }))
 ).sort((a, b) => a.index - b.index);
+const quickBenefits = ['miles', 'lounge', 'airport-transfer', 'insurance', 'cashback'];
 const filters = [
-  ['bank', t.bank],
-  ['benefit', lang === 'zh' ? '旅遊權益' : t.benefits],
-  ['fee', t.feeRangeLabel],
-  ['filter', lang === 'zh' ? '篩選' : 'Filters'],
+  ['bank', t.bank, 'bank'],
+  ['benefit', lang === 'zh' ? '旅遊權益' : t.benefits, 'plane-ticket'],
+  ['fee', t.feeRangeLabel, 'wallet'],
+  ['filter', lang === 'zh' ? '篩選' : 'Filters', 'filter'],
 ] as const;
 const allBenefitTypes = Object.keys(t.benefitTypes).filter((bt) => bt !== 'other');
 const maxFee = cards.length ? Math.max(...cards.map((c) => c.annualFee)) : 0;
@@ -122,17 +127,22 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
   <main id="main-content">
     <header class="travel-hero">
       <div class="travel-hero__inner">
-        <div>
-          <h1>{lang === 'zh' ? '旅遊信用卡比較' : t.heroTitle}</h1>
-          <p>{lang === 'zh' && banks.length
-            ? `比較 ${banks.length} 家銀行的哩程回饋、機場接送與貴賓室權益。`
-            : t.heroDesc}</p>
-        </div>
+        <h1>{lang === 'zh' ? '旅遊信用卡比較' : t.heroTitle}</h1>
+        {cards.length > 0 && (
+          <div class="quick-benefits" role="group" aria-label="常用權益篩選">
+            {quickBenefits.filter(type => benefitCounts[type]).map(type => (
+              <button type="button" data-filter="benefit" data-value={type} aria-pressed="false" aria-controls="card-grid">
+                <TravelIcon name={type} size={21} />
+                {t.benefitTypes[type]}
+              </button>
+            ))}
+          </div>
+        )}
         {cards.length > 0 && (
           <div class="card-toolbar__search">
             <svg class="card-toolbar__search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <input type="search" id="card-search" class="card-toolbar__search-input"
-              placeholder={t.searchCardPlaceholder} autocomplete="off" aria-label={t.searchCardAria} />
+              placeholder={lang === 'zh' ? '搜尋卡名或銀行（' + banks.length + ' 家）' : t.searchCardPlaceholder} autocomplete="off" aria-label={t.searchCardAria} />
           </div>
         )}
       </div>
@@ -144,8 +154,11 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
           <div class="delta-panel">
             <details id="changes-2027">
               <summary>
-                <strong>{lang === 'zh' ? '2027 權益異動' : '2027 changes'}</strong>
-                <span>{lang === 'zh' ? changed.length + ' 張 · 新舊對照' : changed.length + ' cards'}</span>
+                <strong><TravelIcon name="calendar" size={21} />{lang === 'zh' ? '2027 權益異動' : '2027 changes'}</strong>
+                <span>{lang === 'zh' ? changed.length + ' 張' : changed.length + ' cards'}</span>
+                <span class="delta-preview" aria-hidden="true">
+                  {changePreview.map(card => <CardFace card={card} />)}
+                </span>
               </summary>
               <h2 class="sr-only">{lang === 'zh' ? '依權益項目查看新舊對照' : 'Changes by benefit'}</h2>
               <div class="delta-overview">
@@ -154,10 +167,10 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
                 {overlapCount > 0 && <span>{lang === 'zh' ? '其中 ' + overlapCount + ' 張兩者都有' : overlapCount + ' in both groups'}</span>}
               </div>
               <p class="delta-intro">{lang === 'zh'
-                ? '查核至 ' + changesCheckedOn + '。只列已公告的權益差異，單純延長活動不列入。點卡名看該卡的所有異動。'
+                ? '查核至 ' + changesCheckedOn + ' · 僅列已公告的變更'
                 : 'Reviewed 29 Dec 2026. Announced changes only. Select a card to see its details.'}</p>
               <BenefitChanges lang={lang} cards={changed} changes={benefitChanges.filter(available)} rail={railChanges.filter(available)} />
-              <button type="button" id="collapse-changes">{lang === 'zh' ? '收合對照，回到卡片清單' : 'Close and return to cards'} ↑</button>
+              <button type="button" id="collapse-changes">{lang === 'zh' ? '收合對照' : 'Close and return to cards'} ↑</button>
             </details>
             <button type="button" id="changes-only" aria-pressed="false" aria-controls="card-grid">
               {lang === 'zh' ? '只看異動卡' : 'Changes only'}
@@ -169,9 +182,9 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
           <span class="card-filters__count" id="card-result-count" role="status">{cards.length}</span>
           <button type="button" class="card-filters__clear" id="card-clear" hidden>{t.clearAllLabel}</button>
           <div class="card-toolbar__tools">
-            {filters.map(([key, label]) => (
+            {filters.map(([key, label, icon]) => (
               <button type="button" class="filter-toggle" data-panel={key} aria-expanded="false" aria-controls="card-filters">
-                {label}
+                <TravelIcon name={icon} size={16} />{label}
                 <span hidden></span>
               </button>
             ))}
@@ -211,7 +224,7 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
                     data-value={bt}
                     aria-pressed="false"
                   >
-                    {t.benefitTypes[bt] ?? bt}<span class="card-filters__tag-count">{n}</span>
+                    <TravelIcon name={bt} size={17} />{t.benefitTypes[bt] ?? bt}<span class="card-filters__tag-count">{n}</span>
                   </button>
                 );
               })}
@@ -442,7 +455,7 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
   <script is:inline define:vars={{ feeCap: FEE_CAP, feeBuckets: FEE_BUCKETS }}>
     // Tag-based card filters + dual range fee slider + search + sort
     var grid = document.getElementById('card-grid');
-    var tags = document.querySelectorAll('#card-filters [data-filter]');
+    var tags = document.querySelectorAll('#card-filters [data-filter], .quick-benefits [data-filter]');
     var active = { bank: new Set(), benefit: new Set() };
     var sliderMin = document.getElementById('fee-slider-min');
     var sliderMax = document.getElementById('fee-slider-max');
@@ -546,6 +559,12 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
         tally.hidden = !count;
         tally.textContent = count || '';
       });
+      // The icon shortcuts and the full benefit filter share a single selection.
+      tags.forEach(function(tag) {
+        var selected = active[tag.dataset.filter].has(tag.dataset.value);
+        tag.classList.toggle('is-active', selected);
+        tag.setAttribute('aria-pressed', String(selected));
+      });
       if (changeBtn) changeBtn.setAttribute('aria-pressed', String(changesOnly));
       var anyFilter = changesOnly || counts.filter > 0 || searchTerm !== '';
       if (clearBtn) clearBtn.hidden = !anyFilter;
@@ -572,7 +591,6 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
       setChangesOnly(false);
       active.bank.clear();
       active.benefit.clear();
-      tags.forEach(function(tag) { tag.classList.remove('is-active'); tag.setAttribute('aria-pressed', 'false'); });
       searchTerm = '';
       if (searchInput) searchInput.value = '';
       if (sliderMin) sliderMin.value = '0';
@@ -602,12 +620,8 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
         var value = tag.dataset.value;
         if (active[filter].has(value)) {
           active[filter].delete(value);
-          tag.classList.remove('is-active');
-          tag.setAttribute('aria-pressed', 'false');
         } else {
           active[filter].add(value);
-          tag.classList.add('is-active');
-          tag.setAttribute('aria-pressed', 'true');
         }
         applyFilters();
       });

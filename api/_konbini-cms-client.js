@@ -8,14 +8,9 @@ const SUBMIT_API_KEY = process.env.KONBINI_SUBMIT_API_KEY;
 const FETCH_TIMEOUT_MS = 10_000;
 
 /** @param {string} url @param {RequestInit} [init] */
-async function fetchWithTimeout(url, init) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    return await fetch(url, { ...init, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
+function fetchWithTimeout(url, init) {
+  // The signal also covers later response.json() reads. Never replay a submission.
+  return fetch(url, { ...init, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
 }
 
 /** @returns {Record<string, string>} */

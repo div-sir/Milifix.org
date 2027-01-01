@@ -110,8 +110,8 @@ const page  = await getPage('home')        // 頁面文案
 
 **遠端（CMS）圖為什麼不走 `<Image>`：** `astro:assets` 在建置期會把遠端圖抓下來
 最佳化，任何一張抓不到（UploadThing 暫時故障、圖被刪、CMS 冷啟動逾時）就會讓
-**整個 build 失敗**。但本站資料層的設計是「CMS 連不到就回空陣列繼續 build」
-（見 `CMS_ALLOW_EMPTY`），兩者直接衝突——內容平台的短暫故障不該讓整站發不出去。
+**整個 build 失敗**。正式建置必須完整讀取 Payload 各集合，包含 KONBINI 的商品、連鎖店及評價。
+連線或分頁異常時建置會失敗，保留前版。只有開發及明確設定 `CMS_ALLOW_EMPTY=1` 的離線建置允許空資料。
 因此遠端圖維持 `<img>`，並在各處標好 `width`／`height`／`loading`／`decoding`。
 
 `astro.config.mjs` 的 `image.remotePatterns` 已列入 `utfs.io` 與 `*.ufs.sh`，
@@ -130,11 +130,17 @@ const page  = await getPage('home')        // 頁面文案
 `KV_REST_API_URL`、`KV_REST_API_TOKEN` 可直接使用。可加上 `BURGER_` 前綴，讓房間使用專用資料庫。手動設定可用 `UPSTASH_REDIS_REST_URL`、`UPSTASH_REDIS_REST_TOKEN`。用
 `GET /api/burger-builder/v2/rooms` 確認 `available: true`，然後從 Burger Builder 的
 「多人點餐」建立房間，用另一個瀏覽器工作階段測試邀請與同步。房間的資料由 Redis
-在建立後 24 小時清除。API 和 MCP 的配方驗證與批次點餐單可獨立使用。
+在建立後 24 小時清除。每房 20 人（`maxMembers`），每人 30 項（`maxItemsPerMember`）。
+舊欄位 `maxItems` 表示人數，預定於 v3 移除。API 和 MCP 的配方驗證與批次點餐單可獨立使用。
 
 給店員看完點餐單並關掉，或把餐點送出到房間後，會問一次「你覺得這個網站有多爛？」，
 同一個分頁只問一次；關掉後馬上繼續點餐就不問。頁尾隨時可以給評價。
 問卷和神社地圖共用 `/api/shrine-map/feedback`，寄信需要 `RESEND_API_KEY`。
+
+## 離線互動測試
+
+使用 `node scripts/build-ci.mjs`，先驗證空目錄，再用 8 張卡片建置互動測試頁。
+執行 `npm run test:e2e` 前，若 4321 已有其他服務，請設定 `E2E_PORT` 使用獨立連接埠。
 
 ## 頁面說明
 
