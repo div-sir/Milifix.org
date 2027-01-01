@@ -8,7 +8,7 @@ const drawings = {
   journal:'M2 1h12v14H2V1zm2 2v10h8V3H4zm-4 1h5v2H0V4zm0 6h5v2H0v-2zm6-5h2v1h1V5h2v3h-1v1H9v1H8V9H7V8H6z',
   passport:'M2 1h12v14H2zm2 2v10h8V3zm2 8h4v1H6zM7 4h2v1h2v4H9v1H7V9H5V5h2zm0 2v2h2V6z',
   grid:'M1 1h6v6H1zm8 0h6v6H9zM1 9h6v6H1zm8 0h6v6H9z',
-  heart:'M2 3h4v1h1v1h2V4h1V3h4v2h2v5h-2v2h-2v1h-2v2H6v-2H4v-1H2v-2H0V5h2z',
+  star:'M7 0h2v3h1v2h5v2h-2v2h-2v2h1v4h-2v-1H9v-1H7v1H6v1H4v-4h1V9H3V7H1V5h5V3h1z',
   story:'M0 4h4V2h8v2h4v10H0zm2 2v6h12V6zm5 0h2v1h2v4H9v1H7v-1H5V7h2zm0 2v2h2V8z',
 };
 function Pixel({name}) {
@@ -19,7 +19,7 @@ function Banner({flights,empty,onPlay,make}) {
   return <section className="diary-banner">
     <img alt="" src="art/club/traveller.png" />
     <div className="diary-intro">
-      <div className="club-type"><Pixel name="heart"/> Meridiel Photo Club</div>
+      <div className="club-type"><UI.Icon.planeFill/> Photo Club</div>
       <h1>{label(empty?'blank':'headline')}</h1>
       {empty ? <button className="btn btn-ghost" onClick={onPlay}><UI.Icon.play/>{t('login.demo')}</button> :
         <dl>{[[s.flights,t('stat.flights')],[s.countries,label('places')],[s.km,label('distance')]].map(([value,title])=>
@@ -46,7 +46,7 @@ function Album({flights,list,open,onFav,syncing}) {
           {list && <span className="operator">{[f.flightNo,f.airline].filter(Boolean).join(' · ')}</span>}
         </button>
         {onFav && <button className="pin" aria-label={t('detail.favourite')+' '+route(f)}
-          aria-pressed={!!f.fav} disabled={syncing} onClick={()=>onFav(f.id)}><Pixel name="heart"/></button>}
+          aria-pressed={!!f.fav} disabled={syncing} onClick={()=>onFav(f.id)}><Pixel name="star"/></button>}
       </article>)}
     </div>
     {limit < flights.length && <button className="btn load-more" onClick={()=>setLimit(limit+24)}>{label('more')}</button>}
@@ -221,7 +221,7 @@ export function Journal({view, theme, paused, openAdd, openBackup, onDemo, onAdd
                 {['new','old','far'].map(key=><option value={key} key={key}>{t('log.'+key)}</option>)}
               </select>}
               {onAdd && <button className="icon-btn fav-toggle" aria-pressed={filters.fav} onClick={()=>filter({fav:!filters.fav})}
-                aria-label={t('log.fav')} title={t('log.fav')}><Pixel name="heart"/></button>}
+                aria-label={t('log.fav')} title={t('log.fav')}><Pixel name="star"/></button>}
             </div>
           </div>
           {view.filtered && <button className="reset-book" onClick={reset}><UI.Icon.x/> {filters.airport && filters.airport+' · '}{t('log.clear')} · {flights.length}/{all.length}</button>}

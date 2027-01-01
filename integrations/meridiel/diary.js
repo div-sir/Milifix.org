@@ -16,6 +16,7 @@ const phrases = {
   photos: ['使用我的航班照片', 'Include my flight photos', '自分の写真を使う'],
   privacy: ['本機製作，不含座位、備註或帳號。', 'Made locally without seats, notes or account details.', '端末で作成。座席・メモ・アカウントは含みません。'],
   palette: ['底紙顏色', 'Paper', '台紙の色'],
+  amber: ['暖陽', 'Sunlight', '陽だまり'],
   pink: ['櫻花', 'Sakura', '桜'],
   blue: ['晴空', 'Sky', '青空'],
   violet: ['薰衣草', 'Lavender', 'ラベンダー'],

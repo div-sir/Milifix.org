@@ -23,21 +23,21 @@
 .reader-intro {text-align:center;gap:12px;}
 .reader-intro>p {max-width:345px;margin:auto;}
 .pass-art {
-  min-height:178px;position:relative;overflow:hidden;background:#ffebde;
-  background-image:linear-gradient(90deg,#fbacb12b 45%,transparent 45%),linear-gradient(0deg,#fbacb12b 45%, transparent 45%);
-  background-size:20px 20px;border-radius:8px;border:1px solid #9e4c622b;color:#52273b;
+  min-height:178px;position:relative;overflow:hidden;background:#ddecf1;
+  background-image:linear-gradient(90deg,#6199b523 45%,transparent 45%),linear-gradient(0deg,#6199b523 45%, transparent 45%);
+  background-size:20px 20px;border-radius:8px;border:1px solid #25455730;color:#153049;
 }
 .pass-camera {width:164px;position:absolute;left:calc(50% - 149px);top:35px;transform:rotate(-8deg);}
 .pass-camera img {width:100%;display:block;image-rendering:pixelated;}
 .pass-camera img+img {position:absolute;left:6.68%;top:15.4%;width:65.85%;height:75%;object-fit:cover;}
 .pass-slip {
   position:absolute;left:calc(50% - 12px);top:43px;transform:rotate(8deg);
-  display:grid;gap:5px;background:#fffdf6;width:153px;box-shadow:2px 4px #67334a44;
-  border:2px solid #67334a;border-radius:7px;overflow:hidden;font:12px/1.2 var(--mono);
+  display:grid;gap:5px;background:#fffdf6;width:153px;box-shadow:2px 4px #203f5844;
+  border:2px solid #203f58;border-radius:7px;overflow:hidden;font:12px/1.2 var(--mono);
 }
-.pass-slip b {font-size:11px;letter-spacing:.11em;background:#ffa9be;padding:6px;}
+.pass-slip b {font-size:11px;letter-spacing:.11em;background:#ffb35e;padding:6px;}
 .pass-slip strong {font-size:19px;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;gap:10px;}
-.pass-slip i {height:14px;margin:3px 10px 8px;background:repeating-linear-gradient(90deg,#52273b 0 2px,transparent 2px 4px,#52273b 4px 5px,transparent 5px 8px,#52273b 8px 12px,transparent 12px 14px);}
+.pass-slip i {height:14px;margin:3px 10px 8px;background:repeating-linear-gradient(90deg,#153049 0 2px,transparent 2px 4px,#153049 4px 5px,transparent 5px 8px,#153049 8px 12px,transparent 12px 14px);}
 .reader-buttons {justify-content:center;gap:12px;margin:8px 0;}
 .reader-buttons .btn {flex:1;}
 .reader-intro .paste-tip {font-size:13px;margin-top:-4px;}

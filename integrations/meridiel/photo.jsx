@@ -69,7 +69,7 @@ function PhotoClub() {
     </button>
   );
   return <div className="photo-stage">
-    <span className="club-sign" lang="en">Photo Club</span>
+    <span className="club-sign" lang="en"><UI.Icon.planeFill/>Photo Club</span>
     <div className="collection">
       {instant('before', prev)}
       {instant('after', next)}

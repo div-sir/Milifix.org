@@ -3,11 +3,12 @@ import { city, label, picture, route } from './diary.js';
 
 const { useState, useLayoutEffect, useRef, useMemo } = React;
 const palettes = {
+  blue: ['#eef6f9','#d2e6ef','#9bc3d9','#215e86'],
+  amber: ['#fff8ec','#ffe6be','#ffc47a','#9b481d'],
   pink: ['#fff4ec','#ffdce1','#ffc6d1','#c63359'],
-  blue: ['#f0fcfa','#c0e9ea','#9ad8df','#27728a'],
   violet: ['#fff3ff','#e6daf8','#d5bcec','#7951ab'],
 };
-const ink='#4d2740';
+const ink='#172f47';
 function drawPhoto(g,img,x,y,w,h,photo) {
   const scale=Math.max(w/img.width,h/img.height);
   const sw=w/scale, sh=h/scale;
@@ -28,7 +29,7 @@ function render(canvas,rows,palette,caption) {
   const mono='bold 33px "Space Mono", monospace';
   for(let y=0;y<32;y++) for(let x=0;x<18;x++)
     rect([pale,mid,dark][x%2+y%2],60*x,60*y,60,60);
-  rect('#50283e40',72,103,952,1740);
+  rect('#17344b40',72,103,952,1740);
   rect('#fffdf4',64,90,952,1740);
   rect(accent,412,71,256,48);
   for(let i=0;i<9;i++) rect(mid,424+i*28,89,12,12);
@@ -37,7 +38,7 @@ function render(canvas,rows,palette,caption) {
     for(const [x,y,w,h] of blocks)rect(ink,left+5*x,159+5*y,5*w,5*h);
     left+=5*(width+1);
   }
-  write('Photo Club','italic 62px "DM Serif Display", serif',accent,953,205,'right');
+  write('PHOTO CLUB','bold 46px "Space Mono", monospace',accent,953,205,'right');
   const unit=Math.floor(1350/rows.length);
   for(const [i,row] of rows.entries()){
     const top=252+unit*i;
@@ -50,7 +51,7 @@ function render(canvas,rows,palette,caption) {
       for(let k=0;k<370;k+=21)rect(dark,620,y+k,4,12);
       rect(accent,751,y+30,82,53);
       write('0'+(i+1),mono,'#fffdf4',792,y+68,'center');
-      write(row.title,'italic 58px "DM Serif Display", serif',ink,794,y+164,'center',300);
+      write(row.title,'bold 55px "Space Grotesk", sans-serif',ink,794,y+164,'center',300);
       write(row.route,'bold 37px "Space Mono", monospace',accent,794,y+236,'center',295);
       write(row.month,mono,ink,794,y+306,'center');
       for(let j=0;j<3;j++)rect(dark,770+j*20,y+335,8,8);
@@ -61,19 +62,19 @@ function render(canvas,rows,palette,caption) {
     drawPhoto(g,row.img,112,top,856,height,row.photo);
     rect('#fffdf4',133,top+21,88,58);
     write('0'+(i+1),mono,ink,176,top+63,'center');
-    write(row.title,'italic 64px "DM Serif Display", serif',ink,117,top+height+81,'left',462);
+    write(row.title,'bold 62px "Space Grotesk", sans-serif',ink,117,top+height+81,'left',462);
     write(row.route,'bold 43px "Space Mono", monospace',accent,964,top+height+58,'right',365);
     write(row.month,mono,ink,964,top+height+105,'right');
   }
   for(let x=112;x<964;x+=28)rect(dark,x,1596,16,5);
-  write(caption.trim() || 'Bon voyage!',caption.trim()?'bold 52px "Space Grotesk", sans-serif':'italic 68px "DM Serif Display", serif',ink,540,1700,'center');
-  write('✦   MERIDIEL   /   FLIGHT JOURNAL   ✦','bold 26px "Space Mono", monospace',accent,540,1776,'center');
+  write(caption.trim() || 'Bon voyage!',caption.trim()?'bold 52px "Space Grotesk", sans-serif':'bold 60px "Space Grotesk", sans-serif',ink,540,1700,'center');
+  write('MERIDIEL   /   FLIGHT JOURNAL','bold 26px "Space Mono", monospace',accent,540,1776,'center');
 }
 
 export function Story({ flights, initial, onClose }) {
   const [ids,setIds]=useState(initial);
   const [caption,setCaption]=useState('');
-  const [paper,setPaper]=useState('pink');
+  const [paper,setPaper]=useState('blue');
   const [photos,setPhotos]=useState(false);
   const [ready,setReady]=useState(false);
   const [failed,setFailed]=useState(false);

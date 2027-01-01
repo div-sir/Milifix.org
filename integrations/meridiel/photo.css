@@ -1,16 +1,15 @@
 .photo-club {
-  --paper: #fff3ef; --ink: #50283e; --ink-soft: #64364d; --ink-faint: #805065;
-  --vermilion: #b71d4e; --check: #dc637211; --letter: #ff91a8;
-  --title: min(58vw, 74svh, 830px); --cam: min(44vw, 58svh, 680px);
-  color: var(--ink);
-  background-image: linear-gradient(90deg,var(--check) 50%,transparent 50%),linear-gradient(var(--check) 50%,transparent 50%);
-  background-size: 32px 32px;
+  --paper:#f8f6ed; --ink:#172f47; --ink-soft:#324f64; --ink-faint:#506273;
+  --vermilion:#205d80; --check:#497ca51c; --letter:#8ab7cb;
+  --title:min(58vw,74svh,830px); --cam:min(44vw,58svh,680px);
+  color:var(--ink);
+  background-image:linear-gradient(90deg,var(--check) 1px,transparent 1px),linear-gradient(var(--check) 1px,transparent 1px);
+  background-size:32px 32px;
 }
 [data-theme=dark] .photo-club {
-  --ink:#fff4e9; --ink-soft:#ffe2e8; --ink-faint:#edc5d5; --paper:#2e1e37;
-  --check:#ea8fb80c; --vermilion:#ffa2bb; --letter:#d14371;
+  --ink:#fff9e9; --ink-soft:#d3e2e8; --ink-faint:#b8cbd8; --paper:#132538;
+  --check:#8fc6ef1a; --vermilion:#ffb662; --letter:#3e7899;
 }
-.photo-club .mark { filter:hue-rotate(326deg); }
 .photo-club .site-settings { background:var(--paper); }
 .photo-club .cover { overflow-x:clip; padding: 26px 0 max(30px,4svh); grid-template-columns:100%; }
 .photo-club .departures {
@@ -21,52 +20,55 @@
 .photo-club .departures .pixel-letter:hover {color:var(--vermilion);}
 .photo-stage { position:relative; width:100%; }
 .club-sign {
-  position:absolute; right:calc(50% - var(--title) * .56); top:0; z-index:2;
-  font: italic calc(var(--title) * .08)/1 'DM Serif Display',serif; transform:translateY(-27%) rotate(-9deg);
-  letter-spacing:-.045em; white-space:nowrap; color:var(--vermilion); pointer-events:none;
-  -webkit-text-stroke: .14em var(--paper); paint-order:stroke fill;
+  position:absolute; right:calc(50% - var(--title)*.53); top:0; z-index:2;
+  display:flex; gap:.45em; align-items:center; padding:.25em .65em;
+  transform:translateY(31%) rotate(-4deg); pointer-events:none;
+  background:#ffad55; color:#172f47; box-shadow:0 .12em #172f47;
+  border:2px solid; font:700 clamp(11px,calc(var(--title)*.034),22px)/1 var(--mono);
+  letter-spacing:.07em; text-transform:uppercase; white-space:nowrap;
 }
+.club-sign svg {transform:rotate(45deg);font-size:1.1em;}
 .collection {
-  position:relative; width:var(--cam); margin:clamp(30px,4.8svh,58px) auto 0;
+  position:relative; width:var(--cam); margin:clamp(40px,6.4svh,70px) auto 0;
   isolation:isolate;
 }
 .collection img { display:block; width:100%; image-rendering:pixelated; }
 .collection button,.photo-bar button {padding:0; border:0; background:none; cursor:pointer; color:inherit;}
 .collection .instant {
   --tilt:-13deg; position:absolute; width:56%; height:87%; top:8%; left:-45%;
-  background: #fffdf6; border:1px solid #7035493d; padding:2% 2% 0;
+  background: #fffdf6; border:1px solid #27496044; padding:2% 2% 0;
   display:flex; flex-direction:column; align-items:center; gap:0;
-  transform:rotate(var(--tilt)); color:#51253b;
-  box-shadow:1px 3px 1px #6b2d4144, 0 14px 20px #843e4b17;
+  transform:rotate(var(--tilt)); color:#193650;
+  box-shadow:1px 3px 1px #27455d42, 0 14px 20px #33537222;
 }
 .collection .after { --tilt:12deg; left:89%; top:11%; }
 .instant img { height:76%; object-fit:cover; }
 .instant span {
-  font:italic calc(var(--cam)*.067)/1 'DM Serif Display',serif; letter-spacing:-.04em;
+  font:700 calc(var(--cam)*.045)/1 var(--mono); letter-spacing:.09em; text-transform:uppercase;
   flex:1; display:flex; align-items:center;
 }
 .instant::before {
   content:""; position:absolute; width:40%; height:10%; left:19%; top:-4%; transform:rotate(5deg);
   background:repeating-linear-gradient(90deg,#fff3c473 0 10%,#fffffc55 10% 20%),#ffbd6499;
 }
-.instant.after::before {left:43%; transform:rotate(-8deg); background-color:#af92f9b8;}
+.instant.after::before {left:43%; transform:rotate(-8deg); background-color:#8ab6ccb8;}
 .digicam {
-  position:relative; aspect-ratio:164/104; width:100%; filter:drop-shadow(0 6px #87384330);
+  position:relative; aspect-ratio:164/104; width:100%; filter:drop-shadow(0 6px #23456535);
   pointer-events:auto;
 }
 .digicam button {position:absolute; pointer-events:auto; display:block;}
-.digicam .lcd { inset:16.346% 27.439% 8.654% 6.707%; background:#432737; }
+.digicam .lcd { inset:16.346% 27.439% 8.654% 6.707%; background:#193346; }
 .digicam .lcd { overflow:hidden; }
 .lcd img {height:100%;}
 .lcd.zoomed img {transform:scale(1.5);}
 .digicam .zoom {top:12%; left:76%; width:19%; height:20%;}
 .lcd span {
   position:absolute; top:4%; left:4%; font:700 calc(var(--cam)*.031)/1.25 var(--mono);
-  color:#fff; padding:0 1.6%; background:#392039b8;
+  color:#fff; padding:0 1.6%; background:#102434b8;
 }
 .lcd i {
   position:absolute; top:6%; right:5%; width:8%; height:5%;
-  box-shadow:0 0 0 1px #50253b80; border:2px solid white; background:#35203144;
+  box-shadow:0 0 0 1px #13334c80; border:2px solid white; background:#16314844;
 }
 .lcd i::after {content:""; position:absolute; left:106%; top:10%; height:80%; width:13%; background:white;}
 .lcd i::before {content:""; position:absolute; inset:20% 7%; background:white;}
@@ -75,7 +77,7 @@
 .cam-key.back {left:76.7%;} .cam-key.forward {left:85.7%;}
 .collection .fob { pointer-events:none; position:absolute; width:22%; top:36%; left:98%; transform-origin:5% 10%; }
 .twinkle {
-  position:absolute; width:6%; aspect-ratio:1; background:#ff7299; pointer-events:none;
+  position:absolute; width:6%; aspect-ratio:1; background:#5696bc; pointer-events:none;
   clip-path:polygon(44% 0,56% 0,56% 27%,70% 27%,70% 40%,100% 40%,100% 57%,70% 57%,70% 70%,56% 70%,56% 100%,44% 100%,44% 70%,29% 70%,29% 57%,0 57%,0 40%,29% 40%,29% 27%,44% 27%);
 }
 .one { left:-54%; top:-8%; } .two { left:-60%; top:6%; width:4%; background:#f1ae35; }
@@ -98,8 +100,10 @@
 .photo-bar button:hover,.photo-bar .show-print:hover {color:var(--vermilion); background-color:var(--check);}
 .photo-club .cover-copy { margin-top:clamp(15px, 3svh, 36px); }
 .photo-club .cover-copy h2 { font-size:clamp(24px, 3.5svh, 38px); margin-bottom:clamp(16px,2.4svh,26px); }
-.photo-club .cover .btn-accent { background:#c82d58; border-color:#53223b; box-shadow:0 4px #53223b; }
+.photo-club .btn-accent {background:#ffac51;color:#172f47;}
+.photo-club .cover .btn-accent {background:#ffac51;color:#172f47;border-color:#172f47;box-shadow:0 4px #172f47;}
 .photo-club .cover .btn-ghost:not(:hover) { background:var(--paper); }
+[data-theme=dark] .photo-club .cover .btn-accent {border-color:#ffbf75;box-shadow:0 4px #b76426;}
 @keyframes swing {
   from {transform:rotate(-8deg);}
   to {transform:rotate(9deg);}
@@ -125,7 +129,6 @@
   .instant span { display:none; }
   .collection .fob {width:19%;}
   .instant img {height:91%;}
-  .club-sign {font-size:calc(var(--title)*.105);}
   .photo-bar {gap:0;margin-top:15px;}
   .photo-bar b,.photo-bar .show-print {font-size:14px;}
   .photo-bar .show-print {padding-left:6px; gap:6px;}
@@ -156,6 +159,7 @@
 
 @media(min-width:550px) and (max-height:500px) {
   .photo-club { --title:min(36vw,64svh); --cam:min(23vw,53svh); }
+  .photo-club .collection {margin-top:37px;}
   .photo-club .cover {grid-template-columns:51% 49%;padding-block:10px;}
   .photo-club .cover-copy {grid-area:1/2/3/3;align-self:center;margin:0;padding-inline:16px;}
   .photo-club .cover-copy h2 {font-size:22px;}
@@ -167,7 +171,7 @@
   .photo-bar .show-print::before {margin-right:0;}
 }
 @media(min-width:550px) and (max-width:649px) and (max-height:500px) {
-  .photo-club .collection {margin-top:46px;}
+  .photo-club .collection {margin-top:54px;}
   .photo-club .cover-copy {padding-inline:8px;}
   .photo-club .cover-copy h2 {font-size:19px;}
   .photo-club .cover-actions {gap:8px;}
@@ -180,7 +184,7 @@
   position:fixed; inset:0; margin:auto; padding:0; max-width:96vw; max-height:96svh;
   background:transparent; overflow:visible; border:none; color:var(--ink);
 }
-.print::backdrop { background:#301429d6; backdrop-filter:blur(3px); }
+.print::backdrop { background:#0b1a28d6; backdrop-filter:blur(3px); }
 .print > div { width:min(88vw, 45svh, 460px); margin:auto; }
 .print img { display:block; width:100%; height:auto; }
 .print .icon-btn {
