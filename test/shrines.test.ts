@@ -9,7 +9,7 @@ import { instagramEmbedUrl, shrineCrest } from '../src/lib/shrine-map-state';
 
 // 各城市的粗略經緯度範圍，抓「座標填錯城市」等級的錯誤。
 const CITY_BOUNDS: Record<ShrineCity, { lat: [number, number]; lng: [number, number] }> = {
-  tokyo: { lat: [35.45, 35.96], lng: [139.35, 140.05] },
+  tokyo: { lat: [35.45, 35.96], lng: [139.35, 139.95] },
   kyoto: { lat: [34.85, 35.2], lng: [135.55, 135.9] },
   osaka: { lat: [34.5, 34.9], lng: [135.4, 135.75] },
   kamakura: { lat: [35.25, 35.36], lng: [139.45, 139.6] },
