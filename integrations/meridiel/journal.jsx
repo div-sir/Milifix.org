@@ -21,8 +21,7 @@ function Banner({flights,empty,onPlay,make}) {
     <div className="diary-intro">
       <div className="club-type"><Pixel name="heart"/> Meridiel Photo Club</div>
       <h1>{label(empty?'blank':'headline')}</h1>
-      {empty ? <><p>{label('start')}</p>
-        <button className="btn btn-ghost" onClick={onPlay}><UI.Icon.play/>{t('login.demo')}</button></> :
+      {empty ? <button className="btn btn-ghost" onClick={onPlay}><UI.Icon.play/>{t('login.demo')}</button> :
         <dl>{[[s.flights,t('stat.flights')],[s.countries,label('places')],[s.km,label('distance')]].map(([value,title])=>
           <div key={title}><dt>{title}</dt><dd>{UI.fmtNum(Math.round(value))}</dd></div>)}</dl>}
     </div>
@@ -196,10 +195,10 @@ export function Journal({view, theme, paused, openAdd, openBackup, onDemo, onAdd
           make={()=>print(flights.slice(0,3).map(f=>f.id))}/> : null}
         {empty && <ReaderActions open={read}/>}
         {empty ? <div className="book-start">
-          {['manual','paste','import'].map((kind,i)=>
+          {['manual','paste','import'].map(kind=>
             <button key={kind} onClick={()=>openAdd(kind)}>
               <img alt="" src={'art/club/'+kind+'.png'}/>
-              <b>{t('onboard.'+['manual','paste','csv'][i])}</b><span>{label(kind)}</span>
+              <b>{t('onboard.'+(kind==='import'?'csv':kind))}</b>
               <UI.Icon.arrow/>
             </button>)}
           <button className="backup-start" onClick={openBackup}><UI.Icon.download/>{t('menu.backup')}</button>
