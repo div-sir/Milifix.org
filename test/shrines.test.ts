@@ -33,6 +33,10 @@ const CITY_BOUNDS: Record<ShrineCity, { lat: [number, number]; lng: [number, num
   chiba: { lat: [34.85, 36.0], lng: [139.75, 140.6] },
   shiga: { lat: [34.9, 35.5], lng: [135.8, 136.35] },
   wakayama: { lat: [33.6, 34.35], lng: [135.1, 136.05] },
+  shizuoka: { lat: [34.8, 35.15], lng: [137.6, 139.1] },
+  ibaraki: { lat: [35.9, 36.45], lng: [140.0, 140.7] },
+  gunma: { lat: [36.2, 36.6], lng: [138.7, 139.25] },
+  'kita-kyushu': { lat: [32.7, 33.7], lng: [129.8, 131.45] },
 };
 
 describe('shrines data', () => {
