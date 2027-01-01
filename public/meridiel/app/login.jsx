@@ -178,7 +178,7 @@ function LoginGate({ preview, returning, theme, onToggleTheme, onLogin, onExplor
         {photo && <UI.PhotoClub />}
         <div className="cover-copy">
           <h2 id="cover-title">{t("login.head")}<span className="title-gap" />{t("login.accent")}</h2>
-          <p>{t("login.tag")}</p>
+          {!photo && <p>{t("login.tag")}</p>}
           {step === "signin" ? (
             <>
               <div className="cover-actions">

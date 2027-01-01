@@ -24,7 +24,7 @@ export const MESSAGES = {
     "cover.night": "Starlight",
     "cover.change": "Change the view",
     "cover.return": "My atlas",
-    "login.note": "Saved locally. Sign in to sync with Drive.",
+    "login.note": "Saved locally. Sign in to sync.",
     "login.privacyLink": "Privacy",
     "login.localTime": "Local time",
     "login.takeoff": "Take off for the next destination",
@@ -207,7 +207,7 @@ export const MESSAGES = {
     "onboard.body": "Add your first flight and watch its route light up.",
     "onboard.manual": "Add a flight",
     "onboard.paste": "Paste a booking email",
-    "onboard.csv": "Import a spreadsheet",
+    "onboard.csv": "Import from CSV",
   },
 
   "zh-Hant": {
@@ -224,7 +224,7 @@ export const MESSAGES = {
     "cover.night": "星夜",
     "cover.change": "切換窗景",
     "cover.return": "回到我的地圖",
-    "login.note": "資料存在本機，登入後可同步至雲端硬碟。",
+    "login.note": "本機儲存，登入後同步。",
     "login.privacyLink": "隱私權",
     "login.localTime": "當地時間",
     "login.takeoff": "起飛，前往下一個目的地",
@@ -407,7 +407,7 @@ export const MESSAGES = {
     "onboard.body": "加入第一趟航班，看它的航線在地球上亮起來。",
     "onboard.manual": "新增航班",
     "onboard.paste": "貼上訂位確認信",
-    "onboard.csv": "匯入試算表",
+    "onboard.csv": "匯入 CSV",
   },
 
   ja: {
@@ -607,7 +607,7 @@ export const MESSAGES = {
     "onboard.body": "最初のフライトを追加すると、航路が地球儀に光ります。",
     "onboard.manual": "フライトを追加",
     "onboard.paste": "予約メールを貼り付け",
-    "onboard.csv": "表計算ファイルを取り込む",
+    "onboard.csv": "CSV から取り込む",
   },
 };
 

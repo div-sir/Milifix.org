@@ -25,13 +25,15 @@ function Connector({onRead,error,initialText}) {
   const [value,change]=useState(initialText||'');
   const url=new URL('/mcp/meridiel',window.location.origin).href;
   return <section className="reader-ai">
-    <p>{say('aiHint')}</p>
     <div className="mcp-info">
-      <b>Meridiel MCP · Streamable HTTP</b>
-      <p>{say('endpoint')}</p>
-      <div><code>{url}</code><Copy title={say('copy')} value={url}/></div>
+      <div><b>Meridiel MCP</b><Copy title={say('copy')} value={url}/></div>
+      <code>{url}</code>
+      <details>
+        <summary>{say('setup')}</summary>
+        <p>{say('endpoint')}</p>
+        <p>{say('aiHint')}</p>
+      </details>
     </div>
-    <h3>{say('fallback')}</h3>
     <p>{say('privacy')}</p>
     <Copy value={say('promptText')} title={say('prompt')}/>
     <label>{say('paste')}
@@ -84,7 +86,6 @@ function Scanner({scan,error,fail}) {
       <div className="pass-camera"><img src="art/club/camera.png" alt=""/><img src="art/club/Tokyo.png" alt=""/></div>
       <div className="pass-slip"><b>BOARDING PASS</b><strong>TPE <UI.Icon.planeFill/> NRT</strong><span>CI 100　 ·　 14A</span><i/></div>
     </div>
-    <h2>{say('photo')}</h2>
     <p>{say('hint')}</p>
     <div className="reader-buttons">
       <button className="btn btn-accent" onClick={start}><ScanIcon/>{say('camera')}</button>

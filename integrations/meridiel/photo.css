@@ -97,8 +97,7 @@
 .photo-bar .show-print::before { content:""; width:1px; height:18px; background:currentColor; margin-right:12px; }
 .photo-bar button:hover,.photo-bar .show-print:hover {color:var(--vermilion); background-color:var(--check);}
 .photo-club .cover-copy { margin-top:clamp(15px, 3svh, 36px); }
-.photo-club .cover-copy h2 { font-size:clamp(24px, 3.5svh, 38px); }
-.photo-club .cover-copy p { margin:8px auto clamp(16px,2.4svh,26px); font-size:16px; }
+.photo-club .cover-copy h2 { font-size:clamp(24px, 3.5svh, 38px); margin-bottom:clamp(16px,2.4svh,26px); }
 .photo-club .cover .btn-accent { background:#c82d58; border-color:#53223b; box-shadow:0 4px #53223b; }
 .photo-club .cover .btn-ghost:not(:hover) { background:var(--paper); }
 @keyframes swing {
@@ -133,7 +132,6 @@
   .photo-bar .show-print::before { margin-right:5px; }
   .photo-club .cover-copy {margin-top:24px;}
   .photo-club .cover-copy h2 {max-width:none; font-size:clamp(20px,5.6vw,26px);}
-  .photo-club .cover-copy p {margin:10px auto 20px; font-size:15px; }
   .photo-club .cover-actions {flex-direction:row;}
   .photo-club .cover .btn {padding-inline:12px; gap:7px; font-size:14px;}
   .photo-club .cover-note {font-size:11px; flex-wrap:wrap; justify-content:center;}
@@ -153,7 +151,6 @@
   .photo-club .welcome-head {height:58px;}
   .photo-club .cover {padding-block:14px 24px;}
   .photo-club .cover-copy {margin-top:10px;}
-  .photo-club .cover-copy p {margin-block:6px 14px; font-size:14px;}
   .photo-club .cover-note {margin-top:12px;}
 }
 
@@ -173,7 +170,6 @@
   .photo-club .collection {margin-top:46px;}
   .photo-club .cover-copy {padding-inline:8px;}
   .photo-club .cover-copy h2 {font-size:19px;}
-  .photo-club .cover-copy p {font-size:13px;}
   .photo-club .cover-actions {gap:8px;}
   .photo-club .cover .btn {padding-inline:7px;font-size:13px;}
   .photo-bar b,.photo-bar .show-print {font-size:12px;}
