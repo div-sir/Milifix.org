@@ -10,8 +10,8 @@ import { shortDate } from './limited-items';
 export type FestivalRule =
   /** 固定日期，MM-DD */
   | { from: string; to?: string }
-  /** 某月第 nth 個星期幾（0 = 週日），連續 days 天 */
-  | { month: number; weekday: number; nth: number; days?: number };
+  /** 某月第 nth 個星期幾（0 = 週日），可用 offsetDays 提前或延後開始，連續 days 天 */
+  | { month: number; weekday: number; nth: number; offsetDays?: number; days?: number };
 
 export interface Occurrence {
   /** 同時是日曆檔名與網頁錨點 */
@@ -46,7 +46,8 @@ export function ruleDates(rule: FestivalRule, year: number): { start: string; en
   }
   const first = new Date(Date.UTC(year, rule.month - 1, 1)).getUTCDay();
   const day = 1 + ((rule.weekday - first + 7) % 7) + (rule.nth - 1) * 7;
-  const start = `${year}-${pad(rule.month)}-${pad(day)}`;
+  const anchor = `${year}-${pad(rule.month)}-${pad(day)}`;
+  const start = rule.offsetDays ? addDays(anchor, rule.offsetDays) : anchor;
   return { start, end: addDays(start, (rule.days ?? 1) - 1) };
 }
 

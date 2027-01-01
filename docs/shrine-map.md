@@ -14,7 +14,7 @@
 4. **限定商品消息**：新的限定御守、御朱印、御朱印帳，加到 `src/data/limited-items.ts`。
 5. **整理各神社的商品**（有空就做，不急）：把每一間的御守等授與品整理進頁面，依這個順序：
    1. 限定品 → `limited-items.ts`，會自動排在介紹的最上面。
-   2. 推薦地點（清單標 ★）的招牌、人氣款 → `omamori.ts`，加 `popular: true` 就會排最前面並標「人氣」。
+   2. 推薦地點（清單標 ★）的招牌、人氣款 → `omamori.ts`，加 `popular: true` 會在地點介紹標示「人氣」。
       官網或報導有寫明是招牌、人氣才標，不要自己判斷。
    3. 其他常設御守 → `omamori.ts`。
    還沒整理的地點，執行下面的指令就會列出來。一次做幾間、分批提交即可。
@@ -50,6 +50,7 @@ npm run fetch:shrine-photos -- SLUG    # 重抓指定的
 ## 御守
 
 `src/data/omamori.ts` 放平常就能受領的御守（期間限定的放 `limited-items.ts`），會顯示在地點介紹與右側「精選」。
+兩處都優先列出有實拍照的御守。有照片和沒照片的兩組裡，人氣款各自排在前面，其餘依資料原本的順序顯示。
 
 - 價格只填官網或現場看得到的，附 `sourceUrl` 與 `checkedAt`；查不到就不填，介面會寫「金額以現場為準」。
 - 照片見下面「商品照」。
@@ -63,7 +64,7 @@ npm run fetch:shrine-photos -- SLUG    # 重抓指定的
 - 官網商品照有版權，不能直接用。自己拍的或取得書面同意的，先上傳到 Wikimedia Commons 再填檔名（書面同意要依 Commons 的流程附上）。
 - 限定品的照片存成 `public/shrine-map/photos/limited/<id>.webp`，作者與授權在 `src/data/limited-photos.json`，兩個都要提交。
 
-右側「精選」的「推薦」就是 `shrines.ts` 的 `RECOMMENDED`；「最新限定」依 `limited-items.ts` 的開始日自動排。
+「精選」的「推薦」與首頁「先看」共用 `shrines.ts` 的 `RECOMMENDED`。有地點照片的寺社先顯示，兩組各自保留編輯順序，補齊照片後會在下次建置時自動調整。「最新限定」仍按日期排列。
 
 ## 祭典・限定日曆
 
@@ -72,7 +73,8 @@ npm run fetch:shrine-photos -- SLUG    # 重抓指定的
 橫幅照片優先用商品照，其次是該神社的照片，都沒有就用紋章；補了照片會自動換上。
 
 - `src/data/festivals.ts`：每年固定舉辦的祭典，填日期規則，之後每年自動推算。介面標示「往年日期」。
-- `src/data/limited-items.ts`：限定品，以及 `type: 'festival'` 的活動——神社公告的單次活動，或固定祭典當年的正式日期。
+- `src/data/limited-items.ts` 收錄限定品，也用 `type: 'festival'` 登記公告的單次活動與當年的正式祭期。
+  祭典省略 `end` 代表只辦一天。日期不連續時用 `festivalSessions` 分段登記，每段填起日、迄日與選填的場次說明。首段沿用原來的 `id`，其餘自動附上起日，請保留已過期的首段。
   同一間、同一天開始的，會以公告為準；正式日期和推算不同天時，兩筆會並存，請先改 `festivals.ts` 的規則。
 
 依農曆或每年另行公告的祭典（例如嚴島管絃祭、神田祭），等公布後加到 `limited-items.ts`。
@@ -88,6 +90,24 @@ npm run fetch:shrine-photos -- SLUG    # 重抓指定的
 
 神社官網的商品照不能直接用，非營利也一樣。可以用的是：Wikimedia Commons 上授權明確的、自己拍的，或取得神社書面同意的。
 
+## 旅人投稿
+
+訪客從「精選」或地點介紹開啟「投稿貼文或照片」，可寫心得、附 Threads 或 Instagram 的公開貼文，或只傳照片。每次最多 3 張 JPG、PNG 或 WebP，每張上限 15 MB。署名可留白。送出前須確認分享權限並同意審核後刊登。
+
+`POST /api/shrine-map/submit` 沿用評價功能的 Resend 設定，需在 Vercel 設定 `RESEND_API_KEY` 並確認 `FEEDBACK_FROM` 使用已驗證的寄件網域。服務會將照片重新編碼為不含原始中繼資料的 WebP，寄往 `support@milifix.com`。Astro 靜態預覽沒有這個 API。無法確認寄送時，訪客可改用自己的信箱，須自行附圖並移除敏感資訊。
+
+收到投稿不會自動公開。刊登前先核對地點、權利、入鏡者隱私與寺社的拍攝、轉載規定，特別留意有 `photoProhibited` 標記的地點。
+
+- 公開貼文連結填入對應地點的 `threadsUrl` 或 `instagramUrl`。
+- 自投稿件填入 `src/data/shrines.ts` 對應地點的 `contributions`，只保留同意公開的內容。填原文語言 `lang`、選填署名 `credit`，以及心得 `text` 或照片 `photos`。省略署名會顯示「匿名」。
+- 核准的照片請以不重複的檔名放在 `public/shrine-map/contributions/`，每張填寫 `{ file: '檔名.webp', alt: '照片說明' }`，檔名限英數、底線與連字號。執行 `npm test` 後重新部署，稿件就會在地點介紹的「旅人投稿」顯示。
+
+### 來信分類
+
+投稿主旨會列出內容類型、地區和寺社，例如 `神社地圖投稿｜參拜心得＋Threads＋照片｜東京・明治神宮`。有影像使用限制的地點收到照片時，主旨會多標「待確認授權」。評價信沿用「神社地圖評價」開頭。改用自己的信箱寄送時，預填主旨也包含分類。
+
+若用 Gmail 收信，可在電腦版依 [Google 的匯入說明](https://support.google.com/mail/answer/6579?hl=zh-Hant) 匯入 [神社地圖篩選器](./shrine-map-gmail-filters.xml)。六條規則只為寄到 `support@milifix.com` 且主旨符合的信加上對應標籤。同一封信可有多個標籤，仍留在收件匣。
+
 ## 相關貼文
 
 `src/data/shrines.ts` 的 `threadsUrl` 可以填一篇或多篇，依序顯示：
@@ -102,6 +122,7 @@ threadsUrl: ['https://www.threads.com/@a/post/1', 'https://www.threads.com/@b/po
 - 座標、步行時間以 Google 地圖與官網為準。
 - 難度（輕鬆／普通／費力）由 `nearestStation` 與 `walkMinutes` 自動推算；要搭車請寫「○○站轉公車」或「轉渡輪」。
   參拜本身就要爬很多階梯或山路時，加上 `climb: true`。
+- 推薦清單預設顯示 `nearestStation`。有轉車或多個車站時，可用 `walkFrom` 填簡短的步行起點，例如「清水道下車」。記得補上英、日文譯文。
 - 開頁面點 Google 地圖按鈕；若出現搜尋清單而不是地點頁，加上 `mapQuery` 填更精確的搜尋字。
 
 ## 英文與日文

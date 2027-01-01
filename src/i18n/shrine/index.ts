@@ -50,6 +50,7 @@ export function shrineContent(lang: Lang): ShrineContent {
     whyGo: data(s.whyGo),
     highlights: s.highlights.map((h) => data(h)),
     nearestStation: data(s.nearestStation),
+    walkFrom: s.walkFrom && data(s.walkFrom),
     note: s.note && data(s.note),
   }));
   const content: ShrineContent = {

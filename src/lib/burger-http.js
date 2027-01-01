@@ -1,5 +1,3 @@
-const maxBodySize = 16 * 1024;
-
 export class RequestError extends Error {
   constructor(status, message) {
     super(message);
@@ -7,12 +5,13 @@ export class RequestError extends Error {
   }
 }
 
-export async function readJson(request) {
+export async function readJson(request, maxBodySize = 16 * 1024) {
+  const tooLarge = () => new RequestError(413, `The request body exceeds ${maxBodySize / 1024} KiB.`);
   if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type") ?? "")) {
     throw new RequestError(415, "Content-Type must be application/json.");
   }
   if (Number(request.headers.get("content-length")) > maxBodySize) {
-    throw new RequestError(413, "The request body exceeds 16 KiB.");
+    throw tooLarge();
   }
   if (!request.body) throw new RequestError(400, "A JSON request body is required.");
   const reader = request.body.getReader();
@@ -26,7 +25,7 @@ export async function readJson(request) {
       bytes += value.byteLength;
       if (bytes > maxBodySize) {
         await reader.cancel().catch(() => {});
-        throw new RequestError(413, "The request body exceeds 16 KiB.");
+        throw tooLarge();
       }
       body += decoder.decode(value, { stream: true });
     }

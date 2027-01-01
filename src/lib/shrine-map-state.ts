@@ -3,6 +3,7 @@
 
 import { zhText } from '../i18n/shrine/translate';
 import type { Translate } from '../i18n/shrine/translate';
+import type { Shrine } from '../data/shrines';
 
 /** 照片來自 Wikimedia Commons；作者與授權必須顯示。 */
 export interface ShrinePhoto {
@@ -50,13 +51,16 @@ export interface ShrinePoint {
   highlights: string[];
   note: string | null;
   photoProhibited: boolean;
+  claps?: Shrine['claps'];
   stayMinutes: [number, number];
   nearestStation: string;
+  walkFrom?: string;
   walkMinutes: number;
   mapQuery: string | null;
   officialUrl: string | null;
   threadsUrls: string[];
   instagramUrls: string[];
+  contributions?: Shrine['contributions'];
   themes: string[];
   photo: ShrinePhoto | null;
   /** 紋章浮水印；圖還沒抓到時為 null */

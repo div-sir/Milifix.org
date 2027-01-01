@@ -9,12 +9,12 @@
 }
 <style is:inline>
   :root:root {
-    --bg: var(--shrine-surface);
+    --bg: var(--sm-bg);
   }
   :root:root,
   :root:root body,
   :root .page-transition-layer {
-    background: var(--shrine-surface);
+    background: var(--sm-bg);
   }
 </style>
 <script is:inline>
@@ -33,7 +33,7 @@
         : matchMedia('(prefers-color-scheme: light)').matches
           ? 'light'
           : 'dark';
-    // 手機瀏覽器的上下工具列跟著網站的深淺色走，不是跟系統；數值同 --shrine-surface
+    // 手機瀏覽器的上下工具列跟著網站的深淺色走，不是跟系統；數值同 --sm-bg
     var tint = function () {
       document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
         meta.content = root.dataset.theme === 'light' ? '#fdf9f2' : '#241e1b';

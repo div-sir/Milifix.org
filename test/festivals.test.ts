@@ -14,6 +14,12 @@ describe('festival dates', () => {
     expect(ruleDates({ month: 3, weekday: 0, nth: 1 }, 2026).start).toBe('2026-03-01');
   });
 
+  it('starts the Dogo Hatsune festival the day before Coming of Age Day even when January starts on Monday', () => {
+    const { rule } = FESTIVALS.find((f) => f.id === 'dogo-hatsune')!;
+    expect(ruleDates(rule, 2027)).toEqual({ start: '2027-01-10', end: '2027-01-11' });
+    expect(ruleDates(rule, 2029)).toEqual({ start: '2029-01-07', end: '2029-01-08' });
+  });
+
   it('labels dates and countdowns', () => {
     expect(dateText('2027-07-24', '2027-07-25')).toBe('7/24（六）–7/25（日）');
     const o = { start: '2027-01-09', end: '2027-01-11' };
@@ -58,6 +64,42 @@ describe('festival data', () => {
     const ebisu = festivalTimeline('2026-12-26').filter((e) => e.place === 'imamiya-ebisu' && e.start === '2027-01-09');
     expect(ebisu).toHaveLength(1);
     expect(ebisu[0].announced).toBe(true);
+  });
+
+  it('keeps separate rites at one shrine on the same date', () => {
+    const day = festivalTimeline('2027-02-08').filter((e) => e.place === 'kasama-inari-jinja' && e.start === '2027-02-08');
+    expect(day.map((e) => e.id).sort()).toEqual(['kasama-hari-2027', 'kasama-hatsuuma-2027']);
+    expect(day.every((e) => e.announced && e.end === e.start)).toBe(true);
+  });
+
+  it('separates the fixed Hitachi shrine rite from the Ishioka holiday weekend', () => {
+    const dates = festivalTimeline('2027-09-01').filter((e) => e.place === 'hitachi-soshagu' && e.start.startsWith('2027-09'));
+    expect(dates.map((e) => [e.start, e.end, e.announced])).toEqual([
+      ['2027-09-15', '2027-09-15', false],
+      ['2027-09-18', '2027-09-20', false],
+    ]);
+  });
+
+  it('keeps separate January sessions off the intervening dates', () => {
+    const events = festivalTimeline('2027-01-01');
+    const sessions = (place: string, title: string) => events
+      .filter((e) => e.place === place && e.title === title && e.start.startsWith('2027-01'))
+      .map((e) => [e.start.slice(-2), e.end.slice(-2)]);
+    expect(sessions('oyama-jinja-kanazawa', '左義長')).toEqual([['10', '10'], ['15', '15']]);
+    expect(sessions('shinmeigu-kanazawa', '左義長')).toEqual([['09', '11'], ['15', '15']]);
+    expect(sessions('todaiji', '坊雜')).toEqual([['03', '03'], ['05', '05']]);
+    expect(sessions('ueno-tenmangu-nagoya', '鷽鳥交換祭')).toEqual([['15', '15'], ['25', '25']]);
+    const bonfires = events.filter((e) => e.place === 'kibitsuhiko-jinja' && e.title === '吉備津彥神社焚火祭');
+    expect(bonfires.map((e) => [e.start, e.end])).toEqual([
+      ['2027-01-17', '2027-01-17'], ['2027-02-07', '2027-02-07'],
+    ]);
+    expect(sessions('manpukuji-uji', '夜間特別拝観「紅龍」')).toEqual([['08', '10'], ['15', '17'], ['22', '24'], ['29', '31']]);
+    const passes = events.filter((e) => e.place === 'osaka-tenmangu' && e.title === '通り抜け参拝');
+    expect(passes.map((e) => e.start)).toEqual([
+      '2027-01-15', '2027-01-17', '2027-01-24', '2027-01-25', '2027-02-11', '2027-02-23', '2027-03-06',
+    ]);
+    expect(passes.every((e) => e.start === e.end)).toBe(true);
+    expect(events.filter((e) => e.place === 'kitano-tenmangu' && e.start === '2027-01-02' && e.title.includes('天満書'))).toHaveLength(1);
   });
 });
 

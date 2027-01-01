@@ -5,9 +5,10 @@ import { zhText } from '../i18n/shrine/translate.ts';
 import type { Translate } from '../i18n/shrine/translate.ts';
 
 export interface LimitedPeriod {
+  type?: string;
   /** YYYY-MM-DD（日本日期） */
   start: string;
-  /** YYYY-MM-DD；神社只寫「送完為止」時省略 */
+  /** 祭典省略時為單日活動，限定品省略時為送完為止。 */
   end?: string;
 }
 
@@ -41,21 +42,26 @@ export const yenText = (yen: number, from = false, t: Translate = zhText): strin
   return from ? t('{0} 以上', price) : price;
 };
 
-export const periodText = (p: LimitedPeriod, t: Translate = zhText): string =>
-  p.end === p.start
-    ? shortDate(p.start, t)
-    : p.end
-      ? `${shortDate(p.start, t)}–${shortDate(p.end, t)}`
-      : t('{0} 起，送完為止', shortDate(p.start, t));
+const periodEnd = (p: LimitedPeriod) => p.end ?? (p.type === 'festival' ? p.start : undefined);
+
+export const periodText = (p: LimitedPeriod, t: Translate = zhText): string => {
+  const end = periodEnd(p);
+  if (!end) return t('{0} 起，送完為止', shortDate(p.start, t));
+  return end === p.start ? shortDate(p.start, t) : `${shortDate(p.start, t)}–${shortDate(end, t)}`;
+};
 
 export function limitedStatus(p: LimitedPeriod, today: string, t: Translate = zhText): LimitedStatus {
   const wait = daysBetween(today, p.start);
   if (wait > 0) return { state: 'upcoming', label: wait === 1 ? t('明天開始') : t('{0} 天後開始', wait) };
-  if (!p.end) {
+  const end = periodEnd(p);
+  if (!end) {
     return -wait > OPEN_ENDED_DAYS ? { state: 'ended', label: t('已結束') } : { state: 'active', label: t('授與中') };
   }
-  const left = daysBetween(today, p.end);
+  const left = daysBetween(today, end);
   if (left < 0) return { state: 'ended', label: t('已結束') };
+  if (p.type === 'festival') {
+    return { state: 'active', label: t(left ? '進行中' : wait === 0 ? '就是今天' : '今天最後一天') };
+  }
   if (left === 0) return { state: 'active', label: t('今天最後一天') };
   return { state: 'active', label: left <= 7 ? t('剩 {0} 天', left) : t('授與中') };
 }
@@ -67,7 +73,7 @@ export function currentItems<T extends LimitedPeriod>(
   t: Translate = zhText,
 ): { item: T; status: LimitedStatus }[] {
   const key = (x: { item: T; status: LimitedStatus }): string =>
-    x.status.state === 'active' ? `0${x.item.end ?? '9999'}` : `1${x.item.start}`;
+    x.status.state === 'active' ? `0${periodEnd(x.item) ?? '9999'}` : `1${x.item.start}`;
   return items
     .map((item) => ({ item, status: limitedStatus(item, today, t) }))
     .filter((x) => x.status.state !== 'ended')

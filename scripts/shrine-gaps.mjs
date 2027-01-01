@@ -31,7 +31,7 @@ print('常設御守缺照片 photoFile', OMAMORI.filter((o) => !omamoriPhotos[o.
 print('地點缺照片', SHRINES.filter((s) => !photos[s.slug]).map((s) => `${s.nameZh}（${s.slug}）`));
 // 有日文名稱的（名稱、御守、祭典）日文頁直接用日文名稱，不必另外翻
 const texts = [
-  ...SHRINES.flatMap((s) => [[s.nameZh, s.nameJa], ...[s.area, s.nearestStation, s.whyGo, ...s.highlights, s.note].map((text) => [text])]),
+  ...SHRINES.flatMap((s) => [[s.nameZh, s.nameJa], ...[s.area, s.nearestStation, s.walkFrom, s.whyGo, ...s.highlights, s.note].map((text) => [text])]),
   ...goods.concat(LIMITED_ITEMS.filter((i) => i.type === 'festival')).flatMap((i) => [[i.title], [i.summary], [i.sourceName]]),
   ...OMAMORI.flatMap((o) => [[o.name, o.nameJa], [o.wish]]),
   ...FESTIVALS.flatMap((f) => [[f.title, f.titleJa], [f.summary], [f.sourceName]]),

@@ -1642,5 +1642,401 @@
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
     "source": "https://commons.wikimedia.org/wiki/File:BanchouzanKouganji1.jpg"
+  },
+  "kyoto-ebisu": {
+    "author": "Bittercup",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kyoto_Ebisu_Shrine.jpg"
+  },
+  "noda-ebisu": {
+    "author": "瑞雲",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:%E9%87%8E%E7%94%B0%E6%81%B5%E7%BE%8E%E9%A0%88%E6%9C%AC%E6%AE%BF.JPG"
+  },
+  "yanagiwara-hiruko": {
+    "author": "日:Jnn",
+    "license": "CC BY 2.1 jp",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.1/jp/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Kobe-hirukojinjya19.JPG"
+  },
+  "toka-ebisu-fukuoka": {
+    "author": "Pontafon",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Tookaebisushrine01.jpg"
+  },
+  "sendai-toshogu": {
+    "author": "Naokijp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Sendai_T%C5%8Dsh%C5%8D-g%C5%AB_Gate_of_Main_Sanctuary_001.jpg"
+  },
+  "kanazawa-jinja": {
+    "author": "Mont Blank rich",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:%E9%87%91%E6%BE%A4%E7%A5%9E%E7%A4%BE%EF%BC%882024%E5%B9%B4%EF%BC%89.jpg"
+  },
+  "kato-jinja-kumamoto": {
+    "author": "MilanoCollection",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Honden_katoshrine.jpg"
+  },
+  "iyahiko-sapporo": {
+    "author": "禁樹なずな",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Iyahiko_Shrine_of_Sapporo.JPG"
+  },
+  "sapporo-mura-jinja": {
+    "author": "禁樹なずな",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Sapporo-mura_Shrine.JPG"
+  },
+  "shinkotoni-jinja": {
+    "author": "禁樹なずな",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Shinkotoni_Shrine.JPG"
+  },
+  "sumiyoshi-otaru": {
+    "author": "禁樹なずな",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Sumiyoshi_Shrine_of_Otaru.jpg"
+  },
+  "taiheizan-miyoshi": {
+    "author": "掬茶",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Taiheizan_Miyoshi_Jinja_Shaden.jpg"
+  },
+  "uesugi-jinja": {
+    "author": "掬茶",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Haiden_of_Uesugi_Shrine.jpg"
+  },
+  "nikko-futarasan-chugushi": {
+    "author": "Kanohara (talk)",
+    "license": "Public domain",
+    "licenseUrl": null,
+    "source": "https://commons.wikimedia.org/wiki/File:Nikko_Futarasan_Chugushi_Shrine.jpg"
+  },
+  "ueno-tenmangu-nagoya": {
+    "author": "Tomio344456",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ueno-temman-gu_Shrine_Haiden,_Akasaka-cho_Chikusa_Ward_Nagoya_2021.jpg"
+  },
+  "shizuoka-sengen-jinja": {
+    "author": "Saigen Jiro",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Shizuoka-sengen-jinja_ohaiden.JPG"
+  },
+  "isagawa-jinja": {
+    "author": "Saigen Jiro",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Isagawa-jinja,_shaden,_Nara.jpg"
+  },
+  "kibitsuhiko-jinja": {
+    "author": "Saigen Jiro",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Kibitsuhiko-jinja_tourou_and_haiden.JPG"
+  },
+  "hayatani-jinja": {
+    "author": "Saigen Jiro",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Hayatani-jinja,_haiden-2.jpg"
+  },
+  "yu-jinja-dogo": {
+    "author": "Saigen Jiro",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Yu-jinja_(Matsuyama),_haiden.jpg"
+  },
+  "oasahiko-jinja": {
+    "author": "Saigen Jiro",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Oasahiko-jinja,_haiden-1.jpg"
+  },
+  "nagasaki-suwa-jinja": {
+    "author": "Bakkai",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Chinzei_taisha_Suwa_shrine.jpg"
+  },
+  "wakamiya-inari-nagasaki": {
+    "author": "Marine-Blue",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Wakamiya-Inari-jinja_front_shrine.jpg"
+  },
+  "isahaya-jinja": {
+    "author": "Jinjin-jaja",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Wikipedia_isahayajinja.jpg"
+  },
+  "saga-jinja": {
+    "author": "Sagajinjya",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%E4%BD%90%E8%B3%80_%E4%BD%90%E5%98%89%E7%A5%9E%E7%A4%BE.jpg"
+  },
+  "yutoku-inari-jinja": {
+    "author": "JNN360",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%E7%A5%90%E5%BE%B3%E7%A8%B2%E8%8D%B7%E7%A5%9E%E7%A4%BE_%E6%A5%BC%E9%96%80.JPG"
+  },
+  "karatsu-jinja": {
+    "author": "user:Atsasebo",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Karatsu_Shrine.jpg"
+  },
+  "takeo-jinja": {
+    "author": "そらみみ",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Haiden_of_Takeo_Shrine.jpg"
+  },
+  "yodohime-saga": {
+    "author": "nannohi",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Yodohime-jinja_Haiden.jpg"
+  },
+  "usa-jingu": {
+    "author": "ja:User:Sanjo",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Usa_Shrine_Nanchu_Romon.JPG"
+  },
+  "hachiman-asami": {
+    "author": "Zantarou",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%85%AB%E5%B9%A1%E6%9C%9D%E8%A6%8B%E7%A5%9E%E7%A4%BE.JPG"
+  },
+  "kasuga-oita": {
+    "author": "Chi-saiwanko",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Oita_kasuga_jinja.jpg"
+  },
+  "sasamuta-jinja": {
+    "author": "Saigen Jiro",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Sasamuta-jinja_haiden-2.JPG"
+  },
+  "yusuhara-hachimangu": {
+    "author": "ChiefHira",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:YusuharaHachimangu_Shaden.JPG"
+  },
+  "hiyoshi-taisha": {
+    "author": "KENPEI",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Hiyoshi-taisha_nishihongu-honden.jpg"
+  },
+  "omi-jingu": {
+    "author": "663highland",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Omi-jingu02n4592.jpg"
+  },
+  "takebe-taisha": {
+    "author": "Bakkai",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Takebe-shrine.jpg"
+  },
+  "taga-taisha": {
+    "author": "Saigen Jiro",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Taga-taisha,_shaden-1.jpg"
+  },
+  "nagahama-hachimangu": {
+    "author": "663highland",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Nagahama_hachimangu02s3200.jpg"
+  },
+  "kashima-jingu": {
+    "author": "Saigen Jiro",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Kashima-jingu_haiden-1.JPG"
+  },
+  "oarai-isosaki-jinja": {
+    "author": "Saigen Jiro",
+    "license": "Public domain",
+    "licenseUrl": null,
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%A4%A7%E6%B4%97%E7%A3%AF%E5%89%8D%E7%A5%9E%E7%A4%BE_%E5%A2%83%E5%86%85.JPG"
+  },
+  "sakatsura-isosaki-jinja": {
+    "author": "Zeter114514",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Sajatsura_Isosaki_Jinja_Shaden.jpg"
+  },
+  "tokiwa-mito": {
+    "author": "Stanislaus",
+    "license": "Public domain",
+    "licenseUrl": null,
+    "source": "https://commons.wikimedia.org/wiki/File:Tokiwa-jinja_haiden.jpg"
+  },
+  "kasama-inari-jinja": {
+    "author": "On-chan",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Haiden_of_Kasama_Inari_Shrine01.jpg"
+  },
+  "hitachi-soshagu": {
+    "author": "Saigen Jiro",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Soshagu_(Ishioka)_haiden.JPG"
+  },
+  "inaba-jinja": {
+    "author": "Oilstreet",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Inaba-jinja_Gifu_Japan03-r.jpg"
+  },
+  "kogane-jinja-gifu": {
+    "author": "杉山宣嗣",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%E9%87%91%E7%A5%9E%E7%A4%BE_(%E5%B2%90%E9%98%9C%E5%B8%82)-%E6%9C%AC%E6%AE%BFKoganejinja009.jpg"
+  },
+  "nangu-taisha": {
+    "author": "Saigen Jiro",
+    "license": "Public domain",
+    "licenseUrl": null,
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%8D%97%E5%AE%AE%E5%A4%A7%E7%A4%BE_%E5%A2%83%E5%86%85.JPG"
+  },
+  "minashi-hida": {
+    "author": "nnh",
+    "license": "Public domain",
+    "licenseUrl": null,
+    "source": "https://commons.wikimedia.org/wiki/File:Minashi-jinja_haiden.jpeg"
+  },
+  "sakurayama-hachimangu": {
+    "author": "663highland",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Sakurayama-hachimangu_Takayama_Gifu_pref04s3s3990.jpg"
+  },
+  "hie-takayama": {
+    "author": "nnh",
+    "license": "Public domain",
+    "licenseUrl": null,
+    "source": "https://commons.wikimedia.org/wiki/File:Takayama-Hie-jinja_haiden.jpeg"
+  },
+  "awashima-kada": {
+    "author": "Saigen Jiro",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Awashima-jinja,_haiden.jpg"
+  },
+  "kishu-toshogu": {
+    "author": "KENPEI",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Kisyu_Toshogu_tomon.jpg"
+  },
+  "itakiso-jinja": {
+    "author": "Reggaeman",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Itakisojinja_02.JPG"
+  },
+  "hinokuma-kunikakasu": {
+    "author": "Saigen Jiro",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Hinokuma-jingu_Kunikakasu-jingu,_entrance-2.jpg"
+  },
+  "kumano-hayatama-taisha": {
+    "author": "663highland",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Kumanohayatama-taisha12s5s4200.jpg"
+  },
+  "kumano-nachi-taisha": {
+    "author": "Miya.m at Japanese Wikipedia",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Shrine_Kumano_nachi01.jpg"
+  },
+  "yahiko-jinja": {
+    "author": "Kakidai",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Iyahiko-jinja_1.JPG"
+  },
+  "niigata-gokoku": {
+    "author": "Rosemary org",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Niigata_Gokoku_Shrine_20070815.png"
+  },
+  "kanbara-niigata": {
+    "author": "Yaritsusozai",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kanbara_Shinto_shrine_honden.jpg"
+  },
+  "suwa-shibata": {
+    "author": "Drph17",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Shibata_SuwaShrine_March2020.jpg"
+  },
+  "maebashi-toshogu": {
+    "author": "こやまひろ",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Maebashi_Tosho-gu_2025.jpg"
+  },
+  "takasaki-jinja": {
+    "author": "文屋将監",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Takasaki_Shrine.jpg"
+  },
+  "nukisaki-jinja": {
+    "author": "Saigen Jiro",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Ichinomiya_Nukisaki-jinja,_shaden-1.jpg"
+  },
+  "ikaho-jinja": {
+    "author": "matsukaz",
+    "license": "CC BY 2.1 jp",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.1/jp/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Ikaho-jinja_01.jpg"
+  },
+  "haruna-jinja": {
+    "author": "Unkei6hokusai4",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Haruna_Honden.JPG"
   }
 }

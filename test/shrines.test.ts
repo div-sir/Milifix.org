@@ -28,14 +28,19 @@ const CITY_BOUNDS: Record<ShrineCity, { lat: [number, number]; lng: [number, num
   chubu: { lat: [34.9, 37.0], lng: [136.7, 139.0] },
   hokuriku: { lat: [35.4, 37.1], lng: [135.9, 137.5] },
   chugoku: { lat: [33.8, 35.6], lng: [130.8, 134.0] },
+  shiga: { lat: [34.79, 35.71], lng: [135.75, 136.47] },
+  nagasaki: { lat: [32.54, 33.4], lng: [129.55, 130.38] },
+  saga: { lat: [32.94, 33.62], lng: [129.73, 130.55] },
+  oita: { lat: [32.7, 33.75], lng: [130.82, 132.1] },
+  ibaraki: { lat: [35.74, 36.96], lng: [139.68, 140.88] },
+  gifu: { lat: [35.13, 36.47], lng: [136.27, 137.67] },
+  wakayama: { lat: [33.42, 34.4], lng: [135.0, 136.02] },
+  niigata: { lat: [36.72, 38.56], lng: [137.63, 139.92] },
+  gunma: { lat: [35.98, 37.06], lng: [138.38, 139.68] },
   'minami-kyushu': { lat: [31.4, 33.2], lng: [130.3, 131.8] },
   saitama: { lat: [35.85, 36.15], lng: [138.85, 139.85] },
   chiba: { lat: [34.85, 36.0], lng: [139.75, 140.6] },
-  shiga: { lat: [34.9, 35.5], lng: [135.8, 136.35] },
-  wakayama: { lat: [33.6, 34.35], lng: [135.1, 136.05] },
   shizuoka: { lat: [34.8, 35.15], lng: [137.6, 139.1] },
-  ibaraki: { lat: [35.9, 36.45], lng: [140.0, 140.7] },
-  gunma: { lat: [36.2, 36.6], lng: [138.7, 139.25] },
   'kita-kyushu': { lat: [32.7, 33.7], lng: [129.8, 131.45] },
 };
 
@@ -82,6 +87,20 @@ describe('shrines data', () => {
       for (const url of [s.threadsUrl ?? []].flat()) expect(url, s.slug).toMatch(/^https:\/\/www\.threads\.(com|net)\/@[^/]+\/post\//);
       for (const url of [s.instagramUrl ?? []].flat()) expect(instagramEmbedUrl(url), `${s.slug}: ${url}`).toBeTruthy();
       if (s.officialUrl) expect(s.officialUrl, s.slug).toMatch(/^https:\/\//);
+    }
+  });
+
+  it('publishes only non-empty contributions with local, described photos', () => {
+    for (const shrine of SHRINES) {
+      for (const post of shrine.contributions ?? []) {
+        expect(post.lang.trim(), shrine.slug).toBeTruthy();
+        expect(post.text?.trim() || post.photos?.length, shrine.slug).toBeTruthy();
+        for (const { file, alt } of post.photos ?? []) {
+          expect(file).toMatch(/^[a-zA-Z0-9_-]+\.webp$/);
+          expect(alt.trim(), file).toBeTruthy();
+          expect(existsSync(`public/shrine-map/contributions/${file}`), file).toBe(true);
+        }
+      }
     }
   });
 

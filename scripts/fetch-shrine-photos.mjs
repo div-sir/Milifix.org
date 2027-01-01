@@ -49,9 +49,23 @@ const TITLES = {
   'sapporo-fushimi-inari': '伏見稲荷神社 (札幌市)',
   'miyoshi-jinja-sapporo': '三吉神社 (札幌市)',
   'sapporo-suwa': '諏訪神社 (札幌市)',
+  'iyahiko-sapporo': '弥彦神社 (札幌市)',
+  'sumiyoshi-otaru': '住吉神社 (小樽市)',
+  'nagasaki-suwa-jinja': '鎮西大社諏訪神社',
+  'wakamiya-inari-nagasaki': '若宮稲荷神社 (長崎市)',
+  'kasuga-oita': '春日神社 (大分市)',
+  'nagahama-hachimangu': '長浜八幡宮',
+  'kogane-jinja-gifu': '金神社 (岐阜市)',
+  'hie-takayama': '日枝神社 (高山市)',
+  'kanbara-niigata': '蒲原神社 (新潟市)',
+  'suwa-shibata': '諏訪神社 (新発田市)',
 };
 /** slug → Commons 檔名（不含 File:） */
-const FILES = {};
+const FILES = {
+  'nikko-futarasan-chugushi': 'Nikko Futarasan Chugushi Shrine.jpg',
+  'niigata-gokoku': 'Niigata Gokoku Shrine 20070815.png',
+  'suwa-shibata': 'Shibata SuwaShrine March2020.jpg',
+};
 /** 條目代表圖拍的不是這一間，不自動採用；要補請在 FILES 指定。 */
 const WRONG = new Set(['musashino-reiwa-jinja', 'nihonbashi-hie-jinja']);
 

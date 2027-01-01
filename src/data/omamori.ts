@@ -4,7 +4,7 @@
 // 新增方式：在 OMAMORI 加一筆。
 // - 價格只填神社官網或現場看得到的，並附 sourceUrl 與 checkedAt；查不到就省略，介面會寫「以現場為準」。
 // - 官網的商品照有版權，不能直接拿來用。照片只用 Wikimedia Commons：把檔名填在 photoFile，
-//   執行 npm run fetch:shrine-photos 會下載並自動標示作者與授權。沒有照片會顯示圖示。
+//   執行 npm run fetch:shrine-photos 會下載並自動標示作者與授權。沒有照片時以文字呈現。
 // - npm test 會檢查以上格式。
 
 export interface Omamori {
@@ -23,7 +23,7 @@ export interface Omamori {
   sourceUrl?: string;
   /** 最後一次核對價格的日期 */
   checkedAt?: string;
-  /** 官網或報導寫明的招牌、人氣款；排在該地點與「精選」的最前面 */
+  /** 官網或報導寫明的招牌、人氣款。同樣有照片或同樣無照片時，人氣款優先。 */
   popular?: boolean;
   /** Wikimedia Commons 檔名（不含 File:） */
   photoFile?: string;

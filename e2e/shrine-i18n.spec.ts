@@ -67,6 +67,12 @@ test.describe('language setting', () => {
     await steps.first().scrollIntoViewIfNeeded();
     const img = steps.first().locator('img');
     await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+    await expect(steps.nth(4)).toContainText('Clap twice');
+    for (const slug of ['usa-jingu', 'izumo-taisha', 'yahiko-jinja']) {
+      await page.goto('/shrine.map/?place=' + slug);
+      await expect(steps.nth(4)).toContainText('Clap four times');
+      await expect(steps.nth(4).locator('b')).toHaveText('×4');
+    }
     await page.goto('/shrine.map/?place=kiyomizudera');
     await expect(steps).toHaveCount(4);
     await expect(page.locator('.shrine-place__worship img[src*="clap"]')).toHaveCount(0);

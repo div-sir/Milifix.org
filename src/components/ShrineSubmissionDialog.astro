@@ -1,0 +1,63 @@
+---
+import Icon from './ShrineIcon.astro';
+import { shrineText } from '../i18n/shrine';
+import type { Lang } from '../i18n/types';
+import { CREDIT_LIMIT, PHOTO_LIMIT, POST_LIMIT } from '../lib/shrine-submission.js';
+
+interface Props {
+  lang: Lang;
+}
+const t = shrineText(Astro.props.lang);
+---
+
+<dialog class="shrine-settings shrine-submit" id="shrine-submit" aria-labelledby="shrine-submit-title">
+  <div class="shrine-nearby__head">
+    <h2 id="shrine-submit-title"><Icon name="camera" />{t('投稿貼文或照片')}</h2>
+    <button type="button" class="shrine-iconbtn" id="shrine-submit-close" aria-label={t('關閉')}><Icon name="close" /></button>
+  </div>
+  <form id="shrine-submit-form">
+    <fieldset>
+      <legend class="shrine-sr">{t('投稿內容')}</legend>
+      <p>{t('寫下參拜心得、貼上公開貼文連結或上傳照片，至少選一種。')}</p>
+      <div class="shrine-submit__where">
+        <select id="shrine-submit-city" aria-label={t('地區')} required>
+          <option value="">{t('地區')}</option>
+        </select>
+        <select id="shrine-submit-place" aria-label={t('神社或寺廟')} required>
+          <option value="">{t('神社或寺廟')}</option>
+        </select>
+      </div>
+      <p id="shrine-submit-note" hidden>{t('此地點限制影像使用，投稿前請確認已取得許可。')}</p>
+      <label>
+        {t('參拜心得')}
+        <textarea id="shrine-submit-message" maxlength={POST_LIMIT} rows="3" placeholder={t('分享參拜見聞、御守或交通小提醒…')}></textarea>
+      </label>
+      <label>
+        {t('貼文連結')}
+        <input type="url" id="shrine-submit-link" placeholder="Threads / Instagram" maxlength="2048" autocomplete="off" />
+      </label>
+      <div class="shrine-submit__photos" id="shrine-submit-photos"></div>
+      <label class="shrine-submit__add">
+        <Icon name="plus" />{t('加入照片')}
+        <span>{t('最多 {0} 張', PHOTO_LIMIT)}</span>
+        <input class="shrine-sr" type="file" id="shrine-submit-files" accept="image/jpeg,image/png,image/webp" multiple />
+      </label>
+      <label class="shrine-submit__credit">
+        {t('署名')}
+        <input type="text" id="shrine-submit-credit" maxlength={CREDIT_LIMIT} placeholder={t('留空則匿名刊登')} autocomplete="off" />
+      </label>
+      <label class="shrine-submit__consent">
+        <input type="checkbox" id="shrine-submit-consent" required />
+        {t('我有權分享這些內容，並同意神社地圖審核後公開刊登。')}
+      </label>
+    </fieldset>
+    <p id="shrine-submit-status" role="status" tabindex="-1"></p>
+    <a class="shrine-btn" id="shrine-submit-mail" hidden>{t('用自己的信箱寄')}</a>
+    <button type="submit" class="shrine-btn" id="shrine-submit-send">{t('送出投稿')}</button>
+  </form>
+  <div class="shrine-submit__done" hidden>
+    <Icon name="check" />
+    <p>{t('收到你的投稿了，謝謝分享！我們會先審核，再決定是否刊登。')}</p>
+    <button class="shrine-btn" type="button">{t('回到地圖')}</button>
+  </div>
+</dialog>

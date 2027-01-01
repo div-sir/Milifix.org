@@ -23,6 +23,16 @@ describe('limited item status', () => {
     expect(periodText({ start: '2026-12-05' })).toBe('12/5 起，送完為止');
   });
 
+  it('treats an undated end as a single day only for festivals', () => {
+    const event = { type: 'festival', start: '2027-01-03' };
+    expect(periodText(event)).toBe('1/3');
+    expect(limitedStatus(event, event.start)).toEqual({ state: 'active', label: '就是今天' });
+    expect(currentItems([event], '2027-01-04')).toEqual([]);
+    const multi = { ...event, end: '2027-01-05' };
+    expect(limitedStatus(multi, '2027-01-04').label).toBe('進行中');
+    expect(limitedStatus(multi, multi.end).label).toBe('今天最後一天');
+  });
+
   it('uses the date in Japan and lists what can be received first', () => {
     expect(japanToday(new Date('2026-12-31T15:30:00Z'))).toBe('2027-01-01');
     const soon = { start: '2027-02-01', end: '2027-02-03' };

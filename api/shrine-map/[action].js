@@ -1,7 +1,7 @@
 // Share this function with TRAVEL to stay within the existing 12-function deployment.
 import fs from "node:fs/promises";
 import { join } from "node:path";
-import { postFeedback } from "./_feedback.js";
+import { postShrineMail } from "./_feedback.js";
 import { GET, mcpPost } from "../../src/lib/mcp-http.js";
 import { createTravelServer } from "../../src/lib/travel-mcp.js";
 import { cachedLoader, createShrineServer } from "../../src/lib/shrine-mcp.js";
@@ -29,6 +29,7 @@ export function POST(request) {
   // Both the public URL and the rewritten function path end with the service name.
   const path = new URL(request.url, site).pathname.replace(/\/$/, "");
   if (path.endsWith("/travel")) return postTravel(request);
-  if (path.endsWith("/feedback")) return postFeedback(request);
+  if (path.endsWith("/feedback")) return postShrineMail(request, "feedback");
+  if (path.endsWith("/submit")) return postShrineMail(request, "submission");
   return postMcp(request);
 }

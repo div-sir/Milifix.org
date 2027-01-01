@@ -7,18 +7,18 @@ body:has(.shrine-cal) {
   max-width: 44rem;
   margin: 0 auto;
   padding: calc(1rem + env(safe-area-inset-top)) 1.1rem 5rem;
-  color: var(--shrine-ink);
+  color: var(--sm-ink);
   line-height: 1.6;
 }
 .shrine-cal [hidden] {
   display: none !important;
 }
 .shrine-cal a {
-  color: var(--shrine-vermillion-text);
+  color: var(--sm-red-text);
   text-underline-offset: 0.2em;
 }
 .shrine-cal :is(a, button, summary):focus-visible {
-  outline: 2px solid var(--shrine-vermillion-text);
+  outline: 2px solid var(--sm-red-text);
   outline-offset: 2px;
 }
 .shrine-cal__back {
@@ -35,7 +35,7 @@ body:has(.shrine-cal) {
 }
 .shrine-cal__head h1 {
   margin: 0;
-  font-family: var(--shrine-serif);
+  font-family: var(--sm-serif);
   font-size: 1.6rem;
   line-height: 1.2;
 }
@@ -50,7 +50,7 @@ html:not(.js) #festival-view {
 }
 .shrine-cal__intro {
   margin: 1rem 0 0;
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
 }
 
 /* ── 地區與月份，捲動時留在上方 ── */
@@ -60,8 +60,8 @@ html:not(.js) #festival-view {
   top: 0;
   margin: 0 -1.1rem;
   padding: 0.5rem 0 0;
-  background: var(--shrine-surface);
-  border-bottom: 1px solid var(--shrine-edge);
+  background: var(--sm-bg);
+  border-bottom: 1px solid var(--sm-edge);
 }
 .shrine-cal__row {
   display: flex;
@@ -91,7 +91,7 @@ html:not(.js) #festival-view {
 }
 
 .shrine-cal__hint {
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font-size: 0.85rem;
 }
 .shrine-cal__jump {
@@ -112,9 +112,9 @@ html:not(.js) #festival-view {
   min-height: 2.75rem;
   padding: 0 0.7rem 0 0;
   border: 0;
-  border-right: 1px solid var(--shrine-edge);
+  border-right: 1px solid var(--sm-edge);
   background: none;
-  color: var(--shrine-ink);
+  color: var(--sm-ink);
   font: inherit;
   font-size: 0.92rem;
   cursor: pointer;
@@ -141,11 +141,11 @@ html:not(.js) .shrine-cal__fold {
 }
 .shrine-cal__month h2 {
   margin: 1.8rem 0 0.4rem;
-  font-family: var(--shrine-serif);
+  font-family: var(--sm-serif);
   font-size: 1.4rem;
 }
 .shrine-cal__month h2 small {
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font-size: 0.85rem;
   font-weight: 400;
 }
@@ -169,7 +169,7 @@ html:not(.js) .shrine-cal__fold {
   bottom: 0;
   left: 3.8rem;
   width: 2px;
-  background: var(--shrine-edge);
+  background: var(--sm-edge);
 }
 .shrine-cal__month li::after {
   content: '';
@@ -179,13 +179,13 @@ html:not(.js) .shrine-cal__fold {
   width: 12px;
   height: 12px;
   box-sizing: border-box;
-  border: 2px solid var(--shrine-vermillion);
+  border: 2px solid var(--sm-red);
   border-radius: 50%;
-  background: var(--shrine-surface);
+  background: var(--sm-bg);
 }
 .shrine-cal__month li.is-now::after,
 .shrine-cal__month li:target::after {
-  background: var(--shrine-vermillion);
+  background: var(--sm-red);
 }
 .shrine-cal__month time {
   text-align: center;
@@ -197,7 +197,7 @@ html:not(.js) .shrine-cal__fold {
   font-variant-numeric: tabular-nums;
 }
 .shrine-cal__month time span {
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font-size: 0.82rem;
 }
 .shrine-cal__body p {
@@ -213,7 +213,7 @@ html:not(.js) .shrine-cal__fold {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.2rem 0.6rem;
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font-size: 0.88rem;
 }
 .shrine-cal__type {
@@ -247,17 +247,17 @@ html:not(.js) .shrine-cal__fold {
   background: #2f4d80;
 }
 .shrine-cal__status {
-  color: var(--shrine-vermillion-text);
+  color: var(--sm-red-text);
   font-weight: 700;
 }
 .shrine-cal__usual {
   padding: 0 0.5rem;
-  border: 1px solid var(--shrine-edge);
+  border: 1px solid var(--sm-edge);
   border-radius: 999px;
   font-size: 0.78rem;
 }
 .shrine-cal__place {
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font-size: 0.92rem;
 }
 .shrine-cal__foot {
@@ -268,11 +268,11 @@ html:not(.js) .shrine-cal__fold {
   margin-top: 0.4rem;
 }
 .shrine-cal .shrine-cal__source {
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font-size: 0.8rem;
 }
 .shrine-cal .shrine-cal__add {
-  color: var(--shrine-ink);
+  color: var(--sm-ink);
 }
 @media (prefers-reduced-motion: no-preference) {
   html:has(.shrine-cal) {
@@ -315,7 +315,7 @@ html.cal-chart {
 .cal-chart .shrine-gantt {
   --label: 44px;
   --axis: 66px;
-  --hatch: repeating-linear-gradient(135deg, transparent 0 5px, var(--shrine-edge) 5px 6px);
+  --hatch: repeating-linear-gradient(135deg, transparent 0 5px, var(--sm-edge) 5px 6px);
   display: block;
   position: relative;
   flex: 1;
@@ -339,8 +339,8 @@ html.cal-chart {
   z-index: 4;
   top: 0;
   height: var(--axis);
-  background: var(--shrine-surface);
-  border-bottom: 1px solid var(--shrine-edge);
+  background: var(--sm-bg);
+  border-bottom: 1px solid var(--sm-edge);
 }
 .shrine-gantt__corner {
   position: sticky;
@@ -348,26 +348,26 @@ html.cal-chart {
   left: 0;
   width: var(--label);
   height: 100%;
-  background: var(--shrine-surface);
+  background: var(--sm-bg);
 }
 .shrine-gantt__month {
   position: absolute;
   top: 0;
   height: 100%;
-  border-left: 1px solid var(--shrine-edge);
+  border-left: 1px solid var(--sm-edge);
 }
 .shrine-gantt__month strong {
   position: sticky;
   left: calc(var(--label) + 8px);
   padding: 0 8px;
-  font-family: var(--shrine-serif);
+  font-family: var(--sm-serif);
   font-size: 1.05rem;
 }
 .shrine-gantt__axis > span {
   position: absolute;
   bottom: 3px;
   transform: translateX(-50%);
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -375,7 +375,7 @@ html.cal-chart {
 /* 國定假日：日期、名稱用紅字，整欄淡紅 */
 .shrine-gantt__axis > .is-holiday,
 .shrine-gantt__axis > em {
-  color: var(--shrine-vermillion-text);
+  color: var(--sm-red-text);
   font-weight: 700;
 }
 .shrine-gantt__axis > em {
@@ -391,11 +391,11 @@ html.cal-chart {
   z-index: 0;
   top: var(--axis);
   bottom: 0;
-  background: color-mix(in srgb, var(--shrine-vermillion) 20%, transparent);
+  background: color-mix(in srgb, var(--sm-red) 20%, transparent);
   pointer-events: none;
 }
 .shrine-gantt__axis > .is-today {
-  color: var(--shrine-vermillion-text);
+  color: var(--sm-red-text);
   font-weight: 700;
 }
 .shrine-gantt__today {
@@ -404,12 +404,12 @@ html.cal-chart {
   top: var(--axis);
   bottom: 0;
   width: 2px;
-  background: var(--shrine-vermillion);
+  background: var(--sm-red);
   opacity: 0.6;
 }
 .shrine-gantt__group {
   display: flex;
-  border-bottom: 6px solid var(--shrine-surface);
+  border-bottom: 6px solid var(--sm-bg);
 }
 .shrine-gantt__label {
   position: sticky;
@@ -420,7 +420,7 @@ html.cal-chart {
   margin: 0;
   background: #54463f;
   color: #fff;
-  font-family: var(--shrine-serif);
+  font-family: var(--sm-serif);
   font-size: 1.05rem;
 }
 .shrine-gantt__toggle {
@@ -461,7 +461,7 @@ html.cal-chart {
 }
 .shrine-gantt__toggle small {
   display: none;
-  font-family: var(--shrine-sans);
+  font-family: var(--sm-sans);
   font-size: 0.82rem;
   font-weight: 400;
 }
@@ -475,7 +475,7 @@ html.cal-chart {
   display: none;
 }
 .is-collapsed {
-  background: var(--shrine-raised);
+  background: var(--sm-raised);
 }
 .is-collapsed .shrine-gantt__label {
   width: max-content;
@@ -500,7 +500,7 @@ html.cal-chart {
   position: relative;
   flex: 1;
   background:
-    linear-gradient(var(--shrine-surface) 0 16px, transparent 16px 72px, var(--shrine-surface) 72px 78px) 0 0 / 100% 78px,
+    linear-gradient(var(--sm-bg) 0 16px, transparent 16px 72px, var(--sm-bg) 72px 78px) 0 0 / 100% 78px,
     var(--hatch);
 }
 .shrine-gantt__bar {
@@ -522,7 +522,7 @@ html.cal-chart {
 }
 .shrine-cal .shrine-gantt__bar:focus-visible {
   z-index: 2;
-  outline: 3px solid var(--shrine-ink);
+  outline: 3px solid var(--sm-ink);
   outline-offset: 2px;
 }
 .shrine-gantt__bar img,
@@ -614,7 +614,7 @@ html.cal-chart {
   position: absolute;
   inset: 0 0 0 auto;
   width: 45px;
-  background: linear-gradient(to right, transparent, var(--shrine-surface));
+  background: linear-gradient(to right, transparent, var(--sm-bg));
 }
 .cal-empty .shrine-gantt {
   display: none;
@@ -637,12 +637,12 @@ html.cal-chart {
   max-height: calc(100dvh - max(1rem, 12dvh) - 1rem);
   padding: 0;
   border: 0;
-  box-shadow: var(--shrine-shadow);
+  box-shadow: var(--sm-shadow);
   font-size: 1rem;
   overscroll-behavior: contain;
 }
 .shrine-cal-dialog :is(a, button):focus-visible {
-  outline: 2px solid var(--shrine-vermillion-text);
+  outline: 2px solid var(--sm-red-text);
   outline-offset: 2px;
 }
 .shrine-event__bar {
@@ -652,12 +652,12 @@ html.cal-chart {
   display: flex;
   align-items: center;
   padding: 0.5rem 0.6rem;
-  background: var(--shrine-surface);
+  background: var(--sm-bg);
 }
 .shrine-event__steps {
   display: flex;
   align-items: center;
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font-size: 0.86rem;
   font-variant-numeric: tabular-nums;
 }
@@ -686,11 +686,11 @@ html.cal-chart {
   font-size: 0.86rem;
 }
 .shrine-event__status {
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font-weight: 600;
 }
 .shrine-event__status.is-now {
-  color: var(--shrine-vermillion-text);
+  color: var(--sm-red-text);
 }
 .shrine-event__status.is-now::before {
   content: '';
@@ -703,7 +703,7 @@ html.cal-chart {
 }
 .shrine-event h3 {
   margin: 0.6rem 0 0;
-  font-family: var(--shrine-serif);
+  font-family: var(--sm-serif);
   font-size: 1.7rem;
   line-height: 1.35;
   text-wrap: balance;
@@ -720,7 +720,7 @@ html.cal-chart {
 }
 .shrine-event .shrine-place__facts small {
   display: block;
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font-size: 0.84rem;
 }
 .shrine-event a.shrine-event__place {
@@ -746,23 +746,23 @@ html.cal-chart {
   flex: 1 1 auto;
   gap: 0.45rem;
   min-height: 3rem;
-  color: var(--shrine-ink);
+  color: var(--sm-ink);
   font-size: 0.95rem;
   text-decoration: none;
   white-space: nowrap;
 }
 .shrine-event__actions a.is-primary {
   border-color: transparent;
-  background: var(--shrine-vermillion-solid);
+  background: var(--sm-red-fill);
   color: #fff;
   font-weight: 600;
 }
 .shrine-event__actions a.is-primary:hover {
-  background: color-mix(in srgb, var(--shrine-vermillion-solid) 88%, #000);
+  background: color-mix(in srgb, var(--sm-red-fill) 88%, #000);
 }
 .shrine-event .shrine-event__note {
   margin-top: 0.6rem;
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font-size: 0.86rem;
 }
 .shrine-event__note:empty {
@@ -771,7 +771,7 @@ html.cal-chart {
 .shrine-event a.shrine-event__source {
   display: inline-block;
   padding: 0.7rem 0 0;
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font-size: 0.84rem;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -793,7 +793,7 @@ html.cal-chart {
     min-height: min(29rem, 85dvh);
     max-height: 90dvh;
     margin: auto 0 0;
-    border-radius: var(--shrine-r-lg) var(--shrine-r-lg) 0 0;
+    border-radius: var(--sm-r-lg) var(--sm-r-lg) 0 0;
   }
   .shrine-event__bar {
     padding-top: 1rem;
@@ -808,7 +808,7 @@ html.cal-chart {
     height: 4px;
     margin-left: -1.25rem;
     border-radius: 2px;
-    background: var(--shrine-edge);
+    background: var(--sm-edge);
   }
   .shrine-event {
     padding: 0 1.1rem calc(1.2rem + env(safe-area-inset-bottom));

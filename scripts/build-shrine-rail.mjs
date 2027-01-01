@@ -50,6 +50,7 @@ const REGIONS = {
   東北: { boxes: [[139.7, 38.0, 141.2, 41.0]] },
   北海道: { boxes: [[140.6, 41.7, 144.5, 43.9]] },
   四國: { boxes: [[132.7, 33.5, 134.0, 34.3]] },
+  德島與鳴門: { boxes: [[134.46, 34.07, 134.62, 34.19]] },
   中部: { boxes: [[138.0, 35.0, 139.0, 36.85]] },
   北陸: { boxes: [[136.0, 35.55, 137.4, 37.0]] },
   中國: { boxes: [[130.85, 33.9, 133.95, 35.5]] },
@@ -57,11 +58,14 @@ const REGIONS = {
   埼玉: { boxes: [[138.85, 35.85, 139.85, 36.15]] },
   千葉: { boxes: [[139.75, 34.85, 140.6, 36.0]] },
   滋賀: { boxes: [[135.8, 34.9, 136.35, 35.5]] },
-  和歌山: { boxes: [[135.1, 33.6, 136.0, 34.35]] },
+  和歌山: { boxes: [[135.1, 33.6, 136.0, 34.35], [135.05, 34.19, 135.28, 34.3], [135.91, 33.61, 136.02, 33.75]] },
   靜岡: { boxes: [[137.6, 34.8, 139.1, 35.15]] },
   茨城: { boxes: [[140.0, 35.9, 140.7, 36.45]] },
   群馬: { boxes: [[138.7, 36.2, 139.25, 36.6]] },
   北九州: { boxes: [[129.8, 32.7, 131.45, 33.7]] },
+  大分: { boxes: [[131.35, 33.22, 131.64, 33.56]] },
+  新潟: { boxes: [[138.8, 37.66, 139.37, 37.98]] },
+  岐阜: { boxes: [[136.49, 35.35, 136.81, 35.46], [137.21, 36.07, 137.28, 36.2]] },
 };
 /** 新幹線：東海道、山陽、東北、北海道。 */
 const SHINKANSEN = { 1002: null, 1003: null, 1004: null, 1011: null };
@@ -315,6 +319,9 @@ async function loadTracks(edges, z) {
   return tracks;
 }
 
+// 跨區的線可能被多次選到，同一路線的同一段軌道只畫一次。
+const drawnSegments = new Set();
+
 /** wanted：[路線代碼, 要連的車站][] */
 async function draw(wanted, z, tolerance) {
   // 先用整條線排出相鄰站再裁範圍，兩端在範圍內、中間在外面的線才不會被硬接起來
@@ -328,11 +335,15 @@ async function draw(wanted, z, tolerance) {
     const subway = SUBWAY.test(name);
     const parts = [];
     for (const [a, b] of edges) {
+      const segment = `${line}:${a.at}:${b.at}`;
+      if (drawnSegments.has(segment)) continue;
       // 埼玉高速、北大阪急行等名稱看不出是地鐵，分類找不到時就不分類再找一次
       const track =
         tracks.route(a.at, b.at, subway ? 'subway' : 'other', tolerance) ?? tracks.route(a.at, b.at, null, tolerance);
-      if (track) parts.push(track);
-      else skipped.push(`${name} ${a.name}–${b.name}`);
+      if (track) {
+        parts.push(track);
+        drawnSegments.add(segment);
+      } else skipped.push(`${name} ${a.name}–${b.name}`);
       shown.add(a.station).add(b.station);
     }
     if (!parts.length) return [];

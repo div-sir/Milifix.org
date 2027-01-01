@@ -1,51 +1,53 @@
 /* 日本神社指南（shrine-map）專案樣式。沿用 theme.css 的設計 token，
    配色為奶油、鼠尾草、陶土；鳥居陶土色代表神社，鼠尾草代表寺廟。
-   -solid 結尾的顏色用來襯白字，-text 結尾的用來當文字，兩者都過 WCAG AA。 */
+   -fill 結尾的顏色用來襯白字，-text 結尾的用來當文字，兩者都過 WCAG AA。 */
 
 :root {
-  --shrine-vermillion: #c96f5a;
-  --shrine-vermillion-text: #e8a58f;
-  --shrine-vermillion-solid: #a94f3c;
-  --shrine-sage: #9caf88;
-  --shrine-sage-solid: #566b48;
-  --shrine-sage-text: #b4c5a2;
-  --shrine-surface: #241e1b;
-  --shrine-raised: #332a26;
-  --shrine-field: #2c2420;
-  --shrine-edge: rgb(217 167 160 / 0.24);
-  --shrine-ink: #f3ece4;
-  --shrine-ink-soft: #bfb1a7;
-  --shrine-serif: 'Noto Serif TC', 'Noto Serif CJK TC', 'Songti TC', 'Hiragino Mincho ProN', serif;
+  --sm-red: #c96f5a;
+  --sm-red-text: #e8a58f;
+  --sm-red-fill: #a94f3c;
+  --sm-sage: #9caf88;
+  --sm-sage-fill: #566b48;
+  --sm-sage-text: #b4c5a2;
+  --sm-bg: #241e1b;
+  --sm-photo-ink: #fff;
+  --sm-photo-shade: rgb(24 17 13 / 0.78);
+  --sm-raised: #332a26;
+  --sm-field: #2c2420;
+  --sm-edge: rgb(217 167 160 / 0.24);
+  --sm-ink: #f3ece4;
+  --sm-muted: #bfb1a7;
+  --sm-serif: 'Noto Serif TC', 'Noto Serif CJK TC', 'Songti TC', 'Hiragino Mincho ProN', serif;
   /* 介面與內文一律黑體；襯線只給頁面標題與神社、物品的名字 */
-  --shrine-sans: -apple-system, 'Segoe UI', Roboto, 'PingFang TC', 'Noto Sans TC', 'Noto Sans CJK TC', 'Microsoft JhengHei', sans-serif;
+  --sm-sans: -apple-system, 'Segoe UI', Roboto, 'PingFang TC', 'Noto Sans TC', 'Noto Sans CJK TC', 'Microsoft JhengHei', sans-serif;
   /* 圓角三級：小元件、卡片與照片、面板；按鈕與篩選一律全圓 */
-  --shrine-r-sm: 0.5rem;
-  --shrine-r-md: 0.85rem;
-  --shrine-r-lg: 1.25rem;
+  --sm-r-sm: 0.5rem;
+  --sm-r-md: 0.85rem;
+  --sm-r-lg: 1.25rem;
   /* 只有一種陰影：浮在地圖上的東西才用 */
-  --shrine-shadow: 0 0 0 1px var(--shrine-edge), 0 8px 24px rgb(0 0 0 / 0.5);
+  --sm-shadow: 0 0 0 1px var(--sm-edge), 0 8px 24px rgb(0 0 0 / 0.5);
 }
 /* 日文用日本字形 */
 :root:lang(ja) {
-  --shrine-serif: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif CJK JP', serif;
-  --shrine-sans: -apple-system, 'Segoe UI', Roboto, 'Hiragino Sans', 'Yu Gothic', 'Noto Sans JP', 'Noto Sans CJK JP', sans-serif;
+  --sm-serif: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif CJK JP', serif;
+  --sm-sans: -apple-system, 'Segoe UI', Roboto, 'Hiragino Sans', 'Yu Gothic', 'Noto Sans JP', 'Noto Sans CJK JP', sans-serif;
 }
 html[data-theme='light'] {
-  --shrine-vermillion: #b85c48;
-  --shrine-vermillion-text: #a04634;
-  --shrine-sage: #7d9271;
-  --shrine-sage-text: #4a5f3d;
-  --shrine-surface: #fdf9f2;
-  --shrine-raised: #f4ede3;
-  --shrine-field: #fff;
-  --shrine-shadow: 0 0 0 1px rgb(40 20 15 / 0.05), 0 2px 6px rgb(40 20 15 / 0.08), 0 8px 24px rgb(40 20 15 / 0.14);
-  --shrine-edge: rgb(150 90 75 / 0.24);
-  --shrine-ink: #2c2320;
-  --shrine-ink-soft: #6b5c54;
+  --sm-red: #b85c48;
+  --sm-red-text: #a04634;
+  --sm-sage: #7d9271;
+  --sm-sage-text: #4a5f3d;
+  --sm-bg: #fdf9f2;
+  --sm-raised: #f4ede3;
+  --sm-field: #fff;
+  --sm-shadow: 0 0 0 1px rgb(40 20 15 / 0.05), 0 2px 6px rgb(40 20 15 / 0.08), 0 8px 24px rgb(40 20 15 / 0.14);
+  --sm-edge: rgb(150 90 75 / 0.24);
+  --sm-ink: #2c2320;
+  --sm-muted: #6b5c54;
 }
 
 body:has(.shrine, .shrine-cal) {
-  font-family: var(--shrine-sans);
+  font-family: var(--sm-sans);
 }
 .shrine {
   max-width: 1180px;
@@ -68,10 +70,10 @@ body:has(.shrine, .shrine-cal) {
   font-size: 0.9rem;
 }
 .shrine-detail__back:hover {
-  color: var(--shrine-vermillion-text);
+  color: var(--sm-red-text);
 }
 .shrine-detail__title {
-  font-family: var(--shrine-serif);
+  font-family: var(--sm-serif);
   font-size: clamp(2rem, 6vw, 3rem);
   margin: 0.8rem 0 0.3rem;
   line-height: 1.15;
@@ -112,8 +114,8 @@ body:has(.shrine, .shrine-cal) {
   position: relative;
   display: block;
   padding: 1.6rem 0.5rem 0.5rem;
-  border: 1px solid var(--shrine-edge);
-  border-radius: var(--shrine-r-md);
+  border: 1px solid var(--sm-edge);
+  border-radius: var(--sm-r-md);
   background: #fdf9f2;
 }
 .shrine-steps__pic img {
@@ -137,7 +139,7 @@ body:has(.shrine, .shrine-cal) {
   left: 0.35rem;
   width: 1.4rem;
   border-radius: 50%;
-  background: var(--shrine-vermillion-solid);
+  background: var(--sm-red-fill);
   color: #fff;
   text-align: center;
 }
@@ -170,7 +172,7 @@ body:has(.shrine, .shrine-cal) {
 }
 .is-mini .shrine-steps__pic {
   padding: 1.1rem 0.2rem 0.3rem;
-  border-radius: var(--shrine-r-sm);
+  border-radius: var(--sm-r-sm);
 }
 .is-mini .shrine-steps__pic::before,
 .is-mini .shrine-steps__pic b {
@@ -218,7 +220,7 @@ body:has(.shrine, .shrine-cal) {
   font-size: 0.92rem;
 }
 .shrine-detail__actions a:hover {
-  border-color: var(--shrine-vermillion);
+  border-color: var(--sm-red);
 }
 .shrine-disclaimer {
   margin-top: 3rem;
@@ -231,8 +233,8 @@ body:has(.shrine, .shrine-cal) {
 
 
 /* ── 地圖頁 ──
-   桌機：左側一塊面板，其餘全是地圖。
-   手機：上方搜尋與篩選、下方抽屜，中間留給地圖。 */
+   桌機：左側搜尋、右側精選，中間留給地圖。
+   手機：地點與精選輪流使用下方抽屜。 */
 html:has(.shrine--map) {
   overflow: hidden;
   scrollbar-gutter: auto;
@@ -247,21 +249,23 @@ body:has(.shrine--map) {
   padding: 0;
 }
 .shrine-map-panel {
+  --picks-width: clamp(21rem, 27vw, 24.375rem);
   position: relative;
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-  color: var(--shrine-ink);
-  background: var(--shrine-raised);
+  color: var(--sm-ink);
+  background: var(--sm-raised);
 }
 .shrine-map-panel [hidden] {
   display: none !important;
 }
 .shrine-map-panel :is(a, button, input, summary):focus-visible {
-  outline: 2px solid var(--shrine-vermillion-text);
+  outline: 2px solid var(--sm-red-text);
   outline-offset: 2px;
 }
-.shrine-map {
+/* 動態載入的 .maplibregl-map 會設定相對定位，這裡必須維持滿版。 */
+.shrine-map-panel .shrine-map {
   position: absolute;
   inset: 0;
 }
@@ -275,9 +279,9 @@ body:has(.shrine--map) {
   max-width: min(22rem, calc(100% - 38rem));
   margin: 0;
   padding: 0.6rem 0.9rem;
-  border-radius: var(--shrine-r-md);
-  background: var(--shrine-surface);
-  box-shadow: var(--shrine-shadow);
+  border-radius: var(--sm-r-md);
+  background: var(--sm-bg);
+  box-shadow: var(--sm-shadow);
   font-size: 0.9rem;
   line-height: 1.6;
 }
@@ -299,9 +303,9 @@ body:has(.shrine--map) {
   top: 1rem;
   right: 1rem;
   width: 4rem;
-  border-radius: var(--shrine-r-md);
-  background: var(--shrine-surface);
-  box-shadow: var(--shrine-shadow);
+  border-radius: var(--sm-r-md);
+  background: var(--sm-bg);
+  box-shadow: var(--sm-shadow);
   overflow: hidden;
 }
 .shrine-tools button {
@@ -314,23 +318,23 @@ body:has(.shrine--map) {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--shrine-ink);
+  color: var(--sm-ink);
   font: inherit;
   font-size: 0.72rem;
   cursor: pointer;
 }
 .shrine-tools button + button {
-  border-top: 1px solid var(--shrine-edge);
+  border-top: 1px solid var(--sm-edge);
 }
 .shrine-tools button:hover {
-  background: var(--shrine-raised);
+  background: var(--sm-raised);
 }
 .shrine-tools button:focus-visible {
   outline-offset: -3px;
   border-radius: 0.9rem;
 }
 .shrine-tools button:is([aria-pressed='true'], [aria-expanded='true']) {
-  color: var(--shrine-vermillion-text);
+  color: var(--sm-red-text);
   font-weight: 700;
 }
 .shrine-tools .shrine-tools__zoom {
@@ -344,9 +348,9 @@ body:has(.shrine--map) {
   width: 17rem;
   box-sizing: border-box;
   padding: 0.4rem 1rem 0.5rem;
-  border-radius: var(--shrine-r-lg);
-  background: var(--shrine-surface);
-  box-shadow: var(--shrine-shadow);
+  border-radius: var(--sm-r-lg);
+  background: var(--sm-bg);
+  box-shadow: var(--sm-shadow);
 }
 .shrine-nearby__head {
   display: flex;
@@ -375,63 +379,332 @@ body:has(.shrine--map) {
   border: 1px solid transparent;
   border-radius: 50%;
   background: none;
-  color: var(--shrine-ink);
+  color: var(--sm-ink);
   cursor: pointer;
 }
 .shrine-iconbtn:hover {
-  background: var(--shrine-raised);
+  background: var(--sm-raised);
 }
 .shrine-iconbtn.is-primary {
-  background: var(--shrine-vermillion-solid);
+  background: var(--sm-red-fill);
   color: #fff;
 }
 .shrine-nearby__head .shrine-iconbtn {
   margin-right: -0.7rem;
 }
-/* ── 右側「精選」與御守 ── */
+/* ── 精選：寬螢幕靠右，手機獨立成一張滿寬的抽屜 ── */
 .shrine-picks {
+  --pick-pad: 1.25rem;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
-  width: 18rem;
-  /* 不碰到上方的工具列 */
-  max-height: calc(100% - 23.5rem);
-  min-height: 13rem;
-  padding-bottom: 0;
+  width: var(--picks-width);
+  top: 5rem;
+  bottom: 2.6rem;
+  max-height: 52rem;
+  padding: 0;
+  overflow: hidden;
 }
-.shrine-picks[hidden] {
-  display: none;
+@media (min-width: 701px) and (min-height: 501px) {
+  /* 展開時工具列排在精選上面，保留清單高度與中間的地圖。 */
+  .shrine-map-panel:has(> .shrine-picks:not([hidden])) .shrine-tools {
+    display: flex;
+    width: var(--picks-width);
+  }
+  .shrine-map-panel:has(> .shrine-picks:not([hidden])) .shrine-tools button + button {
+    border-top: 0;
+    border-left: 1px solid var(--sm-edge);
+  }
+  .shrine-map-panel:has(> .shrine-picks:not([hidden])) .shrine-tools__zoom {
+    flex: none;
+    width: 2.75rem;
+  }
 }
-.shrine-picks .shrine-segment {
+.shrine-picks__head,
+.shrine-picks__tabs,
+.shrine-picks__tabs button,
+.shrine-picks__footer,
+.shrine-picks__footer .shrine-textbtn {
+  display: flex;
+  align-items: center;
+}
+.shrine-picks__head {
   flex: none;
-  margin-bottom: 0.4rem;
+  padding: 0.3rem 0.5rem 0 var(--pick-pad);
+  border-bottom: 1px solid var(--sm-edge);
+}
+.shrine-picks__tabs {
+  flex: 1;
+  gap: clamp(0.75rem, 5.5cqi, 1.35rem);
+  margin-right: 0.5rem;
+}
+.shrine-picks__tabs button {
+  justify-content: center;
+  min-width: 2.5rem;
+  min-height: 3.125rem;
+  padding: 0;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--sm-muted);
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  font-size: 1rem;
+}
+.shrine-picks__tabs button:hover,
+.shrine-picks__tabs button[aria-pressed='true'] {
+  color: var(--sm-ink);
+}
+.shrine-picks__tabs button[aria-pressed='true'] {
+  border-bottom-color: var(--sm-red-text);
+  font-weight: 700;
+}
+.shrine-picks__tabs button:focus-visible {
+  outline-offset: -2px;
+}
+.shrine-picks .shrine-searchbox {
+  flex: none;
+  margin: 1rem var(--pick-pad) 0.15rem;
+}
+.shrine-picks .shrine-search {
+  height: 2.75rem;
+  padding-inline: 2.5rem 0.5rem;
+}
+.shrine-picks .shrine-searchbox .shrine-icon {
+  left: 0.75rem;
+  width: 1.1rem;
 }
 .shrine-picks__scroll {
   min-height: 0;
-  margin-inline: -0.4rem;
-  padding: 0 0.4rem 0.5rem;
-  overflow-x: clip;
+  padding: 0.75rem var(--pick-pad);
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scroll-padding-block: 0.5rem;
 }
-.shrine-picks .shrine-item {
-  margin-inline: 0;
-  padding-inline: 0.2rem;
+.shrine-picks__scroll p {
+  margin: 0;
+  font-size: 0.92rem;
 }
-.shrine-picks .shrine-thumb {
-  width: 56px;
-  height: 56px;
+.shrine-picks__footer {
+  flex: none;
+  border-top: 1px solid var(--sm-edge);
 }
-.shrine-picks .shrine-item__name {
-  font-size: 0.98rem;
+.shrine-picks__footer .shrine-textbtn {
+  flex: 1 auto;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 3rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.shrine-picks__footer button + button span:last-child,
+.shrine-picks__footer [hidden] + button span:first-of-type {
+  display: none;
+}
+.shrine-picks__footer [hidden] + button span:last-child {
+  display: inline;
+}
+.shrine-picks__footer .shrine-textbtn:focus-visible {
+  outline-offset: -4px;
+}
+.shrine-picks__footer .shrine-icon,
+.shrine-pick .shrine-icon {
+  width: 1rem;
+  height: 1rem;
+}
+.shrine-picks .shrine-list {
+  display: grid;
+  gap: 1rem;
+}
+.shrine-pick {
+  display: grid;
+  grid-template-columns: min(23cqi, 4.75rem) minmax(0, 1fr);
+  align-content: center;
+  gap: 0.25rem 0.75rem;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  border-radius: var(--sm-r-md);
+}
+.shrine-pick .shrine-thumb {
+  grid-area: 1 / 1 / 3;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  align-self: center;
+}
+.shrine-pick__title {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  gap: 0.18rem;
+}
+.shrine-pick .shrine-item__name {
+  font-size: 1.13rem;
+  text-wrap: pretty;
+}
+.shrine-pick .shrine-item__name:lang(ja) {
+  word-break: auto-phrase;
+  text-spacing-trim: space-all;
+}
+a.shrine-pick:is(:hover, :focus-visible) .shrine-item__name {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.shrine-pick__meta,
+.shrine-pick__info,
+.shrine-pick > .shrine-pick__location {
+  color: var(--sm-muted);
+}
+.shrine-pick__info,
+.shrine-pick__period,
+.shrine-pick__type,
+.shrine-pick__location {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.shrine-pick__info {
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+  align-self: start;
+}
+.shrine-pick__status {
+  margin-inline: 0.2rem;
+}
+.shrine-pick__status.is-active {
+  color: var(--sm-red-text);
+  font-weight: 600;
 }
 .shrine-picks__fact {
-  color: var(--shrine-vermillion-text);
+  color: var(--sm-red-text);
   font-size: 0.88rem;
   font-weight: 700;
 }
+.shrine-pick__info .shrine-picks__fact {
+  margin-left: auto;
+}
 .shrine-picks__fact.is-unknown {
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font-weight: 400;
+}
+/* 御守以地點、名稱和祈願為主，只有實拍照才保留右欄。 */
+.shrine-picks__scroll.is-charms {
+  padding-top: 0;
+}
+.is-charms .shrine-list {
+  gap: 0;
+}
+:is(.is-charms, .shrine-omamori) li + li {
+  border-top: 1px solid var(--sm-edge);
+}
+.shrine-pick.is-charm {
+  grid-template-columns: minmax(0, 1fr) fit-content(42%);
+  row-gap: 0.2rem;
+  padding-block: 0.875rem;
+  border-radius: 0;
+}
+.is-charm .shrine-pick__location {
+  grid-area: 1 / 1 / 2 / -1;
+  display: block;
+  font-size: 0.875rem;
+}
+.is-charm .shrine-item__name {
+  grid-area: 2 / 1;
+  font-size: 1.18rem;
+}
+.is-charm .shrine-pick__meta {
+  grid-area: 3 / 1;
+  font-size: 0.92rem;
+}
+.is-charm .shrine-picks__fact {
+  grid-area: 2 / 2;
+  align-self: center;
+  font-size: 0.96rem;
+  font-variant-numeric: tabular-nums;
+}
+.is-charm .is-unknown {
+  grid-row: 3;
+  align-self: end;
+  font-size: 0.84rem;
+  text-align: right;
+}
+.is-charm.has-photo .shrine-pick__location {
+  grid-column: 1;
+}
+.is-charm.has-photo .shrine-item__name {
+  font-size: 1.4rem;
+}
+.is-charm.has-photo .shrine-picks__fact {
+  grid-area: 4 / 1;
+  margin-top: 0.2rem;
+  text-align: left;
+  font-size: 0.88rem;
+}
+.is-charm img {
+  grid-area: 1 / 2 / 5;
+  align-self: center;
+  width: min(24cqi, 5.65rem);
+  height: auto;
+  border-radius: var(--sm-r-sm);
+}
+/* 首篇的照片和標題疊在同一格，長標題可以撐高照片。 */
+.shrine-pick.is-cover {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.shrine-pick.is-cover .shrine-thumb {
+  grid-area: 1 / 1;
+  align-self: stretch;
+  min-height: min(54cqi, 12rem);
+  aspect-ratio: auto;
+}
+.shrine-pick.is-cover .shrine-pick__title {
+  grid-area: 1 / 1;
+  align-self: end;
+  z-index: 0;
+  border-radius: 0 0 var(--sm-r-md) var(--sm-r-md);
+  padding: 4rem 1rem 0.875rem;
+  color: var(--sm-photo-ink);
+  background: linear-gradient(transparent, var(--sm-photo-shade) 5rem);
+}
+.shrine-pick.is-cover .shrine-item__name {
+  font-size: 1.5rem;
+}
+.shrine-pick.is-cover .shrine-item__why {
+  font-size: 0.94rem;
+  line-height: 1.6;
+}
+.shrine-pick.is-cover .shrine-pick__meta {
+  color: inherit;
+}
+.shrine-pick__type {
+  position: absolute;
+  top: 0;
+  left: 1rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: 0 0 var(--sm-r-sm) var(--sm-r-sm);
+  background: var(--type);
+  font-weight: 600;
+}
+.shrine-pick.is-cover .shrine-pick__info {
+  gap: 0.25rem 0.6rem;
+  font-size: 0.92rem;
+}
+@container (max-width: 21rem) {
+  .shrine-picks__tabs {
+    gap: 0.75rem;
+  }
+  .shrine-picks__tabs button {
+    font-size: 0.92rem;
+  }
+  .shrine-pick.is-cover .shrine-item__name {
+    font-size: 1.32rem;
+  }
 }
 .shrine-place__festivals {
   display: grid;
@@ -446,51 +719,8 @@ body:has(.shrine--map) {
 }
 .shrine-place__festivals a {
   justify-self: start;
-  color: var(--shrine-vermillion-text);
+  color: var(--sm-red-text);
   font-weight: 700;
-  text-underline-offset: 0.2em;
-}
-.shrine-omamori {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem 0.8rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.shrine-omamori li {
-  display: grid;
-  align-content: start;
-  gap: 0.15rem;
-  font-size: 0.92rem;
-  line-height: 1.5;
-}
-.shrine-omamori img,
-.shrine-omamori__blank {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 3 / 4;
-  margin-bottom: 0.3rem;
-  border-radius: 0.7rem;
-  background: var(--shrine-raised);
-  object-fit: cover;
-}
-.shrine-omamori__blank {
-  aspect-ratio: 2;
-}
-.shrine-omamori__blank .shrine-icon {
-  width: 2.2rem;
-  height: 2.2rem;
-  color: var(--shrine-ink-soft);
-}
-.shrine-omamori .shrine-omamori__source {
-  color: var(--shrine-ink-soft);
-  font-size: 0.78rem;
-}
-.shrine-omamori a {
-  color: inherit;
   text-underline-offset: 0.2em;
 }
 .shrine-settings {
@@ -498,10 +728,10 @@ body:has(.shrine--map) {
   max-height: min(40rem, calc(100dvh - 2rem));
   box-sizing: border-box;
   padding: 0.6rem 1.25rem 0.5rem;
-  border: 1px solid var(--shrine-edge);
-  border-radius: var(--shrine-r-lg);
-  background: var(--shrine-surface);
-  color: var(--shrine-ink);
+  border: 1px solid var(--sm-edge);
+  border-radius: var(--sm-r-lg);
+  background: var(--sm-bg);
+  color: var(--sm-ink);
   font-size: 0.92rem;
   line-height: 1.7;
 }
@@ -521,7 +751,7 @@ body:has(.shrine--map) {
 .shrine-settings__row input {
   width: 1.2rem;
   height: 1.2rem;
-  accent-color: var(--shrine-vermillion-solid);
+  accent-color: var(--sm-red-fill);
 }
 .shrine-settings h3 {
   margin: 1rem 0 0.2rem;
@@ -531,7 +761,7 @@ body:has(.shrine--map) {
   margin: 0;
 }
 .shrine-settings a {
-  color: var(--shrine-vermillion-text);
+  color: var(--sm-red-text);
   text-underline-offset: 0.2em;
 }
 .shrine-settings .legal-links {
@@ -548,15 +778,15 @@ body:has(.shrine--map) {
 .shrine-mcp code {
   flex: 1 1 14rem;
   padding: 0.55rem 0.8rem;
-  border-radius: var(--shrine-r-sm);
-  background: var(--shrine-raised);
+  border-radius: var(--sm-r-sm);
+  background: var(--sm-raised);
   font-size: 0.84rem;
   overflow-wrap: anywhere;
 }
 /* 授權標示：要看得到，但不搶地圖 */
 .shrine-map .maplibregl-ctrl-attrib.maplibregl-compact {
-  background-color: color-mix(in srgb, var(--shrine-surface) 80%, transparent);
-  color: var(--shrine-ink-soft);
+  background-color: color-mix(in srgb, var(--sm-bg) 80%, transparent);
+  color: var(--sm-muted);
   font-size: 0.7rem;
 }
 .shrine-map .maplibregl-ctrl-attrib a {
@@ -577,8 +807,8 @@ html[data-theme='dark'] .shrine-map .maplibregl-ctrl-attrib-button {
 .shrine-map .maplibregl-popup-content {
   padding: 0.7rem 0.9rem;
   border-radius: 0.7rem;
-  background: var(--shrine-surface);
-  color: var(--shrine-ink);
+  background: var(--sm-bg);
+  color: var(--sm-ink);
   font: inherit;
   font-size: 0.88rem;
   line-height: 1.6;
@@ -588,7 +818,7 @@ html[data-theme='dark'] .shrine-map .maplibregl-ctrl-attrib-button {
 }
 .shrine-station p {
   margin: 0.2rem 0 0;
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
 }
 
 .shrine-panel {
@@ -601,9 +831,9 @@ html[data-theme='dark'] .shrine-map .maplibregl-ctrl-attrib-button {
   display: flex;
   flex-direction: column;
   padding-top: 1.1rem;
-  border-radius: var(--shrine-r-lg);
-  background: var(--shrine-surface);
-  box-shadow: var(--shrine-shadow);
+  border-radius: var(--sm-r-lg);
+  background: var(--sm-bg);
+  box-shadow: var(--sm-shadow);
   overflow: hidden;
 }
 .shrine-controls {
@@ -612,7 +842,7 @@ html[data-theme='dark'] .shrine-map .maplibregl-ctrl-attrib-button {
 }
 .shrine-controls__title {
   margin: 0.2rem 0 0.9rem;
-  font-family: var(--shrine-serif);
+  font-family: var(--sm-serif);
   font-size: 1.7rem;
   line-height: 1.2;
   letter-spacing: 0.03em;
@@ -636,17 +866,17 @@ html[data-theme='dark'] .shrine-map .maplibregl-ctrl-attrib-button {
   min-height: 2.75rem;
   padding: 0 0.9rem;
   box-sizing: border-box;
-  border: 1px solid var(--shrine-edge);
+  border: 1px solid var(--sm-edge);
   border-radius: 999px;
-  color: var(--shrine-ink);
+  color: var(--sm-ink);
   font-size: 0.9rem;
   text-decoration: none;
 }
 .shrine-calendar-link .shrine-icon {
-  color: var(--shrine-vermillion-text);
+  color: var(--sm-red-text);
 }
 .shrine-calendar-link:hover {
-  background: var(--shrine-raised);
+  background: var(--sm-raised);
 }
 .is-detail .shrine-controls__head {
   display: none;
@@ -660,7 +890,7 @@ html[data-theme='dark'] .shrine-map .maplibregl-ctrl-attrib-button {
   top: 50%;
   left: 1rem;
   transform: translateY(-50%);
-  color: var(--shrine-vermillion-text);
+  color: var(--sm-red-text);
   stroke-width: 2.2;
   pointer-events: none;
 }
@@ -669,20 +899,20 @@ html[data-theme='dark'] .shrine-map .maplibregl-ctrl-attrib-button {
   box-sizing: border-box;
   height: 3rem;
   padding: 0 1rem 0 2.9rem;
-  border: 1px solid var(--shrine-edge);
+  border: 1px solid var(--sm-edge);
   border-radius: 999px;
-  background: var(--shrine-field);
-  color: var(--shrine-ink);
+  background: var(--sm-field);
+  color: var(--sm-ink);
   /* 小於 16px 時 iOS 會自動放大頁面 */
   font: inherit;
   font-size: 1rem;
 }
 .shrine-map-panel .shrine-search:focus-visible {
-  outline: 2px solid var(--shrine-ink);
+  outline: 2px solid var(--sm-ink);
   outline-offset: -1px;
 }
 .shrine-search::placeholder {
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   opacity: 1;
 }
 .shrine-chips {
@@ -695,14 +925,14 @@ html[data-theme='dark'] .shrine-map .maplibregl-ctrl-attrib-button {
   flex: none;
   margin: 0;
   min-height: 2.1rem;
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font-size: 0.88rem;
   white-space: nowrap;
 }
 .shrine-cityhint .shrine-icon {
   width: 1.1rem;
   height: 1.1rem;
-  color: var(--shrine-vermillion-text);
+  color: var(--sm-red-text);
 }
 .shrine-citychip {
   flex: none;
@@ -721,7 +951,7 @@ html[data-theme='dark'] .shrine-map .maplibregl-ctrl-attrib-button {
   grid-auto-columns: 1fr;
   padding: 0.25rem;
   border-radius: 999px;
-  background: var(--shrine-raised);
+  background: var(--sm-raised);
 }
 .shrine-segment :is(button, a) {
   display: grid;
@@ -733,14 +963,14 @@ html[data-theme='dark'] .shrine-map .maplibregl-ctrl-attrib-button {
   border: 0;
   border-radius: 999px;
   background: none;
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font: inherit;
   font-size: 0.92rem;
   cursor: pointer;
 }
 .shrine-segment :is([aria-pressed='true'], [aria-current]) {
-  background: var(--shrine-surface);
-  color: var(--shrine-ink);
+  background: var(--sm-bg);
+  color: var(--sm-ink);
   font-weight: 600;
   box-shadow: 0 1px 4px rgb(40 20 15 / 0.18);
 }
@@ -753,7 +983,7 @@ html[data-theme='dark'] .shrine-map .maplibregl-ctrl-attrib-button {
 }
 .shrine-chips__label {
   margin-right: 0.2rem;
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font-size: 0.86rem;
 }
 .shrine-chip .shrine-glyph {
@@ -770,22 +1000,22 @@ html[data-theme='dark'] .shrine-map .maplibregl-ctrl-attrib-button {
   gap: 0.25rem;
   min-height: 2.15rem;
   padding: 0 0.5rem;
-  border: 1px solid var(--shrine-edge);
+  border: 1px solid var(--sm-edge);
   border-radius: 999px;
-  background: var(--shrine-surface);
-  color: var(--shrine-ink);
+  background: var(--sm-bg);
+  color: var(--sm-ink);
   font: inherit;
   font-size: 0.88rem;
   white-space: nowrap;
   cursor: pointer;
 }
 .shrine-chip:hover {
-  border-color: var(--shrine-ink-soft);
+  border-color: var(--sm-muted);
 }
 .shrine-chip[aria-pressed='true'] {
   border-color: transparent;
-  background: var(--shrine-ink);
-  color: var(--shrine-surface);
+  background: var(--sm-ink);
+  color: var(--sm-bg);
 }
 .shrine-chip:disabled,
 .shrine-segment button:disabled {
@@ -795,7 +1025,7 @@ html[data-theme='dark'] .shrine-map .maplibregl-ctrl-attrib-button {
 .shrine-chip__count {
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
 }
 .shrine-chip[aria-pressed='true'] .shrine-chip__count {
   color: inherit;
@@ -807,7 +1037,7 @@ html[data-theme='dark'] .shrine-map .maplibregl-ctrl-attrib-button {
   display: flex;
   flex-direction: column;
   margin-top: 0.9rem;
-  border-top: 1px solid var(--shrine-edge);
+  border-top: 1px solid var(--sm-edge);
 }
 .shrine-sheet__handle {
   display: none;
@@ -817,7 +1047,7 @@ html[data-theme='dark'] .shrine-map .maplibregl-ctrl-attrib-button {
   display: flex;
   gap: 1.4rem;
   padding: 0 1.25rem;
-  border-bottom: 1px solid var(--shrine-edge);
+  border-bottom: 1px solid var(--sm-edge);
 }
 .shrine-tabs button {
   white-space: nowrap;
@@ -826,14 +1056,14 @@ html[data-theme='dark'] .shrine-map .maplibregl-ctrl-attrib-button {
   border: 0;
   border-bottom: 2px solid transparent;
   background: none;
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font: inherit;
   font-size: 0.95rem;
   cursor: pointer;
 }
 .shrine-tabs button[aria-pressed='true'] {
-  border-color: var(--shrine-ink);
-  color: var(--shrine-ink);
+  border-color: var(--sm-red-text);
+  color: var(--sm-ink);
   font-weight: 600;
 }
 .shrine-sheet__scroll {
@@ -867,7 +1097,7 @@ html:not(.js) .shrine-tabs {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--shrine-vermillion-text);
+  color: var(--sm-red-text);
   font: inherit;
   font-size: 0.86rem;
   cursor: pointer;
@@ -880,7 +1110,7 @@ html:not(.js) .shrine-tabs {
   margin: 0 0 0.75rem;
   padding: 0.65rem 0.85rem;
   border-radius: 0.7rem;
-  background: var(--shrine-raised);
+  background: var(--sm-raised);
   font-size: 0.86rem;
   line-height: 1.6;
 }
@@ -894,12 +1124,12 @@ html:not(.js) .shrine-tabs {
   gap: 0.9rem;
   margin: 0 -0.6rem;
   padding: 0.65rem 0.6rem;
-  border-radius: var(--shrine-r-md);
+  border-radius: var(--sm-r-md);
   color: inherit;
   text-decoration: none;
 }
 .shrine-item:hover {
-  background: var(--shrine-raised);
+  background: var(--sm-raised);
 }
 .shrine-item__body {
   display: grid;
@@ -908,7 +1138,7 @@ html:not(.js) .shrine-tabs {
   min-width: 0;
 }
 .shrine-item__name {
-  font-family: var(--shrine-serif);
+  font-family: var(--sm-serif);
   font-size: 1.1rem;
   line-height: 1.4;
   font-weight: 700;
@@ -919,7 +1149,7 @@ html:not(.js) .shrine-tabs {
   line-height: 1.55;
 }
 .shrine-item__meta {
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font-size: 0.84rem;
 }
 .shrine-walk {
@@ -938,10 +1168,10 @@ html:not(.js) .shrine-tabs {
 }
 .shrine-item__hits b {
   margin-right: 0.35rem;
-  color: var(--shrine-vermillion-text);
+  color: var(--sm-red-text);
 }
 .shrine-item__km {
-  color: var(--shrine-vermillion-text);
+  color: var(--sm-red-text);
 }
 .shrine-more {
   width: 100%;
@@ -953,7 +1183,7 @@ html:not(.js) .shrine-tabs {
 }
 .shrine-tabs__count {
   margin-left: 0.1rem;
-  color: var(--shrine-vermillion-text);
+  color: var(--sm-red-text);
   font-weight: 700;
 }
 /* 種類的顏色：地圖的限定分頁與日曆共用 */
@@ -975,7 +1205,7 @@ html:not(.js) .shrine-tabs {
   align-items: center;
   gap: 0.25rem;
   padding: 0.1rem 0.5rem;
-  border-radius: var(--shrine-r-sm);
+  border-radius: var(--sm-r-sm);
   background: var(--type);
   color: #fff;
   font-weight: 600;
@@ -1000,9 +1230,9 @@ html:not(.js) .shrine-tabs {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  border: 1px solid var(--shrine-edge);
-  border-radius: var(--shrine-r-md);
-  background: var(--shrine-field);
+  border: 1px solid var(--sm-edge);
+  border-radius: var(--sm-r-md);
+  background: var(--sm-field);
   line-height: 1.5;
 }
 .shrine-goods__photo {
@@ -1023,7 +1253,7 @@ html:not(.js) .shrine-tabs {
   right: 0;
   width: calc(50% + 1px);
   height: calc(100% - 3rem);
-  background: linear-gradient(to right, var(--shrine-field), transparent 75%);
+  background: linear-gradient(to right, var(--sm-field), transparent 75%);
 }
 .shrine-goods__crest {
   position: absolute;
@@ -1032,7 +1262,7 @@ html:not(.js) .shrine-tabs {
   right: 0.8rem;
   width: 6.5rem;
   height: 6.5rem;
-  background: var(--shrine-vermillion-text);
+  background: var(--sm-red-text);
   mask: var(--crest) center / contain no-repeat;
   opacity: 0.16;
 }
@@ -1050,8 +1280,8 @@ html:not(.js) .shrine-tabs {
 }
 .shrine-goods__name {
   margin-top: 0.25rem;
-  color: var(--shrine-ink);
-  font-family: var(--shrine-serif);
+  color: var(--sm-ink);
+  font-family: var(--sm-serif);
   font-size: 1.22rem;
   font-weight: 700;
   line-height: 1.35;
@@ -1065,10 +1295,10 @@ a.shrine-goods__name::after {
   inset: 0;
 }
 .shrine-goods:has(a.shrine-goods__name:hover) {
-  border-color: var(--shrine-ink-soft);
+  border-color: var(--sm-muted);
 }
 .shrine-goods__place {
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font-size: 0.84rem;
 }
 .shrine-goods__why {
@@ -1125,7 +1355,7 @@ a.shrine-goods__name::after {
 .shrine-goods__source {
   position: relative;
   padding: 0.35rem 0;
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font-size: 0.8rem;
   text-underline-offset: 0.2em;
 }
@@ -1199,9 +1429,11 @@ a.shrine-goods__name::after {
 .shrine-omamori__hot {
   margin-left: 0.4rem;
   padding: 0.05rem 0.4rem;
-  border-radius: var(--shrine-r-sm);
-  background: var(--shrine-vermillion-solid);
+  border-radius: var(--sm-r-sm);
+  background: var(--sm-red-fill);
   color: #fff;
+  font-family: var(--sm-sans);
+  white-space: nowrap;
   font-size: 0.75rem;
 }
 
@@ -1222,9 +1454,9 @@ a.shrine-goods__name::after {
   display: grid;
   justify-items: center;
   padding: 0.5rem 0;
-  border: 1px solid var(--shrine-edge);
-  border-radius: var(--shrine-r-sm);
-  background: var(--shrine-field);
+  border: 1px solid var(--sm-edge);
+  border-radius: var(--sm-r-sm);
+  background: var(--sm-field);
   font-size: 0.84rem;
   line-height: 1.5;
   cursor: pointer;
@@ -1240,12 +1472,12 @@ a.shrine-goods__name::after {
   cursor: pointer;
 }
 .shrine-feedback__scale label:has(:checked) {
-  border-color: var(--shrine-ink);
-  background: var(--shrine-ink);
-  color: var(--shrine-surface);
+  border-color: var(--sm-ink);
+  background: var(--sm-ink);
+  color: var(--sm-bg);
 }
 .shrine-feedback__scale label:has(:focus-visible) {
-  outline: 2px solid var(--shrine-vermillion-text);
+  outline: 2px solid var(--sm-red-text);
   outline-offset: 2px;
 }
 .shrine-feedback__message {
@@ -1254,9 +1486,9 @@ a.shrine-goods__name::after {
 }
 .shrine-feedback textarea {
   padding: 0.6rem 0.8rem;
-  border: 1px solid var(--shrine-edge);
-  border-radius: var(--shrine-r-sm);
-  background: var(--shrine-field);
+  border: 1px solid var(--sm-edge);
+  border-radius: var(--sm-r-sm);
+  background: var(--sm-field);
   color: inherit;
   font: inherit;
   /* 小於 16px，iPhone 點進去會自動放大畫面 */
@@ -1265,7 +1497,7 @@ a.shrine-goods__name::after {
 }
 .shrine-feedback .shrine-feedback__note {
   margin: 0.5rem 0;
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font-size: 0.84rem;
 }
 .shrine-feedback .shrine-feedback__status:not(:empty) {
@@ -1275,13 +1507,199 @@ a.shrine-goods__name::after {
   width: 100%;
   margin-bottom: 0.7rem;
   border-color: transparent;
-  background: var(--shrine-vermillion-solid);
+  background: var(--sm-red-fill);
   color: #fff;
   font-weight: 600;
   text-decoration: none;
 }
 .shrine-feedback form > .shrine-btn[hidden] {
   display: none;
+}
+
+/* 貼文與照片投稿 */
+.shrine-contribution {
+  margin-bottom: 1rem;
+  overflow-wrap: anywhere;
+}
+.shrine-contribution p {
+  white-space: pre-line;
+}
+.shrine-contribution img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 0.5rem;
+  border-radius: var(--sm-r-sm);
+}
+.shrine-place .shrine-place__submit {
+  gap: 0.45rem;
+  margin-bottom: 0.7rem;
+  color: var(--sm-red-text);
+}
+.shrine-submit {
+  width: min(30rem, calc(100vw - 1.25rem));
+  max-height: calc(100dvh - 1.25rem);
+  padding: 0 1.2rem 1.2rem;
+  overscroll-behavior: contain;
+  line-height: 1.5;
+}
+.shrine-submit .shrine-nearby__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: 0.35rem;
+  background: var(--sm-bg);
+}
+.shrine-submit h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.1rem;
+}
+.shrine-submit h2 .shrine-icon {
+  color: var(--sm-red-text);
+}
+.shrine-submit fieldset {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.shrine-submit p {
+  margin: 0;
+  color: var(--sm-muted);
+}
+.shrine-submit__where {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 0.5rem;
+}
+.shrine-submit label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+.shrine-submit :is(select, textarea, input[type='text'], input[type='url']) {
+  min-width: 0;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.75rem;
+  box-sizing: border-box;
+  border: 1px solid var(--sm-edge);
+  border-radius: var(--sm-r-sm);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  color: inherit;
+  background: var(--sm-field);
+}
+.shrine-submit textarea {
+  resize: vertical;
+}
+.shrine-submit :is(input, textarea)::placeholder {
+  color: var(--sm-muted);
+  opacity: 1;
+}
+.shrine-submit :is(textarea, select):focus-visible,
+.shrine-submit__add:has(:focus-visible) {
+  outline: 2px solid var(--sm-red-text);
+  outline-offset: 2px;
+}
+.shrine-submit__photos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+.shrine-submit__photos:empty {
+  display: none;
+}
+.shrine-submit__photos span {
+  position: relative;
+}
+.shrine-submit__photos img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--sm-r-md);
+}
+.shrine-submit__photos button {
+  position: absolute;
+  right: 0.2rem;
+  top: 0.2rem;
+  background: var(--sm-bg);
+}
+.shrine-submit .shrine-submit__add {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 0.85rem;
+  min-height: 3.5rem;
+  border: 1px dashed var(--sm-muted);
+  border-radius: var(--sm-r-md);
+  cursor: pointer;
+}
+.shrine-submit__add:hover {
+  background: var(--sm-raised);
+}
+.shrine-submit__add span {
+  margin-left: auto;
+  color: var(--sm-muted);
+  font-size: 0.84rem;
+  font-weight: 400;
+}
+.shrine-submit .shrine-submit__credit {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.8rem;
+  align-items: center;
+}
+.shrine-submit .shrine-submit__consent {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+.shrine-submit__consent input {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+  accent-color: var(--sm-red-fill);
+}
+.shrine-submit [role='status']:not(:empty) {
+  margin-top: 0.8rem;
+}
+.shrine-submit .shrine-btn {
+  width: 100%;
+  margin-top: 0.85rem;
+}
+.shrine-submit button.shrine-btn {
+  background: var(--sm-red-fill);
+  color: var(--sm-photo-ink);
+  font-weight: 700;
+}
+.shrine-submit button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.shrine-submit__done {
+  text-align: center;
+}
+.shrine-submit__done .shrine-icon {
+  width: 2.8rem;
+  height: 2.8rem;
+  margin-block: 1rem;
+  color: var(--sm-sage-text);
+}
+@media (max-width: 380px) {
+  .shrine-submit__where {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* 神社／寺廟圖示：清單與圖釘共用，不必看文字也分得出來 */
@@ -1293,13 +1711,13 @@ a.shrine-goods__name::after {
   height: 26px;
   box-sizing: border-box;
   border-radius: 50%;
-  background: var(--shrine-vermillion-solid);
+  background: var(--sm-red-fill);
   color: #fff;
   font-size: 0.82rem;
   font-weight: 700;
 }
 .shrine-glyph.is-temple {
-  background: var(--shrine-sage-solid);
+  background: var(--sm-sage-fill);
 }
 .shrine-glyph::before {
   content: '';
@@ -1320,8 +1738,8 @@ a.shrine-goods__name::after {
   place-items: center;
   width: 76px;
   height: 76px;
-  border-radius: var(--shrine-r-md);
-  background: var(--shrine-raised);
+  border-radius: var(--sm-r-md);
+  background: var(--sm-raised);
   overflow: hidden;
 }
 .shrine-thumb img {
@@ -1337,12 +1755,12 @@ a.shrine-goods__name::after {
   width: 100%;
   height: 100%;
   border-radius: 0;
-  background: color-mix(in srgb, var(--shrine-vermillion) 16%, var(--shrine-surface));
-  color: var(--shrine-vermillion-text);
+  background: color-mix(in srgb, var(--sm-red) 16%, var(--sm-bg));
+  color: var(--sm-red-text);
 }
 .shrine-thumb > .shrine-glyph.is-temple {
-  background: color-mix(in srgb, var(--shrine-sage) 26%, var(--shrine-surface));
-  color: var(--shrine-sage-text);
+  background: color-mix(in srgb, var(--sm-sage) 26%, var(--sm-bg));
+  color: var(--sm-sage-text);
 }
 .shrine-thumb > .shrine-glyph::before {
   width: 42%;
@@ -1367,7 +1785,7 @@ a.shrine-goods__name::after {
   width: min(19rem, 86%);
   aspect-ratio: 1;
   transform: translateX(-50%);
-  background: var(--shrine-vermillion-text);
+  background: var(--sm-red-text);
   mask: var(--crest) center / contain no-repeat;
   opacity: 0.1;
   animation: shrine-crest-in 0.9s ease-out;
@@ -1388,7 +1806,7 @@ a.shrine-goods__name::after {
   /* 滿版，捲動時照片才不會從兩側露出來 */
   margin-inline: calc(-1 * var(--pad));
   padding: 0.4rem var(--pad);
-  background: var(--shrine-surface);
+  background: var(--sm-bg);
 }
 .shrine-place__bar .shrine-place__back {
   margin-right: auto;
@@ -1404,7 +1822,7 @@ a.shrine-goods__name::after {
   height: auto;
   aspect-ratio: 8 / 5;
   object-fit: cover;
-  background: var(--shrine-raised);
+  background: var(--sm-raised);
 }
 .shrine-place__list {
   margin: 0.3rem 0 0;
@@ -1419,12 +1837,12 @@ a.shrine-goods__name::after {
 }
 .shrine-place__meta {
   margin: 0.2rem 0 0.3rem;
-  color: var(--shrine-vermillion-text);
+  color: var(--sm-red-text);
   font-size: 0.82rem;
 }
 .shrine-place__title {
   margin: 0;
-  font-family: var(--shrine-serif);
+  font-family: var(--sm-serif);
   font-size: 1.85rem;
   line-height: 1.25;
 }
@@ -1433,7 +1851,7 @@ a.shrine-goods__name::after {
 }
 .shrine-place__ja {
   margin: 0.2rem 0 0;
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font-size: 0.88rem;
 }
 .shrine-place__why {
@@ -1449,17 +1867,17 @@ a.shrine-goods__name::after {
   box-sizing: border-box;
   min-height: 2.75rem;
   padding: 0 1rem;
-  border: 1px solid var(--shrine-edge);
+  border: 1px solid var(--sm-edge);
   border-radius: 999px;
-  background: var(--shrine-surface);
-  color: var(--shrine-ink);
+  background: var(--sm-bg);
+  color: var(--sm-ink);
   font: inherit;
   font-size: 0.92rem;
   text-decoration: none;
   cursor: pointer;
 }
 .shrine-btn:hover {
-  border-color: var(--shrine-ink-soft);
+  border-color: var(--sm-muted);
 }
 .shrine-place__facts {
   display: grid;
@@ -1467,18 +1885,18 @@ a.shrine-goods__name::after {
   gap: 0.75rem 1rem;
   margin: 1.5rem 0 0;
   padding: 1.25rem 0;
-  border-block: 1px solid var(--shrine-edge);
+  border-block: 1px solid var(--sm-edge);
   font-size: 0.95rem;
   line-height: 1.6;
 }
 .shrine-place__facts dt {
   display: flex;
   gap: 0.55rem;
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
 }
 .shrine-place__facts dt .shrine-icon {
   margin-top: 0.1rem;
-  color: var(--shrine-ink);
+  color: var(--sm-ink);
 }
 .shrine-place__facts dd {
   margin: 0;
@@ -1487,19 +1905,19 @@ a.shrine-goods__name::after {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font-size: 0.88rem;
 }
 .shrine-place__note {
   margin: 0 0 0.75rem;
   padding: 0.7rem 0.9rem;
-  border-radius: var(--shrine-r-md);
-  background: var(--shrine-raised);
+  border-radius: var(--sm-r-md);
+  background: var(--sm-raised);
   font-size: 0.92rem;
   line-height: 1.65;
 }
 .shrine-place__official {
-  color: var(--shrine-vermillion-text);
+  color: var(--sm-red-text);
   font-size: 0.88rem;
   text-underline-offset: 0.2em;
 }
@@ -1512,8 +1930,8 @@ a.shrine-goods__name::after {
 .shrine-place__worship {
   margin: 1.75rem 0 1rem;
   padding: 1rem 1.1rem 0.6rem;
-  border: 1.5px solid var(--shrine-vermillion);
-  border-radius: var(--shrine-r-md);
+  border: 1.5px solid var(--sm-red);
+  border-radius: var(--sm-r-md);
 }
 .shrine-place__worship .shrine-place__sub {
   margin: 0;
@@ -1524,7 +1942,7 @@ a.shrine-goods__name::after {
 }
 .shrine-place__credits {
   margin-top: 1.5rem;
-  color: var(--shrine-ink-soft);
+  color: var(--sm-muted);
   font-size: 0.75rem;
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -1549,8 +1967,8 @@ a.shrine-goods__name::after {
   display: block;
   width: 100%;
   height: 34rem;
-  border: 1px solid var(--shrine-edge);
-  border-radius: var(--shrine-r-md);
+  border: 1px solid var(--sm-edge);
+  border-radius: var(--sm-r-md);
   /* IG 的嵌入頁只有淺色 */
   background: #fff;
 }
@@ -1588,10 +2006,10 @@ a.shrine-goods__name::after {
   left: calc(100% + 2px);
   transform: translateY(-50%);
   padding: 0.1rem 0.4rem;
-  border-radius: var(--shrine-r-sm);
+  border-radius: var(--sm-r-sm);
   /* 與底圖明暗相反，才不會和街道、站名混在一起 */
-  background: var(--shrine-ink);
-  color: var(--shrine-surface);
+  background: var(--sm-ink);
+  color: var(--sm-bg);
   font-size: 0.76rem;
   font-weight: 600;
   white-space: nowrap;
@@ -1633,7 +2051,7 @@ a.shrine-goods__name::after {
   height: 10px;
 }
 .shrine-pin.has-photo:is(.is-selected, .is-hover) img {
-  border-color: var(--shrine-vermillion-solid);
+  border-color: var(--sm-red-fill);
   transform: scale(1.2);
 }
 .shrine-pin.has-photo.is-selected .shrine-pin__label {
@@ -1662,7 +2080,7 @@ a.shrine-goods__name::after {
   transform: scale(1.35);
 }
 .shrine-pin:is(.is-selected, .is-hover) .shrine-pin__label {
-  background: var(--shrine-vermillion-solid);
+  background: var(--sm-red-fill);
   color: #fff;
 }
 .shrine-pin.is-selected .shrine-pin__label {
@@ -1698,13 +2116,16 @@ a.shrine-goods__name::after {
 .has-levels .shrine-pin.has-photo .shrine-glyph {
   border: 2px solid #fff;
 }
-.has-levels .shrine-thumb[data-level]::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border: 2.5px solid var(--level);
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 2px var(--shrine-surface);
+.shrine-walk .shrine-level {
+  display: none;
+}
+.has-levels .shrine-walk .shrine-level {
+  display: inline-block;
+  vertical-align: 0.05rem;
+  width: 0.58rem;
+  height: 0.58rem;
+  border-width: 2px;
+  margin-right: 0.25rem;
 }
 .shrine-legend {
   margin: 0 0 0.4rem;
@@ -1716,11 +2137,11 @@ a.shrine-goods__name::after {
   min-height: 2.5rem;
   padding: 0 0.95rem;
   border-radius: 999px;
-  background: var(--shrine-surface);
-  color: var(--shrine-ink);
+  background: var(--sm-bg);
+  color: var(--sm-ink);
   font-weight: 700;
   white-space: nowrap;
-  box-shadow: var(--shrine-shadow);
+  box-shadow: var(--sm-shadow);
 }
 .shrine-pin.is-hidden {
   display: none;
@@ -1734,9 +2155,9 @@ a.shrine-goods__name::after {
   width: max-content;
   box-sizing: border-box;
   padding: 0.6rem;
-  border-radius: var(--shrine-r-lg);
-  background: var(--shrine-surface);
-  box-shadow: var(--shrine-shadow);
+  border-radius: var(--sm-r-lg);
+  background: var(--sm-bg);
+  box-shadow: var(--sm-shadow);
 }
 .shrine-citypick[hidden],
 .shrine-map-panel.is-far .shrine-cityhint__near,
@@ -1748,20 +2169,20 @@ a.shrine-goods__name::after {
   padding: 0 0.9rem;
 }
 .shrine-badge.is-selected {
-  background: var(--shrine-vermillion-solid);
+  background: var(--sm-red-fill);
   color: #fff;
 }
 .shrine-badge b {
   margin-left: 0.2rem;
-  color: var(--shrine-vermillion-text);
+  color: var(--sm-red-text);
   font-variant-numeric: tabular-nums;
 }
 .shrine-badge.is-selected b {
   color: inherit;
 }
 .shrine-badge:hover {
-  background: var(--shrine-ink);
-  color: var(--shrine-surface);
+  background: var(--sm-ink);
+  color: var(--sm-bg);
 }
 .shrine-badge:hover b {
   color: inherit;
@@ -1780,10 +2201,37 @@ a.shrine-goods__name::after {
   box-shadow: 0 0 0 6px rgb(47 111 222 / 0.25);
 }
 
+/* 桌機的篩選按類別齊頭，保留選取底色，讓文字和數量比框線清楚。 */
+@media (min-width: 701px) and (min-height: 501px) {
+  .shrine-controls .shrine-calendar-link {
+    padding-inline: 0;
+    border: 0;
+    color: var(--sm-red-text);
+  }
+  .shrine-chips__label {
+    min-width: 2.5rem;
+  }
+  .shrine-chips__row {
+    gap: 0.2rem;
+    margin-top: 0.25rem;
+  }
+  .shrine-chips__row .shrine-chip {
+    padding-inline: 0.4rem;
+    border-color: transparent;
+    font-weight: 500;
+  }
+  .shrine-chips__row .shrine-chip[aria-pressed='false']:hover {
+    background: var(--sm-raised);
+  }
+}
+
 /* 平板直放：沿用左側面板，縮窄一點把地圖讓出來 */
 @media (min-width: 701px) and (max-width: 900px) and (min-height: 501px) {
   .shrine-panel {
     width: 22rem;
+  }
+  .shrine-map-panel {
+    --picks-width: min(21rem, calc(100% - 25rem));
   }
   .shrine-controls,
   .shrine-tabs {
@@ -1796,7 +2244,6 @@ a.shrine-goods__name::after {
     font-size: 1.35rem;
   }
   .shrine-calendar-link {
-    padding: 0 0.7rem;
     font-size: 0.84rem;
   }
   .shrine-tabs {
@@ -1833,7 +2280,7 @@ a.shrine-goods__name::after {
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .shrine-searchbox {
+  .shrine-controls .shrine-searchbox {
     grid-area: 1 / 1;
   }
   .shrine-chips {
@@ -1908,7 +2355,7 @@ a.shrine-goods__name::after {
     right: 0;
     padding: calc(0.6rem + env(safe-area-inset-top)) 0.8rem 0.6rem;
     /* 搜尋與篩選浮在地圖上；最上緣淡入頁面底色，和瀏覽器列接起來 */
-    background: linear-gradient(var(--shrine-surface), transparent);
+    background: linear-gradient(var(--sm-bg), transparent);
     pointer-events: none;
   }
   .shrine-controls :is(a, label, button) {
@@ -1920,11 +2367,11 @@ a.shrine-goods__name::after {
     margin-bottom: -0.6rem;
     pointer-events: auto;
   }
-  .shrine-search,
+  .shrine-controls .shrine-search,
   .shrine-calendar-link {
     border-color: transparent;
-    background: var(--shrine-surface);
-    box-shadow: var(--shrine-shadow);
+    background: var(--sm-bg);
+    box-shadow: var(--sm-shadow);
   }
   .shrine-controls .shrine-chip {
     box-shadow: 0 1px 4px rgb(40 20 15 / 0.18);
@@ -1950,8 +2397,8 @@ a.shrine-goods__name::after {
     bottom: 0;
     height: var(--sheet-h);
     margin: 0;
-    border-radius: var(--shrine-r-lg) var(--shrine-r-lg) 0 0;
-    background: var(--shrine-surface);
+    border-radius: var(--sm-r-lg) var(--sm-r-lg) 0 0;
+    background: var(--sm-bg);
     box-shadow: 0 -8px 30px rgb(40 20 15 / 0.2);
     /* 高度直接到位，移動交給程式用 transform 做；內容重排只在開始與結束各一次 */
     contain: layout paint;
@@ -1974,7 +2421,7 @@ a.shrine-goods__name::after {
     width: 2.5rem;
     height: 4px;
     border-radius: 2px;
-    background: var(--shrine-ink-soft);
+    background: var(--sm-muted);
   }
   .shrine-sheet__scroll {
     --pad: 1rem;
@@ -2025,13 +2472,6 @@ a.shrine-goods__name::after {
     max-height: calc(100% - var(--sheet-h) - 5.5rem - env(safe-area-inset-top));
     overflow-y: auto;
   }
-  .shrine-picks {
-    top: calc(9rem + env(safe-area-inset-top));
-    width: min(17rem, calc(100vw - 5.3rem));
-    max-height: calc(100% - var(--sheet-h) - 9.5rem - env(safe-area-inset-top));
-    overflow-y: hidden;
-    min-height: 0;
-  }
   /* 授權標示要露在抽屜上方 */
   .shrine-map .maplibregl-ctrl-bottom-right {
     bottom: var(--sheet-h);
@@ -2081,8 +2521,7 @@ a.shrine-goods__name::after {
   .shrine-tools .shrine-tools__zoom {
     display: none;
   }
-  .shrine-nearby,
-  .shrine-picks {
+  .shrine-nearby {
     top: 0.5rem;
     right: calc(5rem + env(safe-area-inset-right));
     bottom: auto;
@@ -2091,8 +2530,27 @@ a.shrine-goods__name::after {
     max-height: calc(100% - 1rem);
     overflow-y: auto;
   }
+}
+
+/* 看精選時只留一份搜尋和清單，關閉後回到原本的地圖與篩選條件。 */
+@media (max-width: 700px), (max-height: 500px) {
+  .shrine-map-panel:has(> .shrine-picks:not([hidden])) {
+    --picks-top: max(calc(2.5rem + env(safe-area-inset-top)), min(7rem, 100% - 30rem));
+  }
+  .shrine-map-panel:has(> .shrine-picks:not([hidden])) :is(.shrine-panel, .shrine-tools, #shrine-map-note) {
+    visibility: hidden;
+  }
+  .shrine-map-panel:has(> .shrine-picks:not([hidden])) .maplibregl-ctrl-bottom-right {
+    bottom: calc(100% - var(--picks-top));
+  }
   .shrine-picks {
-    overflow-y: hidden;
+    inset: var(--picks-top, 7rem) 0 0;
+    width: auto;
+    max-height: none;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+    padding-bottom: calc(0.25rem + env(safe-area-inset-bottom));
+    border-radius: var(--sm-r-lg) var(--sm-r-lg) 0 0;
+    overflow: hidden;
   }
 }
 

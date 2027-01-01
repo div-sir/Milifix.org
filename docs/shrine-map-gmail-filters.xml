@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:apps="http://schemas.google.com/apps/2006">
+  <title>Mail Filters</title>
+  <id>tag:mail.google.com,2008:filters:z0000001798761600000*1798761600000,z0000001798761600001*1798761600001,z0000001798761600002*1798761600002,z0000001798761600003*1798761600003,z0000001798761600004*1798761600004,z0000001798761600005*1798761600005</id>
+  <updated>2027-01-01T00:00:00Z</updated>
+  <author>
+    <name>Milifix</name>
+    <email>support@milifix.com</email>
+  </author>
+  <entry>
+    <category term="filter"/>
+    <title>Mail Filter</title>
+    <id>tag:mail.google.com,2008:filter:z0000001798761600000*1798761600000</id>
+    <updated>2027-01-01T00:00:00Z</updated>
+    <content/>
+    <apps:property name="to" value="support@milifix.com"/>
+    <apps:property name="hasTheWord" value="subject:&quot;神社地圖投稿&quot; subject:&quot;參拜心得&quot;"/>
+    <apps:property name="label" value="神社地圖・參拜心得"/>
+  </entry>
+  <entry>
+    <category term="filter"/>
+    <title>Mail Filter</title>
+    <id>tag:mail.google.com,2008:filter:z0000001798761600001*1798761600001</id>
+    <updated>2027-01-01T00:00:00Z</updated>
+    <content/>
+    <apps:property name="to" value="support@milifix.com"/>
+    <apps:property name="hasTheWord" value="subject:&quot;神社地圖投稿&quot; subject:&quot;照片&quot;"/>
+    <apps:property name="label" value="神社地圖・照片"/>
+  </entry>
+  <entry>
+    <category term="filter"/>
+    <title>Mail Filter</title>
+    <id>tag:mail.google.com,2008:filter:z0000001798761600002*1798761600002</id>
+    <updated>2027-01-01T00:00:00Z</updated>
+    <content/>
+    <apps:property name="to" value="support@milifix.com"/>
+    <apps:property name="hasTheWord" value="subject:&quot;神社地圖投稿&quot; subject:&quot;Threads&quot;"/>
+    <apps:property name="label" value="神社地圖・Threads"/>
+  </entry>
+  <entry>
+    <category term="filter"/>
+    <title>Mail Filter</title>
+    <id>tag:mail.google.com,2008:filter:z0000001798761600003*1798761600003</id>
+    <updated>2027-01-01T00:00:00Z</updated>
+    <content/>
+    <apps:property name="to" value="support@milifix.com"/>
+    <apps:property name="hasTheWord" value="subject:&quot;神社地圖投稿&quot; subject:&quot;Instagram&quot;"/>
+    <apps:property name="label" value="神社地圖・Instagram"/>
+  </entry>
+  <entry>
+    <category term="filter"/>
+    <title>Mail Filter</title>
+    <id>tag:mail.google.com,2008:filter:z0000001798761600004*1798761600004</id>
+    <updated>2027-01-01T00:00:00Z</updated>
+    <content/>
+    <apps:property name="to" value="support@milifix.com"/>
+    <apps:property name="hasTheWord" value="subject:&quot;神社地圖投稿&quot; subject:&quot;待確認授權&quot;"/>
+    <apps:property name="label" value="神社地圖・待確認授權"/>
+  </entry>
+  <entry>
+    <category term="filter"/>
+    <title>Mail Filter</title>
+    <id>tag:mail.google.com,2008:filter:z0000001798761600005*1798761600005</id>
+    <updated>2027-01-01T00:00:00Z</updated>
+    <content/>
+    <apps:property name="to" value="support@milifix.com"/>
+    <apps:property name="hasTheWord" value="subject:&quot;神社地圖評價&quot;"/>
+    <apps:property name="label" value="神社地圖・網站評價"/>
+  </entry>
+</feed>
