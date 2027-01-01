@@ -16,9 +16,9 @@ export function samplePass() {
   const ctx=el.getContext('2d');
   ctx.fillStyle='#fffdf6';
   ctx.fillRect(0,0,1400,560);
-  ctx.fillStyle='#fdd2de';
+  ctx.fillStyle='#cde5ee';
   ctx.fillRect(0,0,1400,118);
-  ctx.fillStyle='#542437';
+  ctx.fillStyle='#16334e';
   ctx.font='bold 48px monospace';
   ctx.fillText('MERIDIEL     BOARDING PASS',60,76);
   ctx.font='bold 110px monospace';

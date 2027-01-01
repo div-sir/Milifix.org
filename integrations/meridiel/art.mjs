@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import { Grid } from '../../scripts/meridiel-grid.mjs';
 import { wordmark } from '../../public/meridiel/app/pixel-type.js';
 
-const plum = 0x522a40, berry = 0xd83961, jam = 0xa33a58, light = 0xfffcf1;
-const rose = 0xff92a9, pink = 0xffb2c0, frost = 0xffd7de, blush = 0xffebee;
-const metal = 0xb097aa, shade = 0xc55c76, gold = 0xffc468;
+const navy = 0x1a3249, red = 0xdb5837, brick = 0x9b422c, light = 0xfffcf1;
+const alloy = 0x82a9bf, mist = 0xbdd7e3, frost = 0xd7e8ef, silver = 0xeef5f5;
+const metal = 0x7895a6, shade = 0x496780, gold = 0xffc468, orange = 0xff973f;
 
 // Stepped corners, with no half pixels on the edges.
 function box(a, c, x, y, w, h, r = 1) {
@@ -20,10 +20,12 @@ function box(a, c, x, y, w, h, r = 1) {
 function dot(a, c, x, y, r) {
   box(a, c, x-r, y-r, r*2+1, r*2+1, r);
 }
-function heart(a, x, y, c) {
-  for (const [i,row] of ['01100110','11111111','11111111','01111110','00111100','00011000'].entries()) {
-    [...row].forEach((v,j) => { if (v === '1') a.rect(c,x+j,y+i); });
-  }
+// A tiny aeroplane for the luggage tags, logbook and print borders.
+function plane(a, x, y, c, scale = 1) {
+  const shape = ['00011000','00011000','00111100','01111110','11011011','00011000','00011000','00111100'];
+  shape.forEach((row,i) => [...row].forEach((v,j) => {
+    if (v === '1') a.rect(c,x+j*scale,y+i*scale,scale,scale);
+  }));
 }
 function star(a, x, y, c = light) {
   a.rect(c,x-2,y,5); a.rect(c,x,y-2,1,5);
@@ -31,57 +33,59 @@ function star(a, x, y, c = light) {
 function camera() {
   const a = new Grid(164,104);
   // Shutter release, mode wheel and wrist strap eye.
-  box(a,plum,13,1,24,10,3);
-  box(a,shade,15,3,20,6,2);
-  box(a,rose,15,3,20,3,2);
-  a.rect(frost,17,3,13);
-  box(a,plum,120,2,24,9,2);
+  box(a,navy,13,1,24,10,3);
+  box(a,brick,15,3,20,6,2);
+  box(a,orange,15,3,20,3,2);
+  a.rect(gold,17,3,13);
+  box(a,navy,120,2,24,9,2);
   for(let x=122;x<143;x+=3) a.rect(metal,x,4,2,4);
-  box(a,plum,157,33,7,16,2);
+  box(a,navy,157,33,7,16,2);
   a.rect(metal,158,35,4,12);
-  a.rect(plum,159,36,2,9);
+  a.rect(navy,159,36,2,9);
   // Outer shell and the shallow lip around the LCD.
-  box(a,plum,1,7,159,96,11);
+  box(a,navy,1,7,159,96,11);
   box(a,shade,3,9,155,92,9);
-  box(a,rose,3,9,155,89,9);
-  box(a,blush,3,9,154,86,9);
-  box(a,pink,5,12,150,84,6);
+  box(a,alloy,3,9,155,89,9);
+  box(a,silver,3,9,154,86,9);
+  box(a,mist,5,12,150,84,6);
   a.rect(light,13,10,51,2);
   a.rect(light,66,10,6,2);
-  a.rect(rose,147,94,5);
+  // Lower trim and the pair of screws below the thumb grip.
+  a.rect(alloy,122,94,32,2);
+  a.rect(shade,125,94,2,2); a.rect(shade,151,94,2,2);
   box(a,shade,7,12,116,87,5);
   box(a,light,7,13,116,86,4);
-  box(a,plum,7,13,116,84,4);
-  box(a,0x826376,9,15,112,80,3);
-  a.rect(plum,10,16,110,79);
+  box(a,navy,7,13,116,84,4);
+  box(a,0x425f72,9,15,112,80,3);
+  a.rect(navy,10,16,110,79);
   a.rect(null,11,17,108,78);
   // Zoom rocker, indicator and tiny grille.
-  box(a,plum,127,16,26,13,5);
+  box(a,navy,127,16,26,13,5);
   box(a,metal,129,18,22,9,3);
   box(a,light,129,18,22,7,3);
   a.rect(metal,140,18,1,8);
-  a.rect(plum,132,21,5); star(a,146,21,plum);
-  box(a,plum,128,33,6,5,2); a.rect(0x6fc799,129,34,4,2); a.rect(light,130,34,2);
-  for(let x=138;x<151;x+=3) a.rect(jam,x,33,1,5);
-  // Circular selector with a heart on the enamel button.
-  dot(a,light,140,58,15); dot(a,plum,140,56,15);
+  a.rect(navy,132,21,5); star(a,146,21,navy);
+  box(a,navy,128,33,6,5,2); a.rect(0x6fc799,129,34,4,2); a.rect(light,130,34,2);
+  for(let x=138;x<151;x+=3) a.rect(shade,x,33,1,5);
+  // Four-way selector with an orange playback button.
+  dot(a,light,140,58,15); dot(a,navy,140,56,15);
   dot(a,metal,140,56,13); dot(a,light,140,55,12);
-  dot(a,plum,140,55,9); dot(a,shade,140,55,8); dot(a,rose,140,54,7);
-  heart(a,136,52,plum); heart(a,136,51,light);
-  a.rect(light,136,49,2);
+  dot(a,navy,140,55,9); dot(a,brick,140,55,8); dot(a,orange,140,54,7);
+  a.rect(gold,136,49,6);
+  for(let i=0;i<4;i++) a.rect(navy,138,51+i,2+2*i,7-2*i);
   for (const d of [-1,1]) {
-    a.rect(plum,139,55+d*10,3);
-    a.rect(plum,140,55+d*11);
-    a.rect(plum,140+d*10,54,1,3);
-    a.rect(plum,140+d*11,55);
+    a.rect(navy,139,55+d*10,3);
+    a.rect(navy,140,55+d*11);
+    a.rect(navy,140+d*10,54,1,3);
+    a.rect(navy,140+d*11,55);
   }
   for (const x of [133,147]) {
-    dot(a,light,x,82,6); dot(a,plum,x,81,6);
-    dot(a,shade,x,81,5); dot(a,blush,x,80,4);
+    dot(a,light,x,82,6); dot(a,navy,x,81,6);
+    dot(a,shade,x,81,5); dot(a,silver,x,80,4);
   }
   for(let i=0;i<3;i++) {
-    a.rect(plum,133-i,78+i,1,5-2*i);
-    a.rect(plum,147+i,78+i,1,5-2*i);
+    a.rect(navy,133-i,78+i,1,5-2*i);
+    a.rect(navy,147+i,78+i,1,5-2*i);
   }
   a.rect(shade,133,91,14); a.rect(light,133,92,14);
   return a;
@@ -90,30 +94,29 @@ function camera() {
 function pendant() {
   const a = new Grid(36,44);
   for(const [x,y] of [[1,3],[6,4],[10,7],[13,11],[17,15],[18,20],[18,24]]) {
-    dot(a,plum,x,y,3); dot(a,metal,x,y,2); a.rect(light,x-1,y-1,2,2);
+    dot(a,navy,x,y,3); dot(a,metal,x,y,2); a.rect(light,x-1,y-1,2,2);
   }
-  const shape = ['..###...###..','.#####.#####.','#############','#############','#############','.###########.','..#########..','...#######...','....#####....','.....###.....','......#......'];
-  for(const [dy,c] of [[1,plum],[0,plum]]) {
-    shape.forEach((r,y)=>[...r].forEach((v,x)=>{if (v==='#') a.rect(c,5+x*2,21+y*2+dy,4,3);}));
-  }
-  shape.forEach((r,y)=>[...r].forEach((v,x)=>{
-    if (v==='#') a.rect(y < 2 ? rose : x+y>12 || y-x>2 ? jam : berry,6+x*2,22+y*2,2,2);
-  }));
-  a.rect(light,11,24,5,2); a.rect(light,9,26,2,4); a.rect(frost,13,28,2,2);
-  star(a,24,30,light);
+  // Baggage tag on a short steel chain.
+  box(a,navy,7,18,24,26,5);
+  box(a,brick,9,20,20,22,3);
+  box(a,orange,9,20,20,20,3);
+  a.rect(gold,12,20,14,2);
+  a.rect(navy,16,20,6,3); a.rect(metal,17,20,4);
+  plane(a,11,23,navy,2);
+  a.rect(light,10,25,2,4);
   return a;
 }
 
 const skies = [
   [0x60bcea,0x7cd3f6,0x99e2ff,0xc2edff,0xfff5db,0xcbdfed,0xfffbf2,0xffefac,0x879aca],
-  [0xba95cb,0xeab1d3,0xffb9c0,0xffcbac,0xffe691,0xe6879d,0xffe5c4,0xfffedc,0xa4779a],
-  [0x393973,0x4e5194,0x7565ac,0xab83c2,0xf0a6c1,0x645598,0x9f86c6,0xfff2bf,0x564678],
+  [0x638eb7,0x9cbdcd,0xf4bc91,0xffc17e,0xffe69f,0xe39d74,0xffe5c4,0xfffedc,0x8d7980],
+  [0x162d57,0x244373,0x35618d,0x5785a8,0x9ac5cc,0x36577c,0x698ead,0xfff2bf,0x455476],
 ];
 function sky(a,n,sx) {
   const colors = skies[n];
   for (const [i,y] of [0,9,21,30,37].entries()) a.rect(colors[i],0,y,108,78-y);
   if (n===2) {
-    for(let i=0;i<43;i++) a.rect(i%3 ? light : rose,(13*i+1)%107,(i*i+3*i+3)%32);
+    for(let i=0;i<43;i++) a.rect(i%3 ? light : mist,(13*i+1)%107,(i*i+3*i+3)%32);
     for(const [x,y] of [[28,9],[72,22],[97,8],[8,18]]) star(a,x,y);
   }
   const sy=[15,30,14][n];
@@ -136,14 +139,14 @@ function hills(a,y,c,slope) {
   }
 }
 function flowers(a,n,y) {
-  const [leaf,stem,petal] = [[0x337772,0x6baf71,0xe17fa9],[0x643f69,0x9b576d,0xf38492],[0x342f5a,0x3e4876,0xab6094]][n];
+  const [leaf,stem,petal] = [[0x337772,0x6baf71,0xe39a41],[0x643f69,0x9b576d,0xef925b],[0x342f5a,0x3e4876,0x668ab6]][n];
   for (let x=0;x<108;x+=3) {
     const h=(x*x+3*x+1)%7;
     a.rect(leaf,x,y-h,4,10+h);
     a.rect(stem,x,y-h,3,2);
     if(x%4===0) continue;
     const b=y-h+(x%3)-1;
-    a.rect(petal,x,b,3,3); a.rect(n===2?rose:blush,x+1,b-1,2,2);
+    a.rect(petal,x,b,3,3); a.rect(n===2?mist:silver,x+1,b-1,2,2);
     a.rect(gold,x+1,b+1);
   }
 }
@@ -179,11 +182,11 @@ function kamakura(n) {
   a.rect(glass,72,34,3,29);
   for(let i=0;i<6;i++) a.rect(gold,72,36+4*i,3,2);
   for(let i=0;i<9;i++) {
-    const c=i%4<2 ? gold:plum;
+    const c=i%4<2 ? gold:navy;
     a.rect(c,68+i,28+i,2,2); a.rect(c,76-i,28+i,2,2);
   }
   a.rect(glass,67,38,13,4);
-  for(const x of [69,77]) { dot(a,plum,x,40,3); dot(a,x===69?0xff5a4e:0x972f3a,x,40,2); }
+  for(const x of [69,77]) { dot(a,navy,x,40,3); dot(a,x===69?0xff5a4e:0x972f3a,x,40,2); }
   // Sea-green electric train with a cream window band.
   const edge=0x293a51, cream=n===2 ? 0xc59793 : 0xffe5b7;
   a.rect(edge,0,57,52,6); a.rect(edge,7,33,40,4);
@@ -201,7 +204,7 @@ function kamakura(n) {
     a.rect(edge,x+1,44,5);
   }
   a.rect(edge,40,36,10,3); a.rect(gold,42,37,6);
-  for(const x of [39,51]) { dot(a,light,x,55,1); a.rect(rose,x,57); }
+  for(const x of [39,51]) { dot(a,light,x,55,1); a.rect(orange,x,57); }
   a.rect(edge,44,56,4,4);
   a.rect(leaf,0,65,108,13);
   for(let x=0;x<108;x+=13) a.rect(glass,x,62,2,12);
@@ -241,7 +244,7 @@ function paris(n) {
     for(let j=y+8;j<66;j+=9){
       for(let k=x+2;k<x+w-3;k+=6){
         a.rect(roof,k,j,3,5);
-        a.rect(n===2?gold:rose,k+1,j+1,2,3);
+        a.rect(n===2?gold:0xc28d5c,k+1,j+1,2,3);
         a.rect(steel,k-1,j+5,5);
       }
     }
@@ -256,7 +259,7 @@ function paris(n) {
     a.rect(spark,x+3,65,3,8);
     a.rect(steel,x+4,64,1,12);
   }
-  for(let j=0;j<14;j++) box(a,j%2 ? berry : light,j*8,56,8,10,2);
+  for(let j=0;j<14;j++) box(a,j%2 ? red : light,j*8,56,8,10,2);
   a.rect(steel,0,56,108);
   flowers(a,n,76);
   return a;
@@ -274,7 +277,7 @@ function taipei(n) {
     for(let j=0;j<7;j++) a.rect((j+i)%3 ? lamp : deep,x+2,y+2+j*2,2);
   }
   // Eight flared segments, the lantern and the beacon of Taipei 101.
-  a.rect(deep,50,5,1,14); a.rect(rose,50,5);
+  a.rect(deep,50,5,1,14); a.rect(red,50,5);
   a.rect(deep,48,12,5,9); a.rect(line,49,14,2,5);
   a.rect(deep,46,17,9,3);
   a.rect(deep,44,54,13,16); a.rect(face,45,56,7,14);
@@ -292,22 +295,22 @@ function taipei(n) {
       star(a,x,y,gold);
       for(let i=0;i<8;i++) {
         const t=i*Math.PI/4;
-        a.rect(rose,x+Math.round(5*Math.sin(t)),y+Math.round(5*Math.cos(t)),2,2);
+        a.rect(orange,x+Math.round(5*Math.sin(t)),y+Math.round(5*Math.cos(t)),2,2);
       }
     }
   }
   a.rect(deep,0,64,108,14);
   for(let x=2;x<108;x+=5) {
-    a.rect(x%3?rose:lamp,x,65,3);
+    a.rect(x%3?alloy:lamp,x,65,3);
     a.rect(x%5?face:light,x,67+(x*x)%8,4);
   }
   // Red truss bridge over the Tamsui River.
   for(let x=0;x<108;x++){
     const y=63-Math.round(6*Math.abs(Math.sin((x+7)/11)));
-    a.rect(berry,x,y,1,2);
-    if(x%4===1) a.rect(rose,x,y+1,1,64-y);
+    a.rect(red,x,y,1,2);
+    if(x%4===1) a.rect(orange,x,y+1,1,64-y);
   }
-  a.rect(lamp,0,63,108); a.rect(jam,0,64,108,2);
+  a.rect(lamp,0,63,108); a.rect(brick,0,64,108,2);
   for (const x of [0,26,60,95]) a.rect(deep,x,66,4,5);
   return a;
 }
@@ -327,17 +330,17 @@ function strip(shots,tint) {
     }
   }
   for(const [x,y] of [[18,62],[164,125],[10,244],[149,232],[151,45]]) star(a,x,y,light);
-  a.rect(0xba8690,32,24,120,276);
+  a.rect(0x678496,32,24,120,276);
   a.rect(light,30,22,120,276);
   let x=57;
   for(const {blocks,width} of wordmark){
-    for(const [dx,dy,w,h] of blocks) a.rect(plum,x+dx,28+dy,w,h);
+    for(const [dx,dy,w,h] of blocks) a.rect(navy,x+dx,28+dy,w,h);
     x+=width+1;
   }
   for(const [i,shot] of shots.entries()) a.stamp(shot,36,40+i*81);
   // A translucent paper tape motif in the top margin.
   for(const top of [18,294]) {
-    a.rect(rose,72,top,36,8);
+    a.rect(orange,72,top,36,8);
     for(let j=0;j<7;j++) a.rect(frost,73+j*5,top+3,2,2);
   }
   return a;
@@ -346,14 +349,14 @@ function strip(shots,tint) {
 // The journal switches between a traveller's own photo and these illustrations.
 function traveller() {
   const a = new Grid(208,96);
-  const edge = 0x693548, coral = 0xe7637a;
+  const edge = navy;
   // Sky, layered banks of clouds and a dashed flight trail.
-  [0xffbfae,0xffccb2,0xffd9ae,0xffe7b6].forEach((c,i) => a.rect(c,0,i*14,208,96));
+  [0x73b4dc,0x8fc7e6,0xacd9ec,0xdceef4].forEach((c,i) => a.rect(c,0,i*14,208,96));
   for(const [x,y,r] of [[8,29,24],[18,59,22],[35,69,16],[52,88,21],[84,86,14],
     [101,86,19],[187,70,22],[205,46,17],[204,90,29]]) {
-    dot(a,0xfff4da,x,y,r);
+    dot(a,0xe7f2f4,x,y,r);
     dot(a,0xfffbef,x-3,y+6,r-3);
-    a.rect(0xfff4da,x,y,2,96-y);
+    a.rect(0xe7f2f4,x,y,2,96-y);
   }
   for(let i=0;i<96;i++){
     const x=11+i,y=13+Math.round(7*Math.sin(i/16));
@@ -361,62 +364,56 @@ function traveller() {
   }
   for (const [x,y] of [[34,35],[110,17],[181,15],[192,49],[65,64],[114,74]]) star(a,x,y,light);
   const jet = new Grid(48,23);
-  jet.bands(berry,0,[[10,14],[10,16],[11,18],[12,20],[13,22],[14,24],[14,26],[15,28],[15,30]]);
-  jet.bands(0xe14a64,3,[[0,3],[0,4],[1,5],[1,6],[2,7],[2,8],[2,9],[3,10]]);
+  jet.bands(red,0,[[10,14],[10,16],[11,18],[12,20],[13,22],[14,24],[14,26],[15,28],[15,30]]);
+  jet.bands(0xe36738,3,[[0,3],[0,4],[1,5],[1,6],[2,7],[2,8],[2,9],[3,10]]);
   box(jet,light,2,8,42,7,4); jet.rect(light,31,10,14,4);
-  jet.rect(0xefa4a7,6,14,34); jet.rect(0x88617c,38,9,4,2);
-  for(let i=9;i<36;i+=4) jet.rect(0x724763,i,10,2,2);
-  for(let i=0;i<10;i++) jet.rect(i===9?berry:rose,20-i,13+i,13-i);
+  jet.rect(0x5285a6,6,14,34); jet.rect(0x315474,38,9,4,2);
+  for(let i=9;i<36;i+=4) jet.rect(0x315474,i,10,2,2);
+  for(let i=0;i<10;i++) jet.rect(i===9?red:orange,20-i,13+i,13-i);
   a.stamp(jet,58,4);
   // Ribbed hard-shell suitcase, brass corners and airmail stickers.
   a.rect(edge,115,90,6,6); a.rect(edge,162,90,6,6);
   box(a,edge,104,57,75,36,6); box(a,shade,106,59,71,32,4);
-  box(a,rose,106,59,70,29,4); a.rect(blush,111,60,60,2);
+  box(a,alloy,106,59,70,29,4); a.rect(silver,111,60,60,2);
   for(let x=111;x<174;x+=6) {
-    a.rect(shade,x,65,2,20); a.rect(pink,x+2,65,1,20);
+    a.rect(shade,x,65,2,20); a.rect(mist,x+2,65,1,20);
   }
   for (const x of [118,160]) {
-    a.rect(edge,x,59,6,32); a.rect(0xcc745b,x+1,59,4,32);
+    a.rect(edge,x,59,6,32); a.rect(0xc78346,x+1,59,4,32);
     a.rect(edge,x-1,72,8,7); a.rect(gold,x,73,6,5); a.rect(edge,x+1,74,4,3);
   }
-  box(a,light,143,75,13,11,3); heart(a,146,78,berry);
+  box(a,light,143,75,13,11,3); plane(a,146,77,red);
   box(a,light,126,69,13,11,2); a.rect(0x649ec1,128,71,9,7); star(a,132,74);
   // Cat, jacket and tiny pocket camera.
-  box(a,edge,118,37,48,30,10); box(a,0xf65570,120,39,44,26,8);
+  box(a,edge,118,37,48,30,10); box(a,0x246291,120,39,44,26,8);
   for(const x of [118,151]) {
     box(a,edge,x,53,16,15,6); box(a,0xffdbc2,x+2,55,12,11,4);
     box(a,light,x+2,54,12,10,4); a.rect(0xd9a28b,x+6,62,1,4); a.rect(0xd9a28b,x+10,62,1,4);
   }
-  for(const d of [-1,1]) {
-    for(let i=0;i<16;i++) {
-      const x=142+d*17;
-      a.rect(edge,x-i,9+i,1+i*2); if(i>2)a.rect(light,x-i+3,9+i,i*2-5);
-      if(i>=7)a.rect(rose,x-i+6,9+i,i*2-11);
-    }
-  }
-  box(a,edge,114,17,57,38,15); box(a,0xffdcc4,116,19,53,34,13);
-  box(a,light,116,19,53,30,13);
-  box(a,edge,114,17,57,38,15); box(a,0xffdcc4,116,19,53,34,13);
+  box(a,edge,114,17,57,38,15); box(a,0xecd6b8,116,19,53,34,13);
   box(a,light,116,19,53,30,13);
   for (const d of [-1,1]) {
     const x=142+17*d;
     for (let i=0;i<14;i++) {
       a.rect(edge,x-Math.min(i,7),7+i,1+2*Math.min(i,7));
       if(i>2)a.rect(light,x-Math.min(i-3,5),7+i,1+2*Math.min(i-3,5));
-      if(i>6)a.rect(rose,x-Math.min(i-7,3),7+i,1+2*Math.min(i-7,3));
+      if(i>6)a.rect(0xdeaa73,x-Math.min(i-7,3),7+i,1+2*Math.min(i-7,3));
     }
     box(a,edge,140+11*d,31,5,7,2); a.rect(light,141+11*d,32,2,2);
-    box(a,0xffacaa,139+16*d,38,7,4,2);
     for (let j=0;j<2;j++) a.rect(edge,138+26*d,35+5*j,8);
   }
   a.rect(edge,141,36,3,2); a.rect(edge,142,37,1,3);
   for(const x of [138,143]) {a.rect(edge,x,40,4);a.rect(edge,x===138?x:x+3,39);}
-  // Bow and camera.
-  for (const x of [151,161]) {
-    box(a,edge,x,14,10,11,3); box(a,coral,x+1,15,8,9,3);
-    a.rect(frost,x+2,16,4);
+  // A pair of flying goggles perched above the eyes.
+  box(a,navy,115,20,55,5,2); a.rect(0x98623e,116,21,53,3);
+  for(const x of [122,144]) {
+    box(a,navy,x,14,19,14,5);
+    box(a,orange,x+2,16,15,10,3);
+    box(a,navy,x+3,17,13,8,3);
+    box(a,0x4c87a3,x+4,18,11,5,2);
+    a.rect(frost,x+6,18,5,2); a.rect(light,x+5,20,2,2);
   }
-  box(a,edge,158,16,6,7,2); a.rect(gold,159,17,4,5);
+  a.rect(orange,140,21,5,2);
   box(a,edge,133,54,18,13,3); a.rect(gold,135,56,14,9);
   a.rect(light,136,57,2,2); dot(a,edge,143,60,5); dot(a,0x6888aa,143,60,3);a.rect(light,141,58,2,2);
   return a;
@@ -426,8 +423,8 @@ function traveller() {
 function waterfront(name, n) {
   const a = new Grid(108,78);
   sky(a,n,26);
-  const deep=[0x3f6088,0x755176,0x35335d][n], mid=[0x60a5ba,0xb7718a,0x68558e][n];
-  const water=[0x47bbce,0xe98d9a,0x524788][n], lit=skies[n][7];
+  const deep=[0x3f6088,0x465e79,0x35335d][n], mid=[0x60a5ba,0x99715b,0x68558e][n];
+  const water=[0x47bbce,0xefa45c,0x524788][n], lit=skies[n][7];
   hills(a,51,skies[n][8],.16);
   for(let x=0;x<108;x+=6) {
     const y=34+((x*7+x*x)%13);
@@ -448,7 +445,7 @@ function waterfront(name, n) {
     for(const [x,h] of [[57,17],[66,29],[79,19],[90,12]]) {
       for(let i=0;i<h;i++) {
         const dx=Math.floor(Math.sqrt(i/h)*h*.65);
-        a.rect(0xc7acc4,x-dx,50-h+i,dx+1+Math.floor(i*.53));
+        a.rect(0xa5bac6,x-dx,50-h+i,dx+1+Math.floor(i*.53));
         a.rect(light,x-dx,50-h+i,dx+1);
       }
       a.rect(lit,x-5,48,10);
@@ -458,7 +455,7 @@ function waterfront(name, n) {
     for(const x of [33,51,69]) {
       a.rect(deep,x,22,12,29);
       for(let y=23;y<51;y+=3)a.rect(lit,x+2,y,8);
-      a.rect(0x936892,x+8,23,2,27);
+      a.rect(0xce8a53,x+8,23,2,27);
     }
     box(a,deep,27,19,60,5,3);a.rect(lit,28,19,57);
     for(let x=31;x<82;x+=5)dot(a,deep,x,18,2);
@@ -469,24 +466,24 @@ function waterfront(name, n) {
       const y=32+Math.floor(Math.abs(64-x)*.36+Math.sin(x/4));
       a.rect(deep,x,y,1,55-y);
     }
-    a.rect(deep,63,9,3,28); a.rect(lit,64,7,1,22);a.rect(berry,64,6,1,4);
-    box(a,deep,60,17,9,7,2);a.rect(lit,61,19,7);a.rect(berry,60,22,9);
+    a.rect(deep,63,9,3,28); a.rect(lit,64,7,1,22);a.rect(red,64,6,1,4);
+    box(a,deep,60,17,9,7,2);a.rect(lit,61,19,7);a.rect(red,60,22,9);
     for(let x=2;x<108;x+=4) a.rect(lit,x,48+x%5,2);
   } else if(name==='Tokyo') {
-    // Tokyo Tower between the city and the cherry trees.
+    // Tokyo Tower framed by autumn leaves.
     for(let i=0;i<43;i++) {
       const radius=1+Math.floor((i/14)**2);
       const steel=i<14 && i%6<3 ? light : 0xd94837;
       a.rect(steel,64-radius,8+i,3);a.rect(steel,64+radius,8+i,3);
       if(i%4===0) a.rect(steel,65-radius,8+i,radius*2);
     }
-    a.rect(berry,65,3,1,12);a.rect(light,65,7,1,4);
+    a.rect(red,65,3,1,12);a.rect(light,65,7,1,4);
     for(const [y,w] of [[19,4],[32,7]]) {
-      a.rect(berry,65-w,y,w*2+1,5);a.rect(light,66-w,y+1,w*2-1,2);
+      a.rect(red,65-w,y,w*2+1,5);a.rect(light,66-w,y+1,w*2-1,2);
     }
     for(const [x,y,r] of [[7,8,16],[19,2,13],[30,1,6],[3,19,11],[96,64,12],[89,73,10],[107,59,11]]) {
-      dot(a,rose,x,y,r);
-      dot(a,pink,x-2,y-3,r-2);
+      dot(a,0xb45729,x,y,r);
+      dot(a,orange,x-2,y-3,r-2);
       star(a,x+3,y,light);
     }
     flowers(a,n,75);
@@ -505,13 +502,13 @@ function waterfront(name, n) {
   } else if(name==='SFO') {
     for(let x=0;x<108;x++) {
       const y=14+Math.round(23*(1-((x-55)/32)**2));
-      if(y>2) {a.rect(berry,x,y,1,2);if(x%4===0)a.rect(berry,x,y,1,43-y);}
+      if(y>2) {a.rect(red,x,y,1,2);if(x%4===0)a.rect(red,x,y,1,43-y);}
     }
     for(const x of [22,84]) {
-      a.rect(jam,x,10,7,49);
-      for(let y=14;y<45;y+=10)a.rect(rose,x+2,y,3,7);
+      a.rect(brick,x,10,7,49);
+      for(let y=14;y<45;y+=10)a.rect(orange,x+2,y,3,7);
     }
-    a.rect(berry,0,43,108,4);a.rect(gold,0,44,108);
+    a.rect(red,0,43,108,4);a.rect(gold,0,44,108);
   } else if(name==='LHR') {
     a.rect(deep,21,32,58,22); a.rect(gold,24,34,52,2);
     for(let x=25;x<75;x+=4)a.rect(lit,x,38,2,11);
@@ -526,7 +523,7 @@ function waterfront(name, n) {
     }
     if (name==='HKG') {
       a.rect(deep,0,62,37,3);a.rect(deep,20,40,1,23);
-      for(let i=0;i<16;i++)a.rect(berry,7+Math.floor(i/4),45+i,10+Math.floor(i/3));
+      for(let i=0;i<16;i++)a.rect(red,7+Math.floor(i/4),45+i,10+Math.floor(i/3));
     }
   }
   return a;
@@ -535,45 +532,45 @@ function waterfront(name, n) {
 function stationery(kind) {
   const a=new Grid(48,40);
   if(kind==='manual') {
-    box(a,plum,6,4,31,33,3);
+    box(a,navy,6,4,31,33,3);
     box(a,shade,8,6,27,29,2);
-    a.rect(pink,9,6,26,26);
+    a.rect(mist,9,6,26,26);
     a.rect(light,9,31,26,3);
     a.rect(shade,14,6,2,25);
     for(let i=9;i<31;i+=6) {
-      a.rect(plum,4,i,8,3);a.rect(light,5,i+1,5);
+      a.rect(navy,4,i,8,3);a.rect(light,5,i+1,5);
     }
     box(a,light,18,11,14,12,2);
-    heart(a,21,14,berry);
+    plane(a,21,13,red);
     for(let i=0;i<18;i++){
-      a.rect(plum,38-Math.floor(i/2),11+i,8);
-      if(i)a.rect(i<5?berry:gold,39-Math.floor(i/2),11+i,6);
+      a.rect(navy,38-Math.floor(i/2),11+i,8);
+      if(i)a.rect(i<5?red:gold,39-Math.floor(i/2),11+i,6);
     }
-    a.rect(plum,30,29,6);a.rect(plum,30,30,4);a.rect(plum,30,31,2);
+    a.rect(navy,30,29,6);a.rect(navy,30,30,4);a.rect(navy,30,31,2);
   } else if(kind==='paste') {
-    for(let i=0;i<12;i++) a.rect(plum,22-i*1.5,4+i,5+3*i);
-    box(a,plum,4,15,40,22,3);
+    for(let i=0;i<12;i++) a.rect(navy,22-i*1.5,4+i,5+3*i);
+    box(a,navy,4,15,40,22,3);
     a.rect(0x91c8db,6,16,36,19);
-    a.rect(plum,11,6,26,19);
+    a.rect(navy,11,6,26,19);
     a.rect(light,13,8,22,15);
     a.rect(metal,16,11,16,2);a.rect(metal,16,15,10,2);
     for(let i=0;i<12;i++) {
       a.rect(0xbbe9ef,6,17+i,1+1.5*i,6);
       a.rect(0xbbe9ef,41-Math.floor(1.5*i),17+i,1+Math.floor(1.5*i),6);
-      a.rect(plum,6+Math.floor(i*1.5),16+i,2);
-      a.rect(plum,40-Math.floor(i*1.5),16+i,2);
+      a.rect(navy,6+Math.floor(i*1.5),16+i,2);
+      a.rect(navy,40-Math.floor(i*1.5),16+i,2);
     }
-    box(a,light,18,20,12,11,3);heart(a,20,23,berry);
+    box(a,light,18,20,12,11,3);plane(a,20,22,red);
   } else {
-    box(a,plum,10,3,29,33,3);
-    a.rect(0xbbabdd,12,5,25,29);
-    a.rect(plum,17,8,17,2);
+    box(a,navy,10,3,29,33,3);
+    a.rect(0x9acaba,12,5,25,29);
+    a.rect(navy,17,8,17,2);
     a.rect(light,15,13,19,18);
-    for(let i=0;i<4;i++) a.rect(0x8c6da1,15,13+5*i,19);
-    a.rect(0x8c6da1,20,13,1,18);
-    dot(a,plum,36,29,9); dot(a,0xffcb69,36,29,7);
-    a.rect(plum,35,24,3,8);
-    for(let i=0;i<4;i++)a.rect(plum,32+i,29+i,9-2*i);
+    for(let i=0;i<4;i++) a.rect(0x40776d,15,13+5*i,19);
+    a.rect(0x40776d,20,13,1,18);
+    dot(a,navy,36,29,9); dot(a,0xffcb69,36,29,7);
+    a.rect(navy,35,24,3,8);
+    for(let i=0;i<4;i++)a.rect(navy,32+i,29+i,9-2*i);
   }
   return a;
 }
@@ -590,9 +587,9 @@ export async function makeArt(dir) {
   await png(taipei(1),'TaipeiSunset');
   await png(pendant(),'pendant');
   for(const [name,paint,selected,tint] of [
-    ['Kamakura',kamakura,0,[0xe9fbfa,0xbde8eb,0x95d4de]],
-    ['Taipei',taipei,2,[0xf7eefe,0xe5d8fb,0xcfc4ef]],
-    ['Paris',paris,1,[0xfff0e9,0xffd1d6,0xfeb7c3]],
+    ['Kamakura',kamakura,0,[0xf1f8fa,0xd4e9f4,0x9abed1]],
+    ['Taipei',taipei,2,[0xe9f5ef,0xb9ddd8,0x84b6b9]],
+    ['Paris',paris,1,[0xfff9e7,0xffe9c6,0xfbca8a]],
   ]) {
     const shots=[0,1,2].map(paint);
     await png(shots[selected],name);
@@ -601,10 +598,10 @@ export async function makeArt(dir) {
     const left=91-name.length*3;
     [...name.toUpperCase()].forEach((letter,i)=>{
       letters[letter].forEach((row,y)=>{
-        for(let x=0;x<5;x++) if (row & (16>>x)) card.rect(plum,left+i*6+x,284+y);
+        for(let x=0;x<5;x++) if (row & (16>>x)) card.rect(navy,left+i*6+x,284+y);
       });
     });
-    heart(card,44,30,berry); heart(card,128,30,berry);
+    plane(card,44,29,red); plane(card,128,29,red);
     await card.image(6).png({palette:true}).toFile(join(dir,'Meridiel-'+name+'.png'));
   }
 }
