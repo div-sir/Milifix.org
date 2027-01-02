@@ -53,11 +53,11 @@ html[data-theme='light']:has(.travel-site) {
 }
 
 .travel-site::before, .travel-site::after { content: none; }
-.travel-site:not(.tab-immersive) #main-content { padding-top: var(--nav-h); }
+.travel-site #main-content { padding-top: var(--nav-h); }
 .travel-site .site-nav { background: var(--bg2); border-color: var(--line); }
 .travel-site .site-nav__bar,
 .travel-hero__inner,
-.travel-site .travel-section:not(.travel-section--immersive) {
+.travel-site .travel-section {
   max-width: var(--page-width);
   margin-inline: auto;
   padding-inline: var(--gutter);
@@ -102,11 +102,11 @@ html[data-theme='light']:has(.travel-site) {
 }
 .travel-compare:hover { background: color-mix(in srgb, var(--accent) 84%, var(--text)); }
 
-.travel-site:not(.tab-immersive) .site-nav.is-hidden { transform: none; }
-.travel-site:not(.tab-immersive) .site-nav__unhide { display: none; }
+.travel-site .site-nav.is-hidden { transform: none; }
+.travel-site .site-nav__unhide { display: none; }
 @media (min-width: 720px) {
-  .travel-site:not(.tab-immersive) .dock-nav { display: none; }
-  body.travel-site:not(.tab-immersive) { padding-bottom: 0; }
+  .travel-site .dock-nav { display: none; }
+  body.travel-site { padding-bottom: 0; }
 }
 @media (max-width: 960px) {
   .travel-site .site-nav__bar { gap: 8px; }

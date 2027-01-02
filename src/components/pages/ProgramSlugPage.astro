@@ -1,5 +1,5 @@
 ---
-import { getLounges, getAirlines, getCreditCards, getPrograms } from '../../lib/cms';
+import { getLounges, getAirlines, getCreditCards } from '../../lib/cms';
 import type { CmsLounge, CmsProgram } from '../../lib/cms';
 import TravelHeader from '../travel/TravelHeader.astro';
 import PageTransition from '../PageTransition.astro';
@@ -13,7 +13,9 @@ import TravelBottomNav from '../travel/TravelBottomNav.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import type { Lang } from '../../i18n/types';
 import { ui } from '../../i18n/ui';
-import { travelPath } from '../../i18n/routes';
+import { programListPath, loungeListPath, airlineListPath } from '../../i18n/routes';
+import { guideAirline, matchesNetwork } from '../../lib/travel-guides';
+import '../../styles/travel-guides.css';
 import { getProgramTierInfo } from '../../data/program-tiers';
 
 interface Props { lang: Lang; program: CmsProgram; }
@@ -47,16 +49,8 @@ function tierColor(i: number, n: number): string {
   return `rgb(${c[0]} ${c[1]} ${c[2]})`;
 }
 
-const [allLounges, allPrograms] = await Promise.all([getLounges(), getPrograms()]);
-const programNameKeywords = program.name
-  .replace(/（.*?）/g, '')
-  .replace(/\(.*?\)/g, '')
-  .split(/[/\s]+/)
-  .filter((w) => w.length > 2);
-
-const relatedLounges = allLounges.filter((l) =>
-  programNameKeywords.some((kw) => (l.network ?? '').includes(kw)),
-);
+const [allLounges, allAirlines, allCards] = await Promise.all([getLounges(), getAirlines(), getCreditCards()]);
+const relatedLounges = allLounges.filter(l => matchesNetwork(l, program));
 
 // Group lounges by airport
 const loungesByAirport = new Map<string, CmsLounge[]>();
@@ -67,18 +61,10 @@ for (const l of relatedLounges) {
 }
 
 // Find airlines belonging to this alliance (for airline-alliance type)
-const allAirlines = await getAirlines();
-const allianceSlugMap: Record<string, string> = {
-  'star-alliance': 'star-alliance',
-  'oneworld': 'oneworld',
-  'skyteam': 'skyteam',
-};
 const relatedAirlines = program.programType === 'airline-alliance'
-  ? allAirlines.filter((a) => a.alliance === (allianceSlugMap[program.slug] ?? ''))
+  ? allAirlines.map(guideAirline).filter(a => a.alliance === program.slug)
   : [];
 
-// Find cards that have this program linked in benefits
-const allCards = await getCreditCards();
 function isPopulatedProgram(v: unknown): v is CmsProgram {
   return typeof v === 'object' && v !== null && 'slug' in v;
 }
@@ -95,7 +81,7 @@ const relatedCards = allCards.filter((card) =>
   bodyClass="portfolio-atmo travel-site"
   lang={lang}
   title={`${program.name} — ${sectionContext} — Milifix`}
-  description={program.summary}
+  description={introText}
   canonicalPath={Astro.url.pathname}
 >
   <PageTransition />
@@ -103,16 +89,24 @@ const relatedCards = allCards.filter((card) =>
   <TravelHeader lang={lang} current={backSection} />
 
   <main id="main-content">
-    <article class="travel-detail">
-      <a class="travel-detail__back" href={`${travelPath(lang)}#${backSection}`}>{t.backToTravel}</a>
+    <article class="travel-detail guide-detail">
+      <a class="travel-detail__back" href={(isLoungeNetwork ? loungeListPath(lang) : programListPath(lang)) + '/'}>← {sectionContext}</a>
 
       <header class="travel-detail__header">
         <p class="travel-detail__overline">
           {t.programTypeNames[program.programType]}
         </p>
         <h1 class="travel-detail__title">{displayName}</h1>
-        <p class="travel-detail__desc">{introText}</p>
-        {tierInfo?.note && <p class="program-note">{tierInfo.note}</p>}
+        <div class="guide-links">
+          {program.website && <a href={program.website} target="_blank" rel="noopener noreferrer">官方網站 ↗</a>}
+          {relatedLounges.length > 0 && <a href={loungeListPath(lang) + '/?network=' + program.slug}>查詢貴賓室 →</a>}
+          {relatedAirlines.length > 0 && <a href={airlineListPath(lang) + '/?alliance=' + program.slug}>查詢航空公司 →</a>}
+        </div>
+        <details class="program-intro">
+          <summary>計畫簡介</summary>
+          <p class="travel-detail__desc">{introText}</p>
+          {tierInfo?.note && <p class="program-note">{tierInfo.note}</p>}
+        </details>
       </header>
 
       {program.logo?.url && (
@@ -127,21 +121,10 @@ const relatedCards = allCards.filter((card) =>
         />
       )}
 
-      {program.website && (
-        <div class="travel-info" style="margin-bottom: 2rem;">
-          <span class="travel-info__label">{t.website}</span>
-          <span class="travel-info__value">
-            <a href={program.website} target="_blank" rel="noopener noreferrer" style="color: var(--travel-accent); text-decoration: none;">
-              {program.website.replace(/^https?:\/\//, '').replace(/\/$/, '')} ↗
-            </a>
-          </span>
-        </div>
-      )}
-
       {tierInfo?.tiers && tierInfo.tiers.length > 0 && (
         <section class="program-tiers" style="margin-top: 2.5rem;">
           <h2 class="travel-related__title">{t.membershipTiers}</h2>
-          <div class="program-tiers__table" style={`--tier-cols: ${tierInfo.tiers.length}`}>
+          <div class="program-tiers__table">
             {tierInfo.tiers.map((tier, i) => (
               <div
                 class:list={['program-tier-col', tier.granted && 'is-granted']}
@@ -184,7 +167,7 @@ const relatedCards = allCards.filter((card) =>
               <h3 class="travel-section__subtitle">{airport}</h3>
               <div class="travel-grid">
                 {lounges.map((l) => (
-                  <LoungeCard lang={lang} lounge={l} programs={allPrograms} />
+                  <LoungeCard lang={lang} lounge={l} />
                 ))}
               </div>
             </div>
@@ -194,8 +177,8 @@ const relatedCards = allCards.filter((card) =>
 
       {relatedAirlines.length > 0 && (
         <section class="travel-related" style="margin-top: 2.5rem;">
-          <h2 class="travel-related__title">{t.sectionAirlines}</h2>
-          <div class="travel-grid">
+          <h2 class="travel-related__title">本站收錄的{t.sectionAirlines} · {relatedAirlines.length}</h2>
+          <div class="air-grid">
             {relatedAirlines.map((a) => (
               <AirlineCard lang={lang} airline={a} />
             ))}
@@ -205,7 +188,7 @@ const relatedCards = allCards.filter((card) =>
 
       {relatedCards.length > 0 && (
         <section class="travel-related" style="margin-top: 2.5rem;">
-          <h2 class="travel-related__title">{t.relatedCards}</h2>
+          <h2 class="travel-related__title">相關信用卡</h2>
           <div class="travel-grid">
             {relatedCards.map((c) => (
               <CreditCardCard lang={lang} card={c} />

@@ -9,6 +9,7 @@ export interface DockSection {
   id: string;
   label: string;
   href?: string;
+  current?: boolean;
   icon?: 'back';
   /** 手機端以圖示取代文字（桌機仍顯示文字標籤），目前用於旅遊區塊 */
   glyph?: 'card' | 'airline' | 'lounge' | 'program';

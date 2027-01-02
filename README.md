@@ -158,9 +158,12 @@ const page  = await getPage('home')        // 頁面文案
 | `/linktree` | 連結樹（`noindex`，不列在首頁） |
 | `/reports` · `/zh/reports` · `/ja/reports` | 旅行報告書列表 |
 | `/reports/[slug]` | 報告書內頁；`presentation: 'immersive'` 時為全螢幕地圖 + HUD 版型 |
-| `/zh/travel` | 台灣信用卡旅遊權益入口頁（卡片／航空／貴賓室／網路皆在此頁瀏覽） |
+| `/zh/travel` | 台灣信用卡旅遊權益、異動與比較 |
 | `/zh/travel/cards/[slug]` | 信用卡內頁（依權益分組、可點擊關聯標籤） |
-| `/zh/travel/airlines/[slug]` | 航空公司內頁（尾翼 logo、所屬聯盟、關聯卡片） |
+| `/zh/travel/airlines` | 航空公司清單與球形展示，可查代碼、聯盟與關聯信用卡 |
+| `/zh/travel/lounges` | 依機場、航廈、通行方式與營業時間找貴賓室 |
+| `/zh/travel/programs` | 飯店計畫、航空聯盟與會籍等級 |
+| `/zh/travel/airlines/[slug]` | 航空公司內頁（所屬聯盟、關聯卡片與貴賓室） |
 | `/zh/travel/lounges/[slug]` | 貴賓室內頁（航廈位置、可進入的卡片） |
 | `/zh/travel/programs/[slug]` | 貴賓室／飯店／航空聯盟網路內頁（彙整各分點與關聯卡片） |
 | `/konbini` · `/zh/konbini` | 超商必吃評價列表（依連鎖店／分類瀏覽） |
@@ -170,8 +173,7 @@ const page  = await getPage('home')        // 頁面文案
 > `/konbini` 為 en / zh 雙語；`/zh/travel` 僅繁中（見 `availableLangsForPath`）。
 > `/reports` 介面為 en / zh / ja 三語（字串集中在 `src/i18n/trip-report.ts`），
 > 但行程內容本身（站名、活動、tips）維持繁中——翻譯內容屬創作，不由程式代勞。
-> `/zh/travel` 沒有 `cards`／`airlines`／`lounges` 各自的列表頁，也沒有 `matrix` 比較表——
-> 所有瀏覽與篩選都收在同一個入口頁內，只有各項目的 `[slug]` 內頁是獨立路由。
+> `/zh/travel` 的舊錨點 `#airlines`、`#lounges`、`#programs` 會轉到對應查詢頁。查詢條件與航空瀏覽模式會保留在網址中。
 
 ---
 

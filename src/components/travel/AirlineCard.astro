@@ -2,36 +2,19 @@
 import type { Lang } from '../../i18n/types';
 import type { CmsAirline } from '../../lib/cms';
 import { ui } from '../../i18n/ui';
-
-interface Props {
-  lang: Lang;
-  airline: CmsAirline;
-}
-
-const { lang, airline } = Astro.props;
-const t = ui(lang).travel;
-const logoUrl = airline.logo?.url ?? '/airline-placeholder.svg';
+import { airlineSlugPath } from '../../i18n/routes';
+import TravelIcon from './TravelIcon.astro';
+import '../../styles/travel-guides.css';
+interface Props { lang: Lang; airline: CmsAirline; cards?: number }
+const { lang, airline, cards } = Astro.props;
+const alliance = airline.slug === 'asiana' ? '已整併' : ui(lang).travel.allianceNames[airline.alliance];
 ---
-
-<div class="travel-card travel-card--airline">
-  <img
-    class="travel-card__airline-logo"
-    src={logoUrl}
-    alt={airline.name}
-    loading="lazy"
-    decoding="async"
-    width="40"
-    height="40"
-  />
-  <div class="travel-card__airline-info">
-    <span class="travel-card__overline">{airline.iataCode}</span>
-    <span class="travel-card__title">{airline.name}</span>
-  </div>
-  <span class="travel-card__tags">
-    {airline.alliance !== 'none' && (
-      <span class="travel-tag travel-tag--alliance">
-        {t.allianceNames[airline.alliance] ?? airline.alliance}
-      </span>
-    )}
+<a class="air-row" data-alliance={airline.alliance} href={airlineSlugPath(lang, airline.slug) + '/'}>
+  <span class="air-code">{airline.iataCode}</span>
+  <span class="air-name">
+    <strong>{airline.name}</strong>
+    <span>{alliance}</span>
   </span>
-</div>
+  {cards ? <span class="air-linked"><TravelIcon name="card" size={17} /> {cards} 張</span> : null}
+  <TravelIcon name="next" size={18} />
+</a>

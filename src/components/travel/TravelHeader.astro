@@ -1,4 +1,5 @@
 ---
+import { travelSections } from './sections';
 import SiteNav from '../SiteNav.astro';
 import DockSectionGlyph from '../DockSectionGlyph.astro';
 import type { Lang } from '../../i18n/types';
@@ -12,17 +13,12 @@ interface Props {
 }
 const { lang, current, compare } = Astro.props;
 const t = ui(lang).travel;
-const tabs = [
-  ['cards', t.sectionCards, 'card'],
-  ['airlines', t.sectionAirlines, 'airline'],
-  ['lounges', t.sectionLounges, 'lounge'],
-  ['programs', t.programs, 'program'],
-] as const;
+const tabs = travelSections(lang, current);
 ---
 <SiteNav lang={lang} variant="project" pathname={Astro.url.pathname} projectHref={travelPath(lang)} projectLabel="Travel">
   <div slot="project-nav" class="travel-tabs" role="group" aria-label={t.jumpSectionAria}>
-    {tabs.map(([id, label, glyph]) => (
-      <a href={`${current ? travelPath(lang) : ''}#${id}`} data-tab={id} aria-current={(current ?? 'cards') === id ? 'location' : undefined}>
+    {tabs.map(({id, label, glyph, href, current: active}) => (
+      <a href={href} data-tab={id} aria-current={active ? 'page' : undefined}>
         <DockSectionGlyph glyph={glyph} />{label}
       </a>
     ))}
@@ -34,3 +30,32 @@ const tabs = [
     </button>
   )}
 </SiteNav>
+
+<script is:inline>
+  // Bind once before the first card paints, even while deferred modules are loading.
+  (() => {
+    function flip(button, open) {
+      const back = button.querySelector('.card-flip__back');
+      button.setAttribute('aria-pressed', String(open));
+      back.setAttribute('aria-hidden', String(!open));
+      if (open) button.setAttribute('aria-describedby', back.id);
+      else button.removeAttribute('aria-describedby');
+    }
+    // Touch also fires pointerenter before click. Only preview for a real mouse.
+    for (const type of ['pointerenter', 'pointerleave']) {
+      document.addEventListener(type, event => {
+        if (event.pointerType === 'mouse' && event.target.matches?.('.card-flip')) {
+          flip(event.target, type === 'pointerenter');
+        }
+      }, true);
+    }
+    document.addEventListener('click', event => {
+      const button = event.target.closest?.('.card-flip');
+      if (button) flip(button, button.getAttribute('aria-pressed') !== 'true');
+    });
+    document.addEventListener('keydown', event => {
+      const button = event.target.closest?.('.card-flip');
+      if (button && event.key === 'Escape') flip(button, false);
+    });
+  })();
+</script>
