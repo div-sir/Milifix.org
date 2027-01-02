@@ -134,7 +134,7 @@ const zh: ProgramTierMap = {
   'star-alliance': {
     displayName: '星空聯盟（Star Alliance）',
     intro:
-      '星空聯盟是全球最大的航空聯盟，26 家成員航空。聯盟本身不發行會籍——你的聯盟等級來自任一成員航空常客計畫的精英會籍（台灣代表：長榮航空 Infinity MileageLands）。',
+      '星空聯盟的等級由成員航空的常客會籍決定，例如長榮航空無限萬哩遊。',
     note: '聯盟等級分為 Silver 與 Gold，由成員航空的精英等級對應。',
     tiers: [
       {
@@ -161,7 +161,7 @@ const zh: ProgramTierMap = {
   oneworld: {
     displayName: '寰宇一家（oneworld）',
     intro:
-      '寰宇一家是全球第三大航空聯盟，13 家成員航空（重要夥伴：國泰航空、日本航空）。聯盟等級來自成員航空常客計畫的精英會籍。',
+      '寰宇一家的等級由成員航空的常客會籍決定，例如國泰航空、日本航空。',
     note: '等級由低至高分為 Ruby、Sapphire、Emerald 三級，服務逐級累加。',
     tiers: [
       {
@@ -204,7 +204,7 @@ const zh: ProgramTierMap = {
   skyteam: {
     displayName: '天合聯盟（SkyTeam）',
     intro:
-      '天合聯盟是全球第二大航空聯盟，19 家成員航空（台灣代表：中華航空 華夏哩程會員）。聯盟等級來自成員航空常客計畫的精英會籍。',
+      '天合聯盟的等級由成員航空的常客會籍決定，例如中華航空華夏哩程酬賓計畫。',
     note: '等級分為 Elite 與 Elite Plus；Elite Plus 涵蓋 Elite 全部並多出貴賓室、更高行李額度與保證訂位。',
     tiers: [
       {

@@ -1,86 +1,75 @@
 ---
-import { getCardsByAirline } from '../../lib/cms';
+import { getCardsByAirline, getLounges, getPrograms, getAirlines } from '../../lib/cms';
+import AirlineCard from '../travel/AirlineCard.astro';
+import { loungeAirline, guideAirline } from '../../lib/travel-guides';
 import TravelHeader from '../travel/TravelHeader.astro';
+import TravelBottomNav from '../travel/TravelBottomNav.astro';
 import PageTransition from '../PageTransition.astro';
 import CreditCardCard from '../travel/CreditCardCard.astro';
-import '../../styles/theme.css';
-import '../../styles/portfolio-atmosphere.css';
-import '../../styles/travel.css';
-import TravelBottomNav from '../travel/TravelBottomNav.astro';
+import LoungeCard from '../travel/LoungeCard.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import type { Lang } from '../../i18n/types';
 import { ui } from '../../i18n/ui';
-import { travelPath } from '../../i18n/routes';
-import type { CmsAirline } from '../../lib/cms';
+import { airlineListPath, programSlugPath, loungeListPath } from '../../i18n/routes';
+import '../../styles/theme.css';
+import '../../styles/portfolio-atmosphere.css';
+import '../../styles/travel.css';
+import '../../styles/travel-guides.css';
 
-interface Props {
-  lang: Lang;
-  airline: CmsAirline;
-}
-
+interface Props { lang: Lang; airline: ReturnType<typeof guideAirline> }
 const { lang, airline } = Astro.props;
 const t = ui(lang).travel;
-
-const relatedCards = await getCardsByAirline(airline.id);
+const [cards, lounges, programs, airlines] = await Promise.all([
+  getCardsByAirline(airline.id), getLounges(), getPrograms(), getAirlines(),
+]);
+const related = lounges.filter(l => loungeAirline(l, airline));
+const alliance = programs.find(p => p.programType === 'airline-alliance' && p.slug === airline.alliance);
+const peers = alliance ? airlines.map(guideAirline)
+  .filter(a => a.slug !== airline.slug && a.alliance === airline.alliance) : [];
 ---
-
-<BaseLayout
-  bodyClass="portfolio-atmo travel-site"
-  lang={lang}
-  title={`${airline.name} — ${t.sectionAirlines} — Milifix`}
-  description={airline.description}
-  canonicalPath={Astro.url.pathname}
->
+<BaseLayout bodyClass="portfolio-atmo travel-site" lang={lang} title={airline.name + ' (' + airline.iataCode + ') — Travel — Milifix'}
+  description={airline.name + '，' + airline.iataCode + '。航空聯盟、相關信用卡與機場貴賓室。'} canonicalPath={Astro.url.pathname}>
   <PageTransition />
-
   <TravelHeader lang={lang} current="airlines" />
-
   <main id="main-content">
-    <article class="travel-detail">
-      <a class="travel-detail__back" href={`${travelPath(lang)}#airlines`}>{t.backToTravel}</a>
-
-      <header class="travel-detail__header">
-        <p class="travel-detail__overline">{airline.iataCode}</p>
-        <h1 class="travel-detail__title">{airline.name}</h1>
-        {airline.description && (
-          <p class="travel-detail__desc">{airline.description}</p>
-        )}
+    <article class="travel-detail guide-detail">
+      <a class="travel-detail__back" href={airlineListPath(lang) + '/'}>← {t.sectionAirlines}</a>
+      <header class="air-identity" data-alliance={airline.alliance}>
+        <span class="air-code">{airline.iataCode}</span>
+        <div>
+          <h1>{airline.name}</h1>
+          {alliance ? <a href={programSlugPath(lang, alliance.slug) + '/'}>{alliance.name} →</a>
+            : airline.merged ? '已整併' : t.allianceNames[airline.alliance]}
+        </div>
+        {airline.logo?.url && <img src={airline.logo.url} alt="" width="70" height="56" />}
       </header>
-
-      <img
-        class="travel-detail__image travel-detail__image--contain"
-        src={airline.logo?.url ?? '/airline-placeholder.svg'}
-        alt={airline.name}
-        width="720"
-        height="360"
-        loading="eager"
-        fetchpriority="high"
-      />
-
-      <div class="travel-info">
-        <span class="travel-info__label">{t.iataCode}</span>
-        <span class="travel-info__value">{airline.iataCode}</span>
-
-        <span class="travel-info__label">{t.alliance}</span>
-        <span class="travel-info__value">
-          {t.allianceNames[airline.alliance] ?? airline.alliance}
-        </span>
-      </div>
-
-      {relatedCards.length > 0 && (
-        <section class="travel-related">
-          <h2 class="travel-related__title">{t.relatedCards}</h2>
-          <div class="travel-grid">
-            {relatedCards.map((card) => (
-              <CreditCardCard lang={lang} card={card} />
-            ))}
-          </div>
-        </section>
-      )}
+      {airline.description && <p class="travel-detail__desc">{airline.description}</p>}
+      {airline.source && <p class="guide-notice">
+        {airline.merged && <>2026 年 12 月 17 日起併入大韓航空。<a href={airlineListPath(lang) + '/?q=KE'}>查詢大韓航空</a> · </>}
+        <a href={airline.source} target="_blank" rel="noopener noreferrer">{airline.merged ? '整併公告' : '聯盟資料來源'} ↗</a>
+      </p>}
+      {cards.length > 0 && <section class="travel-related">
+        <h2 class="travel-related__title">相關信用卡 · {cards.length}</h2>
+        <div class="travel-grid">{cards.map(card => <CreditCardCard lang={lang} card={card} />)}</div>
+      </section>}
+      {related.length > 0 && <section class="travel-related">
+        <h2 class="travel-related__title">{t.sectionLounges} · {related.length}</h2>
+        <div class="travel-grid">{related.map(lounge => <LoungeCard lang={lang} lounge={lounge} />)}</div>
+      </section>}
+      {!cards.length && !related.length && !airline.merged && <p class="guide-notice">
+        目前未收錄相關卡片或貴賓室。<a href={loungeListPath(lang) + '/'}>依機場找貴賓室 →</a>
+      </p>}
+      {peers.length > 0 && <section class="travel-related">
+        <h2 class="travel-related__title">同聯盟航空公司</h2>
+        <div class="air-grid">
+          {peers.slice(0, 3).map(a => <AirlineCard lang={lang} airline={a} />)}
+        </div>
+        <div class="guide-links">
+          <a href={airlineListPath(lang) + '/?alliance=' + airline.alliance}>查看本站收錄的{t.allianceNames[airline.alliance]}成員 →</a>
+        </div>
+      </section>}
     </article>
   </main>
-
   <footer class="travel-footer">{ui(lang).platform.footer}</footer>
-
   <TravelBottomNav lang={lang} current="airlines" />
 </BaseLayout>

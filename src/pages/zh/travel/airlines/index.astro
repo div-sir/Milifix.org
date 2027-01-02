@@ -1,0 +1,61 @@
+---
+import TravelDirectory from '../../../../components/travel/TravelDirectory.astro';
+import AirlineCard from '../../../../components/travel/AirlineCard.astro';
+import TravelIcon from '../../../../components/travel/TravelIcon.astro';
+import { getAirlines, getCreditCards } from '../../../../lib/cms';
+import { guideAirline, airlineTerms } from '../../../../lib/travel-guides';
+import { ui } from '../../../../i18n/ui';
+
+const [airlines, cards] = await Promise.all([getAirlines(), getCreditCards()]);
+const labels = ui('zh').travel.allianceNames;
+const order = ['CI','BR','JX','IT','CX','JL','NH','SQ'];
+const rows = airlines.map(guideAirline).map(airline => ({
+  airline,
+  index: order.includes(airline.iataCode) ? order.indexOf(airline.iataCode) : order.length,
+  related: cards.filter(c => c.benefits.some(b => (typeof b.airline === 'string' ? b.airline : b.airline?.id) === airline.id)),
+})).sort((a, b) => a.index - b.index || b.related.length - a.related.length || a.airline.iataCode.localeCompare(b.airline.iataCode));
+const alliances = ['star-alliance', 'oneworld', 'skyteam', 'none'] as const;
+---
+<TravelDirectory current="airlines" title="航空公司" placeholder="搜尋航空公司、代碼或信用卡" count={rows.length} unit="家航空公司">
+  <Fragment slot="quick">
+    {alliances.map(id => (
+      <button type="button" data-key="alliance" data-value={id} aria-pressed="false">
+        <span class="guide-dot" data-alliance={id}></span>{id === 'none' ? '其他' : labels[id]}
+      </button>
+    ))}
+  </Fragment>
+  <Fragment slot="tools">
+    <button type="button" data-key="cards" data-value="yes" aria-pressed="false"><TravelIcon name="card" size={17}/> 有相關卡</button>
+    <div class="view-switch" role="group" aria-label="瀏覽模式">
+      <button type="button" data-view="list" aria-pressed="true"><TravelIcon name="list" size={17}/> 清單</button>
+      <button type="button" data-view="globe" aria-pressed="false"><TravelIcon name="globe" size={17}/> 球形</button>
+    </div>
+  </Fragment>
+  <div slot="alternate" id="air-sphere" hidden>
+    <div class="sphere-stage" role="group" aria-label="航空公司球形展示">
+      <div class="sphere-orb" aria-hidden="true"></div>
+      <div class="sphere-nodes"></div>
+    </div>
+    <aside class="sphere-aside">
+      <a id="sphere-selection">
+        <span class="air-code"></span>
+        <strong></strong>
+        <span class="sphere-alliance"></span>
+        <TravelIcon name="next" size={21} />
+      </a>
+      <div class="sphere-bar">
+        <button type="button" data-turn="-1" aria-label="向左旋轉">←</button>
+        <button type="button" id="sphere-motion">暫停旋轉</button>
+        <button type="button" data-turn="1" aria-label="向右旋轉">→</button>
+      </div>
+    </aside>
+  </div>
+  <div class="air-grid">
+    {rows.map(({airline, related}) => (
+      <div data-result data-code={airline.iataCode} data-alliance={airline.alliance} data-cards={related.length ? 'yes' : 'no'}
+        data-search={[airlineTerms(airline), labels[airline.alliance], ...related.map(c => c.name)].join(' ')}>
+        <AirlineCard airline={airline} lang="zh" cards={related.length} />
+      </div>
+    ))}
+  </div>
+</TravelDirectory>

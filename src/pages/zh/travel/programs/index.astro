@@ -1,0 +1,53 @@
+---
+import TravelDirectory from '../../../../components/travel/TravelDirectory.astro';
+import TravelIcon from '../../../../components/travel/TravelIcon.astro';
+import { getAirlines, getPrograms, getCreditCards } from '../../../../lib/cms';
+import { guideAirline, airlineTerms } from '../../../../lib/travel-guides';
+import { getProgramTierInfo } from '../../../../data/program-tiers';
+import { programSlugPath } from '../../../../i18n/routes';
+
+const [programs, airlines, cards] = await Promise.all([getPrograms(), getAirlines(), getCreditCards()]);
+const items = programs.filter(p => p.programType !== 'lounge-network');
+const groups = [
+  { type: 'hotel-program', label: '飯店計畫', icon: 'hotel' },
+  { type: 'airline-alliance', label: '航空聯盟', icon: 'globe' },
+];
+---
+<TravelDirectory current="programs" title="飯店與航空聯盟" placeholder="搜尋會籍、航空公司或卡名" count={items.length} unit="項計畫與聯盟">
+  <Fragment slot="quick">
+    {groups.map(({ type, label, icon }) => <button type="button" data-key="type" data-value={type} aria-pressed="false"><TravelIcon name={icon} size={19}/>{label}</button>)}
+  </Fragment>
+  {groups.map(({type, label, icon}) => {
+    const list = items.filter(p => p.programType === type);
+    return (
+      <section data-group class="program-row">
+        <h2><TravelIcon name={icon} size={22}/>{label} <small data-total>{list.length}</small></h2>
+        <div class="pass-grid">
+          {list.map(p => {
+            const info = getProgramTierInfo('zh', p.slug);
+            const [name, en] = (info?.displayName || p.name).replace('）','').split('（');
+            const members = airlines.map(guideAirline).filter(a => a.alliance === p.slug);
+            const related = cards.filter(c => c.benefits.some(b => b.program?.some(r => (typeof r === 'string' ? r : r.id) === p.id)));
+            const ranks = info?.tiers?.map(t => t.name) ?? [];
+            const terms = [p.name, p.slug, name, en, ...ranks, ...members.map(airlineTerms), ...related.map(c => c.name)];
+            return (
+              <a data-result data-search={terms.join(' ')} data-type={type} class="program-pass" data-program={p.slug} href={programSlugPath('zh', p.slug) + '/'}>
+                <div class="pass-band">
+                  <TravelIcon name={icon} size={26} />
+                  <TravelIcon name="next" size={19} />
+                  <h3>{name}</h3>
+                  {en && <span>{en}</span>}
+                </div>
+                <div class="pass-meta">
+                  {ranks.length ? <span class="tier-dots">{ranks.map(() => <i></i>)}{ranks.length} 個等級</span>
+                    : <span>{info?.perks?.length ? info.perks.length + ' 項禮遇' : '計畫詳情'}</span>}
+                  {type === 'airline-alliance' ? <span>收錄 {members.length} 家航空</span> : related.length > 0 && <span>相關卡 {related.length} 張</span>}
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+    );
+  })}
+</TravelDirectory>

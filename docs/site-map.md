@@ -78,7 +78,8 @@ normalized by Vercel/Astro.
 | `/zh/travel/cards/{slug}` | zh only | Payload `credit-cards` | **Verified: build/production**. |
 | `/zh/travel/lounges/{slug}` | zh only | Payload `lounges` | **Verified: build/production**. |
 | `/zh/travel/programs/{slug}` | zh only | Payload `programs` | **Verified: build/production**. |
-| `/zh/travel/airlines/{slug}` | zh only | `src/pages/zh/travel/airlines/[slug].astro` | **Verified: source** as intentionally disabled: `getStaticPaths()` returns an empty array, so no pages are generated. |
+| `/zh/travel/airlines/{slug}` | zh only | Payload `airlines` | Static airline details and related cards. |
+| `/zh/travel/{airlines,lounges,programs}` | zh only | Payload travel collections | Separate searchable directories. |
 | `/konbini`, `/zh/konbini` | en, zh | Payload approved products/reviews | **Verified: build/production** (HTTP 200). |
 | `/konbini/{slug}`, `/zh/konbini/{slug}` | en, zh | Payload approved product slugs | **Verified: build/production**; current slugs are CMS-controlled. |
 | `/konbini/new`, `/zh/konbini/new` | en, zh | Astro form plus Vercel Functions | **Verified: build/production**. |
@@ -119,7 +120,7 @@ The complete redirect list lives in `vercel.json`. The maintained route families
 - `/EkiSpell`, `/Meridiel`, and `/Meridiel/{path}` normalize legacy capitalization.
 - `/travel` and `/travel/{path}` redirect to `/zh/travel`.
 - `/zh/travel/reports` redirects to `/zh/reports`.
-- Former travel list pages redirect to anchors on `/zh/travel`.
+- The legacy `#airlines`, `#lounges` and `#programs` fragments on `/zh/travel` open the new directories. Cards and matrix still point to the credit card directory.
 - Two former program slugs redirect to their canonical Hilton and Marriott program slugs.
 
 All redirect rules were verified from source. Representative production redirects
@@ -144,7 +145,7 @@ build. CMS-backed slugs reflect the CMS snapshot available at build time.
 | `blog` | Three-language blog | Astro static pages generated at build | Payload `posts`, checked-in translation JSON | Production verified. Build reported an unknown CMS bucket (`其他 · 未分類`) and used the fallback category. |
 | `lumiveil` | Product landing page | Astro static page | Local source | Production verified; no application backend is present in this repository. |
 | `trip-reports` | Localized report index/detail | Astro static pages | Checked-in TypeScript trip registry and local assets | Production verified; one report registered. |
-| `travel` | Taiwanese card/travel benefit explorer | Astro static pages generated at build | Payload cards, lounges, programs, airlines; remote media | Production verified. Airline detail generation is disabled on `main`. |
+| `travel` | Taiwanese card/travel benefit explorer | Astro static pages generated at build | Payload cards, lounges, programs, airlines; remote media | Static lists and detail pages. |
 | `konbini` | Product/review browsing and submissions | Astro static pages + three Vercel Functions | Payload CMS, Google Identity, optional shared Redis rate limit, UploadThing through CMS | Read routes and function presence verified; authenticated write flow not exercised. |
 | `meridiel` | Personal flight atlas | Standalone static app in the main deployment | Browser storage, optional Google Identity/Drive, pinned same-origin datasets | Production verified; multi-device conflict handling and other open work remain tracked in `docs/MERIDIEL_ROADMAP.md`. |
 | `ekispell` | Station/route/message planning tool | Standalone static app in the main deployment | Pinned EkiSpell and StationAPI data, Leaflet, browser storage, map tiles | Production verified; limitations and update procedure live in `docs/ekispell.md`. |
