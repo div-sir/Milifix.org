@@ -246,14 +246,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
-test('回神社地圖：網址裡的點不會被當成檔案，換頁動畫照常', async ({ page }) => {
-  await page.goto(path);
-  // 站內換頁會攔下點擊，自己播動畫；被當成檔案的連結則不會攔
-  const intercepted = await page.locator('.shrine-cal__back').evaluate((a) => {
-    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
-    a.dispatchEvent(click);
-    return click.defaultPrevented;
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`回神社地圖時正確處理含點的站內網址與換頁動效 (${reducedMotion})`, async ({ page, isMobile }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto(path);
+    // 在連結的事件處理完後記錄是否攔截，換頁後再核對結果。
+    await page.evaluate(() => {
+      document.addEventListener('click', event => {
+        sessionStorage.setItem('backIntercepted', String(event.defaultPrevented));
+      }, { once: true });
+    });
+    const back = page.locator('.shrine-cal__back');
+    if (isMobile) await back.tap();
+    else await back.click();
+    await expect(page).toHaveURL(/\/zh\/shrine\.map\/?$/);
+    const animated = !isMobile && reducedMotion === 'no-preference';
+    expect(await page.evaluate(() => sessionStorage.getItem('backIntercepted'))).toBe(String(animated));
   });
-  expect(intercepted).toBe(true);
-  await expect(page).toHaveURL(/\/zh\/shrine\.map\/?$/);
-});
+}
