@@ -9,7 +9,7 @@ const messages = {
   scope:['讀取日期、起降機場和航班號，最長 30 分鐘。','Read dates, airports and flight numbers for up to 30 minutes.','日付・発着空港・便名を最大30分間読み取ります。'],
   open:['開啟手帳，取得配對碼 ↗','Open journal to get a code ↗','ノートでコードを取得 ↗'],
   caption:['配對碼','Pairing code','ペアリングコード'],
-  hint:['請保持手帳開啟，勿將配對碼貼到聊天中。','Keep the journal open. Never share the code in chat.','ノートを開いたままにし、コードはチャットに送らないでください。'],
+  hint:['在手帳按「產生配對碼」，貼到上方。請保持手帳開啟，勿貼到聊天中。','Select “Get pairing code” in your journal and paste it above. Keep the tab open. Never share the code in chat.','ノートで「ペアリングコードを発行」を押し、上の欄に貼ってください。ノートは閉じず、コードはチャットに送信しないでください。'],
   writeLabel:['允許新增及修改航班','Also allow adding and editing flights','フライトの追加・編集も許可'],
   allow:['同意連線','Allow','許可'],
   deny:['取消','Cancel','キャンセル'],

@@ -202,7 +202,7 @@ function AtlasSession({ session, switchSession }) {
     setSyncStatus("syncing");
     MeridielAuth.signIn(account.sub)
       .then(() => setRetry(n => n + 1))
-      .catch((e) => setSyncStatus(statusForSyncError(e)));
+      .catch(() => setSyncStatus("reauth"));
   };
 
   // Hydrate every flight so its embedded from/to are always present — an
@@ -369,11 +369,24 @@ function AtlasSession({ session, switchSession }) {
   const Workspace = Journal || Panels;
   const syncing = syncStatus === "syncing";
 
-  const blocked = syncing || storageError || (cloudSync && !cloudLoaded.current);
+  // A pairing code only links the tab. Never service a journal request
+  // until the account is verified and this tab has a durable local copy.
+  const accessIssue = storageError ? "storage"
+    : !cloudSync || (syncStatus === "synced" && cloudLoaded.current) ? null
+    : syncStatus === "local" ? "syncing" : syncStatus;
+  const retryAccess = () => {
+    if (storageError) {
+      setStorageError(!MeridielData.writeJson(localStorage, session.key, extra).ok);
+    } else if (accessIssue === "reauth") {
+      reconnectSync();
+    } else if (accessIssue === "offline") {
+      setRetry(n => n + 1);
+    }
+  };
   return (
     <div className={"app" + (Journal && !present ? " club-book" : "") + (present ? " presenting" : empty ? " is-empty" : "") + (view.selected ? " has-selection" : "")}>
       {link && <UI.LazyTool name="JournalLink" link={link} setLink={setLink} records={extra} storageKey={session.key}
-        busy={blocked || (modal && modal !== "add")} flightFields={flightFields} apply={setExtra} pushToast={pushToast} />}
+        busy={!!accessIssue || (modal && modal !== "add")} flightFields={flightFields} apply={setExtra} pushToast={pushToast} />}
       {(!Journal || present) && <MapStage view={view} theme={theme} paused={!!modal || acctMenu} present={present} />}
       {present ? (
         /* ---------- PRESENT MODE ---------- */
@@ -537,7 +550,7 @@ function AtlasSession({ session, switchSession }) {
         onClose={() => setModal(null)} pushToast={pushToast} />}
       {modal === "share" && <UI.ShareModal flights={view.flights} account={{ ...account, name: displayName, handle: displayHandle, shareKey: session.shareKey }} onClose={() => setModal(null)} pushToast={pushToast} />}
       {modal === "add" && (Journal && (addTab === "scan" || addTab === "ai") ?
-        <UI.LazyTool name="Reader" access={{link, setLink, disabled: blocked}} mode={addTab} initial={drafts} existing={flightsAll} syncing={syncing}
+        <UI.LazyTool name="Reader" access={{link, setLink, issue: accessIssue, retryAccess}} mode={addTab} initial={drafts} existing={flightsAll} syncing={syncing}
           onClose={() => { setDrafts(null); setModal(null); }}
           onSave={importFlights} pushToast={pushToast} /> :
         <UI.AddFlightModal

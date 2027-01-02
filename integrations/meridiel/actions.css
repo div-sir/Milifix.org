@@ -39,3 +39,6 @@
   .club-book .topbar:has(.ai-signal) {gap:5px;padding-inline:9px;}
   .club-book .ai-signal {padding-inline:6px;}
 }
+.journal-access .pair-notice {display:grid;gap:7px;border-left:3px solid var(--accent);padding:6px 10px;background:var(--paper-3);}
+.journal-access .pair-notice p {color:var(--ink);}
+.pass-body .journal-access .pair-retry {min-height:42px;}

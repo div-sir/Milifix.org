@@ -10,6 +10,15 @@ const labels = {
   read:['只讀','Read only','読み取り'],
   write:['讀寫','Read & write','読み書き'],
   start:['產生配對碼','Get pairing code','ペアリングコードを発行'],
+  syncing:['同步完成後，AI 才能存取航班。','AI access starts after sync finishes.','同期が終わるまで AI は利用できません。'],
+  reauth:['AI 存取暫停，請重新連結原本的 Google 帳號。','AI access is paused. Reconnect the same Google account.','AI の利用を再開するには元の Google アカウントで再接続してください。'],
+  offline:['雲端同步失敗，AI 存取暫停。','Drive sync failed. AI access is paused.','同期に失敗したため AI の利用を一時停止中です。'],
+  storage:['儲存失敗，AI 存取暫停。請清出裝置空間後重試。','AI access is paused. Free up space, then retry saving.','保存できません。空き容量を増やして再試行してください。'],
+  reconnect:['重新連結 Google','Reconnect Google','Google に再接続'],
+  retry:['重試同步','Retry sync','同期を再試行'],
+  retrySave:['重試儲存','Retry save','保存を再試行'],
+  linked:['已配對','Paired','ペアリング済み'],
+  rate:['請等一分鐘再取得配對碼。','Wait a minute before requesting another code.','1分ほど待ってからコードを再発行してください。'],
   pairing:['等待配對','Pairing','接続待ち'],
   pin:['只貼到 Milifix 授權頁，5 分鐘內有效。','Paste only on the Milifix approval page within 5 min.','5分以内に Milifix の認証画面だけに貼り付けてください。'],
   copyPin:['複製配對碼','Copy code','コードをコピー'],
@@ -35,7 +44,7 @@ function close(owner) {
   send('close',owner,{}, {keepalive:true}).catch(()=>{});
 }
 
-export function AccessPanel({link,setLink,Copy,disabled,children}) {
+export function AccessPanel({link,setLink,Copy,issue,retryAccess,children}) {
   const [write,choose]=React.useState(false);
   const [status,set]=React.useState('');
   const mounted=React.useRef(true);
@@ -47,7 +56,7 @@ export function AccessPanel({link,setLink,Copy,disabled,children}) {
       if (!mounted.current) return close(data.owner);
       setLink({...data,write,linked:false});
       set('');
-    } catch {set('failed');}
+    } catch (err) {if(mounted.current)set(err.message==='429'?'rate':'failed');}
   };
   const host='https://milifix.com/';
   const path='mcp/meridiel/journal';
@@ -57,9 +66,15 @@ export function AccessPanel({link,setLink,Copy,disabled,children}) {
       <code>{host}<wbr/>{path}</code>
       <p>{msg('hint')}</p>
       <div className="access-grant">{msg('grant')}</div>
+      {issue && <section className="pair-notice">
+        <p role="status">{msg(issue)}</p>
+        {issue!=='syncing' && <button type="button" className="btn pair-retry" onClick={retryAccess}>
+          {msg(issue==='reauth'?'reconnect':issue==='storage'?'retrySave':'retry')}
+        </button>}
+      </section>}
       {link ? <>
-        <strong role="status">{msg(link.write?'write':'read')} · {link.linked ?
-          msg('until')+' '+new Date(link.expires).toLocaleTimeString(getLocale(),{hour:'2-digit',minute:'2-digit'}) : msg('pairing')}</strong>
+        <strong role="status">{msg(link.write?'write':'read')} · {!link.linked ? msg('pairing') :
+          issue ? msg('linked') : msg('until')+' '+new Date(link.expires).toLocaleTimeString(getLocale(),{hour:'2-digit',minute:'2-digit'})}</strong>
         {!link.linked && <>
           <code className="access-pin" dir="ltr">{link.pin.match(/.{4}/g).join(' ')}</code>
           <p>{msg('pin')}</p>
@@ -70,9 +85,9 @@ export function AccessPanel({link,setLink,Copy,disabled,children}) {
       </> : <>
         <div className="access-modes">{[false,true].map(v=><button key={String(v)} className="btn"
           disabled={status==='busy'} aria-pressed={write===v} onClick={()=>choose(v)}>{msg(v?'write':'read')}</button>)}</div>
-        <button className="btn btn-accent" disabled={disabled || status==='busy'} onClick={start}>
+        <button className="btn btn-accent" disabled={status==='busy'} onClick={start}>
           {status==='busy'?'…':msg('start')}</button>
-        {status==='failed' && <p role="alert">{msg('failed')}</p>}
+        {status && status!=='busy' && <p role="alert">{msg(status)}</p>}
       </>}
     </div>
     <details className="draft-options"><summary>{msg('draft')}</summary><div className="reader-ai">{children}</div></details>
@@ -120,7 +135,7 @@ export function JournalLink(props) {
             return saved;
           };
           const stale=JSON.stringify(MeridielData.readJson(localStorage,storageKey,[]))!==JSON.stringify(records);
-          const result=stale ? {error:'conflict'} : answer(data.job,{
+          const result=busy ? {error:'busy'} : stale ? {error:'conflict'} : answer(data.job,{
             records,atlas:ATLAS,write:link.write && data.write,commit,busy,
           });
           await send('answer',owner,{ticket:data.job.ticket,result},{signal});
