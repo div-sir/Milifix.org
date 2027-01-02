@@ -14,7 +14,7 @@ const CITY_BOUNDS: Record<ShrineCity, { lat: [number, number]; lng: [number, num
   osaka: { lat: [34.5, 34.9], lng: [135.4, 135.75] },
   kamakura: { lat: [35.25, 35.36], lng: [139.45, 139.6] },
   nikko: { lat: [36.7, 36.8], lng: [139.4, 139.7] },
-  nagoya: { lat: [35.05, 35.26], lng: [136.8, 137.05] },
+  nagoya: { lat: [35.05, 35.35], lng: [136.75, 137.05] },
   ise: { lat: [34.3, 34.55], lng: [136.65, 136.85] },
   nara: { lat: [34.45, 34.75], lng: [135.7, 135.95] },
   kobe: { lat: [34.62, 34.8], lng: [135.05, 135.4] },

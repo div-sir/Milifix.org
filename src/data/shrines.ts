@@ -6614,7 +6614,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'masumida-jinja',
-    officialUrl: 'http://www.masumida.or.jp/index.php',
+    officialUrl: 'https://www.masumida.or.jp/index.php',
     nameZh: '真清田神社', nameJa: '真清田神社', reading: 'ますみだじんじゃ',
     city: 'nagoya', area: '一宮', lat: 35.307556, lng: 136.802086,
     themes: ['heritage', 'fortune', 'festival', 'goshuin'],
@@ -6625,7 +6625,7 @@ export const SHRINES: Shrine[] = [
   },
   {
     slug: 'toyohira-jinja-sapporo',
-    officialUrl: 'http://toyohirajinja.or.jp/',
+    officialUrl: 'https://toyohirajinja.or.jp/',
     nameZh: '豐平神社', nameJa: '豊平神社', reading: 'とよひらじんじゃ',
     city: 'sapporo', area: '豐平', lat: 43.044417, lng: 141.38075,
     themes: ['fortune', 'business', 'goshuin', 'nature'],
