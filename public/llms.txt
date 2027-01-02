@@ -1,6 +1,6 @@
 # Milifix
 
-> Milifix provides public tools for Taiwanese travel credit cards, flight journals, Japanese shrines and temples, and Burger Builder.
+> Milifix provides public tools for Taiwanese travel credit cards, flight journals, Japanese shrines and temples, Burger Builder, and community convenience-store picks in Taiwan and Japan.
 
 ## Meridiel（飛行手帳）
 
@@ -30,3 +30,9 @@
 - [Shrine Map MCP endpoint](https://milifix.com/mcp/shrine.map): Streamable HTTP, read-only, no authentication. Tools: search_shrines, get_shrine, list_shrine_events. Text is in Traditional Chinese.
 - [Shrine Map data](https://milifix.com/shrine-map/data.json): The same places, omamori, festivals and limited items as JSON, regenerated on every deploy.
 - [參拜禮儀](https://milifix.com/zh/shrine.map/etiquette/): How to visit a shrine — torii, temizuya, two bows / two claps / one bow, goshuin and omamori etiquette.
+
+## Konbini Picks（超商必吃）
+
+- [Konbini Picks](https://milifix.com/konbini) and [超商必吃](https://milifix.com/zh/konbini): Community-sourced must-try products at Taiwan and Japan convenience stores and chains, grouped by country and chain, with prices when known and approved reviews only. Product pages live at https://milifix.com/konbini/<slug>.
+- [Guide for Muse](https://milifix.com/konbini-muse.md): How to read and recommend from Konbini Picks, the category list, and the rating / add-a-product rules. There is no Konbini MCP or public JSON endpoint; read the live pages, and always report the review count next to an average rating.
+- Rating and adding a product happen on the site with Google sign-in and are moderated before publishing: https://milifix.com/konbini/new. Never ask for a user's Google password or token, and never submit a rating they did not experience.
