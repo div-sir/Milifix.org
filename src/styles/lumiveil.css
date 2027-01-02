@@ -361,7 +361,8 @@ a.lv-store:hover { background: #8ff1e4; }
 .lv-flight__inner { z-index: 2; position: relative; max-width: 1240px; margin: 0 auto; padding: 0 var(--pad); }
 .lv-flight .lv-lede { color: #c6cfde; }
 .lv-flight__cards { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 1.25rem; margin-top: clamp(3rem, 6vw, 5rem); }
-.lv-ticket { display: grid; grid-template-columns: minmax(0, 1fr) 130px; color: #101828; filter: drop-shadow(0 30px 50px rgb(0 0 0 / 0.4)); }
+/* WebKit 會把畫面外的 drop-shadow 畫在首屏左上角，尤其在減少動態效果時。 */
+.lv-ticket { display: grid; grid-template-columns: minmax(0, 1fr) 130px; color: #101828; border-radius: 22px; box-shadow: 0 30px 75px rgb(0 0 0 / 0.4); }
 .lv-ticket__main, .lv-ticket__stub { background: #eef2f8; border-radius: 22px; }
 .lv-ticket__main { padding: clamp(1.25rem, 3vw, 2.25rem); border-right: 2px dashed #a8b4c8; }
 .lv-ticket__top { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9375rem; }
