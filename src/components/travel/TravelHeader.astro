@@ -41,14 +41,22 @@ const tabs = travelSections(lang, current);
       if (open) button.setAttribute('aria-describedby', back.id);
       else button.removeAttribute('aria-describedby');
     }
-    // Touch also fires pointerenter before click. Only preview for a real mouse.
-    for (const type of ['pointerenter', 'pointerleave']) {
-      document.addEventListener(type, event => {
-        if (event.pointerType === 'mouse' && event.target.matches?.('.card-flip')) {
-          flip(event.target, type === 'pointerenter');
-        }
-      }, true);
-    }
+    // A newly opened detail page can land under a stationary cursor.
+    // Preview on actual mouse movement and leave tap/click toggles alone.
+    let hovered;
+    document.addEventListener('pointermove', event => {
+      if (event.pointerType !== 'mouse') return;
+      const button = event.target.closest?.('.card-flip');
+      if (!button || hovered === button) return;
+      hovered = button;
+      flip(button, true);
+    });
+    document.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'mouse' && event.target.matches?.('.card-flip')) {
+        hovered = null;
+        flip(event.target, false);
+      }
+    }, true);
     document.addEventListener('click', event => {
       const button = event.target.closest?.('.card-flip');
       if (button) flip(button, button.getAttribute('aria-pressed') !== 'true');

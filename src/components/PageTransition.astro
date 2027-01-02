@@ -8,18 +8,23 @@
     inset: 0;
     background: #080808;
     z-index: 9999;
-    pointer-events: auto;
+    pointer-events: none;
+  }
+
+  /* 觸控裝置直接換頁，避免滑入遮罩攔下第一個點擊。 */
+  @media (any-pointer: coarse), (prefers-reduced-motion: reduce) {
+    .page-transition-layer { display: none; }
   }
 </style>
 
 <script>
   // 用瀏覽器內建動畫（合成器執行），頁面正忙著載入時遮罩也不會卡
   const el = document.getElementById('page-transition');
-  if (el) {
+  if (el && !matchMedia('(any-pointer: coarse), (prefers-reduced-motion: reduce)').matches) {
     const layer: HTMLElement = el;
     const slide = (from: string, to: string): Animation =>
       layer.animate([{ transform: `translateX(${from})` }, { transform: `translateX(${to})` }], {
-        duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700,
+        duration: 700,
         easing: 'cubic-bezier(0.65, 0.05, 0.36, 1)',
         fill: 'both',
       });
@@ -59,7 +64,7 @@
     const bindNavClicks = (): void => {
       document.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((a) => {
         a.addEventListener('click', (e) => {
-          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+          if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
           const url = nextPage(a);
           if (!url) return;
           e.preventDefault();

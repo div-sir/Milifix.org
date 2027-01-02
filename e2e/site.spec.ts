@@ -84,6 +84,65 @@ const litFolders = (page: Page) =>
     folders.flatMap((f, i) => (getComputedStyle(f).getPropertyValue('--lit').trim() === '1' ? [i] : [])),
   );
 
+test('homepage folders show project visuals in all languages', async ({ page }) => {
+  for (const path of ['/', '/zh/', '/ja/']) {
+    await page.goto(path);
+    const links = page.locator('.folder__link');
+    await expect(links.locator('.folder__paper[aria-hidden="true"]:has(img)')).toHaveCount(await links.count());
+    await expect(links.locator('.folder__paper[data-visual="cards"] img')).toHaveCount(4);
+    const local = links.locator('.folder__paper img[src^="/"]');
+    await local.evaluateAll(async (images: HTMLImageElement[]) => {
+      await Promise.all(images.map(image => {
+        image.loading = 'eager';
+        return image.decode();
+      }));
+    });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});
+
+const playingFolders = (page: Page) => page.locator('.folder__paper').evaluateAll(papers =>
+  papers.flatMap((paper, i) => paper.getAnimations({ subtree: true })
+    .some(a => a instanceof CSSAnimation && a.playState === 'running') ? [i] : []),
+);
+
+test('homepage only animates the expanded folder while it is in view', async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/zh/');
+  const folders = page.locator('.folder');
+  await expect(folders).toHaveCount(10);
+  for (let i = 0; i < 10; i++) {
+    if (isMobile) {
+      await page.locator('.folders').evaluate((stack, index) => {
+        const start = scrollY + stack.getBoundingClientRect().top - innerHeight / 2;
+        const end = Math.min(start + stack.clientHeight, document.documentElement.scrollHeight - innerHeight);
+        scrollTo({ top: start + (end - start) * (index + 0.5) / stack.children.length, behavior: 'instant' });
+      }, i);
+    } else {
+      await page.mouse.move(1, 1);
+      await folders.nth(i).evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await folders.nth(i).locator('.folder__name').hover();
+    }
+    await expect.poll(() => playingFolders(page)).toEqual([i]);
+    if (i === 3) {
+      const frame = () => page.locator('.burger-turn').evaluate((el: HTMLCanvasElement) => {
+        const ctx = el.getContext('2d')!;
+        return ctx.getImageData(el.width / 2, el.height / 2, 1, 1).data[3] ? el.toDataURL().length : 0;
+      });
+      await expect.poll(frame).toBeGreaterThan(0);
+      const first = await frame();
+      await expect.poll(frame).not.toBe(first);
+    }
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(() => playingFolders(page)).toEqual([]);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect.poll(() => playingFolders(page)).toEqual([9]);
+  await page.mouse.move(1, 1);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await expect.poll(() => playingFolders(page)).toEqual([]);
+});
+
 test('homepage folder opens on hover without changing the page height', async ({ page, isMobile }) => {
   test.skip(isMobile, 'touch devices open folders by scrolling');
   await page.goto('/');
@@ -107,8 +166,9 @@ test('homepage folder opens on scroll for touch devices', async ({ page, isMobil
   test.skip(!isMobile, 'touch only');
   await page.goto('/');
   await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
-  await expect.poll(async () => (await litFolders(page))[0]).toBeGreaterThan(4);
-  expect(await litFolders(page)).toHaveLength(1);
+  const last = await page.locator('.folder').count() - 1;
+  await expect.poll(() => litFolders(page)).toEqual([last]);
+  await expect(page.locator('.folder__paper').last()).toBeInViewport();
 });
 
 test('platform links directly to Milifix reports', async ({ page }) => {

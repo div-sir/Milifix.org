@@ -1,0 +1,108 @@
+---
+import { Image } from 'astro:assets';
+import burger from '../assets/home/burger-stack.png';
+---
+<Image class="framed" src={burger} alt="" format="webp" widths={[480, 960]}
+  sizes="(max-width: 768px) 90vw, 440px" loading="lazy" decoding="async" />
+<canvas class="burger-turn" width="528" height="528"></canvas>
+
+<style is:global>
+  .burger-turn {
+    height: 100%;
+    width: auto;
+    opacity: 0;
+    animation: var(--motion, burger-turn 14s linear infinite);
+  }
+  @keyframes burger-turn { from, to { opacity: 1; } }
+</style>
+
+<script>
+  // Double-Double, using the layer dimensions, camera and seeds from burger.builder/builder.js.
+  const bun = ['#ffca6a #b96328', '#e9a24a #9e4d22', '#ca783b #793c21'] as const;
+  const patty = [186, 29, '#b77b59', '#a36545', '#885338'] as const;
+  const cheese = [204, 7, '#ffe16a', '#f3b638', '#c98620'] as const;
+  const layers = [
+    [194, 26, ...bun],
+    [174, 10, '#ffbb91', '#df8c68', '#a65b48'],
+    patty, cheese, patty, cheese,
+    [182, 16, '#fff1e7', '#e1b8ce', '#ac7a9e'],
+    [194, 22, '#ff8667', '#e45745', '#a93831'],
+    [206, 19, '#a2da61', '#67ad47', '#3d7c3c'],
+    [194, 58, ...bun],
+  ] as const;
+  const seeds = [[-76,-35], [-32,-45], [17,-33], [65,-42], [-58,4], [-10,11],
+    [41,-2], [81,15], [-67,39], [-21,39], [27,44], [63,43]] as const;
+  const halfHeight = layers.reduce((sum, [, h]) => sum + h, 0) / 2;
+  const pitch = Math.PI / 5;
+  const tilt = Math.sin(pitch);
+  const lift = Math.cos(pitch);
+  const distance = 1100;
+  type Point = [number, number];
+
+  function draw(ctx: CanvasRenderingContext2D, yaw: number) {
+    const sin = Math.sin(yaw), cos = Math.cos(yaw);
+    const eyeX = -distance * lift * sin, eyeZ = distance * lift * cos;
+    function project(x: number, y: number, z: number): Point {
+      const depth = z * cos - x * sin;
+      const scale = distance / (distance - depth * lift + y * tilt);
+      return [(x * cos + z * sin) * scale, (y * lift + depth * tilt) * scale];
+    }
+    function face(points: Point[], color: string) {
+      const [light, dark] = color.split(' ');
+      if (dark) {
+        const ys = points.map(p => p[1]);
+        const gradient = ctx.createLinearGradient(0, Math.min(...ys), 0, Math.max(...ys));
+        gradient.addColorStop(0, light);
+        gradient.addColorStop(1, dark);
+        ctx.fillStyle = gradient;
+      } else ctx.fillStyle = light;
+      ctx.beginPath();
+      for (const point of points) ctx.lineTo(...point);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.fillStyle = '#fff7e8';
+    ctx.fillRect(-200, -200, 400, 400);
+    let y = halfHeight;
+    for (const [width, h, top, front, side] of layers) {
+      const r = width / 2;
+      const bottom = y;
+      y -= h;
+      // Each layer hides the one below it. Cull the faces behind the camera's sight lines.
+      if (Math.abs(eyeX) > r) {
+        const x = Math.sign(eyeX) * r;
+        face([project(x,y,-r), project(x,y,r), project(x,bottom,r), project(x,bottom,-r)], side);
+      }
+      if (Math.abs(eyeZ) > r) {
+        const z = Math.sign(eyeZ) * r;
+        face([project(-r,y,z), project(r,y,z), project(r,bottom,z), project(-r,bottom,z)], front);
+      }
+      face([project(-r,y,-r), project(r,y,-r), project(r,y,r), project(-r,y,r)], top);
+    }
+    for (const [x,z] of seeds) {
+      face([project(x-5,y,z-2), project(x+3,y,z-3), project(x+6,y,z+2), project(x-2,y,z+3)], '#fff0b6');
+    }
+  }
+
+  const canvas = document.querySelector<HTMLCanvasElement>('.burger-turn');
+  // CSS controls visibility, reduced motion and the clock. No loop while the folder is closed.
+  canvas?.addEventListener('animationstart', () => {
+    const turn = canvas.getAnimations()[0];
+    const ctx = canvas.getContext('2d');
+    if (!ctx || !turn) return;
+    const scale = canvas.width / 400;
+    ctx.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height / 2);
+    let last = -Infinity;
+    function tick(now: number) {
+      if (turn.playState !== 'running' || !canvas?.isConnected) return;
+      if (now - last >= 1000 / 40) {
+        const progress = turn.effect?.getComputedTiming().progress ?? 0;
+        draw(ctx!, (28 / 360 + progress) * 2 * Math.PI);
+        last = now;
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
+</script>

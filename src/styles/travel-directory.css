@@ -766,6 +766,15 @@ html[data-theme='light']:has(.travel-site) {
 .delta-overview { color: var(--muted); font-size: .94rem; margin-bottom: .5rem; }
 .delta-overview strong { color: var(--text); }
 .delta-overview a { color: var(--accent); text-underline-offset: .2em; }
+@media (any-pointer: coarse) {
+  .delta-overview a, .delta-sources a, .card-sources a {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    min-height: 44px;
+    overflow-wrap: anywhere;
+  }
+}
 .delta-row header, .delta-sources, .delta-overview {
   display: flex;
   flex-wrap: wrap;
@@ -849,6 +858,11 @@ html[data-theme='light']:has(.travel-site) {
   text-wrap: pretty;
 }
 .card-detail .travel-terms summary::marker { color: var(--accent); }
+@media (any-pointer: coarse) {
+  .travel-terms summary { min-height: 44px; }
+  .card-detail .travel-terms .card-benefit-item__title { padding-block: .625rem; }
+  .travel-site .card-benefit-item:has(.travel-terms) { padding-block: .45rem; }
+}
 @media (min-width: 720px) {
   .card-detail .card-benefit-group {
     display: grid;

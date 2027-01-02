@@ -1354,6 +1354,9 @@ a.shrine-goods__name::after {
 }
 .shrine-goods__source {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: 0.35rem 0;
   color: var(--sm-muted);
   font-size: 0.8rem;
@@ -2335,7 +2338,7 @@ a.shrine-goods__name::after {
     --sheet-h: max(30%, min(52%, calc(100% - 14.8rem - env(safe-area-inset-top))));
   }
   .shrine-map-panel[data-sheet='peek'] {
-    --sheet-h: max(14%, 5.2rem);
+    --sheet-h: max(14%, 5.75rem);
   }
   .shrine-map-panel[data-sheet='full'] {
     --sheet-h: calc(100% - 8.7rem - env(safe-area-inset-top));
@@ -2409,7 +2412,7 @@ a.shrine-goods__name::after {
     display: grid;
     place-items: center;
     width: 100%;
-    height: 1.75rem;
+    height: 44px;
     padding: 0;
     border: 0;
     background: none;

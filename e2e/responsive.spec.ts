@@ -82,3 +82,67 @@ test('the JR Pass title, description and route buttons stay separate', async ({ 
   await expectSeparate(page, '.immersive-hud__transport', '.immersive-mobile-route');
   await expectSeparate(page, '#immersive-hud-title-cluster', '.immersive-mobile-route');
 });
+
+test.describe('touch controls', () => {
+  test.use({ hasTouch: true });
+
+  test('the first tap reaches the menu without waiting for a transition', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 393, height: 695 });
+    await page.goto('/zh/travel/lounges/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#page-transition')).toHaveCSS('display', 'none');
+    const toggle = page.locator('.site-nav__toggle');
+    await toggle.tap();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('landscape previews keep every project title below the fixed menu', async ({ page }) => {
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.goto('/zh/');
+    for (const width of [568, 852]) {
+      await page.setViewportSize({ width, height: width === 568 ? 320 : 393 });
+      const bottom = await page.locator('.site-nav').evaluate(el => el.getBoundingClientRect().bottom);
+      const folders = page.locator('.folder');
+      await expect(folders).toHaveCount(10);
+      for (const item of await folders.all()) {
+        await item.evaluate((el: HTMLElement, bar) => {
+          const stack = el.parentElement!;
+          const center = stack.getBoundingClientRect().top + el.offsetTop + (el.offsetHeight - el.querySelector<HTMLElement>('.folder__tab')!.offsetHeight) / 2;
+          scrollBy({ top: center - (innerHeight + bar) / 2, behavior: 'instant' });
+        }, bottom);
+        await expect(item).toHaveClass(/is-open/);
+        await expect(item.locator('.folder__paper')).toBeInViewport({ ratio: 1 });
+        expect((await item.locator('.folder__name').boundingBox())!.y).toBeGreaterThanOrEqual(bottom);
+      }
+    }
+  });
+
+  test('the camera does not cover the center of either photo', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 695 });
+    await page.goto('/meridiel/');
+    const place = page.locator('.photo-bar b');
+    const original = await place.innerText();
+    await page.locator('.instant.before').tap();
+    await expect(place).not.toHaveText(original);
+    await page.locator('.instant.after').tap();
+    await expect(place).toHaveText(original);
+    await expectSeparate(page, '.cam-key.back', '.cam-key.forward');
+  });
+
+  test('sheet handles, file disclosures and room controls have room for a finger', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 1048 });
+    await page.route('**/api/burger-builder/v2/rooms', route =>
+      route.fulfill({ json: { available: true } }));
+    for (const [path, selector] of [
+      ['/ekispell/', 'main details summary'],
+      ['/burger.builder/', '.group-room summary'],
+      ['/zh/shrine.map/', '.shrine-sheet__handle'],
+    ]) {
+      if (path === '/zh/shrine.map/') await page.setViewportSize({ width: 393, height: 695 });
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      const control = page.locator(selector).first();
+      await expect(control).toBeVisible();
+      await expect.poll(async () => (await control.boundingBox())?.height ?? 0, selector).toBeGreaterThanOrEqual(44);
+    }
+  });
+});

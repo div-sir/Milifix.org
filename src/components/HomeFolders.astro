@@ -3,7 +3,7 @@
  * 首頁的作品資料夾。
  *
  * 要多放一個項目（例如之後的商店），在 folders 加一筆即可：
- * 顏色加在 data/project-colors.ts，裡面的「紙」用 paper（截圖、清單、數字或照片；沒有資料就不放）。
+ * 顏色加在 data/project-colors.ts，paper 指定作品本身的主視覺。
  *
  * 展開只移動圖層（transform），不改高度，所以不會重新排版：
  * 永遠有一個資料夾是開的，它後面的全部往下移 --open，整疊的總高度固定。
@@ -14,31 +14,32 @@ import type { Lang } from '../i18n/types';
 import { ui } from '../i18n/ui';
 import { blogPath, konbiniPath, reportsPath, shrineMapPath, spacePath, travelPath } from '../i18n/routes';
 import { getLocalizedSpace } from '../i18n/space-locale';
-import { getAirlines, getCreditCards, getLounges, getPosts, getWorks, localizedPost, workCoverUrl } from '../lib/cms';
-import { averageRating, loadKonbiniProducts } from '../lib/konbini';
-import { chainName } from '../lib/konbini-view';
-import { KONBINI_SAMPLES } from '../data/konbini-samples';
+import { getCreditCards, getKonbiniProducts, getPosts, getWorks, localizedPost, workCoverUrl } from '../lib/cms';
 import { PROJECT_COLORS, type ProjectColor } from '../data/project-colors';
 import { SHRINES } from '../data/shrines';
 import { tripReports } from '../data/trips';
-import shrineZh from '../assets/home/shrine-map-zh.webp';
-import shrineEn from '../assets/home/shrine-map-en.webp';
-import shrineJa from '../assets/home/shrine-map-ja.webp';
-import burgerZh from '../assets/home/burger-builder-zh.webp';
-import burgerEn from '../assets/home/burger-builder-en.webp';
-import burgerJa from '../assets/home/burger-builder-ja.webp';
-import lumiveilZh from '../assets/home/lumiveil-zh.webp';
-import lumiveilEn from '../assets/home/lumiveil-en.webp';
-import lumiveilJa from '../assets/home/lumiveil-ja.webp';
-import ekispellShot from '../assets/home/ekispell.webp';
-import meridielShot from '../assets/home/meridiel.webp';
-import reportsShot from '../assets/home/reports.webp';
+import HomeBurger from './HomeBurger.astro';
+import ekispell from '../assets/home/ekispell-receipt.png';
+import lumiveil from '../assets/home/lumiveil-trail.png';
+import reports from '../assets/home/reports-route.png';
+
+// Coordinates are relative to the original captures, including the map attribution.
+const itinerary = {
+  path: 'M770 76L609 141 476 195 268 405 146 510 220 513 254 503 284 489 476 195',
+  color: '#f3bf66',
+};
+const trail = {
+  path: 'M527 242L553 145Q679 163 850 159L818 302Q876 302 946 310',
+  color: '#9ffff4',
+};
+const skies = ['day', 'dusk', 'night'];
 
 type Paper =
-  | { kind: 'shot'; image: ImageMetadata; centered?: boolean }
-  | { kind: 'list'; rows: { text: string; note?: string }[] }
-  | { kind: 'stats'; rows: { value: number; label: string }[] }
-  | { kind: 'photos'; urls: string[] };
+  | { kind: 'capture'; image: ImageMetadata; matte: string; route?: typeof itinerary }
+  | { kind: 'photo'; url: string; alternate?: string; fallback?: 'konbini' | 'blog' | 'solilium' }
+  | { kind: 'identity'; logo: 'konbini' | 'blog' | 'solilium'; title?: string }
+  | { kind: 'cards'; faces: string[] }
+  | { kind: 'burger' | 'window' };
 
 interface Folder {
   name: string;
@@ -46,7 +47,7 @@ interface Folder {
   tab: string;
   href: string;
   color: ProjectColor;
-  paper?: Paper;
+  paper: Paper;
 }
 
 interface Props {
@@ -60,100 +61,96 @@ const T = {
   zh: {
     places: `${SHRINES.length} 個地點`, konbini: '超商評價', travel: '信用卡權益', ekispell: '車站拼字', meridiel: '飛行足跡',
     posts: (n: number) => (n ? `${n} 篇文章` : '文章'), reports: `${tripReports.length} 篇報告`, photo: '攝影',
-    cards: '張信用卡', lounges: '間貴賓室', airlines: '家航空公司',
     burger: '點餐工具', burgerTagline: '選好漢堡的每一層，做成看得懂的英文點餐單',
     ekispellTagline: '用日本車站拼出你的話，預覽 IC 乘車履歷',
   },
   en: {
     places: `${SHRINES.length} places`, konbini: 'Food reviews', travel: 'Card benefits', ekispell: 'Station spelling', meridiel: 'Flight log',
     posts: (n: number) => (n ? `${n} posts` : 'Posts'), reports: tripReports.length === 1 ? '1 report' : `${tripReports.length} reports`, photo: 'Photography',
-    cards: 'credit cards', lounges: 'lounges', airlines: 'airlines',
     burger: 'Order helper', burgerTagline: 'Build your burger layer by layer and get a clear English order ticket',
     ekispellTagline: 'Spell a message with Japanese stations and preview IC travel history',
   },
   ja: {
     places: `${SHRINES.length} か所`, konbini: 'コンビニ評価', travel: 'カード特典', ekispell: '駅名あそび', meridiel: 'フライト記録',
     posts: (n: number) => (n ? `${n} 記事` : '記事'), reports: `${tripReports.length} レポート`, photo: '写真',
-    cards: '枚のカード', lounges: 'か所のラウンジ', airlines: '社の航空会社',
     burger: '注文ツール', burgerTagline: 'バーガーを一段ずつ選んで、英語の注文票に',
     ekispellTagline: '駅名で言葉をつくる、IC 利用履歴のプレビュー',
   },
 }[lang];
 
-const [products, cards, lounges, airlines, allPosts, allWorks] = await Promise.all([
-  loadKonbiniProducts(),
-  getCreditCards(),
-  getLounges(),
-  getAirlines(),
-  getPosts(),
-  getWorks(),
+const [products, cards, allPosts, allWorks] = await Promise.all([
+  getKonbiniProducts(), getCreditCards(), getPosts(), getWorks(),
 ]);
 
 const konbiniLang = lang === 'ja' ? 'en' : lang;
-// 後台沒資料時 loadKonbiniProducts 會回示範商品，首頁不拿來當真的展示
-const topProducts = (products === KONBINI_SAMPLES ? [] : products)
-  .map((p) => ({ name: p.name, chain: chainName(p.chain), count: p.reviews?.length ?? 0, rating: averageRating(p.reviews ?? []) }))
-  .sort((a, b) => b.rating - a.rating || b.count - a.count)
-  .slice(0, 3);
-const posts = allPosts.filter((p) => !p.draft && !p.hideInBlogIndex);
-const photos = allWorks.filter((w) => w.space === 'solilium').map(workCoverUrl).filter(Boolean).slice(0, 3)
-  // 縮圖不到 200px 寬，Unsplash 的圖改抓小尺寸
-  .map((url) => (url.startsWith('https://images.unsplash.com/') ? url.replace(/([?&]w=)\d+/, (_, w) => `${w}500`) : url));
-const travelStats = [
-  { value: cards.length, label: T.cards },
-  { value: lounges.length, label: T.lounges },
-  { value: airlines.length, label: T.airlines },
-].filter((s) => s.value > 0);
+const productCover = products.find(p => p.cover?.url)?.cover?.url;
+const posts = allPosts.filter(p => !p.draft && !p.hideInBlogIndex);
+const latest = posts[0];
 const solilium = getLocalizedSpace('solilium', lang);
+const works = allWorks.filter(w => w.space === 'solilium' && workCoverUrl(w));
+const featured = works.find(w => w.cardVariant === 'featured') ?? works[0];
+function photoPreview(url: string) {
+  return url.startsWith('https://images.unsplash.com/')
+    ? url.replace(/([?&]w=)\d+/, (_, prefix) => prefix + '960')
+    : url;
+}
+const photoUrl = featured && photoPreview(workCoverUrl(featured));
+const alternate = works.map(w => photoPreview(workCoverUrl(w))).find(url => url !== photoUrl);
+
+// 同一張卡優先採用編輯在 Payload 選的卡面，無後台資料時仍可用本站的銀行原圖。
+const faces = ['yuanta-diamond-ipass', 'amex-eva-platinum', 'ctbc-ana-infinite', 'ctbc-cal-dignity-infinite'].map(slug =>
+  cards.find(c => c.slug === slug)?.image?.url || '/zh/travel/faces/' + slug + '.webp'
+);
 
 const folders: Folder[] = [
   {
     name: P.shrineMapName, tagline: P.shrineMapTagline, tab: T.places, href: shrineMapPath(lang), color: PROJECT_COLORS.shrineMap,
-    paper: { kind: 'shot', image: { zh: shrineZh, en: shrineEn, ja: shrineJa }[lang] },
+    // 伏見稻荷大社，Saigen Jiro（CC0），出處見 shrine-photos.json。
+    paper: { kind: 'photo', url: '/shrine-map/photos/fushimi-inari.webp' },
   },
   {
     name: 'KONBINI', tagline: P.konbiniTagline, tab: T.konbini, href: konbiniPath(konbiniLang), color: PROJECT_COLORS.konbini,
-    paper: topProducts.length
-      ? { kind: 'list', rows: topProducts.map((p) => ({ text: [p.chain, p.name].filter(Boolean).join(' · '), note: p.count ? `★ ${p.rating.toFixed(1)}` : undefined })) }
-      : undefined,
+    paper: productCover ? { kind: 'photo', url: productCover, fallback: 'konbini' } : { kind: 'identity', logo: 'konbini' },
   },
   {
     name: 'TRAVEL', tagline: P.travelTagline, tab: T.travel, href: travelPath('zh'), color: PROJECT_COLORS.travel,
-    paper: travelStats.length ? { kind: 'stats', rows: travelStats } : undefined,
+    paper: { kind: 'cards', faces },
   },
   {
     name: 'BURGER BUILDER', tagline: T.burgerTagline, tab: T.burger, href: '/burger.builder/', color: PROJECT_COLORS.burger,
-    paper: { kind: 'shot', image: { zh: burgerZh, en: burgerEn, ja: burgerJa }[lang] },
+    paper: { kind: 'burger' },
   },
   {
     name: P.reportsName, tagline: P.reportsTagline, tab: T.reports, href: reportsPath(lang), color: PROJECT_COLORS.reports,
-    paper: { kind: 'shot', image: reportsShot },
+    paper: { kind: 'capture', image: reports, matte: '#101010', route: itinerary },
   },
   {
     name: 'EKISPELL', tagline: T.ekispellTagline, tab: T.ekispell, href: '/ekispell/', color: PROJECT_COLORS.ekispell,
-    paper: { kind: 'shot', image: ekispellShot },
+    paper: { kind: 'capture', image: ekispell, matte: '#fffef7' },
   },
   {
     name: 'MERIDIEL', tagline: P.meridielTagline, tab: T.meridiel, href: '/meridiel/', color: PROJECT_COLORS.meridiel,
-    paper: { kind: 'shot', image: meridielShot, centered: true },
+    paper: { kind: 'window' },
   },
   {
     name: 'LUMIVEIL', tagline: P.lumiveilTagline, tab: 'iOS App', href: lang === 'en' ? '/lumiveil' : `/${lang}/lumiveil`, color: PROJECT_COLORS.lumiveil,
-    paper: { kind: 'shot', image: { zh: lumiveilZh, en: lumiveilEn, ja: lumiveilJa }[lang], centered: true },
+    paper: { kind: 'capture', image: lumiveil, matte: '#121b31', route: trail },
   },
   {
     name: 'BLOG', tagline: P.blogTagline, tab: T.posts(posts.length), href: blogPath(lang), color: PROJECT_COLORS.blog,
-    paper: posts.length ? { kind: 'list', rows: posts.slice(0, 3).map((p) => ({ text: localizedPost(p, lang).title })) } : undefined,
+    paper: latest?.cover?.url
+      ? { kind: 'photo', url: latest.cover.url, fallback: 'blog' }
+      : { kind: 'identity', logo: 'blog', title: latest && localizedPost(latest, lang).title },
   },
   {
     name: solilium.platformName, tagline: solilium.tagline, tab: T.photo, href: spacePath(lang, 'solilium'), color: PROJECT_COLORS.solilium,
-    paper: photos.length ? { kind: 'photos', urls: photos } : undefined,
+    paper: photoUrl ? { kind: 'photo', url: photoUrl, alternate, fallback: 'solilium' } : { kind: 'identity', logo: 'solilium' },
   },
 ];
 ---
 
 <ul id="creators-content" class="folders" data-folders style={`--n:${folders.length}`}>
-  {folders.map((f, i) => (
+  {folders.map(({ paper, ...f }, i) => (
     <li class:list={['folder', { 'is-open': i === 0 }]} style={`--i:${i};--slot:${i % 3};--fill:${f.color.fill};--ink:${f.color.ink}`}>
       <a class="folder__link" href={f.href}>
         <span class="folder__tab">{f.tab}</span>
@@ -163,29 +160,70 @@ const folders: Folder[] = [
             <span class="folder__tagline">{f.tagline}</span>
           </span>
           <span class="folder__enter" aria-hidden="true">{P.enter}</span>
-          {f.paper && (
-            <span class:list={['folder__paper', `folder__paper--${f.paper.kind}`, { 'folder__paper--centered': f.paper.kind === 'shot' && f.paper.centered }]} aria-hidden="true">
-              {f.paper.kind === 'shot' && (
-                <Image src={f.paper.image} alt="" widths={[440, 880]} sizes="(max-width: 768px) 90vw, 440px" loading={i === 0 ? 'eager' : 'lazy'} decoding="async" />
+          <span class="folder__paper" aria-hidden="true" data-visual={paper.kind}
+            style={paper.kind === 'capture' ? { background: paper.matte } : undefined}>
+            <span class="folder__art">
+              {paper.kind === 'burger' && <HomeBurger />}
+              {paper.kind === 'capture' && (
+                <Fragment>
+                  <Image src={paper.image} class="framed" alt="" format="webp" widths={[480, 960]}
+                    sizes="(max-width: 768px) 90vw, 440px" loading="lazy" decoding="async" />
+                  <svg width="100%" height="100%" viewBox={'0 0 ' + paper.image.width + ' ' + paper.image.height}>
+                    {paper.route ? (
+                      <g class="folder-route" fill="none" stroke={paper.route.color} stroke-linejoin="round" stroke-linecap="round">
+                        <path d={paper.route.path} pathLength="1" stroke-width="7" stroke-dasharray="1" style="--start:1;--end:0" />
+                        <path d={paper.route.path} pathLength="1" stroke-width="42" stroke-dasharray=".001 1" stroke-opacity=".28" />
+                        <path d={paper.route.path} pathLength="1" stroke-width="18" stroke-dasharray=".001 1" stroke="white" />
+                      </g>
+                    ) : (
+                      <g fill={paper.matte}>
+                        <rect class="station-row" x="30" y="250" width="760" height="76" />
+                        <rect class="station-row" x="30" y="330" width="760" height="76" />
+                      </g>
+                    )}
+                  </svg>
+                </Fragment>
               )}
-              {f.paper.kind === 'list' && f.paper.rows.map((r) => (
-                <span class="folder__row"><span>{r.text}</span>{r.note && <b>{r.note}</b>}</span>
+              {paper.kind === 'photo' && (
+                <Fragment>
+                  {paper.fallback && <img src={'/icons/' + paper.fallback + '.svg'} alt="" width="100" height="100" loading="lazy" />}
+                  <img class:list={['cover', { 'photo-focus': paper.fallback }]} src={paper.url} alt="" width="480" height="300"
+                    loading={i === 0 ? 'eager' : 'lazy'} decoding="async" />
+                  {paper.alternate && <img class="cover photo-next" src={paper.alternate} alt="" width="480" height="300" loading="lazy" decoding="async" />}
+                  {!paper.fallback && (
+                    <svg class="folder-pin" viewBox="0 0 100 100" width="58" height="58">
+                      <path stroke="#fffdf8" stroke-width="6" fill="#8fd9cf" d="M50 6c19 0 32 14 32 32 0 21-20 36-32 56C38 74 18 59 18 38 18 20 31 6 50 6z" />
+                      <circle cx="50" cy="38" r="14" fill="#232c40" />
+                    </svg>
+                  )}
+                </Fragment>
+              )}
+              {paper.kind === 'identity' && (
+                <span class={'folder-logo mark-' + paper.logo}>
+                  {paper.title && <strong>{paper.title}</strong>}
+                  <img src={'/icons/' + paper.logo + '.svg'} alt="" width="180" height="180" loading="lazy" />
+                </span>
+              )}
+              {paper.kind === 'cards' && paper.faces.map(url => (
+                <img class="wallet-face" src={url} alt="" width="320" height="202" loading="lazy" decoding="async" />
               ))}
-              {f.paper.kind === 'stats' && f.paper.rows.map((r) => (
-                <span class="folder__stat"><b>{r.value}</b><span>{r.label}</span></span>
-              ))}
-              {f.paper.kind === 'photos' && f.paper.urls.map((url) => (
-                <img src={url} alt="" width="280" height="280" loading="lazy" decoding="async" />
+              {paper.kind === 'window' && skies.map((_, i) => (
+                <span class="seat-window">
+                  {skies.map((_, step) => (
+                    <img src={'/meridiel/art/window/' + skies[(i + step) % skies.length] + '.webp'} alt="" width="1080" height="1920" loading="lazy" />
+                  ))}
+                  <img src="/meridiel/art/window/trim.png" alt="" width="132" height="168" loading="lazy" />
+                </span>
               ))}
             </span>
-          )}
+          </span>
         </span>
       </a>
     </li>
   ))}
 </ul>
 
-<style>
+<style is:global>
   .folders {
     --vis: 154px;
     --open: 212px;
@@ -198,9 +236,14 @@ const folders: Folder[] = [
     clip-path: inset(-24px -24px 0 -24px round 16px);
   }
 
+  .folder, .folder__name, .folder__tagline, .folder__paper {
+    transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
   .folder {
     --shift: 0;
     --lit: 0;
+    --motion: none;
     position: absolute;
     inset-inline: 0;
     top: calc(var(--i) * var(--vis));
@@ -208,25 +251,24 @@ const folders: Folder[] = [
     height: calc(var(--vis) + var(--open) + var(--tab));
     color: var(--ink);
     transform: translateY(calc(var(--shift) * var(--open)));
-    transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
     /* 標籤旁邊的透明區要讓後面的資料夾收得到滑鼠 */
     pointer-events: none;
   }
 
   /* 預設開啟的（觸控裝置由捲動位置決定） */
-  .folder.is-open { --lit: 1; }
-  .folder.is-open ~ .folder { --shift: 1; }
+  .folder.is-open { --lit: 1; --motion: initial; }
+  .folder.is-open ~ :where(.folder) { --shift: 1; }
 
   /* 鍵盤焦點優先於預設 */
-  .folders:has(.folder__link:focus-visible) .folder { --shift: 0; --lit: 0; }
-  .folders .folder:has(.folder__link:focus-visible) { --lit: 1; }
-  .folders .folder:has(.folder__link:focus-visible) ~ .folder { --shift: 1; }
+  .folders:has(:focus-visible) :where(.folder) { --shift: 0; --lit: 0; --motion: none; }
+  .folder:has(:focus-visible) { --lit: 1; --motion: initial; }
+  .folder:has(:focus-visible) ~ .folder { --shift: 1; }
 
   /* 滑鼠優先於焦點 */
   @media (hover: hover) {
-    .folders.folders:has(.folder:hover) .folder.folder { --shift: 0; --lit: 0; }
-    .folders.folders.folders .folder.folder:hover { --lit: 1; }
-    .folders.folders.folders .folder.folder:hover ~ .folder { --shift: 1; }
+    .folders:has(.folder:hover) :where(.folder) { --shift: 0; --lit: 0; --motion: none; }
+    .folders .folder:hover { --lit: 1; --motion: initial; }
+    .folders .folder:hover ~ .folder { --shift: 1; }
   }
 
   .folder__link {
@@ -299,7 +341,6 @@ const folders: Folder[] = [
     line-height: 1.15;
     transform-origin: left top;
     transform: scale(calc(1 + var(--lit) * 0.12));
-    transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   .folder__tagline {
@@ -308,7 +349,6 @@ const folders: Folder[] = [
     font-size: 16px;
     line-height: 1.5;
     transform: translateY(calc(var(--lit) * 12px));
-    transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   .folder__enter {
@@ -326,67 +366,147 @@ const folders: Folder[] = [
 
   .folder__paper {
     position: absolute;
-    top: 20px;
-    right: var(--pad);
-    bottom: 0;
+    inset: 20px var(--pad) calc(var(--tab) + 20px) auto;
     width: 440px;
     overflow: hidden;
-    border-radius: 10px 10px 0 0;
+    border-radius: 12px;
     background: #fffdf8;
-    color: #16181d;
-    transform-origin: center bottom;
-    transform: translateY(calc((1 - var(--lit)) * 8px)) scale(calc(0.95 + var(--lit) * 0.05));
-    transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transform: scale(calc(0.96 + var(--lit) * 0.04));
+    transform-origin: center top;
   }
 
-  .folder__paper--shot :global(img) {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: left top;
+  /* 收合時只露出約 70px，讓主體中央留在這條可見範圍裡。 */
+  .folder__art {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    transform: translateY(calc((var(--lit) - 1) * 29%));
+    transition: inherit;
   }
+  .folder__art > * { grid-area: 1 / 1; }
+  /* The initial value of an unregistered property selects the var() fallback.
+     Closed/offscreen folders reset to their still frame, even midway through a flip. */
+  .folder__paper:not(.in-view) { --motion: none; }
+  .folders [data-visual="burger"] { background: #fff7e8; }
+  .folder__art :is(.cover, .framed) { width: 100%; height: 100%; object-fit: cover; }
+  .folder__art .framed { object-fit: contain; }
 
-  .folder__paper--centered :global(img) { object-position: center top; }
-
-  .folder__paper--list { padding: 10px 24px; }
-  .folder__row {
+  .folder-logo {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    height: 84px;
-    font-size: 17px;
-    font-weight: 700;
-    line-height: 1.4;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background: #6b7fe8;
   }
-  .folder__row + .folder__row { border-top: 1px solid rgba(22, 24, 29, 0.14); }
-  .folder__row > span {
+  .folder-logo img { height: 86%; width: auto; max-width: 80%; object-fit: contain; }
+  .mark-blog { background: #f4c63d; color: #22324f; }
+  .folder-logo strong {
+    padding-left: 7%;
+    font: 700 clamp(1rem, 2vw, 1.52rem)/1.36 var(--sans);
     display: -webkit-box;
-    overflow: hidden;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 5;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
   }
-  .folder__row > b { flex: none; }
+  .folder-logo strong + img { width: 37%; flex: none; }
 
-  .folder__paper--stats { padding: 14px 28px; }
-  .folder__stat {
+  .folders [data-visual="cards"] { background: #102e54; }
+  [data-visual="cards"] .folder__art { perspective: 650px; }
+  .wallet-face {
+    width: 52%;
+    height: auto;
+    border-radius: 6% / 9%;
+    box-shadow: 0 7px 18px #06152680;
+    transform: translateY(16%);
+  }
+  .wallet-face:first-child { transform: translate(-29%, -7%) rotate(-14deg); }
+  .wallet-face:nth-child(2) { transform: translate(29%, -7%) rotate(14deg); }
+
+  .folders [data-visual="window"] { background: #fbf6ea; }
+  .folders [data-visual="window"] .folder__art {
     display: flex;
-    align-items: baseline;
-    gap: 14px;
-    height: 80px;
-    font-size: 17px;
+    justify-content: center;
+    gap: 7%;
   }
-  .folder__stat > b { min-width: 92px; font-size: 52px; line-height: 80px; font-variant-numeric: tabular-nums; }
+  .seat-window {
+    position: relative;
+    flex: none;
+    height: 86%;
+    aspect-ratio: 132 / 168;
+  }
+  .seat-window img { position: absolute; width: 100%; height: 100%; image-rendering: pixelated; }
+  .seat-window img:not(:last-child) {
+    inset: 10% 9%;
+    width: 82%;
+    height: 80%;
+    border-radius: 39% / 31%;
+    object-fit: cover;
+  }
 
-  .folder__paper--photos {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    gap: 6px;
-    background: none;
+  .folder-pin {
+    translate: 0 -50%;
+    filter: drop-shadow(0 4px 6px #10173170);
+    animation: var(--motion, pin-drop 2.6s infinite);
   }
-  .folder__paper--photos img { width: 100%; height: 320px; object-fit: cover; }
+  @keyframes pin-drop {
+    22% { transform: translateY(-38%) rotate(8deg); }
+    42% { transform: scale(1.08, .92); }
+    51% { transform: translateY(-9%); }
+    60% { transform: none; }
+  }
+  .mark-konbini img { transform-origin: 50% 80%; animation: var(--motion, rice-ball 3s infinite); }
+  @keyframes rice-ball {
+    15% { transform: rotate(-12deg); }
+    36% { transform: translateY(-13%) rotate(10deg); }
+    50% { transform: scale(1.08, .92); }
+    70% { transform: rotate(-5deg); }
+  }
+  .mark-blog img { animation: var(--motion, pencil 3.2s infinite); }
+  @keyframes pencil {
+    12% { translate: -10% 4%; rotate: -8deg; }
+    20%, 39% { translate: 0 -4%; rotate: 5deg; }
+    30% { translate: -4% 4%; }
+    49% { translate: 5% 4%; rotate: -6deg; }
+    64% { translate: 8% -7%; rotate: 8deg; }
+  }
+  .photo-focus, .mark-solilium img { animation: var(--motion, photo-focus 8s ease-in-out infinite); }
+  @keyframes photo-focus { 55% { scale: 1.12; } }
+  .photo-next { opacity: 0; animation: var(--motion, photo-next 8s infinite); }
+  @keyframes photo-next { 32%, 95% { opacity: 0; } 48%, 78% { opacity: 1; } }
+
+  /* Two face-up cards meeting edge-on. Never show mirrored bank lettering. */
+  .wallet-face:nth-child(3) { animation: var(--motion, wallet-flip 6s linear infinite); }
+  .wallet-face:nth-child(4) { opacity: 0; animation: var(--motion, wallet-flip 6s linear -3s infinite); }
+  @keyframes wallet-flip {
+    0%, 15%, 85%, 100% { rotate: y 0deg; opacity: 1; }
+    25% { rotate: y 90deg; opacity: 1; }
+    25.01%, 74.99% { opacity: 0; }
+    75% { rotate: y -90deg; opacity: 1; }
+  }
+
+  .folder-route path { animation: var(--motion, route-draw 5s linear infinite); }
+  @keyframes route-draw {
+    0% { stroke-dashoffset: var(--start, 0); }
+    74%, 100% { stroke-dashoffset: var(--end, -1); }
+    84% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  .station-row { opacity: 0; animation: var(--motion, station-print 4s infinite); }
+  .station-row + .station-row { --print: 1; }
+  @keyframes station-print {
+    0%, 10%, 100% { opacity: 1; }
+    23% { opacity: var(--print, 0); }
+    40%, 86% { opacity: 0; }
+  }
+
+  .seat-window img:nth-child(2) { opacity: 0; animation: var(--motion, window-light 10.5s infinite); }
+  .seat-window img:nth-child(3) { opacity: 0; animation: var(--motion, window-light 10.5s 3.5s infinite); }
+  @keyframes window-light { 17%, 83% { opacity: 0; } 33%, 67% { opacity: 1; } }
 
   @media (max-width: 1000px) {
     .folder__text { max-width: calc(100% - 340px); }
@@ -395,7 +515,7 @@ const folders: Folder[] = [
     .folder__name { font-size: 28px; }
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 768px), (pointer: coarse) and (max-height: 480px) {
     .folders { --vis: 126px; --open: 196px; --tab: 30px; --pad: clamp(14px, 5vw, 20px); }
     .folder__tab { left: calc(var(--slot) * 24%); min-width: 0; padding-right: 8px; font-size: 13px; }
     .folder__text { max-width: none; padding-right: var(--pad); padding-top: 10px; }
@@ -412,33 +532,29 @@ const folders: Folder[] = [
     }
     /* 紙在下半部：收合時被下一個資料夾蓋住，展開才看得到 */
     .folder__paper {
-      top: calc(var(--vis) - var(--tab) - 2px);
+      top: calc(var(--vis) - var(--tab));
+      transform: translateY(calc((1 - var(--lit)) * var(--tab)));
       right: var(--pad);
       left: var(--pad);
+      bottom: calc(var(--tab) + 12px);
       width: auto;
     }
-    .folder__paper--list { padding: 2px 16px; }
-    .folder__row { height: 62px; font-size: 15px; }
-    .folder__paper--stats { padding: 6px 18px; }
-    .folder__stat { height: 58px; font-size: 15px; }
-    .folder__stat > b { min-width: 68px; font-size: 36px; line-height: 58px; }
-    .folder__paper--photos img { height: 230px; }
+    .folder__art { transform: none; }
+    .folder-logo strong { font-size: clamp(.95rem, 4.5vw, 1.25rem); }
+    .wallet-face { width: min(52%, 162px); }
     .folder__enter { display: none; }
-    .folder:not(:has(.folder__paper)) .folder__enter { display: block; }
   }
 
   /* A short landscape screen can display the preview beside the label. */
-  @media (min-width: 540px) and (max-width: 768px) {
+  @media (min-width: 540px) and (max-width: 768px), (min-width: 540px) and (pointer: coarse) and (max-height: 480px) {
     .folders { --vis: 128px; --open: 116px; --pad: 16px; }
     .folder__text { max-width: 55%; }
     .folder__name { font-size: clamp(20px, 3.65vw, 25px); }
-    .folder__paper { inset: 14px var(--pad) 0 auto; width: 43%; }
-    .folder__stat { height: 55px; font-size: .82rem; }
-    .folder__stat > b { min-width: 3rem; font-size: 1.75rem; }
-    .folder__row { font-size: .85rem; }
+    .folder__paper { inset: 14px var(--pad) calc(var(--tab) + 14px) auto; width: 43%; }
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .folder__paper { --motion: none; }
     .folder,
     .folder__name,
     .folder__tagline,
@@ -449,4 +565,13 @@ const folders: Folder[] = [
 <script>
   import { initFolderScroll } from '../scripts/folder-scroll';
   initFolderScroll();
+
+  // A touch-selected folder can stay open even after scrolling past the stack.
+  // The title screen shows just a sliver of the first folder. Leave that still.
+  const threshold = 0.25;
+  const visible = new IntersectionObserver(entries => {
+    for (const entry of entries) entry.target.classList.toggle('in-view', entry.intersectionRatio >= threshold);
+  }, { threshold });
+  document.querySelectorAll('.folder__paper').forEach(paper => visible.observe(paper));
+  document.addEventListener('astro:before-swap', () => visible.disconnect(), { once: true });
 </script>

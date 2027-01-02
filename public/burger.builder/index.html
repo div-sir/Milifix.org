@@ -394,6 +394,9 @@ main{max-width:78rem;padding-inline:clamp(1rem,4vw,3rem)}
 <style>
 .group-room{margin:1.5rem 0;padding:1rem;border:1px solid var(--line);border-radius:.5rem;background:var(--panel)}
 .group-room summary{cursor:pointer;font-weight:700}
+@media(any-pointer:coarse){
+  .group-room summary,#ticketDetails summary{min-height:44px;padding-block:11px}
+}
 .room-limits:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);margin:1rem 0;max-width:32rem;text-align:center}
 .room-limits div+div{border-inline-start:1px solid var(--line)}
 .room-limits dt{display:grid;justify-items:center;gap:.2rem;color:var(--muted);font-size:.875rem;line-height:1.3}

@@ -120,12 +120,20 @@
   .photo-club { --cam:min(47vw,58svh); --title:min(74vw,70svh); }
   .photo-club .cover-copy {padding-inline:16px;}
 }
+@media (any-pointer: coarse) {
+  /* 相機按鈕加大，點按範圍保留在螢幕以外。 */
+  .digicam .zoom { left:73%; top:9%; width:25%; height:28%; }
+  .cam-key { width:13%; top:69%; height:29%; }
+  .cam-key.back { left:73%; }
+  .cam-key.forward { left:86%; }
+  .photo-club .cover-note a { display:inline-flex; align-items:center; min-height:44px; padding-inline:4px; }
+}
 @media(max-width:690px) {
   .photo-club { --cam:min(62vw,39svh); --title:min(83vw,48svh); background-size:24px 24px; }
   .photo-club .cover { padding:20px 0 30px; }
   .photo-club .collection { margin-top:clamp(70px,11svh,108px); }
-  .collection .instant { width:44%; height:68%; top:-24%; left:-21%; --tilt:-17deg; }
-  .collection .after { left:77%; --tilt:17deg; }
+  .collection .instant { width:35%; height:59%; top:-24%; left:-21%; --tilt:-17deg; }
+  .collection .after { left:86%; --tilt:17deg; }
   .instant span { display:none; }
   .collection .fob {width:19%;}
   .instant img {height:91%;}

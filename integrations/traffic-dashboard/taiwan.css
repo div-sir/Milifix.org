@@ -9,8 +9,10 @@
   .tw-dashboard .filter-bar .custom-select-host { flex: 1 1 9rem; min-width: 0; }
   .tw-dashboard .filter-trigger { min-height: 44px; width: 100%; }
   .tw-dashboard .tw-compare-controls { grid-template-columns: minmax(0, 1fr); }
-  .tw-dashboard :is(input.search, .tw-compare-controls select, .tw-baseline select) { font-size: 16px; min-height: 44px; max-width: 100%; }
   .tw-dashboard .tw-compare-controls option { white-space: normal; overflow-wrap: anywhere; }
   .tw-dashboard .tw-empty { padding: 1rem; }
   .tw-dashboard .tw-primary-gap strong { font-size: 1.25rem; }
+}
+@media screen and (max-width: 640px), screen and (any-pointer: coarse) {
+  .tw-dashboard :is(input.search, .tw-compare-controls select, .tw-baseline select) { font-size: 16px; min-height: 44px; max-width: 100%; }
 }
