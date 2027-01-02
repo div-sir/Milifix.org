@@ -72,6 +72,42 @@ describe('festival data', () => {
     expect(day.every((e) => e.announced && e.end === e.start)).toBe(true);
   });
 
+  it('keeps the announced dates and distinct sessions in shrine calendars', () => {
+    const events = festivalTimeline('2027-01-01');
+    const dates = (place: string, month: string) => events
+      .filter((e) => e.place === place && e.start.startsWith('2027-' + month) && e.announced)
+      .map((e) => e.start.slice(-2));
+    expect(dates('kanda-myojin', '05')).toEqual(['12', '13', '14', '15', '16', '17', '18']);
+    expect(dates('hokkaido-jingu', '06')).toEqual(['14', '15', '16', '17']);
+    expect(dates('otori-jinja-meguro', '11')).toEqual(['02', '14', '26']);
+    expect(dates('ishikiri-jinja', '04')).toEqual(['16', '16']);
+    const archery = events.filter((e) => e.place === 'omi-jingu' && e.start === '2027-06-06');
+    expect(archery).toHaveLength(1);
+    expect(archery[0].announced).toBe(true);
+  });
+
+  it('shows the announced Izumo rites on their own days with source links in all three languages', () => {
+    for (const lang of ['zh', 'ja', 'en'] as const) {
+      const events = festivalTimeline('2027-11-01', lang);
+      const dates = events.filter((e) => e.place === 'izumo-taisha' && e.start <= '2027-11-14');
+      expect(dates.map((e) => e.start.slice(-2))).toEqual(['07', '08', '12', '14', '14']);
+      expect(dates.every((e) => e.announced && e.sourceUrl.includes('izumooyashiro.or.jp/'))).toBe(true);
+      expect(new Set(dates.map((e) => e.id)).size).toBe(dates.length);
+    }
+  });
+
+  it('recalculates weekday festivals without repeating a lunar date in the next year', () => {
+    const current = festivalTimeline('2027-01-01');
+    const next = festivalTimeline('2028-01-01');
+    expect(current.find((e) => e.id === 'kurumazaki-jinja-boat-2027')).toMatchObject({
+      start: '2027-05-16', announced: false,
+    });
+    expect(next.find((e) => e.id === 'kurumazaki-jinja-boat-2028')?.start).toBe('2028-05-21');
+    const kangen = current.find((e) => e.id === 'itsukushima-jinja-kangen-2027-07-20');
+    expect(kangen).toMatchObject({ start: '2027-07-20', announced: true });
+    expect(next.some((e) => e.place === kangen?.place && e.title === kangen?.title && e.start === '2028-07-20')).toBe(false);
+  });
+
   it('separates the fixed Hitachi shrine rite from the Ishioka holiday weekend', () => {
     const dates = festivalTimeline('2027-09-01').filter((e) => e.place === 'hitachi-soshagu' && e.start.startsWith('2027-09'));
     expect(dates.map((e) => [e.start, e.end, e.announced])).toEqual([

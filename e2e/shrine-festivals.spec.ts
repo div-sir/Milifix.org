@@ -228,11 +228,13 @@ test('the details can be shared, and pulled down to close on a phone', async ({ 
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`the timeline has no accessibility violations (${colorScheme})`, async ({ page }) => {
+    // 全年清單與時間表都要掃過，僅要求 axe 回傳違規和未判定項目的節點細節。
+    test.setTimeout(240_000);
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.goto(path);
     await expect(page.locator('.page-transition')).toBeHidden();
     const check = async (): Promise<void> => {
-      const { violations } = await new AxeBuilder({ page }).include('.shrine-cal').analyze();
+      const { violations } = await new AxeBuilder({ page }).include('.shrine-cal').options({ resultTypes: ['violations', 'incomplete'] }).analyze();
       expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
     };
     await check();

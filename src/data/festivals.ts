@@ -1,3 +1,5 @@
+import { calendarFestivals } from './shrine-calendars';
+
 // 每年固定舉辦的祭典。顯示在「祭典・限定日曆」頁與地點介紹裡，日期由規則推算，不必每年更新。
 //
 // 新增方式：在 FESTIVALS 加一筆，不必排序。
@@ -25,6 +27,7 @@ export interface Festival {
 }
 
 export const FESTIVALS: Festival[] = [
+  ...calendarFestivals,
   {
     id: 'tamaseseri',
     place: 'hakozakigu',

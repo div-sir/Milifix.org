@@ -1,3 +1,5 @@
+import { calendarAnnouncements } from './shrine-calendars';
+
 // 近期限定御守／御朱印／御朱印帳與公告的活動。顯示在神社地圖的「限定御守・御朱印」分頁、該地點的介紹、
 // 「祭典・限定日曆」與搜尋結果裡。
 //
@@ -52,6 +54,7 @@ function festivalSessions(
 const osakaTenmanguAtTwo = '14 至 15 時，須持指定御守或祈禱附贈的參拜券，每人一張。';
 
 export const LIMITED_ITEMS: LimitedItem[] = [
+  ...calendarAnnouncements,
   {
     id: 'shiba-daijingu-kyoun-2027',
     place: 'shiba-daijingu',

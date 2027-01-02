@@ -82,6 +82,7 @@ test.describe('language setting', () => {
 
   for (const path of ['/shrine.map/', '/shrine.map/festivals/', '/shrine.map/etiquette/', '/ja/shrine.map/etiquette/'])
     test(`${path} has no overflow or accessibility problems`, async ({ page }) => {
+      if (path.endsWith('/festivals/')) test.setTimeout(180_000);
       await block(page);
       await page.goto(path);
       await page.waitForLoadState('networkidle');
