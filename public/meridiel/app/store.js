@@ -100,11 +100,11 @@
     if (tokenClient) return tokenClient;
     if (!(window.google && window.google.accounts && window.google.accounts.oauth2)) return null;
     var epoch = authEpoch;
-    tokenClient = window.google.accounts.oauth2.initTokenClient({
+    var client = window.google.accounts.oauth2.initTokenClient({
       client_id: CLIENT_ID,
       scope: SCOPES,
       callback: function (resp) {
-        if (epoch !== authEpoch || !pending) return;
+        if (epoch !== authEpoch || tokenClient !== client || !pending) return;
         var p = pending; pending = null;
         if (resp && resp.access_token) {
           p.resolve({
@@ -116,11 +116,12 @@
         }
       },
       error_callback: function (err) {
-        if (epoch !== authEpoch || !pending) return;
+        if (epoch !== authEpoch || tokenClient !== client || !pending) return;
         var p = pending; pending = null;
         p.reject(err || new Error("oauth-error"));
       },
     });
+    tokenClient = client;
     return tokenClient;
   }
 
@@ -134,12 +135,24 @@
       var client = ensureClient();
       if (!client) { reject(new Error("gis-not-loaded")); return; }
       if (pending) { reject(new Error("auth-busy")); return; }
-      pending = { resolve: resolve, reject: reject };
+      // A blocked silent prompt can leave Google without a callback. Retire
+      // that client so a late response cannot settle the next login attempt.
+      const timer = setTimeout(() => {
+        if (pending !== request) return;
+        tokenClient = null;
+        pending = null;
+        reject(reauth());
+      }, interactive ? 120000 : 12000);
+      const request = {
+        resolve: value => { clearTimeout(timer); resolve(value); },
+        reject: error => { clearTimeout(timer); reject(error); },
+      };
+      pending = request;
       try {
         client.requestAccessToken(interactive ? {} : { prompt: "none" });
       } catch (e) {
         pending = null;
-        reject(e);
+        request.reject(e);
       }
     });
   }
@@ -170,6 +183,7 @@
     checkAuthEpoch(epoch);
     const r = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
       headers: { Authorization: "Bearer " + candidate.access_token },
+      signal: AbortSignal.timeout(15000),
     });
     if (r.status === 401) throw reauth();
     if (!r.ok) throw new Error("userinfo " + r.status);
@@ -217,7 +231,7 @@
         const access = await getToken(sub, epoch);
         checkAuthEpoch(epoch);
         const headers = { ...opts.headers, Authorization: "Bearer " + access };
-        const response = await fetch(url, { ...opts, headers, cache: "no-store" });
+        const response = await fetch(url, { ...opts, headers, cache: "no-store", signal: AbortSignal.timeout(45000) });
         checkAuthEpoch(epoch);
         if (response.status !== 401) return response;
         token = null;

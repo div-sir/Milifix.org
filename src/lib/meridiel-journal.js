@@ -42,6 +42,7 @@ async function run(db,id,tab,action,input) {
       if (item.result) {
         if ((await current(db,id))?.token !== tab.token) return fail('Disconnected.');
         await db.change(name,item,null);
+        if (item.result.error === 'busy') return fail('Journal access is paused. Keep the Meridiel tab open. Check the AI connector for sync or sign-in prompts, then retry.');
         if (item.result.error) return fail('Journal: '+item.result.error+'. Refresh the journal and list flights again.');
         return {content:[{type:'text',text:JSON.stringify(item.result)}],structuredContent:item.result};
       }

@@ -76,3 +76,33 @@ describe('Meridiel Google session', () => {
     await expect(drive.load()).rejects.toThrow('signed-out');
   });
 });
+
+it('retires a stalled silent Google prompt and ignores its callback during reconnect',async()=>{
+  vi.useFakeTimers();
+  try {
+    const replies:((result:{access_token:string})=>void)[]=[];
+    vi.stubGlobal('window',{google:{accounts:{oauth2:{
+      initTokenClient:({callback}:{callback:typeof replies[number]})=>{
+        replies.push(callback);
+        return {requestAccessToken:vi.fn()};
+      },
+    }}}});
+    vi.stubGlobal('localStorage',{getItem:()=>null,setItem:vi.fn()});
+    const fetcher=vi.fn().mockResolvedValue(Response.json({sub:'A'}));
+    vi.stubGlobal('fetch',fetcher);
+    const {MeridielAuth,MeridielStore}=await import('../public/meridiel/app/store.js');
+    const stalled=expect(MeridielStore.forAccount('A').save([])).rejects.toMatchObject({code:'reauth-required'});
+    await vi.advanceTimersByTimeAsync(13000);
+    await stalled;
+    const reconnect=MeridielAuth.signIn('A');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(replies).toHaveLength(2);
+    replies[0]({access_token:'expired'});
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetcher).not.toHaveBeenCalled();
+    replies[1]({access_token:'verified'});
+    await expect(reconnect).resolves.toMatchObject({sub:'A'});
+  } finally {
+    vi.useRealTimers();
+  }
+});
