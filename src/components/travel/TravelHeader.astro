@@ -30,3 +30,32 @@ const tabs = travelSections(lang, current);
     </button>
   )}
 </SiteNav>
+
+<script is:inline>
+  // Bind once before the first card paints, even while deferred modules are loading.
+  (() => {
+    function flip(button, open) {
+      const back = button.querySelector('.card-flip__back');
+      button.setAttribute('aria-pressed', String(open));
+      back.setAttribute('aria-hidden', String(!open));
+      if (open) button.setAttribute('aria-describedby', back.id);
+      else button.removeAttribute('aria-describedby');
+    }
+    // Touch also fires pointerenter before click. Only preview for a real mouse.
+    for (const type of ['pointerenter', 'pointerleave']) {
+      document.addEventListener(type, event => {
+        if (event.pointerType === 'mouse' && event.target.matches?.('.card-flip')) {
+          flip(event.target, type === 'pointerenter');
+        }
+      }, true);
+    }
+    document.addEventListener('click', event => {
+      const button = event.target.closest?.('.card-flip');
+      if (button) flip(button, button.getAttribute('aria-pressed') !== 'true');
+    });
+    document.addEventListener('keydown', event => {
+      const button = event.target.closest?.('.card-flip');
+      if (button && event.key === 'Escape') flip(button, false);
+    });
+  })();
+</script>

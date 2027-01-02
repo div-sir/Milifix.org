@@ -54,27 +54,3 @@ const backId = 'card-back-' + card.slug;
     <span>{zh ? (compact ? '翻回' : '翻回正面') : 'Show front'}</span>
   </span>
 </button>
-
-<script>
-  // Keep the hit target stationary as its two faces turn. Touch pointerenter
-  // precedes click, so only a real mouse may trigger the hover preview.
-  for (const button of document.querySelectorAll<HTMLButtonElement>('.card-flip')) {
-    const back = button.querySelector<HTMLElement>('.card-flip__back')!;
-    function flip(open: boolean) {
-      button.setAttribute('aria-pressed', String(open));
-      back.setAttribute('aria-hidden', String(!open));
-      if (open) button.setAttribute('aria-describedby', back.id);
-      else button.removeAttribute('aria-describedby');
-    }
-    button.addEventListener('pointerenter', event => {
-      if (event.pointerType === 'mouse') flip(true);
-    });
-    button.addEventListener('pointerleave', event => {
-      if (event.pointerType === 'mouse') flip(false);
-    });
-    button.addEventListener('click', () => flip(button.getAttribute('aria-pressed') !== 'true'));
-    button.addEventListener('keydown', event => {
-      if (event.key === 'Escape') flip(false);
-    });
-  }
-</script>

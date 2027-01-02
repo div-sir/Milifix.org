@@ -93,3 +93,26 @@ test.describe('TRAVEL directories', () => {
     await expect(page.locator('[data-code=CI]')).toBeHidden();
   });
 });
+
+test('TRAVEL card details accept the first tap while page modules are loading', async ({ page, isMobile }) => {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  // Let the page transition reveal the card, but hold back the next module.
+  await page.route('**/_astro/SiteNav*.js', async route => {
+    await promise;
+    await route.continue();
+  });
+  const card = page.locator('.card-detail__face .card-flip');
+  try {
+    await page.goto('/zh/travel/cards/taishin-jko/', { waitUntil: 'commit' });
+    if (isMobile) await card.tap();
+    else await card.hover();
+    await expect(card).toHaveAttribute('aria-pressed', 'true');
+  } finally {
+    resolve();
+  }
+  await page.waitForLoadState('domcontentloaded');
+  await expect(card).toHaveAttribute('aria-pressed', 'true');
+  if (isMobile) await card.tap();
+  else await card.press('Escape');
+  await expect(card).toHaveAttribute('aria-pressed', 'false');
+});
