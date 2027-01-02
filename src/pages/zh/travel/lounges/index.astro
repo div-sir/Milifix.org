@@ -14,7 +14,7 @@ const airports = [...Map.groupBy(lounges, lounge => lounge.airportCode)]
   .sort(([a],[b]) => (priority.indexOf(a) + 1 || 10) - (priority.indexOf(b) + 1 || 10));
 const shortcuts = [['priority-pass','Priority Pass'],['loungekey','LoungeKey'],['dragon-pass','龍騰']];
 ---
-<TravelDirectory current="lounges" title="機場貴賓室" placeholder="搜尋機場、代碼、貴賓室或登機門" count={lounges.length} unit="筆貴賓室資料">
+<TravelDirectory current="lounges" title="機場貴賓室" placeholder="搜尋機場、貴賓室或登機門" count={lounges.length} unit="筆貴賓室資料">
   <Fragment slot="quick">
     {shortcuts.filter(([id]) => networks.some(n => n.slug === id)).map(([id,label]) =>
       <button type="button" data-key="network" data-value={id} aria-pressed="false">{label}</button>)}

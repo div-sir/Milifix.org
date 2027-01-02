@@ -11,7 +11,15 @@
   <link rel="stylesheet" href="/burger.builder/palette.css">
   <style>
     body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, sans-serif; }
-    main { width: min(100% - 36px, 720px); margin: 48px auto; }
+    main { width: min(100% - 36px, 720px); margin: clamp(20px, 6vw, 48px) auto; }
+    h1 { font-size: clamp(1.5rem, 6vw, 2rem); line-height: 1.2; }
+    nav { display: flex; align-items: center; flex-wrap: wrap; gap: 0 .65rem; }
+    nav a, button, summary { min-height: 44px; }
+    nav a { display: inline-flex; align-items: center; }
+    @media (max-width: 480px) {
+      nav { display: grid; grid-template-columns: 1fr 1fr; }
+      .endpoint button { width: 100%; }
+    }
     a { color: var(--accent); overflow-wrap: anywhere; }
     pre { overflow: auto; padding: 14px; background: var(--panel); border: 1px solid var(--line); }
     section { margin-block: 2rem; padding-block: .25rem; border-block: 1px solid var(--line); }
@@ -20,13 +28,13 @@
     button, summary { cursor: pointer; font: inherit; }
     button { background: var(--ink); color: var(--bg); border: 0; padding: .6rem 1rem; border-radius: .3rem; }
     dt { margin-top: 1rem; }
-    dd { margin: .25rem 0; color: var(--muted); word-break: keep-all; }
+    dd { margin: .25rem 0; color: var(--muted); overflow-wrap: anywhere; }
   </style>
 </head>
 <body>
   <main>
     <h1>Milifix AI connectors</h1>
-    <nav><a href="#travel">TRAVEL</a> · <a href="#meridiel">Meridiel</a> · <a href="#burger">Burger Builder</a> · <a href="#shrines">Shrine Map</a></nav>
+    <nav><a href="#travel">TRAVEL</a> <a href="#meridiel">Meridiel</a> <a href="#burger">Burger Builder</a> <a href="#shrines">Shrine Map</a></nav>
     <section id="travel" lang="zh-Hant">
       <h2>TRAVEL 信用卡 MCP</h2>
       <p>在支援 MCP 的 AI 工具新增遠端連接器，貼上以下網址。使用 Streamable HTTP，免登入，僅供查詢。</p>

@@ -596,7 +596,9 @@ html[data-theme='light'] body::before {
 }
 
 .travel-detail__back {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-family: var(--mono);
   font-size: 0.8rem;
   letter-spacing: 0.06em;

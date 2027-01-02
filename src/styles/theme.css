@@ -12,9 +12,11 @@
 }
 
 /* 減少 overflow 鎖捲動／解鎖時因捲軸出現與否造成的水平位移 */
-html {
-  scrollbar-gutter: stable;
+@media (hover: hover) and (pointer: fine) {
+  html { scrollbar-gutter: stable; }
 }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 /* 主題切換：View Transitions — 由點擊處圓形揭開 + 舊畫面霧化退出 */
 ::view-transition-group(root) {

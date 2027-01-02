@@ -553,44 +553,46 @@ const mapData = {
               </span>
             </div>
           </div>
-          <div id="immersive-hud-transport" class="immersive-hud__transport immersive-hud-fragment" hidden>
-            <div id="immersive-hud-transport-arrive" class="immersive-hud__transport-row" hidden>
-              <span class="immersive-hud__transport-kicker">ARR</span>
-              <span id="immersive-hud-transport-icon" aria-hidden="true"></span>
-              <span id="immersive-hud-transport-label"></span>
-              <span id="immersive-hud-transport-dur" class="immersive-hud__transport-dur" hidden></span>
-              <span id="immersive-hud-transport-pass" class="immersive-hud__pass" hidden></span>
+          <div class="immersive-hud__journey">
+            <div id="immersive-hud-transport" class="immersive-hud__transport immersive-hud-fragment" hidden>
+              <div id="immersive-hud-transport-arrive" class="immersive-hud__transport-row" hidden>
+                <span class="immersive-hud__transport-kicker">ARR</span>
+                <span id="immersive-hud-transport-icon" aria-hidden="true"></span>
+                <span id="immersive-hud-transport-label"></span>
+                <span id="immersive-hud-transport-dur" class="immersive-hud__transport-dur" hidden></span>
+                <span id="immersive-hud-transport-pass" class="immersive-hud__pass" hidden></span>
+              </div>
+              <div id="immersive-hud-transport-depart" class="immersive-hud__transport-row" hidden>
+                <span class="immersive-hud__transport-kicker">DEP</span>
+                <span id="immersive-hud-transport-depart-icon" aria-hidden="true"></span>
+                <span id="immersive-hud-transport-depart-label"></span>
+                <span id="immersive-hud-depart-dur" class="immersive-hud__transport-dur" hidden></span>
+                <span id="immersive-hud-depart-pass" class="immersive-hud__pass" hidden></span>
+              </div>
             </div>
-            <div id="immersive-hud-transport-depart" class="immersive-hud__transport-row" hidden>
-              <span class="immersive-hud__transport-kicker">DEP</span>
-              <span id="immersive-hud-transport-depart-icon" aria-hidden="true"></span>
-              <span id="immersive-hud-transport-depart-label"></span>
-              <span id="immersive-hud-depart-dur" class="immersive-hud__transport-dur" hidden></span>
-              <span id="immersive-hud-depart-pass" class="immersive-hud__pass" hidden></span>
-            </div>
-          </div>
 
-          <!-- 交通路徑明細：只在停靠點錨點出現（此時右欄的實用連結格是空的），
-               列出該段的經由站、座席規則與注意事項。 -->
-          <div id="immersive-hud-route" class="immersive-hud__route immersive-hud-fragment" hidden>
-            <p class="immersive-hud__route-label">
-              <span id="immersive-hud-route-dir">ROUTE DETAIL</span>
-              <span id="immersive-hud-route-name"></span>
-            </p>
-            <dl>
-              <div id="immersive-hud-route-via-row" hidden>
-                <dt>經由</dt>
-                <dd id="immersive-hud-route-via"></dd>
-              </div>
-              <div id="immersive-hud-route-seat-row" hidden>
-                <dt>座席</dt>
-                <dd id="immersive-hud-route-seat"></dd>
-              </div>
-              <div id="immersive-hud-route-note-row" hidden>
-                <dt>注意</dt>
-                <dd id="immersive-hud-route-note"></dd>
-              </div>
-            </dl>
+            <!-- 交通路徑明細：只在停靠點錨點出現（此時右欄的實用連結格是空的），
+                 列出該段的經由站、座席規則與注意事項。 -->
+            <div id="immersive-hud-route" class="immersive-hud__route immersive-hud-fragment" hidden>
+              <p class="immersive-hud__route-label">
+                <span id="immersive-hud-route-dir">ROUTE DETAIL</span>
+                <span id="immersive-hud-route-name"></span>
+              </p>
+              <dl>
+                <div id="immersive-hud-route-via-row" hidden>
+                  <dt>經由</dt>
+                  <dd id="immersive-hud-route-via"></dd>
+                </div>
+                <div id="immersive-hud-route-seat-row" hidden>
+                  <dt>座席</dt>
+                  <dd id="immersive-hud-route-seat"></dd>
+                </div>
+                <div id="immersive-hud-route-note-row" hidden>
+                  <dt>注意</dt>
+                  <dd id="immersive-hud-route-note"></dd>
+                </div>
+              </dl>
+            </div>
           </div>
 
           <!-- 當日概況：只在日概覽錨點出現（此時右欄上方的交通格是空的）。 -->

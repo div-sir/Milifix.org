@@ -437,6 +437,7 @@ body.konbini-modal-open {
   background: var(--bg2);
 }
 .konbini-country-tab {
+  min-height: 44px;
   flex: 1;
   border: 1px solid transparent;
   background: transparent;
@@ -753,8 +754,10 @@ body.konbini-modal-open {
 
 /* ── Detail ── */
 .konbini-back {
-  display: inline-block;
-  margin-bottom: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: .75rem;
   color: var(--muted);
   text-decoration: none;
   font-size: 0.9rem;
@@ -906,3 +909,14 @@ body.konbini-modal-open {
 }
 .konbini-review__report:hover { color: var(--text); border-color: var(--muted); }
 .konbini-review__report:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (max-width: 540px) {
+  .konbini { padding-inline: 1rem; }
+  .konbini-hero { margin-bottom: 1.25rem; }
+  .konbini-country-tabs { margin-bottom: .85rem; }
+  .konbini-chain-tab { padding-inline: .55rem; }
+  .konbini-grid:not(.konbini-grid--single) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: .75rem; }
+  .konbini-card__body { padding: .75rem; overflow-wrap: anywhere; }
+  .konbini-card__meta { gap: .3rem; }
+  .konbini-card__cover-category { max-width: calc(100% - 1.25rem); overflow-wrap: anywhere; }
+}

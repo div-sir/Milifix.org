@@ -80,11 +80,11 @@ body[data-space='voidlane'] {
 .hero {
   position: relative;
   z-index: 1;
-  min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: 0 48px 80px;
+  padding: 6rem 48px calc(6rem + env(safe-area-inset-bottom));
 }
 .hero-kicker {
   font-family: var(--mono);
@@ -493,7 +493,7 @@ footer {
 }
 
 @media (max-width: 1024px) {
-  .hero { padding: 0 32px 80px; }
+  .hero { padding-inline: 32px; }
   .works { padding: 100px 32px; }
   .about { padding: 100px 32px; gap: 56px; }
   footer { padding: 40px 32px; }
@@ -508,7 +508,8 @@ footer {
 }
 
 @media (max-width: 768px) {
-  .hero { padding: 0 24px 60px; }
+  .hero { padding-inline: 24px; }
+  .hero-bottom { gap: 1rem; }
   .works { padding: 80px 24px; }
   .work-item--standard,
   .work-item--featured,

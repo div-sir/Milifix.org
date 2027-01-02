@@ -109,6 +109,8 @@ main [hidden] { display: none !important; }
 .filter-short { display: none; }
 .blog-filters a {
   display: inline-flex;
+  min-width: 2.25rem;
+  justify-content: center;
   gap: .42rem;
   align-items: center;
   position: relative;
@@ -190,6 +192,7 @@ main [hidden] { display: none !important; }
   color: var(--text);
 }
 .post-list-title {
+  overflow-wrap: anywhere;
   margin-block: .32rem;
   font-size: clamp(1.2rem, 2vw, 1.4rem);
   font-weight: 700;

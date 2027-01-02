@@ -263,7 +263,7 @@ html[data-theme='light']:has(.travel-site) {
 .card-toolbar__tools { margin-left: auto; }
 .card-filters__count { font-size: .92rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .filter-toggle, .card-toolbar__sort select {
-  min-height: 40px;
+  min-height: 44px;
   padding: .55rem .84rem;
   font: 530 .89rem var(--sans);
   border-radius: .6rem;
@@ -272,6 +272,10 @@ html[data-theme='light']:has(.travel-site) {
   background: var(--bg2);
   cursor: pointer;
   gap: .45rem;
+}
+@media (max-width: 860px), (pointer: coarse) {
+  .card-toolbar__sort select { font-size: 1rem; }
+  .travel-site .travel-tag--clickable, .travel-site .delta-inline { min-height: 40px; display: inline-flex; align-items: center; }
 }
 .filter-toggle::after {
   content: '';
@@ -320,7 +324,7 @@ html[data-theme='light']:has(.travel-site) {
   .filter-toggle { padding-inline: 10px; }
   .card-toolbar__tools, .wallet-card__meta, .fee-head { flex-wrap: wrap; }
   .card-toolbar__tools { max-width: 100%; }
-  .card-toolbar__sort select { max-width: 100%; }
+  .card-toolbar__sort select { max-width: 100%; padding-inline: .5rem; }
   .card-toolbar__search-input { padding-inline: 46px 12px; }
   .card-toolbar__search > svg { left: 16px; }
   .card-filters:not([hidden]) { padding: 1rem; }
@@ -636,12 +640,17 @@ html[data-theme='light']:has(.travel-site) {
 .card-detail__face .card-flip { margin-bottom: .5rem; }
 .card-detail__face figcaption { font-size: .8rem; color: var(--muted); }
 .card-detail__face a { color: inherit; text-underline-offset: .2em; }
-.card-detail__intro .travel-detail__header { flex: 1; margin-bottom: 0; }
+.card-detail__intro .travel-detail__header { flex: 1; min-width: 0; overflow-wrap: anywhere; margin-bottom: 0; }
 .card-detail__intro:has(.card-detail__face) { gap: clamp(1.5rem, 3vw, 2.5rem); }
 .card-detail .travel-detail__title { font-weight: 650; line-height: 1.25; margin-block: .55rem .9rem; }
 .card-detail .travel-detail__overline { color: var(--muted); font-weight: 580; letter-spacing: .05em; }
 .travel-detail__compare-action { flex-shrink: 0; }
 .travel-detail__compare-btn { padding: .7rem 1.1rem; font-size: .95rem; }
+@media (min-width: 721px) and (max-width: 940px) {
+  .card-detail__intro { display: grid; grid-template-columns: minmax(14rem, 40%) minmax(0, 1fr); }
+  .card-detail__face { grid-row: span 2; }
+  .card-detail__intro:not(:has(.card-detail__face)) { grid-template-columns: 1fr auto; }
+}
 @media (max-width: 720px) {
   .card-detail__intro, .card-detail__intro:has(.card-detail__face) {
     flex-direction: column;
@@ -857,4 +866,12 @@ html[data-theme='light']:has(.travel-site) {
   .delta-values { grid-template-columns: 1fr; }
   .delta-row header { flex-direction: column; gap: .25rem; align-items: flex-start; }
   .delta-values > .travel-icon { transform: rotate(90deg); justify-self: center; }
+}
+
+@media (max-width: 375px) {
+  .delta-panel { padding-inline: .7rem; }
+  #changes-2027 > summary { margin-right: 6.25rem; }
+  #changes-2027 > summary strong { gap: .3rem; font-size: .94rem; }
+  #changes-only { right: .7rem; font-size: .84rem; padding-inline: .5rem; min-height: 44px; }
+  .card-toolbar__sort select { max-width: 7rem; }
 }

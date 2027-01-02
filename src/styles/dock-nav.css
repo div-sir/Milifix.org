@@ -95,9 +95,10 @@ html[data-theme='light'] .dock-pill-nav.dock-nav {
   width: 1px;
   height: 56%;
   align-self: center;
-  background: color-mix(in srgb, var(--dock-pill-bg) 22%, var(--dock-pill-base));
+  /* 直接疊在外殼底色上，避免 WebKit 解析多層 color-mix 時中斷。 */
+  background: var(--dock-pill-bg);
   border-radius: 1px;
-  opacity: 0.55;
+  opacity: 0.12;
 }
 
 /* 深色內層 pill（Home / 區塊 / 主題） */

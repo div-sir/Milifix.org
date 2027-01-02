@@ -16,7 +16,7 @@
 
 .work-media__grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(0.85rem, 2vw, 1.25rem);
 }
 
@@ -48,6 +48,7 @@
 
 .work-media__img {
   width: 100%;
+  height: auto;
   display: block;
   border-radius: 6px;
   aspect-ratio: 4 / 3;

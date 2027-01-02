@@ -187,7 +187,7 @@ const folders: Folder[] = [
 
 <style>
   .folders {
-    --vis: 128px;
+    --vis: 154px;
     --open: 212px;
     --tab: 36px;
     --pad: 32px;
@@ -396,10 +396,10 @@ const folders: Folder[] = [
   }
 
   @media (max-width: 768px) {
-    .folders { --vis: 126px; --open: 196px; --tab: 30px; --pad: 20px; }
-    .folder__tab { left: calc(var(--slot) * 26%); min-width: 0; padding-right: 8px; font-size: 13px; }
+    .folders { --vis: 126px; --open: 196px; --tab: 30px; --pad: clamp(14px, 5vw, 20px); }
+    .folder__tab { left: calc(var(--slot) * 24%); min-width: 0; padding-right: 8px; font-size: 13px; }
     .folder__text { max-width: none; padding-right: var(--pad); padding-top: 10px; }
-    .folder__name { font-size: 25px; transform: none; }
+    .folder__name { font-size: clamp(20px, 7.4vw, 25px); transform: none; }
     .folder__tagline {
       display: -webkit-box;
       overflow: hidden;
@@ -425,6 +425,17 @@ const folders: Folder[] = [
     .folder__paper--photos img { height: 230px; }
     .folder__enter { display: none; }
     .folder:not(:has(.folder__paper)) .folder__enter { display: block; }
+  }
+
+  /* A short landscape screen can display the preview beside the label. */
+  @media (min-width: 540px) and (max-width: 768px) {
+    .folders { --vis: 128px; --open: 116px; --pad: 16px; }
+    .folder__text { max-width: 55%; }
+    .folder__name { font-size: clamp(20px, 3.65vw, 25px); }
+    .folder__paper { inset: 14px var(--pad) 0 auto; width: 43%; }
+    .folder__stat { height: 55px; font-size: .82rem; }
+    .folder__stat > b { min-width: 3rem; font-size: 1.75rem; }
+    .folder__row { font-size: .85rem; }
   }
 
   @media (prefers-reduced-motion: reduce) {

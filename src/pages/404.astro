@@ -22,13 +22,16 @@ import '../styles/portfolio-atmosphere.css';
 </BaseLayout>
 
 <style>
+  :global(body) { margin: 0; }
+  .nf-main :is(h1, p) { margin: 0; }
   .nf-main {
+    box-sizing: border-box;
     position: relative;
     z-index: 2;
-    min-height: 100svh;
+    min-height: calc(100svh - 6rem);
     max-width: 640px;
     margin: 0 auto;
-    padding: 120px 32px 80px;
+    padding: clamp(2rem, 8svh, 5rem) clamp(1rem, 4vw, 2rem);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -70,7 +73,10 @@ import '../styles/portfolio-atmosphere.css';
     text-transform: uppercase;
     text-decoration: none;
     color: var(--text);
-    padding: 0.6rem 1.2rem;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: clamp(.7rem, 3vw, 1.2rem);
     border-radius: 999px;
     border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line2, currentColor));
     background: color-mix(in srgb, var(--bg) 60%, transparent);

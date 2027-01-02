@@ -1126,6 +1126,8 @@ async function loadAndInitMap(data: MapData, mapEl: HTMLElement, reduce: boolean
   // 再啟用，精準且不會有帶寬漏判的問題；錨點數量（數十個）逐一讀取
   // getBoundingClientRect 的成本可忽略。
   let scrollTicking = false;
+  let lastWidth = window.innerWidth;
+  let viewingRoute = true;
   const pickClosestAnchor = (): void => {
     const centerY = window.innerHeight / 2;
     let best: HTMLElement | null = null;
@@ -1139,12 +1141,18 @@ async function loadAndInitMap(data: MapData, mapEl: HTMLElement, reduce: boolean
         best = a;
       }
     }
+    viewingRoute = bestDist <= centerY;
     if (best) activate(best);
   };
   const onScrollOrResize = (): void => {
     if (scrollTicking) return;
     scrollTicking = true;
     requestAnimationFrame(() => {
+      // 橫直切換會改變整條軌道的高度。保留目前這站，讀到下方行程時則不拉回地圖。
+      if (lastWidth !== window.innerWidth && viewingRoute) {
+        activeAnchorEl?.scrollIntoView({ behavior: 'instant', block: 'center' });
+      }
+      lastWidth = window.innerWidth;
       pickClosestAnchor();
       scrollTicking = false;
     });

@@ -117,15 +117,15 @@
   .digicam .shutter:hover { background:#fff3; }
 }
 @media(max-width:880px) {
-  .photo-club { --cam:min(53vw,58svh); --title:min(74vw,70svh); }
+  .photo-club { --cam:min(47vw,58svh); --title:min(74vw,70svh); }
   .photo-club .cover-copy {padding-inline:16px;}
 }
 @media(max-width:690px) {
-  .photo-club { --cam:min(70vw,39svh); --title:min(83vw,48svh); background-size:24px 24px; }
+  .photo-club { --cam:min(62vw,39svh); --title:min(83vw,48svh); background-size:24px 24px; }
   .photo-club .cover { padding:20px 0 30px; }
   .photo-club .collection { margin-top:clamp(70px,11svh,108px); }
-  .collection .instant { width:44%; height:68%; top:-21%; left:-31%; --tilt:-17deg; }
-  .collection .after { left:87%; --tilt:17deg; }
+  .collection .instant { width:44%; height:68%; top:-24%; left:-21%; --tilt:-17deg; }
+  .collection .after { left:77%; --tilt:17deg; }
   .instant span { display:none; }
   .collection .fob {width:19%;}
   .instant img {height:91%;}

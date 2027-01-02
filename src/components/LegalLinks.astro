@@ -15,7 +15,7 @@ const copy = lang === 'zh'
 </nav>
 
 <style>
-  .legal-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem 1rem; padding: 1.5rem 1rem; font: 500 .72rem/1.5 var(--mono, ui-monospace, monospace); }
-  .legal-links a { color: var(--muted, currentColor); text-underline-offset: .25em; }
+  .legal-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1rem; padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom)); font: 500 .8rem/1.5 var(--mono, ui-monospace, monospace); }
+  .legal-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted, currentColor); text-underline-offset: .25em; }
   .legal-links a:hover, .legal-links a:focus-visible { color: var(--text, currentColor); }
 </style>

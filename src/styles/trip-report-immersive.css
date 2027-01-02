@@ -61,6 +61,11 @@ html[data-theme='light'] .immersive-main {
   text-shadow: var(--imm-shadow-back);
   transition: opacity 0.2s ease, color 0.4s ease;
 }
+.immersive-back::before {
+  content: "";
+  position: absolute;
+  inset: -.875rem -.5rem;
+}
 .immersive-back:hover { opacity: 0.7; }
 .immersive-back:active { opacity: 0.5; transform: scale(0.97); }
 .immersive-back:focus-visible {
@@ -82,7 +87,7 @@ html[data-theme='light'] .immersive-main {
   grid-row: 1;
   position: sticky;
   top: 0;
-  height: 100vh;
+  height: 100svh;
   overflow: hidden;
   z-index: 1;
   background: var(--imm-scene-bg);
@@ -452,9 +457,16 @@ html[data-theme='light'] .immersive-main {
 
 /* 交通方式是短狀態，獨立放在右上，不與景點名稱爭奪層級。
    抵達（ARR）／離開（DEP）各一排，任一段沒有資料就整排隱藏。 */
-.immersive-hud__transport {
+.immersive-hud__journey {
+  position: absolute;
   top: clamp(6.75rem, 15vh, 9rem);
   right: clamp(7rem, 13vw, 12rem);
+  display: grid;
+  justify-items: end;
+  gap: 1rem;
+}
+.immersive-hud__journey > .immersive-hud-fragment { position: static; }
+.immersive-hud__transport {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -615,10 +627,6 @@ html[data-theme='light'] .immersive-main {
    · 路徑明細只出現在停靠點錨點 → 借用實用連結格（連結只出現在票券／日概覽錨點）
    · 當日概況只出現在日概覽錨點 → 借用交通方式格（交通只出現在停靠點錨點）
    日概覽同時有當日概況與實用連結，故連結在概況存在時整體下移（見 :not([hidden]) ~ 規則）。 */
-.immersive-hud__route {
-  top: clamp(9.5rem, 25vh, 14rem);
-  right: clamp(7rem, 13vw, 12rem);
-}
 .immersive-hud__dayboard {
   top: clamp(6.75rem, 15vh, 9rem);
   right: clamp(7rem, 13vw, 12rem);
@@ -778,33 +786,30 @@ html[data-theme='light'] .immersive-main {
 }
 
 /* 每個錨點沿用原有 pos 語意產生四種錯位構圖；區域仍可預測，但不再像模板般整齊。 */
-@media (min-width: 641px) {
+@media (min-width: 901px) and (min-height: 541px) {
   .immersive-hud[data-layout='bottom-left'] .immersive-hud__desc { top: 19vh; left: 9vw; width: min(31vw, 25rem); }
-  .immersive-hud[data-layout='bottom-left'] .immersive-hud__transport { top: 12vh; right: 17vw; }
+  .immersive-hud[data-layout='bottom-left'] .immersive-hud__journey { top: 12vh; right: 17vw; }
   .immersive-hud[data-layout='bottom-left'] .immersive-hud__title-cluster { right: 10vw; bottom: 17vh; width: min(31vw, 27rem); }
   .immersive-hud[data-layout='bottom-left'] .immersive-hud__note { left: max(6vw, 5.75rem); bottom: 24vh; }
   .immersive-hud[data-layout='bottom-left'] .immersive-hud__links { top: 24vh; right: 17vw; }
-  .immersive-hud[data-layout='bottom-left'] .immersive-hud__route { top: 24vh; right: 17vw; }
   .immersive-hud[data-layout='bottom-left'] .immersive-hud__dayboard { top: 12vh; right: 17vw; }
   .immersive-hud[data-layout='bottom-left'] #immersive-hud-dayboard:not([hidden]) ~ .immersive-hud__links { top: 33vh; }
   /* 讀數帶固定在左下角，四種版面都不移動：它是持續更新的儀表讀數，
      位置穩定才好追讀，因此不參與 layout 的錯位輪替。 */
 
   .immersive-hud[data-layout='top-left'] .immersive-hud__desc { top: 12vh; left: 12vw; width: min(29vw, 24rem); }
-  .immersive-hud[data-layout='top-left'] .immersive-hud__transport { top: 23vh; right: max(9vw, 9.25rem); }
+  .immersive-hud[data-layout='top-left'] .immersive-hud__journey { top: 23vh; right: max(9vw, 9.25rem); }
   .immersive-hud[data-layout='top-left'] .immersive-hud__title-cluster { right: 15vw; bottom: 22vh; }
   .immersive-hud[data-layout='top-left'] .immersive-hud__note { left: 8vw; bottom: max(14vh, 8.5rem); width: min(31vw, 25rem); }
   .immersive-hud[data-layout='top-left'] .immersive-hud__links { top: 35vh; right: max(9vw, 9.25rem); }
-  .immersive-hud[data-layout='top-left'] .immersive-hud__route { top: 35vh; right: max(9vw, 9.25rem); }
   .immersive-hud[data-layout='top-left'] .immersive-hud__dayboard { top: 23vh; right: max(9vw, 9.25rem); }
   .immersive-hud[data-layout='top-left'] #immersive-hud-dayboard:not([hidden]) ~ .immersive-hud__links { top: 44vh; }
 
   .immersive-hud[data-layout='top-right'] .immersive-hud__desc { top: 22vh; left: max(6vw, 5.75rem); width: min(36vw, 29rem); }
-  .immersive-hud[data-layout='top-right'] .immersive-hud__transport { top: 11vh; right: 12vw; }
+  .immersive-hud[data-layout='top-right'] .immersive-hud__journey { top: 11vh; right: 12vw; }
   .immersive-hud[data-layout='top-right'] .immersive-hud__title-cluster { right: max(9vw, 9.25rem); bottom: 24vh; width: min(36vw, 31rem); }
   .immersive-hud[data-layout='top-right'] .immersive-hud__note { left: 13vw; bottom: max(16vh, 8.5rem); }
   .immersive-hud[data-layout='top-right'] .immersive-hud__links { top: 24vh; right: 12vw; }
-  .immersive-hud[data-layout='top-right'] .immersive-hud__route { top: 24vh; right: 12vw; }
   .immersive-hud[data-layout='top-right'] .immersive-hud__dayboard { top: 11vh; right: 12vw; }
   .immersive-hud[data-layout='top-right'] #immersive-hud-dayboard:not([hidden]) ~ .immersive-hud__links { top: 32vh; }
 }
@@ -916,6 +921,7 @@ html[data-theme='light'] .immersive-main {
   align-items: center;
   justify-content: center;
   min-width: 1.9rem;
+  min-height: 40px;
   padding: 0.34rem 0.4rem;
   border-radius: 999px;
   font-size: 0.68rem;
@@ -1337,7 +1343,7 @@ html[data-theme='light'] .immersive-theme-icon--sun {
     left: 4rem;
     width: min(38vw, 23rem);
   }
-  .immersive-hud__transport { right: 5rem; }
+  .immersive-hud__journey { right: 5rem; }
   .immersive-hud__links,
   .immersive-hud__route,
   .immersive-hud__dayboard { right: 5rem; width: min(34vw, 17rem); }
@@ -1358,74 +1364,47 @@ html[data-theme='light'] .immersive-theme-icon--sun {
   .trip-review { grid-template-columns: 1fr; gap: 1rem; }
 }
 
-@media (max-width: 640px) {
-  /* 手機改用單欄資訊帶；保留些微縮排差，不把數據重新排成一張整齊卡片。 */
-  .immersive-scroll-hint { display: none; }
+@media (min-width: 641px) and (max-width: 900px) {
+  .immersive-hud__telemetry { display: none; }
+}
+
+/* 小螢幕讓說明、交通與標題依實際高度排列，避開路線操作列。 */
+@media (max-width: 640px), (max-height: 540px) {
+  .immersive-scroll-hint, .immersive-day-ruler, .immersive-side-ticks,
+  .immersive-compass, .immersive-main .trip-daynav, .immersive-hud__next { display: none; }
+  .immersive-hud {
+    inset: 7.75rem 1.25rem calc(9.25rem + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: .625rem;
+    overflow-wrap: anywhere;
+  }
+  .immersive-hud__journey { display: contents; }
+  .immersive-hud .immersive-hud-fragment {
+    position: static;
+    flex: none;
+    width: auto;
+    max-width: 100%;
+    padding: 0;
+  }
   .immersive-hud__desc {
-    top: 9rem;
-    left: 20px;
-    right: 20px;
-    width: auto;
-    font-size: 0.88rem;
-    line-height: 1.55;
+    order: -2;
+    font-size: .9rem;
+    line-height: 1.5;
+    border: 0;
   }
-  /* 交通方式與實用連結永不同時出現（交通只在停靠點錨點、連結只在票券／日概覽錨點），
-     因此共用同一個插槽。原本的 top: 50vh 會與由底部定位的標題群組互相壓到，
-     移上來後兩者之間留有實際間距。 */
-  .immersive-hud__transport {
-    top: 17rem;
-    left: 20px;
-    right: auto;
-    max-width: calc(100vw - 40px);
-  }
-  /* 手機同樣讓開畫面中央：塞進提醒／照片（bottom: 12.2rem）與底部路線列
-     （bottom: 5.25rem，高約 52px）之間的空檔，靠左對齊不佔中間閱讀區。 */
-  .immersive-hud__telemetry {
-    top: auto;
-    bottom: calc(9rem + env(safe-area-inset-bottom));
-    left: 20px;
-    right: auto;
-    transform: none;
-    width: auto;
-    gap: 0.25rem;
-  }
+  .immersive-hud__transport, .immersive-hud__links { order: -1; }
+  .immersive-hud__transport-row { flex-wrap: wrap; gap: .35rem; }
+  .immersive-hud__title-cluster { margin-top: auto; }
+  .immersive-hud__title-cluster::after { display: none; }
+  .immersive-hud__title { font-size: clamp(1.35rem, 6vw, 1.8rem); }
+  .immersive-hud__note { padding-inline-start: .5rem; font-size: .75rem; }
+  /* 完整時刻與照片仍可在下方的詳細行程查看。 */
+  .immersive-hud__route, .immersive-hud__dayboard, .immersive-hud__photo { display: none; }
+  .immersive-hud__telemetry { gap: .25rem; }
   .immersive-hud__telemetry > div { justify-content: flex-start; }
-  .immersive-hud__title-cluster {
-    left: 20px;
-    right: 20px;
-    bottom: 32vh;
-    width: auto;
-  }
-  .immersive-hud__title { font-size: clamp(1.35rem, 8vw, 1.8rem); }
-  .immersive-hud__note {
-    left: 20px;
-    right: 20px;
-    bottom: 12.2rem;
-    width: auto;
-    font-size: 0.68rem;
-  }
-  /* 手機改為單欄全寬，塞在描述之下、標題群組之上的空檔。 */
-  .immersive-hud__links {
-    top: 17rem;
-    left: 20px;
-    right: 20px;
-    width: auto;
-  }
-  /* 390px 寬的畫面放不下「經由／座席／注意」與「當日概況」這兩組定義列——
-     硬塞進來就得跟描述、標題群組、提醒、讀數搶同一段直向空間，必然互相遮擋。
-     兩者的完整內容改由下方「詳細行程資料」的交通卡片承接（同樣的欄位、可捲動、
-     不會被壓到）；HUD 在手機保留最需要一眼看到的 ARR／DEP、預估時間與 Pass 標記。 */
-  .immersive-hud__route,
-  .immersive-hud__dayboard { display: none; }
-  /* 直向空間吃緊，下一站預告在手機讓位（其功能由底部路線列的前後鍵取代）。 */
-  .immersive-hud__next { display: none; }
-  .immersive-hud__photo {
-    right: 20px;
-    bottom: 12.2rem;
-    width: 84px;
-    height: 84px;
-  }
-  .immersive-mission { left: 20px; transform: none; }
+  .immersive-mission { left: 20px; top: 18px; transform: none; }
+  .immersive-back { top: 2.35rem; }
   .immersive-mission__sep,
   .immersive-mission span:nth-last-child(-n + 2) { display: none; }
   .immersive-progress { left: 20px; right: 20px; top: 72px; bottom: auto; width: auto; transform: none; }
@@ -1504,6 +1483,39 @@ html[data-theme='light'] .immersive-theme-icon--sun {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+}
+
+@media (max-width: 640px) and (max-height: 750px), (max-height: 540px) {
+  .immersive-mission, .immersive-hud__telemetry, .immersive-progress__context { display: none; }
+  .immersive-back { top: 1rem; }
+  .immersive-progress { top: 3rem; }
+  .immersive-hud { top: 5rem; }
+  .immersive-hud__title { font-size: 1.25rem; }
+}
+@media (max-height: 540px) {
+  .immersive-progress { top: 1.25rem; left: auto; width: 42%; }
+  .immersive-hud {
+    inset: 3.5rem max(1.25rem, env(safe-area-inset-right)) calc(5rem + env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: .5rem 1.25rem;
+  }
+  .immersive-hud__title-cluster { grid-area: 1 / 1; margin: 0; }
+  .immersive-hud__desc { grid-area: 1 / 2 / span 2; font-size: .875rem; }
+  .immersive-hud__links, .immersive-hud__transport { grid-area: 2 / 1; }
+  .immersive-mobile-route { left: max(1.25rem, env(safe-area-inset-left)); width: 40%; bottom: calc(5rem + env(safe-area-inset-bottom)); transform: none; }
+  .immersive-hud__note { grid-area: 3 / 2; }
+}
+@media (max-height: 420px) {
+  .immersive-hud__note, .immersive-hud__meta, .immersive-hud__links-label { display: none; }
+  .immersive-hud__desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+  .immersive-hud__eyebrow, .immersive-hud__transport::after { display: none; }
+  .immersive-hud { top: 3.125rem; }
+  .immersive-hud__transport-row { gap: .25rem; }
+  .immersive-hud__transport { gap: .25rem; }
+  .immersive-hud__links ul { gap: .125rem; }
+  .immersive-hud__title { font-size: 1.125rem; }
 }
 
 @media (prefers-reduced-transparency: reduce) {
