@@ -1,4 +1,5 @@
 import type { Lang } from './types';
+import type { BlogTopic } from '../data/blog-categories';
 
 const STRINGS: Record<
   Lang,
@@ -72,12 +73,20 @@ const STRINGS: Record<
     blog: {
       /** 文章頁側欄目錄 */
       tocAria: string;
-      tocCollapse: string;
-      tocExpand: string;
       /** 首頁分類區塊標題 */
       cats: { journey: string; projects: string; misc: string };
-      /** 分類 aria 計數單位 */
-      postUnit: string;
+      topics: Record<BlogTopic, string>;
+      shortCats: { journey: string; projects: string; misc: string };
+      tableScroll: string;
+      category: string;
+      all: string;
+      search: string;
+      clear: string;
+      noResults: string;
+      empty: string;
+      postCount: (n: number | string) => string;
+      readTime: (n: number) => string;
+      back: string;
     };
     work: {
       prev: string;
@@ -281,10 +290,19 @@ const STRINGS: Record<
     },
     blog: {
       tocAria: 'On this page',
-      tocCollapse: 'Collapse',
-      tocExpand: 'Expand',
       cats: { journey: 'Travel · Life · Aviation', projects: 'Deep Dives · Tech', misc: 'Other' },
-      postUnit: 'posts',
+      topics: { rail: 'Rail & tickets', journey: 'Travel notes', food: 'Food', hotel: 'Hotels', air: 'Air travel & miles', projects: 'Tech', misc: 'Other' },
+      shortCats: { journey: 'Travel & life', projects: 'Tech', misc: 'Other' },
+      tableScroll: 'Scroll sideways to see the full table',
+      category: 'Filter by category',
+      all: 'All',
+      search: 'Search posts',
+      clear: 'Clear search',
+      noResults: 'No posts found. Try another keyword or category.',
+      empty: 'No posts yet.',
+      postCount: (n) => n === 1 ? '1 post' : `${n} posts`,
+      readTime: (n) => `${n} min read`,
+      back: 'Back to Blog',
     },
     work: {
       prev: '← Previous',
@@ -499,10 +517,19 @@ const STRINGS: Record<
     },
     blog: {
       tocAria: '本篇章節',
-      tocCollapse: '收合',
-      tocExpand: '展開',
       cats: { journey: '旅行·生活·航空', projects: '專題·技術', misc: '其他' },
-      postUnit: '篇',
+      topics: { rail: '鐵道與票券', journey: '旅行筆記', food: '飲食', hotel: '住宿', air: '航空與哩程', projects: '專題與技術', misc: '其他' },
+      shortCats: { journey: '旅行生活', projects: '專題技術', misc: '其他' },
+      tableScroll: '左右滑動查看完整表格',
+      category: '依分類篩選',
+      all: '全部',
+      search: '搜尋標題或摘要',
+      clear: '清除搜尋',
+      noResults: '找不到符合的文章，試試其他關鍵字或分類。',
+      empty: '目前尚無文章。',
+      postCount: (n) => `${n} 篇文章`,
+      readTime: (n) => `約 ${n} 分鐘`,
+      back: '回到文章列表',
     },
     work: {
       prev: '← 上一則',
@@ -717,10 +744,19 @@ const STRINGS: Record<
     },
     blog: {
       tocAria: 'このページの見出し',
-      tocCollapse: '閉じる',
-      tocExpand: '開く',
       cats: { journey: '旅行・生活・航空', projects: '特集・技術', misc: 'その他' },
-      postUnit: '記事',
+      topics: { rail: '鉄道・きっぷ', journey: '旅行記', food: 'グルメ', hotel: '宿泊', air: '航空・マイル', projects: '技術', misc: 'その他' },
+      shortCats: { journey: '旅行・生活', projects: '技術', misc: 'その他' },
+      tableScroll: '横にスクロールして表全体を表示',
+      category: 'カテゴリーで絞り込む',
+      all: 'すべて',
+      search: 'タイトル・概要を検索',
+      clear: '検索をクリア',
+      noResults: '該当する記事がありません。別のキーワードやカテゴリーをお試しください。',
+      empty: 'まだ記事がありません。',
+      postCount: (n) => `${n} 件の記事`,
+      readTime: (n) => `約${n}分で読めます`,
+      back: '記事一覧に戻る',
     },
     work: {
       prev: '← 前へ',

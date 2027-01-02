@@ -75,16 +75,21 @@ function isExternalHref(href: string): boolean {
   return /^https?:/i.test(href);
 }
 
-function renderInlineMarkdown(text: string): string {
-  const linkRe = /\[([^\]]+)\]\(([^)]+)\)/g;
+export function renderInlineMarkdown(text: string): string {
+  const linkRe = /\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*|https?:\/\/[^\s<>"）。，、]+/g;
   let html = '';
   let cursor = 0;
   for (const match of text.matchAll(linkRe)) {
     const index = match.index ?? 0;
     html += renderText({ type: 'text', text: text.slice(cursor, index) });
-    const label = renderText({ type: 'text', text: match[1] ?? '' });
-    const href = sanitizeHref(match[2]);
-    if (!href) {
+    const label = renderText({ type: 'text', text: match[1] ?? match[0] });
+    const href = sanitizeHref(match[2] ?? match[0]);
+    if (match[3]) {
+      html += renderText({ type: 'text', text: match[3], format: 1 });
+    } else if (!href && /\.(?:md|dng)$/i.test(match[2] ?? '')) {
+      // The imported notes refer to local files that were never published.
+      html += label;
+    } else if (!href) {
       html += renderText({ type: 'text', text: match[0] });
     } else {
       const external = isExternalHref(href);

@@ -1,130 +1,115 @@
 ---
+import '@fontsource-variable/fraunces';
 import '../../styles/theme.css';
 import '../../styles/portfolio-atmosphere.css';
 import '../../styles/blog.css';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SiteNav from '../SiteNav.astro';
-import PortfolioChrome from '../PortfolioChrome.astro';
-import AmbientBackdrop from '../AmbientBackdrop.astro';
+import ReadingProgress from '../ReadingProgress.astro';
+import BlogLandscape from '../BlogLandscape.astro';
+import BlogStamp from '../BlogStamp.astro';
 import { getPosts, localizedPost, type CmsPost } from '../../lib/cms';
+import { blogExcerpt, readingMinutes } from '../../lib/blog';
 import { ui } from '../../i18n/ui';
-import { blogPath, homePath } from '../../i18n/routes';
+import { blogPath, blogSlugPath } from '../../i18n/routes';
 import type { Lang } from '../../i18n/types';
 import {
-  BLOG_CAT_ORDER,
-  BLOG_CAT_DOM_ID,
-  classifyBucket,
-  type BlogCatId,
+  BLOG_CAT_ORDER, BLOG_CAT_DOM_ID, blogTopic, classifyBucket, type BlogCatId,
 } from '../../data/blog-categories';
 
-interface Props {
-  lang: Lang;
-}
+interface Props { lang: Lang }
 
 const { lang } = Astro.props;
 const pathname = blogPath(lang);
-const B = ui(lang).blog;
-
-const posts = await getPosts();
-const visiblePosts = posts.filter((p) => !p.hideInBlogIndex);
-
-type BlogPost = CmsPost;
-
-const postsByTopCat: Record<BlogCatId, BlogPost[]> = {
-  journey: [],
-  projects: [],
-  misc: [],
-};
-
-// 未匹配任何前綴的 bucket：build 時警示，避免文章被無聲歸進 fallback 分類。
-const unknownBuckets = new Set<string>();
-for (const p of visiblePosts) {
-  const bucket = p.bucket ?? '';
+const { blog: B, platform, nav } = ui(lang);
+const posts = (await getPosts()).filter(p => !p.draft && !p.hideInBlogIndex);
+const groups: Record<BlogCatId, CmsPost[]> = { journey: [], projects: [], misc: [] };
+const unknown = new Set<string>();
+for (const post of posts) {
+  const bucket = post.bucket ?? '';
   const { cat, matched } = classifyBucket(bucket);
-  if (bucket && !matched) unknownBuckets.add(bucket);
-  postsByTopCat[cat].push(p);
+  if (bucket && !matched) unknown.add(bucket);
+  groups[cat].push(post);
 }
-if (unknownBuckets.size > 0) {
-  console.warn(
-    `[blog] 未知 bucket（已歸入 fallback 分類，請更新 src/data/blog-categories.ts）：` +
-      [...unknownBuckets].join('、'),
-  );
-}
-
-for (const k of BLOG_CAT_ORDER) {
-  postsByTopCat[k].sort((a, b) => b.date.localeCompare(a.date));
-}
-
-const activeTopCats = BLOG_CAT_ORDER.filter((k) => postsByTopCat[k].length > 0);
-
-const catLabel = (k: BlogCatId) => B.cats[k];
-const dockSections = activeTopCats.map((k) => ({
-  id: BLOG_CAT_DOM_ID[k],
-  label: catLabel(k),
-}));
-
-/** 選單內錨點：不含「頂部」，與 Dock 向上箭頭分工，避免兩個回頂部 */
-const blogAnchorLinks = activeTopCats.map((k) => ({
-  href: `#${BLOG_CAT_DOM_ID[k]}`,
-  label: catLabel(k),
-}));
+if (unknown.size) console.warn(`[blog] 未知 bucket（已歸入其他）：${[...unknown].join('、')}`);
+const categories = BLOG_CAT_ORDER.filter(key => groups[key].length);
+const filters = [
+  { key: '', label: B.all, short: B.all, count: posts.length },
+  ...categories.map(key => ({ key: BLOG_CAT_DOM_ID[key], label: B.cats[key], short: B.shortCats[key], count: groups[key].length })),
+];
 ---
 
-<BaseLayout
-  lang={lang}
-  title="Blog · Milifix"
-  description="Milifix 筆記與更新"
-  canonicalPath={pathname}
->
-    <AmbientBackdrop />
-    <div id="cursor"></div>
-    <div id="cursor-ring"></div>
-    <SiteNav variant="platform" lang={lang} pathname={pathname} blogAnchorLinks={blogAnchorLinks} />
-    <PortfolioChrome
-      lang={lang}
-      pathname={pathname}
-      dockSections={dockSections}
-      dockSectionLinkMode="scroll"
-      dockHomeHref={homePath(lang)}
-      dockHomeLabel="Milifix"
-    />
-    <main class="blog-wrap" id="main-content" tabindex="-1">
-      <div id="blog-top" class="blog-page-head">
-        <a class="back" href={homePath(lang)}>← Milifix</a>
-        <h1 class="blog-page-title" data-anime-splittext="chars">Blog</h1>
+<BaseLayout lang={lang} title="Blog · Milifix" description={platform.blogTagline} canonicalPath={pathname}>
+  <SiteNav variant="platform" lang={lang} pathname={pathname} />
+  <ReadingProgress />
+  <main class="blog-wrap" id="main-content" tabindex="-1">
+    <header id="blog-top" class="blog-page-head">
+      <div>
+        <h1 class="blog-page-title">Blog<span aria-hidden="true">.</span></h1>
+        <p>{platform.blogTagline}</p>
       </div>
-      {
-        activeTopCats.map((k) => (
-          <section
-            id={BLOG_CAT_DOM_ID[k]}
-            class="blog-cat-region"
-            aria-label={`${catLabel(k)} · ${postsByTopCat[k].length} ${B.postUnit}`}
-          >
-            <header class="blog-cat-head">
-              <h2 class="blog-cat-title">{catLabel(k)}</h2>
-            </header>
+      <BlogLandscape />
+    </header>
+    {posts.length > 0 ? (
+      <div class="blog-archive">
+        <div class="blog-tools">
+          <nav class="blog-filters" aria-label={B.category}>
+            {filters.map(({ key, label, short, count }) => (
+              <a href={`#${key || 'blog-top'}`} data-filter={key} aria-current={key ? undefined : 'true'}>
+                <span class="filter-label">{label}</span>
+                <span class="filter-short">{short}</span>
+                <span class="filter-count">{count}</span>
+              </a>
+            ))}
+          </nav>
+          <div class="blog-search" role="search">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="7" /><path d="m16 16 5 5" stroke-linecap="round" />
+            </svg>
+            <input type="search" placeholder={B.search} aria-label={B.search} autocomplete="off" />
+            <button type="button" hidden aria-label={B.clear}>
+              <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                <path d="m5 5 10 10M15 5 5 15" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <p class="blog-results" role="status" data-single={B.postCount(1)} data-count={B.postCount('{count}')} data-empty={B.noResults}></p>
+        {categories.map(key => (
+          <section class="blog-group" id={BLOG_CAT_DOM_ID[key]} aria-label={B.cats[key]}>
             <ul class="group-list">
-              {postsByTopCat[k].map((p, idx) => (
-                <li class="post-item">
-                  <a href={`${pathname}/${p.slug}`}>
-                    <span class="post-index" aria-hidden="true">{String(idx + 1).padStart(2, '0')}</span>
-                    <div class="post-list-title">{localizedPost(p, lang).title}</div>
-                    <span class="post-arrow" aria-hidden="true">↗</span>
-                  </a>
-                </li>
-              ))}
+              {groups[key].map((post, i) => {
+                const { title, description, content } = localizedPost(post, lang);
+                const excerpt = blogExcerpt(description, content);
+                const topic = blogTopic(post.bucket);
+                return (
+                  <li class="post-item" data-original={title !== post.title ? post.title : undefined}>
+                    <a href={blogSlugPath(lang, post.slug)} aria-labelledby={`title-${key}-${i}`}>
+                      <BlogStamp topic={topic} />
+                      <div class="post-info">
+                        <div class="post-meta">
+                          <span class="post-topic">{B.topics[topic]}</span>
+                          <span>{B.readTime(readingMinutes(content))}</span>
+                        </div>
+                        <h2 class="post-list-title" id={`title-${key}-${i}`}>{title}</h2>
+                        {excerpt && <p class="post-excerpt">{excerpt}</p>}
+                      </div>
+                      <svg class="post-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+                        <path d="M4 12h16m-7-7 7 7-7 7" />
+                      </svg>
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </section>
-        ))
-      }
-    </main>
-    <script>
-      import { initPretextLayout } from '../../scripts/init-pretext-layout';
-      import { initAnimeSplitText } from '../../scripts/init-anime-splittext';
-      import { initPortfolioCursor } from '../../scripts/portfolio-cursor';
-
-      initPortfolioCursor();
-      initPretextLayout();
-      initAnimeSplitText();
-    </script>
+        ))}
+        <a class="back blog-end" href="#blog-top">↑ {nav.dockScrollTop}</a>
+      </div>
+    ) : <p class="blog-empty">{B.empty}</p>}
+  </main>
+  <script>
+    import { initBlogIndex } from '../../scripts/init-blog-index';
+    initBlogIndex();
+  </script>
 </BaseLayout>

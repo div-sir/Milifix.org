@@ -1,0 +1,73 @@
+---
+const pines = [[16, 139, .48], [29, 138, .73], [43, 139, .52], [471, 133, .8], [505, 133, 1.35], [488, 134, 1.03], [525, 138, .58]];
+---
+<svg class="blog-landscape" viewBox="0 0 548 176" aria-hidden="true" fill="none">
+  <defs>
+    <g id="pine" fill="#234d48">
+      <path d="M-1 0v-11l-13 2 9-11-6 1 8-12-5 2 6-12h-3l5-13 6 14-4-1 8 14-6-2 9 12-7-2 10 11-14-2V0Z" />
+      <path fill="#668477" d="M0-51v9l-4 1zm0 14v6l-6 2zm0 10v6l-9 2zm0 11v5l-11 1z" />
+    </g>
+    <g id="car" stroke="#293f46" stroke-width="1.4">
+      <rect x="7" y="32" width="87" height="4" fill="#293f46" />
+      <rect x="14" y="34" width="15" height="5" rx="2" fill="#1c3138" />
+      <rect x="73" y="34" width="15" height="5" rx="2" fill="#1c3138" />
+      <path d="M15 5V1h16v4m33 0V1h16v4" fill="#adb6ac" />
+      <rect x="0" y="5" width="101" height="28" rx="3" fill="#f7e8c8" />
+      <path d="M0 9V8q0-4 5-4h91q5 0 5 4v1z" fill="#42585c" />
+      <path fill="#c3482c" d="M0 23h101v7q0 3-3 3H3q-3 0-3-3z" />
+      <path stroke="#f9cf83" d="M1 26h99" />
+      {[8, 78].map(x => (
+        <g transform={`translate(${x} 11)`}>
+          <path stroke-width="1" fill="#cd5132" d="M0 0h13v21H0z" />
+          <path fill="#324954" stroke="#ffebc6" stroke-width=".7" d="M2 2h4v8H2zm5 0h4v8H7z" />
+          <path stroke-width=".7" d="M6.5 1v19" />
+        </g>
+      ))}
+      {[25, 38, 51, 64, 93].map(x => (
+        <rect x={x} y="12" width={x === 93 ? 6 : 10} height="9" rx="1" fill="#31515b" stroke-width=".8" />
+      ))}
+      <path stroke="#b1cdca" stroke-width="1" d="M27 13h7m5 0h7m6 0h8m5 0h7" />
+      <path stroke-width=".8" fill="#554f44" d="M2 12h3v9H2z" />
+      <path stroke="#ffe6a0" stroke-width="2.2" d="M2 25h3" />
+    </g>
+  </defs>
+  <circle cx="396" cy="65" r="47" fill="#e46b47" />
+  <g fill="var(--blog-cloud)">
+    <path d="M51 79h117c2-4-9-7-25-6-5-12-18-10-25-7-9-25-44-18-45 4-11-1-21 2-22 9Z" />
+    <path d="M359 49h125c-5-4-16-7-26-6-1-11-14-17-27-10-15-18-39-10-41 8-18 0-26 4-31 8Z" />
+    <path d="M160 45h69c0-3-7-4-14-4-9-14-25-8-29 0-10-1-21 1-26 4Z" />
+  </g>
+  <g stroke="var(--text)" stroke-width="1.8" stroke-linecap="round">
+    <path d="M109 30q5-1 10 5 5-8 12-9M140 44q4-2 8 2 2-6 8-7M154 15q4-1 7 3 4-6 9-6" />
+  </g>
+  <path fill="#678998" d="m128 112 51-19 51-21 28-18 20-15 17-17 8 1 6-2 7 2 5-2 21 19 34 26 37 20 53 25Z" />
+  <path fill="#426579" d="m304 26 10 1 15 3 17 14 32 23 62 36-66-19-25-17 17 20-38-27 8 18-19-13Z" />
+  <path fill="#f7f1dd" d="m241 65 37-26 17-17 8 1 6-2 7 2 5-2 21 19 22 17-21-10 7 10-25-16 7 14-15-13-4 18-5-16-6 6-2-9-23 25 9-20-28 22 12-16Z" />
+  <path fill="#d9d9c7" d="m307 24 9-1 5-2 21 19 22 17-21-10 7 10-25-16 7 14-15-13-4 18-1-24Z" />
+  <path fill="#9eb1a5" d="m40 117 43-17 41-6 29-15 30 2 30 14 45-16 29 4 40 10 38-6 58-17 39 8 35 27v26H40Z" />
+  <path fill="#527c77" d="m18 136 49-22 44-3 26-8 29 2 29-11 35-2 41 10 42 7 80-20 43 5 38-15 29 14 15 40Z" />
+  <g fill="#f4dfb4" stroke="#395457" stroke-width="1">
+    {[58, 78, 104, 422, 445, 458].map((x, i) => (
+      <g transform={`translate(${x} ${i % 2 ? 106 : 112})`}>
+        <path d="M0 0h19v14H0z" />
+        <path fill="#394950" d="M-3 1 2-5h14l6 6Z" />
+        <path stroke-width="3" d="M5 4v6m6-6v6" />
+      </g>
+    ))}
+  </g>
+  <path fill="#9fbbb5" d="m35 133 179-14 196 7 80 8-13 11-61 5 34 2-89 5 39 4-189 1 22 4-121-3 38-6-91-3 32-5Z" />
+  <path stroke="#f7efda" stroke-width="2" stroke-linecap="round" d="M208 149h45m-84 6h38m140-14h28m-19 8h46m-103 8h38m-58-19h19m-42 17h16m-149-8h18" />
+  <path fill="#264d4b" d="M8 139q17-16 38-14 6-10 18-5 12-6 32 4 21-3 44 3l38 13-49 2 29 4-65 1Zm371 0 42-17 26 3q16-17 46-10l24 10 26 14-75 5h-72l26-4Z" />
+  <path stroke="#374d51" stroke-width="2" d="M91 123V65m-10 5h20m76 52V61m-10 6h20m221 54V59m-10 6h20m48 58V55m-10 6h20" />
+  <path stroke="#344850" stroke-width="1" d="M41 68q20 7 50 2 45 8 86-3 106 18 231-2 30 5 58-4l36 1M80 82h402m-305 0 12-13m219 13 12-16" />
+  <path stroke="#293f46" stroke-width="1.6" d="m244 90-11-4 8-4h10m-8 8h15" />
+  <use href="#car" x="208" y="86" />
+  <use href="#car" transform="translate(206 86) scale(-1 1)" />
+  <use href="#car" x="311" y="86" />
+  <path fill="#1e3840" d="M64 124h409v5H64zM139 129h14v13h-14zm90 0h14v17h-14zm90 0h14v16h-14zm90 0h14v9h-14z" />
+  <path stroke="#42585c" stroke-width="3" d="M113 135h327" />
+  <path stroke="#26424a" stroke-width="1.4" d={`M113 135${'l7-6 7 6'.repeat(23)}`} />
+  <path stroke="#e8bd7e" d="M80 125h378" />
+  {pines.map(([x, y, scale]) => <use href="#pine" transform={`translate(${x} ${y}) scale(${scale})`} />)}
+  <path stroke="#668c85" stroke-linecap="round" stroke-width="2" d="M32 151h36m10 7h23m25 12h39m19 0h28m30-4h56m100 0h26m-90-1h17m99-9h20m17-9h29" />
+</svg>

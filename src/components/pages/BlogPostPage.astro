@@ -4,12 +4,12 @@ import '../../styles/portfolio-atmosphere.css';
 import '../../styles/blog.css';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SiteNav from '../SiteNav.astro';
-import PortfolioChrome from '../PortfolioChrome.astro';
-import AmbientBackdrop from '../AmbientBackdrop.astro';
-import LexicalContent from '../LexicalContent.astro';
+import ReadingProgress from '../ReadingProgress.astro';
 import { localizedPost, type CmsPost } from '../../lib/cms';
+import { blogTopic } from '../../data/blog-categories';
+import { blogExcerpt, readingMinutes, renderBlogArticle } from '../../lib/blog';
 import { ui } from '../../i18n/ui';
-import { blogPath, blogSlugPath, homePath } from '../../i18n/routes';
+import { blogPath, blogSlugPath } from '../../i18n/routes';
 import { formatPostDate } from '../../i18n/date';
 import type { Lang } from '../../i18n/types';
 
@@ -24,16 +24,9 @@ const pathname = blogSlugPath(lang, post.slug);
 const backToBlog = blogPath(lang);
 const displayDate = formatPostDate(post.date, lang);
 const ogImage = post.cover?.url;
-
-const B = ui(lang).blog;
-const tocAriaLabel = B.tocAria;
-const tocToggleUnpin = B.tocCollapse;
-const tocTogglePin = B.tocExpand;
-const dockSections: { id: string; label: string; href?: string; icon?: 'back' }[] = [
-  { id: 'back-to-blog', label: '返回', href: backToBlog, icon: 'back' },
-];
-
-// 結構化資料：讓搜尋引擎理解這是一篇有發佈日期的文章
+const { blog: B, nav } = ui(lang);
+const { html, headings, duplicateTitle } = renderBlogArticle(content, title);
+const showToc = !post.hideToc && headings.length > 0;
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'BlogPosting',
@@ -48,72 +41,83 @@ const jsonLd = {
 <BaseLayout
   lang={lang}
   title={`${title} · Blog`}
-  description={description}
+  description={blogExcerpt(description, content)}
   canonicalPath={pathname}
   ogImage={ogImage}
   ogType="article"
   articlePublishedTime={post.date}
 >
-    <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} is:inline />
-    <AmbientBackdrop />
-    <div id="cursor"></div>
-    <div id="cursor-ring"></div>
-    <SiteNav variant="platform" lang={lang} pathname={pathname} />
-    <PortfolioChrome
-      lang={lang}
-      pathname={pathname}
-      dockSections={dockSections}
-      dockOrder="sections-first"
-      dockHomeHref={homePath(lang)}
-      dockHomeLabel="Milifix"
-      dockHomeIcon="home"
-    />
-    <article class="article-wrap" id="main-content" tabindex="-1" data-blog-post>
-      <a class="back" href={backToBlog}>← Blog</a>
-      <h1 class="post-title">{title}</h1>
-      <time class="post-date" datetime={post.date}>{displayDate}</time>
-      <div class="prose">
-        <LexicalContent content={content} />
-      </div>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} is:inline />
+  <SiteNav variant="platform" lang={lang} pathname={pathname} />
+  <ReadingProgress />
+  <main class:list={['article-wrap', { 'has-contents': showToc }]} id="main-content" tabindex="-1">
+    <a class="back" href={backToBlog}>← {B.back}</a>
+    <article data-blog-post>
+      <header class="post-head" id={duplicateTitle ? 'blog-heading-0' : undefined}>
+        <div class="post-meta">
+          <span class="post-topic">{B.topics[blogTopic(post.bucket)]}</span>
+          <time datetime={post.date}>{displayDate}</time>
+          <span>{B.readTime(readingMinutes(content))}</span>
+        </div>
+        <h1 class="post-title" id="post-title">{title}</h1>
+      </header>
+      {showToc && (
+        <details class="blog-toc" id="blog-post-toc">
+          <summary>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <path d="M7 5h10M7 10h10M7 15h10M2 5h1M2 10h1M2 15h1" />
+            </svg>
+            {B.tocAria}
+            <svg class="toc-chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="m3 6 5 5 5-5" />
+            </svg>
+          </summary>
+          <nav aria-label={B.tocAria}>
+            {headings.map(({ id, label, level }) => (
+              <a href={`#${id}`} style={`--depth:${level - 2}`}>{label}</a>
+            ))}
+          </nav>
+        </details>
+      )}
+      <div class="prose" data-table-scroll={B.tableScroll} set:html={html} />
     </article>
-    {
-      !post.hideToc && (
-        <aside id="blog-post-toc" class="blog-toc" aria-label={tocAriaLabel} hidden>
-          <div class="blog-toc__shell">
-            <div id="blog-toc-panel" class="blog-toc__panel">
-              <nav class="blog-toc__nav" aria-label={tocAriaLabel} />
-            </div>
-            <button
-              type="button"
-              class="blog-toc__toggle"
-              aria-expanded="false"
-              aria-controls="blog-toc-panel"
-              data-label-collapse={tocToggleUnpin}
-              data-label-expand={tocTogglePin}
-            >
-              <span class="blog-toc__toggle-chevron" aria-hidden="true">
-                <svg width="12" height="18" viewBox="0 0 11 18" fill="none" aria-hidden="true">
-                  <path
-                    d="M9.5 1L2 9l7.5 8"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-              </span>
-            </button>
-          </div>
-        </aside>
-      )
-    }
-    <script>
-      import { initBlogPostToc } from '../../scripts/init-blog-post-toc';
-      import { initPretextLayout } from '../../scripts/init-pretext-layout';
-      import { initPortfolioCursor } from '../../scripts/portfolio-cursor';
+    <footer class="post-footer">
+      <a class="back" href={backToBlog}>← {B.back}</a>
+      <a class="back" href="#main-content">↑ {nav.dockScrollTop}</a>
+    </footer>
+  </main>
+  <script>
+    import { initBlogPostToc } from '../../scripts/init-blog-post-toc';
+    initBlogPostToc();
 
-      initPortfolioCursor();
-      initPretextLayout();
-      initBlogPostToc();
-    </script>
+    // A post opened from a filtered list should return to that same list.
+    if (document.referrer) {
+      const from = new URL(document.referrer);
+      for (const link of document.querySelectorAll<HTMLAnchorElement>('.article-wrap .back')) {
+        if (link.hash || from.origin !== location.origin || from.pathname.replace(/\/$/, '') !== link.pathname) continue;
+        const url = new URL(link.href);
+        for (const name of ['q', 'category']) {
+          const value = from.searchParams.get(name);
+          if (value) url.searchParams.set(name, value);
+        }
+        link.href = url.href;
+      }
+    }
+
+    // Only make overflowing tables keyboard stops, including after a resize.
+    const prose = document.querySelector<HTMLElement>('.prose')!;
+    for (const region of prose.querySelectorAll<HTMLElement>('.post-table')) {
+      const hint = document.createElement('p');
+      hint.className = 'table-hint';
+      hint.textContent = '↔ ' + prose.dataset.tableScroll;
+      region.before(hint);
+      const resize = new ResizeObserver(() => {
+        const overflows = region.scrollWidth > region.clientWidth;
+        region.tabIndex = overflows ? 0 : -1;
+        hint.hidden = !overflows;
+      });
+      resize.observe(region);
+      resize.observe(region.querySelector('table')!);
+    }
+  </script>
 </BaseLayout>

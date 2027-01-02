@@ -1,0 +1,25 @@
+---
+import type { BlogTopic } from '../data/blog-categories';
+interface Props { topic: BlogTopic }
+const { topic } = Astro.props;
+---
+<span class="blog-stamp" data-topic={topic} aria-hidden="true">
+  <svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    {topic === 'air' && <path d="m26 17 9-9q4-4 7-2t-2 8l-9 9 5 14-4 4-9-12-8 7v6l-2 2-4-7-7-4 2-2h7l7-8L6 14l4-4z" />}
+    {topic === 'journey' && <>
+      <circle cx="31" cy="12" r="5" fill="currentColor" stroke="none" />
+      <path d="m4 32 15-22 14 22H4Zm23-10 6-5 11 15H33M13 19l4 1 2-3 3 3 2-2M9 37h19m4 0h7m-22 4h17" />
+    </>}
+    {topic === 'rail' && <g transform="rotate(-18 24 24)">
+      <path d="M4 12h40v8a4 4 0 0 0 0 8v8H4v-8a4 4 0 0 0 0-8zm27 0v3m0 5v2m0 5v2m0 4v3M12 20h12m-12 5h9m-9 4h6" />
+    </g>}
+    {topic === 'food' && <path d="M5 22h38q-3 14-14 15v4H19v-4Q7 34 5 22Zm3 5h32M10 22c0-9 13-10 14 0m-9 0c0-4 5-6 5 0m4-6L42 4M25 19l19-9" />}
+    {topic === 'hotel' && <path d="M5 40h38M9 40V9h30v31M16 16h2m5 0h2m5 0h2m-16 7h2m5 0h2m5 0h2M19 40v-9h10v9M15 9V5h18v4" />}
+    {topic === 'projects' && <path d="M10 10h28v28H10zm7 7h14v14H17zM17 5v5m7-5v5m7-5v5M17 38v5m7-5v5m7-5v5M5 17h5m-5 7h5m-5 7h5m28-14h5m-5 7h5m-5 7h5" />}
+    {topic === 'misc' && <>
+      <circle cx="24" cy="24" r="18" />
+      <path d="m33 14-6 13-13 7 7-14Z" />
+      <circle cx="24" cy="24" r="1" />
+    </>}
+  </svg>
+</span>
