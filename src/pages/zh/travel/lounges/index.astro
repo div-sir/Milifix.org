@@ -1,0 +1,64 @@
+---
+import { getLounges, getPrograms } from '../../../../lib/cms';
+import { matchesNetwork, loungeTerminal, mergedLounge } from '../../../../lib/travel-guides';
+import { programSlugPath } from '../../../../i18n/routes';
+import LoungeCard from '../../../../components/travel/LoungeCard.astro';
+import TravelDirectory from '../../../../components/travel/TravelDirectory.astro';
+import TravelIcon from '../../../../components/travel/TravelIcon.astro';
+
+const [lounges, programs] = await Promise.all([getLounges(), getPrograms()]);
+const networks = programs.filter(p => p.programType === 'lounge-network');
+const terminals = [...new Set(lounges.map(loungeTerminal).filter(Boolean))].sort();
+const priority = ['TPE', 'TSA', 'KHH'];
+const airports = [...Map.groupBy(lounges, lounge => lounge.airportCode)]
+  .sort(([a],[b]) => (priority.indexOf(a) + 1 || 10) - (priority.indexOf(b) + 1 || 10));
+const shortcuts = [['priority-pass','Priority Pass'],['loungekey','LoungeKey'],['dragon-pass','龍騰']];
+---
+<TravelDirectory current="lounges" title="機場貴賓室" placeholder="搜尋機場、代碼、貴賓室或登機門" count={lounges.length} unit="筆貴賓室資料">
+  <Fragment slot="quick">
+    {shortcuts.filter(([id]) => networks.some(n => n.slug === id)).map(([id,label]) =>
+      <button type="button" data-key="network" data-value={id} aria-pressed="false">{label}</button>)}
+    <button type="button" data-key="hours" data-value="24" aria-pressed="false"><TravelIcon name="time" size={16}/>24 小時</button>
+  </Fragment>
+  <Fragment slot="tools">
+    <select name="airport" aria-label="機場">
+      <option value="">所有機場</option>
+      {airports.map(([code, list]) => <option value={code}>{code} {list[0].airport}</option>)}
+    </select>
+    <select name="terminal" aria-label="航廈">
+      <option value="">所有航廈</option>
+      {terminals.map(v => <option value={v} data-airports={airports.filter(([,list]) => list.some(l => loungeTerminal(l) === v)).map(([code]) => code).join(' ')}>{v}</option>)}
+    </select>
+    <select name="network" aria-label="通行方式">
+      <option value="">通行方式</option>
+      <option value="free">免費開放</option>
+      <option value="carrier">航空公司</option>
+      {networks.map(n => <option value={n.slug}>{n.name}</option>)}
+    </select>
+  </Fragment>
+  {networks.length > 0 && <details class="network-links">
+    <summary><TravelIcon name="airline-membership" size={18} /> 通行計畫 <span>{networks.length}</span></summary>
+    <div>{networks.map(n => <a href={programSlugPath('zh', n.slug) + '/'}>{n.name}<TravelIcon name="next" size={16}/></a>)}</div>
+  </details>}
+  {airports.map(([code, list]) => (
+    <section data-group class="airport">
+      <h2><span>{code}</span> {list[0].airport} <small data-total>{list.length}</small></h2>
+      <div class="lounge-grid">
+        {list.map(l => {
+          const retired = mergedLounge(l);
+          const matches = retired ? [] : networks.filter(p => matchesNetwork(l, p));
+          const types = matches.map(p => p.slug);
+          if (!retired && /免費開放/.test(l.network || '')) types.push('free');
+          if (!retired && /航空|全日空|Airlines?|Airways/i.test(l.network || '')) types.push('carrier');
+          const terms = [l.airport,l.name,code,l.slug,retired ? '已整併 大韓航空' : [l.terminal,loungeTerminal(l),l.location,l.network,l.openingHours,...matches.map(n => n.name)].join(' ')];
+          return (
+            <div data-result data-airport={code} data-terminal={loungeTerminal(l)} data-network={types.join(' ')}
+              data-hours={!retired && l.openingHours === '24 小時' ? '24' : ''} data-search={terms.join(' ')}>
+              <LoungeCard lang="zh" lounge={l} />
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  ))}
+</TravelDirectory>

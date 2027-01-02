@@ -18,6 +18,7 @@ import type { Lang } from '../../i18n/types';
 import { ui } from '../../i18n/ui';
 import {
   travelPath,
+  airlineSlugPath,
   loungeSlugPath,
   programSlugPath,
 } from '../../i18n/routes';
@@ -303,9 +304,9 @@ const jsonLd = card.annualFee === null ? null : {
                       {(airline || lounge || programs.length > 0) && (
                         <div class="card-benefit-item__links">
                           {airline && (
-                            <span class="travel-tag">
+                            <a class="travel-tag travel-tag--clickable" href={airlineSlugPath(lang, airline.slug)}>
                               {airline.name} ({(airline as CmsAirline).iataCode})
-                            </span>
+                            </a>
                           )}
                           {lounge && (
                             <a class="travel-tag travel-tag--clickable travel-tag--network" href={loungeSlugPath(lang, lounge.slug)}>
@@ -336,9 +337,9 @@ const jsonLd = card.annualFee === null ? null : {
               <span class="travel-related__label">{t.relatedAirlinesGroupLabel}</span>
               <div class="travel-related__items">
                 {relatedAirlines.map((a) => (
-                  <span class="travel-tag">
+                  <a class="travel-tag travel-tag--clickable" href={airlineSlugPath(lang, a.slug)}>
                     {a.name}{a.iataCode ? ` (${a.iataCode})` : ''}
-                  </span>
+                  </a>
                 ))}
               </div>
             </div>

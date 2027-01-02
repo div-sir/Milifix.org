@@ -17,9 +17,32 @@ const cards = [
   ['amex-eva-platinum', '美國運通', '美國運通長榮航空簽帳白金卡'],
 ].map(([slug, bank, name]) => ({ id: slug, slug, bank, name, cardNetwork: 'visa', tags: [], benefits: [] }));
 
+// Minimal relationship graph for the directory, deep links and empty-result tests.
+const guides = {
+  airlines: [
+    ['china-airlines', '中華航空', 'CI', 'skyteam'],
+    ['eva-air', '長榮航空', 'BR', 'star-alliance'],
+    ['ana', '全日空', 'NH', 'star-alliance'],
+    ['brussels-airlines', 'Brussels Airlines', 'SN', 'star-alliance'],
+    ['starlux', '星宇航空', 'JX', 'none'],
+  ].map(([slug, name, iataCode, alliance]) => ({ id: slug, slug, name, iataCode, alliance })),
+  programs: [
+    ['star-alliance', '星空聯盟', 'airline-alliance'],
+    ['skyteam', '天合聯盟', 'airline-alliance'],
+    ['priority-pass', 'Priority Pass', 'lounge-network'],
+    ['marriott-bonvoy', '萬豪旅享家', 'hotel-program'],
+  ].map(([slug, name, programType]) => ({ id: slug, slug, name, programType, summary: name })),
+  lounges: [
+    { slug: 'plaza-premium-tpe-t1-c', name: '環亞貴賓室 T1 C區', airportCode: 'TPE', airport: '桃園國際機場', terminal: '第一航廈', network: 'Priority Pass' },
+    { slug: 'eva-the-club-tpe-t2', name: '長榮 The Club 貴賓室 T2', airportCode: 'TPE', airport: '桃園國際機場', terminal: '第二航廈', network: '長榮航空' },
+    { slug: 'ana-suite-hnd', name: 'ANA Suite Lounge 羽田', airportCode: 'HND', airport: '東京羽田機場', terminal: '第三航廈（國際線）', network: '全日空' },
+  ].map(l => ({ ...l, id: l.slug })),
+};
+
 async function build(directory) {
   const server = createServer((req, res) => {
-    const docs = req.url.split('?')[0] === '/api/credit-cards' ? directory : [];
+    const collection = req.url.split('?')[0].split('/').pop();
+    const docs = collection === 'credit-cards' ? directory : directory.length ? guides[collection] ?? [] : [];
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ docs, totalDocs: docs.length, page: 1, hasNextPage: false, nextPage: null }));
   });

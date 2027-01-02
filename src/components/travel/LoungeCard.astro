@@ -1,77 +1,30 @@
 ---
 import type { Lang } from '../../i18n/types';
-import type { CmsLounge, CmsProgram } from '../../lib/cms';
-import { ui } from '../../i18n/ui';
+import type { CmsLounge } from '../../lib/cms';
 import { loungeSlugPath } from '../../i18n/routes';
-
-interface Props {
-  lang: Lang;
-  lounge: CmsLounge;
-  programs?: CmsProgram[];
-}
-
-const { lang, lounge, programs = [] } = Astro.props;
-const t = ui(lang).travel;
-const href = loungeSlugPath(lang, lounge.slug);
-const thumb = lounge.images?.[0]?.image?.url;
-
-const networkKeywords: Record<string, string[]> = {
-  'priority-pass': ['Priority Pass'],
-  'loungekey': ['LoungeKey'],
-  'dragon-pass': ['Dragon Pass', '龍騰'],
-  'plaza-premium': ['Plaza Premium', '環亞'],
-  'amex-centurion-network': ['Centurion Network', 'Centurion Lounge', 'AMEX Centurion'],
-};
-
-// 航空公司自營貴賓室也算一種「貴賓室分類」（與 Priority Pass 等並列）
-const ALLIANCE_RE = /Alliance|oneworld|SkyTeam|星空聯盟|寰宇一家|天合聯盟/i;
-const AIRLINE_RE = /航空|全日空|Airlines?|Airways/i;
-const airlineLoungeLabel = t.airlineLoungeLabel;
-
-const networkText = lounge.network ?? '';
-const segments = networkText.split('/').map((s) => s.trim()).filter(Boolean);
-const isAirlineLounge = segments.some((s) => AIRLINE_RE.test(s) && !ALLIANCE_RE.test(s));
-
-const matchedPrograms = programs.length > 0
-  ? programs.filter((p) => {
-      const kws = networkKeywords[p.slug];
-      return kws?.some((kw) => networkText.includes(kw));
-    })
-  : [];
-
-const unmatchedParts = matchedPrograms.length > 0
-  ? segments.filter((part) =>
-      !matchedPrograms.some((p) => {
-        const kws = networkKeywords[p.slug];
-        return kws?.some((kw) => part.includes(kw));
-      }),
-    )
-  : segments;
-
-const hasTags = isAirlineLounge || matchedPrograms.length > 0 || unmatchedParts.length > 0;
+import { loungeTerminal, mergedLounge } from '../../lib/travel-guides';
+import TravelIcon from './TravelIcon.astro';
+import '../../styles/travel-guides.css';
+interface Props { lang: Lang; lounge: CmsLounge; }
+const { lang, lounge } = Astro.props;
+const thumb = lounge.images?.[0]?.image;
+const merged = mergedLounge(lounge);
+const terminal = loungeTerminal(lounge);
+const networks = lounge.network?.split('/').map(tag => tag.trim()).filter(Boolean) ?? [];
 ---
-
-<a class="travel-card" href={href}>
-  {thumb && (
-    <img class="travel-card__image" src={thumb} alt={lounge.name} width="320" height="200" loading="lazy" decoding="async" />
-  )}
-  <span class="travel-card__overline">{lounge.airportCode}</span>
-  <span class="travel-card__title">{lounge.name}</span>
-  <span class="travel-card__subtitle">
-    {lounge.airport}
-    {lounge.terminal && ` · ${t.terminal} ${lounge.terminal}`}
-  </span>
-  {hasTags && (
-    <span class="travel-card__tags">
-      {isAirlineLounge && (
-        <span class="travel-tag travel-tag--airline">{airlineLoungeLabel}</span>
-      )}
-      {matchedPrograms.map((p) => (
-        <span class="travel-tag travel-tag--network">{p.name}</span>
-      ))}
-      {unmatchedParts.map((part) => (
-        <span class="travel-tag travel-tag--network">{part}</span>
-      ))}
-    </span>
+<a class="lounge-entry" href={loungeSlugPath(lang, lounge.slug) + '/'}>
+  {thumb?.url && <img src={thumb.url} alt={thumb.alt || ''} width="360" height="192" loading="lazy" />}
+  <div class="lounge-top">
+    <strong>{lounge.airportCode}</strong>
+    {terminal && <span>{terminal}</span>}
+    <TravelIcon name="next" size={17} />
+  </div>
+  <h3>{lounge.name}</h3>
+  {merged ? <p>已整併至大韓航空</p> : (
+    <>
+      {lounge.openingHours && <p><TravelIcon name="time" size={16} />{lounge.openingHours}</p>}
+      {lounge.location && <p><TravelIcon name="pin" size={16} />{lounge.location}</p>}
+      <div class="lounge-labels">{networks.map(name => <span>{name}</span>)}</div>
+    </>
   )}
 </a>

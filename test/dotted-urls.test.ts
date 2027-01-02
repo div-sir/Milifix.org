@@ -54,6 +54,17 @@ describe('專案網址從 - 改成 .', () => {
     expect(readdirSync('public/burger-builder')).toEqual(['sw.js']);
   });
 
+  it('TRAVEL 查詢頁的短網址支援結尾斜線，正式路徑不再導回舊分頁', () => {
+    expect(go('/travel/')).toBe('/zh/travel/');
+    for (const slug of ['airlines', 'lounges', 'programs', 'airlines/eva-air', 'programs/star-alliance']) {
+      const target = '/zh/travel/' + slug;
+      expect(go('/travel/' + slug)).toBe(target);
+      expect(go('/travel/' + slug + '/')).toBe(target);
+      expect(go(target)).toBeNull();
+      expect(go(target + '/')).toBeNull();
+    }
+  });
+
   it('TRAVEL MCP 和資料檔都直接使用正式路徑', () => {
     const path = '/zh/travel/data.json';
     expect(go('/mcp/travel')).toBeNull();

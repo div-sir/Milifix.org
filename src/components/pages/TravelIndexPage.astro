@@ -1,10 +1,5 @@
 ---
-import {
-  getCardDirectory,
-  getAirlines,
-  getLounges,
-  getPrograms,
-} from '../../lib/cms';
+import { getCardDirectory } from '../../lib/cms';
 import { archiveLabel } from '../../lib/travel-cards';
 import TravelHeader from '../travel/TravelHeader.astro';
 import PageTransition from '../PageTransition.astro';
@@ -13,8 +8,6 @@ import { benefitChanges, changesCheckedOn, changesFor, railChanges } from '../..
 import TravelIcon from '../travel/TravelIcon.astro';
 import CardFace from '../travel/CardFace.astro';
 import CardSummary from '../travel/CardSummary.astro';
-import LoungeCard from '../travel/LoungeCard.astro';
-import AirlineDome from '../travel/AirlineDome.jsx';
 import TravelBottomNav from '../travel/TravelBottomNav.astro';
 import CompareModal from '../travel/CompareModal.astro';
 import '../../styles/theme.css';
@@ -23,7 +16,7 @@ import '../../styles/travel.css';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import type { Lang } from '../../i18n/types';
 import { ui } from '../../i18n/ui';
-import { programSlugPath, cardSlugPath } from '../../i18n/routes';
+import { cardSlugPath } from '../../i18n/routes';
 
 interface Props {
   lang: Lang;
@@ -32,12 +25,7 @@ interface Props {
 const { lang } = Astro.props;
 const t = ui(lang).travel;
 
-const [directory, lounges, airlines, allPrograms] = await Promise.all([
-  getCardDirectory(),
-  getLounges(),
-  getAirlines(),
-  getPrograms(),
-]);
+const directory = await getCardDirectory();
 const cards = directory.filter((card) => card.annualFee !== null);
 const changed = cards.filter(card => changesFor(card.slug).length > 0);
 const changePreview = [...Map.groupBy(changed.filter(card => card.image?.url), card => card.bank).values()]
@@ -78,38 +66,6 @@ for (const c of cards) {
   }
 }
 
-// ── 各航空對應的卡片（給航空彈窗用）──
-const airlineCards: Record<string, { name: string; bank: string; href: string }[]> = {};
-for (const c of cards) {
-  const slugs = new Set<string>();
-  for (const b of c.benefits) {
-    const al = b.airline;
-    if (al && typeof al === 'object' && 'slug' in al) slugs.add(al.slug);
-  }
-  for (const s of slugs) {
-    (airlineCards[s] ??= []).push({ name: c.name, bank: c.bank, href: cardSlugPath(lang, c.slug) });
-  }
-}
-const airlinesData = airlines.map((a) => ({
-  slug: a.slug,
-  name: a.name,
-  iataCode: a.iataCode,
-  alliance: t.allianceNames[a.alliance] ?? a.alliance,
-  isAlliance: a.alliance !== 'none',
-  description: a.description ?? '',
-  logo: a.logo?.url ?? '/airline-placeholder.svg',
-  cards: airlineCards[a.slug] ?? [],
-}));
-
-// ── Programs grouped by type ──
-const programTypes = ['lounge-network', 'hotel-program', 'airline-alliance'] as const;
-const programsByType = Object.fromEntries(
-  programTypes.map((type) => [type, allPrograms.filter((p) => p.programType === type)])
-);
-// 貴賓室網路歸入「貴賓室」區塊；「飯店與航空聯盟」區塊只保留飯店＋航空聯盟
-const loungeNetworks = programsByType['lounge-network'] ?? [];
-const alliedProgramTypes = ['hotel-program', 'airline-alliance'] as const;
-const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type] ?? []).length > 0);
 
 ---
 
@@ -313,137 +269,10 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
       </section>
     )}
 
-    <!-- ── 航空公司 ── -->
-    {airlines.length > 0 && (
-      <section class="travel-section travel-section--immersive" id="airlines">
-        <div class="airline-dome-full">
-          <AirlineDome
-            client:visible
-            airlines={airlines.map((a) => ({
-              name: a.name,
-              iataCode: a.iataCode,
-              slug: a.slug,
-              logo: a.logo,
-              alliance: a.alliance,
-            }))}
-            lang={lang}
-          />
-        </div>
-      </section>
-    )}
-
-    <!-- ── 貴賓室 ── -->
-    {lounges.length > 0 && (
-      <section class="travel-section" id="lounges">
-        <div class="travel-section__header">
-          <h2 class="travel-section__title">{t.sectionLounges}</h2>
-        </div>
-        <div class="card-toolbar">
-          <div class="card-toolbar__search">
-            <svg class="card-toolbar__search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="search" id="lounge-search" class="card-toolbar__search-input" autocomplete="off"
-              placeholder={t.searchLoungePlaceholder}
-              aria-label={t.searchLoungeAria} />
-          </div>
-          <span class="card-filters__count" id="lounge-count">{lounges.length}</span>
-        </div>
-        {[...new Set(lounges.map((l) => l.airportCode).filter(Boolean))].length > 1 && (
-          <div class="card-filters__group" style="margin-bottom: 1rem;">
-            {[...new Set(lounges.map((l) => l.airportCode).filter(Boolean))].sort().map((code) => (
-              <button type="button" class="card-filters__tag lounge-airport-pill" data-value={code} aria-pressed="false">{code}</button>
-            ))}
-          </div>
-        )}
-        <div class="travel-grid" id="lounge-grid">
-          {lounges.map((lounge) => (
-            <div
-              data-search={`${lounge.name} ${lounge.airport} ${lounge.airportCode} ${lounge.terminal ?? ''}`.toLowerCase()}
-              data-airport={lounge.airportCode}
-            >
-              <LoungeCard lang={lang} lounge={lounge} programs={allPrograms} />
-            </div>
-          ))}
-        </div>
-        <div class="travel-empty" id="lounge-empty" hidden>{t.noResults}</div>
-        {loungeNetworks.length > 0 && (
-          <div class="travel-networks">
-            <h3 class="travel-section__subtitle">{t.programTypeNames['lounge-network']}</h3>
-            <div class="travel-grid">
-              {loungeNetworks.map((p) => (
-                <a class="travel-card" href={programSlugPath(lang, p.slug)}>
-                  {p.logo?.url && (
-                    <img class="travel-card__image travel-card__image--logo" src={p.logo.url} alt={p.name} width="240" height="160" loading="lazy" decoding="async" />
-                  )}
-                  <span class="travel-card__overline">{t.programTypeNames['lounge-network']}</span>
-                  <span class="travel-card__title">{p.name}</span>
-                  <span class="travel-card__subtitle">{p.summary?.slice(0, 80)}…</span>
-                </a>
-              ))}
-            </div>
-          </div>
-        )}
-      </section>
-    )}
-
-    <!-- ── 飯店與航空聯盟 ── -->
-    {hasAlliedPrograms && (
-      <section class="travel-section" id="programs">
-        <div class="travel-section__header">
-          <h2 class="travel-section__title">{t.programs}</h2>
-        </div>
-        {alliedProgramTypes.map((type) => {
-          const items = programsByType[type];
-          if (!items?.length) return null;
-          return (
-            <div style="margin-bottom: 0.75rem;">
-              <h3 class="travel-section__subtitle">{t.programTypeNames[type]}</h3>
-              <div class="travel-grid">
-                {items.map((p) => (
-                  <a class="travel-card" href={programSlugPath(lang, p.slug)}>
-                    {p.logo?.url && (
-                      <img class="travel-card__image travel-card__image--logo" src={p.logo.url} alt={p.name} width="240" height="160" loading="lazy" decoding="async" />
-                    )}
-                    <span class="travel-card__overline">{t.programTypeNames[p.programType]}</span>
-                    <span class="travel-card__title">{p.name}</span>
-                    <span class="travel-card__subtitle">{p.summary?.slice(0, 80)}…</span>
-                  </a>
-                ))}
-              </div>
-            </div>
-          );
-        })}
-      </section>
-    )}
-
     <!-- ── 比較 Modal（共用元件）── -->
     <CompareModal lang={lang} cards={cards} />
 
-    <!-- ── 航空彈窗 ── -->
-    <div class="airline-modal" id="airline-modal" aria-hidden="true">
-      <div class="airline-modal__backdrop" id="airline-modal-backdrop"></div>
-      <div class="airline-modal__panel" role="dialog" aria-modal="true" aria-labelledby="airline-modal-name">
-        <button type="button" class="airline-modal__close" id="airline-modal-close" aria-label="Close">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-        <div class="airline-modal__head">
-          <img class="airline-modal__logo" id="airline-modal-logo" src="/airline-placeholder.svg" alt="" width="64" height="64" loading="lazy" decoding="async" />
-          <div class="airline-modal__title-wrap">
-            <span class="airline-modal__iata" id="airline-modal-iata"></span>
-            <h2 class="airline-modal__name" id="airline-modal-name"></h2>
-            <span class="airline-modal__alliance" id="airline-modal-alliance"></span>
-          </div>
-        </div>
-        <p class="airline-modal__desc" id="airline-modal-desc"></p>
-        <div class="airline-modal__cards" id="airline-modal-cards"></div>
-      </div>
-    </div>
-
-    <!-- 航空資料注入 -->
-    <script is:inline define:vars={{ airlinesJson: JSON.stringify(airlinesData) }}>
-      window.__airlines = JSON.parse(airlinesJson);
-    </script>
-
-    {cards.length === 0 && lounges.length === 0 && airlines.length === 0 && (
+    {cards.length === 0 && (
       <div class="travel-empty"><p>{t.noResults}</p></div>
     )}
   </main>
@@ -492,9 +321,6 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
       btn.addEventListener('click', function() { showFilters(btn === panelTrigger ? null : btn); });
     });
     window.matchMedia('(max-width: 860px)').addEventListener('change', function() {
-      if (panelTrigger) showFilters(null);
-    });
-    window.addEventListener('travel:tab', function() {
       if (panelTrigger) showFilters(null);
     });
     document.addEventListener('keydown', function(event) {
@@ -701,132 +527,22 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
     if (sortSelect && sortSelect.value !== 'default') applySort();
     applyFilters();
 
-    // ── 航空 / 貴賓室區塊：搜尋 + (航空)聯盟篩選 ──
-    function initSearchGrid(gridId, inputId, countId, emptyId, pillSel, pillAttr) {
-      var g = document.getElementById(gridId);
-      if (!g) return;
-      var input = document.getElementById(inputId);
-      var countEl = document.getElementById(countId);
-      var emptyEl2 = document.getElementById(emptyId);
-      var pills2 = pillSel ? document.querySelectorAll(pillSel) : [];
-      var active2 = {};
-      var term = '';
-      var total = g.children.length;
-      function apply() {
-        var visible = 0;
-        for (var i = 0; i < g.children.length; i++) {
-          var item = g.children[i];
-          var ms = term === '' || (item.dataset.search || '').indexOf(term) !== -1;
-          var keys = Object.keys(active2);
-          var mp = keys.length === 0 || active2[item.dataset[pillAttr] || ''];
-          var show = ms && !!mp;
-          item.style.display = show ? '' : 'none';
-          if (show) visible++;
-        }
-        if (countEl) countEl.textContent = visible + ' / ' + total + (isZh ? ' 筆' : '');
-        if (emptyEl2) emptyEl2.hidden = visible !== 0;
-        g.style.display = visible === 0 ? 'none' : '';
-      }
-      if (input) input.addEventListener('input', function() { term = input.value.trim().toLowerCase(); apply(); });
-      pills2.forEach(function(p) {
-        p.addEventListener('click', function() {
-          var v = p.dataset.value;
-          if (active2[v]) { delete active2[v]; p.classList.remove('is-active'); p.setAttribute('aria-pressed', 'false'); }
-          else { active2[v] = true; p.classList.add('is-active'); p.setAttribute('aria-pressed', 'true'); }
-          apply();
-        });
-      });
-      apply();
-    }
-
-    // airline search removed — airlines now use DomeGallery full-page
-    initSearchGrid('lounge-grid', 'lounge-search', 'lounge-count', 'lounge-empty', '.lounge-airport-pill', 'airport');
   </script>
   <script>
-    // ── 頁內分頁：帶動畫的 tab 切換 ──
-    const TAB_IDS = ['cards', 'airlines', 'lounges', 'programs'];
-    const sections = TAB_IDS.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
-    const pills = document.querySelectorAll<HTMLElement>('.dock-nav__section');
-    const jumpBtns = document.querySelectorAll<HTMLElement>('.travel-tabs [data-tab]');
-    let currentTab = '';
-
-    const heroEl = document.querySelector<HTMLElement>('.travel-hero');
-    const IMMERSIVE_TABS = ['airlines'];
-
-    function showTab(id: string, pushHash = true, animate = true) {
-      const prevIdx = TAB_IDS.indexOf(currentTab);
-      const nextIdx = TAB_IDS.indexOf(id);
-      const direction = nextIdx >= prevIdx ? 1 : -1;
-      const immersive = IMMERSIVE_TABS.includes(id);
-
-      if (heroEl) heroEl.hidden = id !== 'cards';
-      document.body.classList.toggle('tab-immersive', immersive);
-
-      for (const sec of sections) {
-        if (sec.id === id) {
-          sec.style.display = '';
-          if (animate && currentTab) {
-            sec.style.animation = 'none';
-            void sec.offsetHeight; // 強制 reflow，讓上一行的 animation:none 先生效再重新套用
-            sec.style.animation = `tabIn 0.35s cubic-bezier(0.22,1,0.32,1) both`;
-            sec.style.setProperty('--tab-dir', String(direction));
-          }
-        } else {
-          sec.style.display = 'none';
+    function followHash() {
+      const id = location.hash.slice(1);
+      if (['airlines', 'lounges', 'programs'].includes(id)) {
+        location.replace('/zh/travel/' + id + '/' + location.search);
+      } else if (id === 'changes-2027' || id === 'changes-rail') {
+        const details = document.querySelector<HTMLDetailsElement>('#changes-2027');
+        if (details) {
+          details.open = true;
+          (document.getElementById(id) ?? details).scrollIntoView();
         }
       }
-      currentTab = id;
-      window.dispatchEvent(new Event('travel:tab'));
-      pills.forEach((pill) => {
-        const pillId = pill.getAttribute('data-dock-scroll-id') || pill.getAttribute('href')?.replace('#', '');
-        const on = pillId === id;
-        pill.classList.toggle('dock-nav__section--active', on);
-        if (on) pill.setAttribute('aria-current', 'location');
-        else pill.removeAttribute('aria-current');
-      });
-      jumpBtns.forEach((btn) => {
-        if (btn.dataset.tab === id) btn.setAttribute('aria-current', 'location');
-        else btn.removeAttribute('aria-current');
-      });
-      if (pushHash) history.replaceState(null, '', `#${id}`);
-      window.scrollTo({ top: 0, behavior: 'instant' });
     }
-
-    pills.forEach((pill) => {
-      pill.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const id = pill.getAttribute('data-dock-scroll-id') || pill.getAttribute('href')?.replace('#', '');
-        if (id && TAB_IDS.includes(id)) showTab(id);
-      });
-    });
-
-    jumpBtns.forEach((btn) => {
-      btn.addEventListener('click', (event) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        const id = btn.dataset.tab;
-        if (id && TAB_IDS.includes(id)) showTab(id);
-      });
-    });
-
-    function showChanges(hash: string) {
-      const details = document.querySelector<HTMLDetailsElement>('#changes-2027');
-      if (!details) return;
-      if (currentTab !== 'cards') showTab('cards', false, false);
-      details.open = true;
-      const target = hash === 'changes-rail' ? document.getElementById(hash) : details;
-      (target ?? details).scrollIntoView();
-    }
-    const initHash = window.location.hash.slice(1);
-    showTab(TAB_IDS.includes(initHash) ? initHash : 'cards', false, false);
-    if (initHash === 'changes-2027' || initHash === 'changes-rail') showChanges(initHash);
-
-    window.addEventListener('hashchange', () => {
-      const h = window.location.hash.slice(1);
-      if (h === 'changes-2027' || h === 'changes-rail') showChanges(h);
-      if (TAB_IDS.includes(h)) showTab(h, false);
-    });
+    followHash();
+    window.addEventListener('hashchange', followHash);
 
     // ── 互動比較：清單的比較按鈕 → 透過事件與 CompareModal 元件溝通 ──
     const compareBtns = document.querySelectorAll<HTMLButtonElement>('[data-compare-slug]');
@@ -856,56 +572,6 @@ const hasAlliedPrograms = alliedProgramTypes.some((type) => (programsByType[type
       });
     }) as EventListener);
 
-    // ── 航空彈窗 ──
-    const isZh = isZhCompare;
-    const airlinesData: Array<{
-      slug: string; name: string; iataCode: string; alliance: string;
-      isAlliance: boolean; description: string; logo: string;
-      cards: Array<{ name: string; bank: string; href: string }>;
-    }> = (window as any).__airlines ?? [];
-    const airlineModal = document.getElementById('airline-modal');
-    let airlineLastFocused: HTMLElement | null = null;
-
-    function openAirline(slug: string) {
-      const a = airlinesData.find((x) => x.slug === slug);
-      if (!a || !airlineModal) return;
-      airlineLastFocused = document.activeElement as HTMLElement;
-      (document.getElementById('airline-modal-logo') as HTMLImageElement).src = a.logo;
-      (document.getElementById('airline-modal-logo') as HTMLImageElement).alt = a.name;
-      document.getElementById('airline-modal-iata')!.textContent = a.iataCode;
-      document.getElementById('airline-modal-name')!.textContent = a.name;
-      const allianceEl = document.getElementById('airline-modal-alliance')!;
-      allianceEl.textContent = a.alliance;
-      allianceEl.style.display = a.isAlliance ? '' : 'none';
-      const descEl = document.getElementById('airline-modal-desc')!;
-      descEl.textContent = a.description;
-      descEl.style.display = a.description ? '' : 'none';
-      const cardsEl = document.getElementById('airline-modal-cards')!;
-      if (a.cards.length) {
-        cardsEl.innerHTML = `<span class="airline-modal__cards-label">${isZh ? '可累積哩程的卡片' : 'Cards earning these miles'}</span>` +
-          a.cards.map((c) => `<a class="airline-modal__card" href="${c.href}"><span class="airline-modal__card-bank">${c.bank}</span><span class="airline-modal__card-name">${c.name}</span></a>`).join('');
-      } else {
-        cardsEl.innerHTML = `<span class="airline-modal__cards-empty">${isZh ? '目前無對應信用卡' : 'No matching cards yet'}</span>`;
-      }
-      airlineModal.setAttribute('aria-hidden', 'false');
-      airlineModal.classList.add('is-open');
-      document.body.style.overflow = 'hidden';
-      document.getElementById('airline-modal-close')?.focus();
-    }
-    function closeAirline() {
-      if (!airlineModal) return;
-      airlineModal.classList.remove('is-open');
-      airlineModal.setAttribute('aria-hidden', 'true');
-      document.body.style.overflow = '';
-      airlineLastFocused?.focus();
-    }
-
-    window.addEventListener('airline:open', ((e: CustomEvent) => openAirline(e.detail.slug)) as EventListener);
-    document.getElementById('airline-modal-backdrop')?.addEventListener('click', closeAirline);
-    document.getElementById('airline-modal-close')?.addEventListener('click', closeAirline);
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && airlineModal?.classList.contains('is-open')) closeAirline();
-    });
   </script>
   <TravelBottomNav lang={lang} />
 </BaseLayout>

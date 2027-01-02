@@ -1,0 +1,58 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageTransition from '../PageTransition.astro';
+import TravelHeader from './TravelHeader.astro';
+import TravelBottomNav from './TravelBottomNav.astro';
+import { ui } from '../../i18n/ui';
+import '../../styles/theme.css';
+import '../../styles/portfolio-atmosphere.css';
+import '../../styles/travel.css';
+import '../../styles/travel-guides.css';
+
+interface Props {
+  current: 'airlines' | 'lounges' | 'programs';
+  title: string;
+  placeholder: string;
+  count: number;
+  unit: string;
+}
+const { current, title, placeholder, count, unit } = Astro.props;
+---
+<BaseLayout bodyClass="portfolio-atmo travel-site" lang="zh" title={title + ' — Travel — Milifix'}
+  description={placeholder} canonicalPath={Astro.url.pathname}>
+  <PageTransition />
+  <TravelHeader lang="zh" current={current} />
+  <main id="main-content" class="guide" data-directory={current}>
+    <header class="travel-hero">
+      <div class="travel-hero__inner">
+        <h1>{title}</h1>
+        <div class="quick-benefits guide-quick"><slot name="quick" /></div>
+        <div class="card-toolbar__search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+          <input id="guide-search" type="search" class="card-toolbar__search-input" autocomplete="off"
+            aria-label={placeholder} placeholder={placeholder} aria-controls="guide-results" />
+        </div>
+      </div>
+    </header>
+    <section class="travel-section" aria-label={title + '查詢結果'}>
+      <div class="guide-tools">
+        <strong role="status" aria-atomic="true"><span id="guide-count">{count}</span> {unit}</strong>
+        <button type="button" class="guide-reset" data-reset hidden>清除篩選</button>
+        <div class="guide-options"><slot name="tools" /></div>
+      </div>
+      <slot name="alternate" />
+      <div id="guide-results"><slot /></div>
+      <div id="guide-empty" hidden={count > 0}>
+        <p>查無結果</p>
+        <button type="button" class="guide-reset" data-reset hidden>清除篩選</button>
+      </div>
+      <slot name="extra" />
+    </section>
+  </main>
+  <footer class="travel-footer">{ui('zh').platform.footer}</footer>
+  <TravelBottomNav lang="zh" current={current} />
+</BaseLayout>
+<script>
+  import { initGuide } from '../../scripts/travel-guide';
+  initGuide();
+</script>

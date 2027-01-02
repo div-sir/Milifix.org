@@ -13,6 +13,7 @@ const isBack = s.icon === 'back';
 const pillClass = [
   'dock-pill-nav__pill',
   'dock-nav__section',
+  s.current && 'dock-nav__section--active',
   s.icon ? 'dock-pill-nav__pill--icon' : undefined,
   s.glyph ? 'dock-pill-nav__pill--glyph' : undefined,
 ];
@@ -21,7 +22,7 @@ const pillClass = [
 <li class="dock-pill-nav__cell">
   {
     s.href ? (
-      <a class:list={pillClass} href={s.href} aria-label={isBack ? s.label : undefined}>
+      <a class:list={pillClass} href={s.href} aria-current={s.current ? 'page' : undefined} aria-label={isBack || s.glyph ? s.label : undefined}>
         {isBack ? (
           <span class="dock-pill-nav__home-icon" aria-hidden="true">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
