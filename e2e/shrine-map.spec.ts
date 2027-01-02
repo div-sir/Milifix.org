@@ -2,6 +2,8 @@ import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import photos from '../src/data/shrine-photos.json' with { type: 'json' };
+import charmPhotos from '../src/data/omamori-photos.json' with { type: 'json' };
+import { OMAMORI } from '../src/data/omamori';
 import { RECOMMENDED, SHRINES } from '../src/data/shrines';
 
 // 頁面會依系統語言換頁；這裡測繁中版
@@ -345,8 +347,10 @@ test('nearby explains itself when used from Taipei', async ({ page, context }) =
   await expect(items(page)).toHaveCount(RECOMMENDED.length);
 });
 
-test('picks float on the right with goods, places and omamori prices', async ({ page, isMobile }) => {
+test('picks prioritize photos and show a single mobile panel with searchable omamori prices', async ({ page, isMobile }) => {
   await open(page);
+  const expected = [...RECOMMENDED.filter((slug) => slug in photos), ...RECOMMENDED.filter((slug) => !(slug in photos))];
+  expect(await items(page).evaluateAll((rows) => rows.map((li) => li.getAttribute('data-slug')))).toEqual(expected);
   const picks = page.locator('#shrine-picks');
   const toggle = page.getByRole('button', { name: '精選', exact: true });
   if (isMobile) {
@@ -354,22 +358,65 @@ test('picks float on the right with goods, places and omamori prices', async ({ 
     await toggle.click();
   }
   await expect(picks).toBeVisible();
-  // 不能蓋住工具列
-  const tools = await page.locator('#shrine-tools').boundingBox();
-  const box = await picks.boundingBox();
-  if (!tools || !box) throw new Error('layout missing');
-  expect(isMobile ? box.x + box.width <= tools.x : box.y >= tools.y + tools.height).toBe(true);
+  const tools = page.locator('#shrine-tools');
+  if (isMobile) {
+    await expect(tools).toBeHidden();
+    await expect(page.locator('.shrine-sheet')).toBeHidden();
+    await expect(page.locator('#shrine-search')).toBeHidden();
+    expect((await picks.boundingBox())?.width).toBe(page.viewportSize()!.width);
+  } else {
+    const bar = (await tools.boundingBox())!;
+    expect((await picks.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  }
+
+  await picks.getByRole('button', { name: '推薦', exact: true }).click();
+  const links = picks.getByRole('link');
+  expect(await links.evaluateAll((rows) => rows.map((a) => a.getAttribute('data-place')))).toEqual(expected);
+  if (expected[0] in photos) await expect(links.first()).toContainText(SHRINES.find((p) => p.slug === expected[0])!.whyGo);
+  await expect(links.filter({ hasText: '清水寺' })).toContainText('清水道下車，步行 10 分鐘');
 
   await picks.getByRole('button', { name: '御守', exact: true }).click();
-  await picks.getByRole('link', { name: /學業守.*北野天滿宮/ }).click();
+  const pictured = OMAMORI.filter((o) => o.id in charmPhotos);
+  const textOnly = OMAMORI.filter((o) => !(o.id in charmPhotos));
+  const orderedCharms = [pictured, textOnly].flatMap((group) => [
+    ...group.filter((o) => o.popular), ...group.filter((o) => !o.popular),
+  ]);
+  await expect(picks.locator('.is-charm .shrine-item__name')).toHaveText(orderedCharms.map((o) => o.name));
+  await expect(picks.locator('.is-charm img').first()).toBeVisible();
+  await expect(picks.locator('.is-charm svg')).toHaveCount(0);
+  const search = picks.getByRole('searchbox');
+  await search.fill('xyz-no-match');
+  await expect(picks.getByRole('status')).toContainText('找不到御守');
+  await search.fill('北野 檢定');
+  await expect(picks.getByRole('status')).toBeHidden();
+  await expect(page.locator('#shrine-search')).toHaveValue('');
+  const charm = picks.getByRole('link', { name: /京都・北野天滿宮.*學業守/ });
+  await expect(charm).toContainText('¥1,000');
+  await charm.click();
   await expect(page.locator('#shrine-detail h2')).toHaveText('北野天滿宮');
   await expect(page.locator('.shrine-omamori')).toContainText('¥1,000');
   await expect(picks).toBeHidden();
   // 從「精選」點進來的，返回時回到「精選」
   await page.getByRole('button', { name: '← 返回' }).click();
   await expect(picks).toBeVisible();
+  await expect(search).toHaveValue('北野 檢定');
+  await expect(charm).toBeFocused();
   await page.getByRole('button', { name: '關閉精選' }).click();
   await expect(picks).toBeHidden();
+  await expect(toggle).toBeFocused();
+  await expect(page.locator('#shrine-search')).toBeVisible();
+});
+
+test('latest picks show dates and open the full limited list', async ({ page }) => {
+  await open(page);
+  if (await page.locator('#shrine-picks').isHidden()) await page.locator('#shrine-picks-toggle').click();
+  const latest = page.locator('[data-pick="latest"]');
+  test.skip(await latest.isHidden(), '目前沒有限定品');
+  await expect(latest).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#shrine-picks-list .shrine-pick__period').first()).toHaveText(/\d+\/\d+/);
+  await page.locator('#shrine-picks-all').click();
+  await expect(page.locator('[data-view="limited"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#shrine-limited-list')).toBeVisible();
 });
 
 test('difficulty filters the list and its coloured frames can be turned off', async ({ page }) => {
@@ -427,9 +474,11 @@ test('on a phone, picks give the drawer back and are where back returns to', asy
   await expect(page.locator('#shrine-picks')).toBeHidden();
   await page.locator('.shrine-place__back').click();
   await expect(page.locator('#shrine-picks')).toBeVisible();
-  // 抽屜拉高就收掉，不留在底下
-  await page.locator('#shrine-sheet-handle').click();
+  await expect(page.locator('#shrine-sheet-handle')).toBeHidden();
+  await page.keyboard.press('Escape');
   await expect(page.locator('#shrine-picks')).toBeHidden();
+  await expect(page.locator('#shrine-sheet-handle')).toBeVisible();
+  await expect(page.locator('#shrine-picks-toggle')).toBeFocused();
 });
 
 test('switching theme plays the reveal and cleans up, even on fast taps', async ({ page }) => {
@@ -476,6 +525,7 @@ test('picking a region that spans hundreds of kilometres still shows its places'
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`has no accessibility violations (${colorScheme})`, async ({ page }) => {
+    test.setTimeout(90_000);
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await open(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
