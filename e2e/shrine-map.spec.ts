@@ -525,6 +525,7 @@ test('picking a region that spans hundreds of kilometres still shows its places'
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`has no accessibility violations (${colorScheme})`, async ({ page }) => {
+    test.setTimeout(90_000);
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await open(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);

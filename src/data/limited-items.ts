@@ -2621,4 +2621,12 @@ export const LIMITED_ITEMS: LimitedItem[] = [
     sourceUrl: 'https://kashimajingu.jp/event/%E5%B9%B4%E9%96%93%E3%81%AE%E7%A5%AD%E5%85%B8%E3%83%BB%E8%A1%8C%E4%BA%8B',
     sourceName: '鹿島神宮', checkedAt: '2027-01-02',
   },
+  { id: 'gangoji-rojibura-goshuin-2027', place: 'gangoji', type: 'goshuin', title: '路地ぶら特別御朱印', summary: '奈良市観光協会「路地ぶら ならまち・きたまち 2027」限定，特別押印。', start: '2027-01-04', end: '2027-02-28', sourceUrl: 'https://narashikanko.or.jp/fuyunara/', sourceName: '奈良市観光協会', checkedAt: '2027-01-01' },
+  { id: 'jurin-in-rojibura-goshuin-2027', place: 'jurin-in', type: 'goshuin', title: '路地ぶら特別御朱印', summary: '奈良市観光協会「路地ぶら ならまち・きたまち 2027」限定，特別押印。', start: '2027-01-04', end: '2027-02-28', sourceUrl: 'https://narashikanko.or.jp/fuyunara/', sourceName: '奈良市観光協会', checkedAt: '2027-01-01' },
+  { id: 'hannyaji-rojibura-goshuin-2027', place: 'hannyaji', type: 'goshuin', title: '路地ぶら特別御朱印', summary: '奈良市観光協会「路地ぶら ならまち・きたまち 2027」限定，特別押印。', start: '2027-01-04', end: '2027-02-28', sourceUrl: 'https://narashikanko.or.jp/fuyunara/', sourceName: '奈良市観光協会', checkedAt: '2027-01-01' },
+  { id: 'goryo-jinja-nara-rojibura-goshuin-2027', place: 'goryo-jinja-nara', type: 'goshuin', title: '路地ぶら特別御朱印', summary: '奈良市観光協会「路地ぶら ならまち・きたまち 2027」限定，特別押印。', start: '2027-01-04', end: '2027-02-28', sourceUrl: 'https://narashikanko.or.jp/fuyunara/', sourceName: '奈良市観光協会', checkedAt: '2027-01-01' },
+  { id: 'sudo-tennosha-rojibura-goshuin-2027', place: 'sudo-tennosha', type: 'goshuin', title: '路地ぶら特別御朱印', summary: '奈良市観光協会「路地ぶら ならまち・きたまち 2027」限定，特別押印。', start: '2027-01-04', end: '2027-02-28', sourceUrl: 'https://narashikanko.or.jp/fuyunara/', sourceName: '奈良市観光協会', checkedAt: '2027-01-01' },
+  { id: 'goryo-nara-mutsuki-goshuin-2027', place: 'goryo-jinja-nara', type: 'goshuin', title: '1月睦月御朱印', summary: '月替わり御朱印，可直書、書置或郵送。', start: '2027-01-01', end: '2027-01-31', sourceUrl: 'https://naramachigoryojinja.amebaownd.com/', sourceName: '御霊神社官網', checkedAt: '2027-01-01' },
+  { id: 'togo-jinja-shinnen-goshuin-2027', place: 'togo-jinja', type: 'goshuin', title: '新年限定書置き御朱印', summary: '1/1起數量限定頒布，送完為止，不可選色。', start: '2027-01-01', priceYen: 500, sourceUrl: 'https://togojinja.or.jp/information/2385', sourceName: '東郷神社公式', checkedAt: '2027-01-02' },
+  { id: 'togo-jinja-goshuin-2027-01', place: 'togo-jinja', type: 'goshuin', title: '1月限定書置き御朱印', summary: '1/1起換上1月限定種類，書置き頒布。', start: '2027-01-01', end: '2027-01-31', priceYen: 500, sourceUrl: 'https://togojinja.or.jp/information/2383', sourceName: '東郷神社公式', checkedAt: '2027-01-02' },
 ];
